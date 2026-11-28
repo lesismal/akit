@@ -139,7 +139,7 @@
 | A303 | 在工作窃取（ADR-104）下依然成立的联动背压：暂停的上游读取（akio-http 的 `ResponseBody::hold_reads`，akit 的 `Download::hold_reads` 在其上）与写满的下游（`BodyStream::queued_bytes`、`on_drain`）像在事件循环上一样限制流式转发占用的内存 | 已进入 akio 的 main 并锁定（自 `2575a253` 起）：原因不是背压，而是 akio-buf 的每线程缓存，现在每个线程每个大小类最多保留 256 KiB（akio 的 ADR-190）；akit 的权宜做法（`akit_runtime::scheduled`，决定 91）已去掉：akit 的监听器采用 akio 的默认调度 | 8, 11 | I16, I17, I18b |
 | A305 | 普通（plain）WebSocket 的迟到队列（其处理器的批次打开期间其他线程发送的内容）计入 `WsSender::queued_bytes` 并由 `on_drain` 等待，以连接的 `max_queued_bytes` 而不是固定的 4 MiB 为上限，并且在批次结束时绝不静默丢弃 | 已进入 akio 的 main 并锁定（自 `2575a253` 起）：akio 的 ADR-189；`large_transfers_both_ways` 在负载下通过；加密的 WebSocket 在发送被拒时仍会结束 | 8, 9 | I103b |
 | A306 | 由 `akio_http::Service` 回答在进程内构造的请求：用方法、路径、头字段和请求体构造请求来运行其处理器，其回答（或分离后的回答）交给回调 | 已在 akio 的 main（`e28f7d08`，akio 的 ADR-194），尚未固定；固定前的临时方案：回环一跳 | 93 | I139b |
-| A311 | akio-http 为 Go 的 `net/http` 命名的每个状态码给出原因短语：现在 412、428、422、410、416 等发出的是 `Unknown` | 已请求；没有功能依赖它（客户端只看状态码） | — | I163 |
+| A311 | akio-http 为 Go 的 `net/http` 命名的每个状态码给出原因短语：现在 412、428、422、410、416 等发出的是 `Unknown` | 已在 akio 主线并已固定（自 `659417fd` 起）：Go 的 `http.StatusText` 命名的每个状态码都有原因短语，如 `412 Precondition Failed` | — | I163 |
 
 ## A1 运行中引擎上的 TCP 监听器
 
@@ -2680,7 +2680,7 @@ body 读入。流式服务把 body 作为一个分块收到。akit
 
 ## A311 每个状态码的原因短语
 
-**状态。** 已请求（2026-11-28，I163）。没有功能依赖它。
+**状态。** 已完成：已在 akio 主线并已固定（自 `659417fd` 起，2026-11-28）。在 I163 中请求。
 
 **问题。** `akio_http::message::reason` 认识 34 个状态码，其余写作 `Unknown`。akit 的 Admin API 对过期的 `If-Match` 回答
 `412 Unknown`，对缺少它的 reconcile 回答 `428 Unknown`，助手被拒绝的应用回答 `422 Unknown`；fit（Go 的 `net/http`）写的是

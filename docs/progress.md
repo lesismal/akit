@@ -23,6 +23,14 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-28: akio pinned at `659417fd`: A311
+
+- akio: `659417fd` on akio's main (from `2575a253`). akit's `rev` and `akit_runtime::AKIO_REV` move
+  with it; akit builds unchanged. The range brings A311 alone: akio-http writes a reason phrase for
+  every status Go's `http.StatusText` names, so a stale `If-Match` is answered `412 Precondition
+  Failed` and a reconcile without one `428 Precondition Required`, as fit's, rather than
+  `Unknown`. A311 marked done.
+
 ### 2026-11-28: the tests' ports and sockets that another process could fool
 
 - Every test that runs fit's binary has its listeners bind port 0 and reads where from the lines

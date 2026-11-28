@@ -22,6 +22,12 @@
 
 ## 日志
 
+### 2026-11-28：akio 固定在 `659417fd`：A311
+
+- akio：akio 主线上的 `659417fd`（原为 `2575a253`）。akit 的 `rev` 和 `akit_runtime::AKIO_REV` 随之更新；akit 无需改动即可构建。
+  这个范围只带来 A311：akio-http 为 Go 的 `http.StatusText` 命名的每个状态码写出原因短语，因此过期的 `If-Match` 回答
+  `412 Precondition Failed`，缺少它的 reconcile 回答 `428 Precondition Required`，与 fit 相同，而不再是 `Unknown`。A311 标记为完成。
+
 ### 2026-11-28：测试里可能被别的进程干扰的端口和 socket
 
 - 所有运行 fit 二进制的测试都让 fit 的监听器绑定端口 0，并从 fit 输出的日志行读出地址，与
