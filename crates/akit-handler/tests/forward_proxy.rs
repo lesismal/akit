@@ -307,52 +307,88 @@ fn pattern(i: usize) -> u8 {
 }
 
 /// 8 MiB each way while the destination, then the client, read slowly: every byte arrives, in
-/// order; and a destination that closes midway closes the tunnel.
+/// order; and a destination that closes midway closes the tunnel. Each side says where it
+/// stopped and why (an early end, a read error, a byte out of place), the destination's through
+/// a channel, so a rare failure under load names the side and the offset.
 #[test]
 fn slow_peers_and_cut() {
     const N: usize = 8 << 20;
-    let slow = backend(|mut s| {
-        let mut got = 0;
-        let mut b = [0u8; 16 << 10];
-        while got < N {
-            let n = s.read(&mut b).unwrap();
-            assert!(n > 0, "cut at {got}");
-            assert!(
-                b[..n]
-                    .iter()
-                    .enumerate()
-                    .all(|(i, x)| *x == pattern(got + i))
-            );
-            got += n;
-            if got % (1 << 20) < n {
-                thread::sleep(Duration::from_millis(50));
+    let (outcome_tx, outcome) = mpsc::channel::<Result<(), String>>();
+    let slow = backend(move |mut s| {
+        let r = (|| {
+            s.set_read_timeout(Some(Duration::from_secs(60)))
+                .map_err(|e| e.to_string())?;
+            let mut got = 0;
+            let mut b = [0u8; 16 << 10];
+            while got < N {
+                let n = s
+                    .read(&mut b)
+                    .map_err(|e| format!("destination: read error at {got} of {N}: {e}"))?;
+                if n == 0 {
+                    return Err(format!("destination: the tunnel ended at {got} of {N}"));
+                }
+                if let Some(i) = (0..n).find(|&i| b[i] != pattern(got + i)) {
+                    return Err(format!(
+                        "destination: byte {} is {}, not {}",
+                        got + i,
+                        b[i],
+                        pattern(got + i)
+                    ));
+                }
+                got += n;
+                if got % (1 << 20) < n {
+                    thread::sleep(Duration::from_millis(50));
+                }
             }
-        }
-        let out: Vec<u8> = (0..N).map(pattern).collect();
-        s.write_all(&out).unwrap();
+            let out: Vec<u8> = (0..N).map(pattern).collect();
+            s.write_all(&out)
+                .map_err(|e| format!("destination: write error: {e}"))
+        })();
+        let _ = outcome_tx.send(r);
     });
     let proxy = serve(r#"{"clients": ["127.0.0.1"], "allow": ["127.0.0.0/8"]}"#);
     let (mut c, status) = connect(proxy.addr, &slow.to_string());
     assert_eq!(status, 200);
+    c.set_read_timeout(Some(Duration::from_secs(60))).unwrap();
     let data: Vec<u8> = (0..N).map(pattern).collect();
-    c.write_all(&data).unwrap();
+    let wrote = c.write_all(&data);
     let mut got = 0;
     let mut b = vec![0u8; 32 << 10];
-    while got < N {
-        let n = c.read(&mut b).unwrap();
-        assert!(n > 0, "cut at {got}");
-        assert!(
-            b[..n]
-                .iter()
-                .enumerate()
-                .all(|(i, x)| *x == pattern(got + i)),
-            "at {got}"
-        );
+    let mut client = Ok(());
+    if let Err(e) = wrote {
+        client = Err(format!("client: write error: {e}"));
+    }
+    while client.is_ok() && got < N {
+        let n = match c.read(&mut b) {
+            Ok(0) => {
+                client = Err(format!("client: the tunnel ended at {got} of {N}"));
+                break;
+            }
+            Ok(n) => n,
+            Err(e) => {
+                client = Err(format!("client: read error at {got} of {N}: {e}"));
+                break;
+            }
+        };
+        if let Some(i) = (0..n).find(|&i| b[i] != pattern(got + i)) {
+            client = Err(format!(
+                "client: byte {} is {}, not {}",
+                got + i,
+                b[i],
+                pattern(got + i)
+            ));
+            break;
+        }
         got += n;
         if got % (1 << 20) < n {
             thread::sleep(Duration::from_millis(50));
         }
     }
+    // The destination's word first: when it stopped, the client's end follows from it.
+    let dest = outcome
+        .recv_timeout(Duration::from_secs(60))
+        .unwrap_or_else(|e| Err(format!("destination: no outcome: {e}")));
+    assert!(dest.is_ok() && client.is_ok(), "{dest:?}; {client:?}");
 
     let closer = backend(|mut s| {
         s.write_all(b"bye").unwrap();

@@ -294,11 +294,14 @@ impl SockConn {
 
     fn dial(self: &Arc<Self>) {
         let hub = self.state.upgrade().and_then(|s| s.hub.upgrade());
+        // Where the console listens when akit runs it (port 0 resolved), as fit's; otherwise
+        // its configured address.
         let target = hub.as_ref().and_then(|h| {
-            lock(&h.cfg)
-                .console
-                .as_ref()
-                .and_then(|c| console_addr(&c.address))
+            let configured = lock(&h.cfg).console.as_ref().map(|c| c.address.clone())?;
+            match *lock(&h.console_bound) {
+                Some(bound) => console_addr(&bound.to_string()),
+                None => console_addr(&configured),
+            }
         });
         let (Some(hub), Some((host, port))) = (hub, target) else {
             // Without the console, there is nothing to carry.

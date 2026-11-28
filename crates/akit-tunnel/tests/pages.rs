@@ -20,18 +20,6 @@ use akit_admin::console::RoleConsoles;
 use akit_config::value::{self, Value};
 use akit_roles::host::{Edit, Editor, Manager};
 
-/// A port free now, for what must name its port before it binds: a console its hub's console
-/// socket dials (at the console's `address`; fit's dials where its console listens). Another
-/// process may take it meanwhile. akit's other listeners bind port 0 and are asked where they
-/// listen, and fit's too ([`fit::Fit::port`]).
-fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
-}
-
 #[path = "support/fit.rs"]
 mod fit;
 
@@ -659,6 +647,45 @@ fn a_node_that_refuses_is_a_bad_gateway() {
     );
 }
 
+/// A hub's console on port 0, carried by its console socket to a proxy's web proxy: the socket
+/// dials where the console listens, as fit's does (before, it dialed the configured port 0).
+#[test]
+fn a_console_on_port_0_through_the_socket() {
+    let env = start(
+        &format!(
+            r#""hub": {{"name": "hub", "password": "pw", "listeners": [{{"protocol": "tcp", "address": "127.0.0.1:0"}}], "console": {}, "console_socket": {{"address": "127.0.0.1:0", "password": "sock"}}}}"#,
+            console_json("127.0.0.1:0")
+        ),
+        |_| String::new(),
+    );
+    let sock = env.hub().socket_addr().unwrap();
+    let engine = akio::Engine::builder().client_threads(2).build().unwrap();
+    engine.start().unwrap();
+    let engine = Arc::new(engine);
+    let mut roles = Manager::new(&[akit_tunnel::PROXY], Arc::clone(&engine), None);
+    apply(
+        &mut roles,
+        &format!(
+            r#"{{"tunnel": {{"proxy": {{"name": "me", "web_proxies": [{{"name": "hub", "listen": "127.0.0.1:0", "url": "ws://{sock}/", "password": "sock"}}]}}}}}}"#
+        ),
+    );
+    let web = roles
+        .api("tunnel.proxy")
+        .unwrap()
+        .downcast_ref::<akit_tunnel::proxy::ProxyApi>()
+        .unwrap()
+        .web_proxies()
+        .first()
+        .and_then(|w| w.addr.parse::<SocketAddr>().ok())
+        .expect("the web proxy's address");
+    let index = exchange(web, "GET", "/", "", "");
+    assert_eq!(index.status, 200, "{index:?}");
+    assert!(index.body.contains("core/workbench.js"), "{}", index.body);
+    roles.stop(Duration::ZERO);
+    engine.shutdown();
+    engine.wait();
+}
+
 /// Against fit's binary (`AKIT_FIT_BIN`; skipped without it): akit's hub's pages, served by its
 /// console, through its console socket and fit's web proxy: the workbench, a login and the
 /// hub's status, as a browser of fit's proxy gets them.
@@ -668,12 +695,11 @@ fn akits_hub_pages_through_fits_web_proxy() {
         eprintln!("AKIT_FIT_BIN not set: skipped");
         return;
     };
-    // The socket dials the console at its member's address, as fit's does: a port named there.
-    let console = free_port();
+    // The console on port 0: the socket dials where it listens, as fit's.
     let env = start(
         &format!(
             r#""hub": {{"name": "hub", "password": "pw", "listeners": [{{"protocol": "tcp", "address": "127.0.0.1:0"}}], "console": {}, "console_socket": {{"address": "127.0.0.1:0", "password": "sock"}}}}"#,
-            console_json(&format!("127.0.0.1:{console}"))
+            console_json("127.0.0.1:0")
         ),
         |_| String::new(),
     );

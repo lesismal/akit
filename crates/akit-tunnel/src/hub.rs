@@ -142,6 +142,10 @@ pub(crate) struct HubCore {
     sweep_gen: std::sync::atomic::AtomicU64,
     /// The console socket (I103b).
     socket: Mutex<Option<socket::Socket>>,
+    /// Where the hub's console listens when akit runs it ([`Role::console_bound`]): the console
+    /// socket dials there, as fit's dials where its console listens, so a console on port 0
+    /// works; `None` (no console run here) dials the console's configured address.
+    console_bound: Mutex<Option<SocketAddr>>,
     me: Weak<HubCore>,
 }
 
@@ -1116,6 +1120,7 @@ pub fn new(host: Host) -> Result<Box<dyn Role>, String> {
         started: akit_roles::linktoken::unix_now(),
         sweep_gen: std::sync::atomic::AtomicU64::new(0),
         socket: Mutex::new(None),
+        console_bound: Mutex::new(None),
         me: me.clone(),
     });
     let module: akit_roles::pages::ModuleRef = Arc::new(pages::HubPages(Arc::downgrade(&core)));
@@ -1375,6 +1380,10 @@ fn link_on(l: &TunnelListener, at: SocketAddr) {
 }
 
 impl Role for Hub {
+    fn console_bound(&mut self, addr: Option<SocketAddr>) {
+        *lock(&self.core.console_bound) = addr;
+    }
+
     fn apply(&mut self, config: &Config) -> Result<(), String> {
         let Some(cfg) = config.tunnel.as_ref().and_then(|t| t.hub.clone()) else {
             return Ok(());

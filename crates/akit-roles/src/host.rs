@@ -61,6 +61,13 @@ pub trait Role: Send {
         None
     }
 
+    /// Where the role's own `console` listens, after each apply that moved it: the address it
+    /// bound (its port when the config says 0), or `None` when no console of the role runs here
+    /// ([`Manager::set_consoles`] not called, the member without one, or it did not start). A
+    /// tunnel hub's console socket dials it, as fit's dials where its console listens. Nothing by
+    /// default.
+    fn console_bound(&mut self, _addr: Option<std::net::SocketAddr>) {}
+
     /// What the role counts, for `/metrics` (fit's `app.Metered`): a writer the Admin API's
     /// thread calls on every scrape, appending the role's families in Prometheus's text format.
     /// It must not block. `None` for a role without metrics.
@@ -359,6 +366,10 @@ impl Manager {
         if let Some(cs) = self.consoles.as_mut() {
             if let Err(e) = cs.apply(id, c, module) {
                 errs.push(format!("{id}: console: {e}"));
+            }
+            let bound = cs.addr(id);
+            if let Some(r) = self.running.get_mut(id) {
+                r.console_bound(bound);
             }
         }
     }

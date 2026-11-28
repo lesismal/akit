@@ -32,8 +32,7 @@
   akit-webrtc 的 `fib_turn.rs`（fit 的 TURN 监听器），以及 akit-bittorrent 的 `fit_interop.rs`（fit 的
   监听器、Admin API 和 client）。测试选好的端口可能在 fit 绑定之前被别的进程占用。仍然需要预先选
   端口的：fit 的 LLM 角色控制台和 LLM proxy 的 API（fit 不输出它们监听在哪里）、akit 自己那些
-  `http_url` 或控制台 socket 依赖配置端口的控制台（akit 的控制台 socket 拨控制台配置的地址，fit 的拨控
-  制台实际监听的地址）、页面添加的 forward（以地址命名）、Pebble 的端口（被占用时重新启动）、aria2c
+  `http_url` 依赖配置端口的控制台、页面添加的 forward（以地址命名）、Pebble 的端口（被占用时重新启动）、aria2c
   的端口（不支持端口 0），以及 `crates/akit/tests/media.rs` 的端口（akit 和 fit 的二进制读同一份配置，
   两者都不输出 HTTP 监听器绑定在哪里）。
 - macOS 在对端 reset 之后拒绝设置 socket 选项（`EINVAL`）。测试中判断"是否已关闭"的辅助函数
@@ -56,6 +55,26 @@
   里处理调用的应答，在读循环里处理 notify），就会覆盖新列表，而之后没有新的变化。现在 hub 的列表从
   1 开始计数（`HubState::new`），这样的应答更旧，会被忽略；测试
   `hub::tests::node_lists_are_versioned_from_the_start`。fit 的 hub 同样从 0 开始计数。
+- akit 隧道 hub 的控制台 socket 现在拨 hub 控制台实际监听的地址，与 fit 相同：角色管理器在每次 apply
+  之后把控制台绑定的地址告诉角色（`Role::console_bound`，来自 `Consoles::addr`），socket 拨这个地址；
+  akit 没有运行该角色的控制台时拨配置的地址。端口 0 的控制台可以经 socket 访问，因此 `pages.rs` 的
+  `akits_hub_pages_through_fits_web_proxy` 不再预先挑选空闲端口；测试
+  `a_console_on_port_0_through_the_socket`（没有这个改动时失败）。
+- akit-listener 的 `udp_slow_peers` 和 `udp_sessions_expire` 在 macOS 上同时 6 份时 120 次失败 48 次，
+  原因是它们依赖自己的时钟：慢应答固定延迟 600 ms，而另一个会话的应答必须在 500 ms 内到达；洪泛在固定
+  1 秒之后才读；忙会话在 300 ms 空闲超时下固定交换 900 ms。现在慢应答等测试放行（放行之前不得到达），
+  洪泛在上游表示已全部发出之后再读，忙会话持续交换（每 100 ms 一次，空闲超时 2 s）直到空闲会话结束。
+  `l4.rs` 单独运行 15/15、同时 6 份 12/12 通过。
+- akit-handler `forward_proxy` 的 `slow_peers_and_cut` 在 gpu51 epoll 上同时运行 6 份整个 workspace 时，
+  240 次中有 2 次 8 MiB 的 CONNECT 回显被截断。当时的失败信息没有保留，原因尚未找到：akit 只检查规则，
+  把隧道交给 akio-socks 的 `connect_proxy_with`；它的转发（ADR-191 之后是 akio 的 `Relay`）自己不保存
+  字节（字节要么在连接的发送队列里，要么在 socket 里），只在另一侧的队列写完之后才关闭一侧，并按原因
+  暂停读取；epoll worker 只有在读完全部字节、读到 0 之后才认为 EOF；连接变为原始连接之后 HTTP 会话的
+  定时器关闭；watchdog 的空闲超时（300 s）、握手超时（20 s）、写停滞超时（30 s）和发送队列上限
+  （32 MiB）都远离这个测试的范围。macOS 上同时 6 份共 60 次全部通过。测试现在会说明是哪一侧、在第几个
+  字节、因为什么停止（提前结束、读错误、字节不符），目的端的结果经 channel 传回；读超时都改为 60 s（客户
+  端原来是 10 s，负载高的主机上目的端在 debug 构建下校验 8 MiB 时可能超过）。这样下次失败就能指出是哪
+  一侧。下一步应检查的：在 gpu51 epoll 上同时 6 份运行整个 workspace，看这个测试的信息。
 
 ### 2026-11-28：I165，助手 VI：问 AI、迁移和审查
 

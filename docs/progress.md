@@ -34,8 +34,7 @@ done and where the work differs from the plan.
   akit-bittorrent's `fit_interop.rs` (fit's listener, Admin API and client). A port the test
   picked could be taken by another process before fit bound it. Still picked: fit's LLM role
   consoles and its LLM proxy's API (fit does not log where they listen), akit's own consoles
-  whose `http_url` or console socket names the configured port (akit's console socket dials the
-  console's configured address, where fit's dials where its console listens), the pages' forwards
+  whose `http_url` names the configured port, the pages' forwards
   (named by their address), Pebble's ports (relaunched when taken), aria2c's (no port 0), and
   `crates/akit/tests/media.rs`'s, whose config both akit's binary and fit's read (neither prints
   where its HTTP listeners bind).
@@ -64,6 +63,33 @@ done and where the work differs from the plan.
   again. The hub's lists now count from 1
   (`HubState::new`), so that answer is older and kept out; test
   `hub::tests::node_lists_are_versioned_from_the_start`. fit's hub counts from 0 too.
+- akit's tunnel hub's console socket now dials where the hub's console listens, as fit's does:
+  the role manager tells the role its console's bound address after each apply
+  (`Role::console_bound`, from `Consoles::addr`), and the socket dials that, or the configured
+  address when akit runs no console of the role. A console on port 0 works through the socket,
+  so `pages.rs`'s `akits_hub_pages_through_fits_web_proxy` no longer picks a free port; test
+  `a_console_on_port_0_through_the_socket` (it fails without the change).
+- akit-listener's `udp_slow_peers` and `udp_sessions_expire` failed 48 times in 120, six at once
+  on macOS, on their own clocks: the slow answer was held 600 ms and the other session's answer
+  had to come within 500 ms, the flood was read after a fixed second, and the busy session
+  exchanged on for a fixed 900 ms against a 300 ms idle timeout. The slow answer now waits until
+  the test lets it go (and must not come before), the flood is read once the upstream says it
+  sent it all, and the busy session is exchanged on (every 100 ms, idle timeout 2 s) until the
+  idle one is gone. Alone 15 of 15, six at once 12 of 12 runs of `l4.rs` pass.
+- akit-handler's `forward_proxy` `slow_peers_and_cut` cut an 8 MiB CONNECT echo short 2 times in
+  240 on gpu51 epoll, six whole-workspace runs at once. Its message was not kept, and the cause
+  is not found: akit only checks the rules and hands the tunnel to akio-socks's
+  `connect_proxy_with`, whose relay (akio's `Relay` since ADR-191) keeps no bytes of its own (they
+  are in a connection's send queue or its socket), closes a side only after the other's queue is
+  written, and holds reads by reason; the epoll worker's EOF comes only from a read of 0 after
+  every byte was read; the HTTP session's timers are off once the connection is raw; the
+  watchdog's idle (300 s), handshake (20 s), the write stall (30 s) and the send queue bound
+  (32 MiB) are far from this test. 60 runs, six at once on macOS, pass. The test now says which
+  side stopped, at which byte and why (an early end, a read error, a byte out of place), the
+  destination's through a channel, and reads with 60 s timeouts (the client's was 10 s, which a
+  loaded host may pass while the destination checks 8 MiB in a debug build), so its next failure
+  names the side. What should be checked next: the whole workspace on gpu51 epoll, six at once,
+  with this test's message.
 
 ### 2026-11-28: I165, the assistant VI: Ask AI, migration and review
 

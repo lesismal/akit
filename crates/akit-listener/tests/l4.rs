@@ -651,12 +651,16 @@ fn udp_echo_sessions() {
 /// Slow peers over UDP (I56, M3's exit): an upstream that answers one session late holds no
 /// other session back, and a client that reads nothing while its upstream floods it costs akit
 /// only the datagrams the kernel keeps for it: the session still carries the client's next
-/// datagram and its answer.
+/// datagram and its answer. The slow answer waits for the test to let it go, and the flood is
+/// read once the upstream has sent it all, so neither turns on how fast a loaded host runs.
 #[test]
 fn udp_slow_peers() {
     let _files = shared();
     let s = UdpSocket::bind("127.0.0.1:0").unwrap();
     let up = s.local_addr().unwrap().to_string();
+    let (late_tx, late_rx) = channel::<()>();
+    let late_rx = Arc::new(Mutex::new(late_rx));
+    let (flooded_tx, flooded_rx) = channel::<()>();
     thread::spawn(move || {
         let mut buf = vec![0u8; 65536];
         loop {
@@ -666,8 +670,12 @@ fn udp_slow_peers() {
             match &buf[..n] {
                 b"slow" => {
                     let s = s.try_clone().unwrap();
+                    let late_rx = Arc::clone(&late_rx);
                     thread::spawn(move || {
-                        thread::sleep(Duration::from_millis(600));
+                        let _ = late_rx
+                            .lock()
+                            .unwrap()
+                            .recv_timeout(Duration::from_secs(30));
                         let _ = s.send_to(b"late", from);
                     });
                 }
@@ -676,6 +684,7 @@ fn udp_slow_peers() {
                     for _ in 0..20_000 {
                         let _ = s.send_to(&chunk, from);
                     }
+                    let _ = flooded_tx.send(());
                 }
                 d => {
                     let _ = s.send_to(d, from);
@@ -685,37 +694,35 @@ fn udp_slow_peers() {
     });
     let a = Akit::start(&udp_config("", &[&up]));
 
-    // The slow session's answer comes late; another session's meanwhile at once.
+    // The slow session's answer is held; another session's comes meanwhile.
     let slow = a.dial_udp();
     let fast = a.dial_udp();
-    let start = Instant::now();
     slow.send(b"slow").unwrap();
-    thread::sleep(Duration::from_millis(50));
     assert_eq!(
-        exchange(&fast, b"fast", Duration::from_millis(200)).unwrap(),
+        exchange(&fast, b"fast", Duration::from_secs(1)).unwrap(),
         b"fast"
     );
-    assert!(
-        start.elapsed() < Duration::from_millis(500),
-        "another session waited {:?} on the slow one",
-        start.elapsed()
-    );
     let mut buf = vec![0u8; 65536];
-    slow.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    slow.set_read_timeout(Some(Duration::from_millis(1)))
+        .unwrap();
+    assert!(slow.recv(&mut buf).is_err(), "the slow answer came early");
+    late_tx.send(()).unwrap();
+    slow.set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
     let n = slow.recv(&mut buf).unwrap();
     assert_eq!(&buf[..n], b"late");
-    assert!(start.elapsed() >= Duration::from_millis(500));
 
-    // A client that reads nothing while its upstream floods it.
+    // A client that reads nothing while its upstream floods it: read once the flood is sent.
     let c = a.dial_udp();
     c.send(b"flood").unwrap();
-    thread::sleep(Duration::from_secs(1));
-    c.set_read_timeout(Some(Duration::from_millis(200)))
-        .unwrap();
+    flooded_rx.recv_timeout(Duration::from_secs(30)).unwrap();
+    c.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
     let mut flooded = 0usize;
     while let Ok(n) = c.recv(&mut buf) {
         assert_eq!(n, 1400, "a datagram of the flood");
         flooded += 1;
+        c.set_read_timeout(Some(Duration::from_millis(200)))
+            .unwrap();
     }
     assert!(flooded > 0, "none of the flood came");
     assert_eq!(
@@ -729,18 +736,21 @@ fn udp_slow_peers() {
 }
 
 /// A session that carries nothing for the idle timeout ends, one that does is kept, and an
-/// expired client that sends again gets a new session, from a new socket.
+/// expired client that sends again gets a new session, from a new socket. The idle timeout is
+/// twenty of the busy session's intervals, and the busy one is exchanged on until the idle one
+/// has gone, so that a loaded host's stall does not end the busy session.
 #[test]
 fn udp_sessions_expire() {
     let _files = shared();
     let (up, _) = udp_backend(udp_who_am_i);
-    let a = Akit::start(&udp_config(r#", "idle_timeout": "300ms""#, &[&up]));
+    let a = Akit::start(&udp_config(r#", "idle_timeout": "2s""#, &[&up]));
     let (busy, idle) = (a.dial_udp(), a.dial_udp());
     let wait = Duration::from_secs(1);
     let first = exchange(&busy, b"x", wait).unwrap();
     let before = exchange(&idle, b"x", wait).unwrap();
-    let start = Instant::now();
-    while start.elapsed() < Duration::from_millis(900) {
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while a.conns() > 1 {
+        assert!(Instant::now() < deadline, "the idle session did not end");
         assert_eq!(
             exchange(&busy, b"x", wait).unwrap(),
             first,
@@ -748,8 +758,7 @@ fn udp_sessions_expire() {
         );
         thread::sleep(Duration::from_millis(100));
     }
-    a.wait_conns(1, Duration::from_secs(1));
-    a.wait_conns(0, Duration::from_secs(2));
+    a.wait_conns(0, Duration::from_secs(10));
     let after = exchange(&idle, b"x", wait).unwrap();
     assert_ne!(after, before, "an expired client's session went on");
 }
