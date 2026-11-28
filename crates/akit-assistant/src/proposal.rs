@@ -444,7 +444,7 @@ impl Args<'_> {
 
 /// Refuses a path into `admin`: the members no tool reads are in it, and it changes only when
 /// akit restarts, so no proposal touches it.
-fn forbidden<S: AsRef<str>>(tokens: &[S]) -> Result<(), String> {
+pub(crate) fn forbidden<S: AsRef<str>>(tokens: &[S]) -> Result<(), String> {
     if tokens.first().is_some_and(|t| t.as_ref() == "admin") {
         return Err(
             "admin is out of the assistant's reach: it holds the console's users, the \
@@ -457,7 +457,7 @@ fn forbidden<S: AsRef<str>>(tokens: &[S]) -> Result<(), String> {
 }
 
 /// Whether `s` holds what redaction put in place of a secret.
-fn is_redacted(s: &str) -> bool {
+pub(crate) fn is_redacted(s: &str) -> bool {
     s.contains("[redacted")
 }
 

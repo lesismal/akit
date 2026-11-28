@@ -187,7 +187,8 @@ impl Assistant {
                 }
             }
             let tools = if use_tools {
-                me.0.registry.for_level(level, &s)
+                // The page tools only while the page shown edits the config (I167).
+                crate::pagetools::with_page(me.0.registry.for_level(level, &s), &page)
             } else {
                 Vec::new()
             };
@@ -450,6 +451,62 @@ impl Assistant {
             200,
             Obj::new().bool("stopped", c.is_some()).end(),
         ));
+    }
+
+    /// `POST /api/chat/page` (I167): the open page's answer to a page tool's call goes to the
+    /// chat waiting on it, as the call's result, redacted: by structure when it is JSON, and as
+    /// text. Only the user whose chat it is answers it.
+    pub(crate) fn page_answer(&self, ctx: &mut Context, user: &str) {
+        let body = match pages::decode(ctx) {
+            Ok(b) => b,
+            Err(r) => return ctx.respond(r),
+        };
+        let fields = (|| {
+            Ok::<_, Box<akio_http::Response>>((
+                body.str("conversation")?,
+                body.str("id")?,
+                body.get("result")?.0,
+                body.str("error")?,
+            ))
+        })();
+        let (conv, id, result, error) = match fields {
+            Ok(x) => x,
+            Err(r) => return ctx.respond(*r),
+        };
+        let has_result = body.0.get("result").is_some();
+        if id.is_empty() || has_result == !error.is_empty() {
+            return ctx.respond(pages::fail(
+                400,
+                "send the call's id, and its result or its error",
+            ));
+        }
+        let Some(c) = self.running(user, &conv) else {
+            return ctx.respond(pages::fail(
+                409,
+                "the conversation is not waiting for that call",
+            ));
+        };
+        let Some(w) = c.take_wait(&id) else {
+            return ctx.respond(pages::fail(
+                409,
+                "the conversation is not waiting for that call",
+            ));
+        };
+        ctx.respond(pages::json(200, r#"{"ok":true}"#.to_owned()));
+        let c2 = Arc::clone(&c);
+        let w2 = Arc::clone(&w);
+        let job = Box::new(move || {
+            if error.is_empty() {
+                w2(Ok(c2.red.json(&result, HIDDEN)));
+            } else {
+                w2(Err(c2.red.text(&error)));
+            }
+        });
+        if self.0.tools_pool.try_execute(job).is_err() {
+            w(Err(
+                "the console is busy; the page's answer was not taken".to_owned()
+            ));
+        }
     }
 
     /// `GET /api/tools`: the user's level, the model the chat uses and whether it calls tools,

@@ -297,7 +297,7 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | I164 | The assistant V: skills | I162 | done |
 | I165 | The assistant VI: Ask AI, migration and review | I163, I164, I74 | done |
 | I166 | The assistant VII: the MCP server | I163, I164 | done |
-| I167 | The assistant VIII: edits on the page | I163 | todo |
+| I167 | The assistant VIII: edits on the page | I163 | done |
 | I168 | The assistant IX: the media library's tools and skills | I163, I164, I149 | todo |
 | I169 | The assistant X: across a cluster (fit's I153) | I163, I164, I139; I139c for three tools | todo |
 
@@ -2819,7 +2819,7 @@ of the model APIs on port 0, never to a real API or with a real key.
 - **Done when**: fit's page tools' tests pass ported; the pages draw the draft in a browser.
 - **Touches**: `akit-assistant`, `docs`.
 - **fit**: `assistant/pagetools.go`; I154.
-- **Status**: todo.
+- **Status**: done (2026-11-28); see the progress log.
 
 ### I168 The assistant IX: the media library's tools and skills
 

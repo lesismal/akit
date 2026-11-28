@@ -18,9 +18,25 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
-| AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）和 I166（MCP 服务器）已完成；下一个是 I167 |
+| AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）和 I167（在页面上编辑）已完成；下一个是 I168 |
 
 ## 日志
+
+### 2026-11-28：I167，助手 VIII：在页面上编辑
+
+- 页面工具（fit 的 I154，`akit_assistant::pagetools`）：`page_get`（级别 read）、`page_edit` 和 `page_revert`（级别 edit）在打开的
+  页面中运行，而不在 akit 中。调用经对话流以事件 `page_call` 发给面板；页面以 `POST /api/m/ai/chat/page`（`{conversation, id,
+  result | error}`）应答，只有该对话的用户、且只在对话正等待这次调用时才可发送（否则 409）。应答即调用的结果，按结构和按文本脱敏，
+  像其他结果一样受限并记入审计；等待上限 30 秒，浏览器离开时随对话结束。只有页面上下文的 `editable` 列出 `admin` 以外的成员时才提供
+  这些工具，MCP 上从不提供。
+- `page_edit` 先在 akit 中于工具池上检查，与 fit 相同：只限页面编辑的成员，从不涉及 admin，不写入密钥（原样抄回的 `[redacted]` 值
+  放行），可以是 JSON 指针上的操作（add、replace、remove），也可以是页面某个标签页中的文本，用 akit 的转换器解析（`conf`、`yaml`、
+  `json`）；超过 256 KiB 的草稿被拒绝。页面无法容纳的改动应改为提出提案（级别 propose）或加以描述。不提交任何东西：草稿等待用户点击
+  Save and apply，运行中的配置、其版本和 ETag 保持不变。提供这些工具时系统提示会说明这一点；在没有打开编辑器时，点名这些工具的技能
+  会被告知 "no open page edits the config"。
+- fit 的 `pagetools_test.go` 已移植（`akit_assistant::pagetools` 的测试）。已在浏览器中对 `akit run` 和替身模型检查：在 Routes 页面上，
+  面板的 `page_get` 和 `page_edit` 把草稿画进了页面（未保存的更改、助手的草稿及其撤销按钮），运行中的配置保持版本 1，直到 Save and
+  apply 生成版本 2；MCP 页面正常显示。下一个：I168。
 
 ### 2026-11-28：I166，助手 VII：MCP 服务器
 

@@ -177,6 +177,10 @@ pub struct Parts<'a> {
     pub catalog_bytes: usize,
     /// The skill the chat runs.
     pub skill: Option<SkillPart<'a>>,
+    /// Whether `page_get` and `page_edit` are offered (I167).
+    pub page_get: bool,
+    /// See [`page_get`](Parts::page_get).
+    pub page_edit: bool,
 }
 
 /// The current skill as the system prompt carries it: its prompt, the inputs the person gave
@@ -209,6 +213,7 @@ pub fn system(p: &Parts<'_>) -> String {
     if p.level >= Level::Propose {
         b.push_str(PROPOSE_PROMPT);
     }
+    crate::pagetools::write_prompt(&mut b, p.level, p.page_get, p.page_edit);
     if !p.proposal.is_empty() {
         b.push_str("\n\nThis conversation's proposal:\n<proposal>\n");
         b.push_str(&p.proposal.replace("</proposal", "<\\/proposal"));

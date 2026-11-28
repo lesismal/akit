@@ -19,9 +19,32 @@ done and where the work differs from the plan.
 | akio requests | A1–A24, A29, A30, A32, A33, A35–A38, A45, A48, A49, A51–A54, A57, A58, A63–A66, A75, A78, A79, A90–A94, A105, A108, A109, A111–A113, A117, A132–A135, A148, A165–A172, A180, A200, A214, A215, A220, A230–A238, A245 and A247–A249 on akio's main and pinned; A225 (an external review, L15) requested ([akio API requests](akio-api-requests.md)) |
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
-| AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation) and I166 (the MCP server) done; I167 next |
+| AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server) and I167 (edits on the page) done; I168 next |
 
 ## Log
+
+### 2026-11-28: I167, the assistant VIII: edits on the page
+
+- The page tools (fit's I154, `akit_assistant::pagetools`): `page_get` (level read), `page_edit`
+  and `page_revert` (level edit) run in the open page, not in akit. A call goes to the panel over
+  the chat's stream as the event `page_call`; the page answers with `POST /api/m/ai/chat/page`
+  (`{conversation, id, result | error}`), which only the chat's user may send and only while the
+  chat waits on that call (409 otherwise). The answer is the call's result, redacted by structure
+  and as text, bounded and audited as any other; the wait is bounded at 30 s and ends with the
+  chat when the browser leaves. The tools are offered only while the page context's `editable`
+  names a member other than `admin`, and never over MCP.
+- `page_edit` is checked in akit first, on the tools' pool, as fit's: only the members the page
+  edits, never admin, no secret written (a `[redacted]` value copied back is let through), ops at
+  JSON pointers (add, replace, remove) or text in one of the page's tabs, parsed with akit's
+  converters (`conf`, `yaml`, `json`); a draft over 256 KiB is refused. A change no page can
+  hold is to be proposed instead (level propose) or described. Nothing is submitted: the draft
+  waits for the person's Save and apply, and the running config, its version and its ETag stay as
+  they are. The system prompt says so while the tools are offered; a skill naming them without
+  an open editor is told "no open page edits the config".
+- fit's `pagetools_test.go` ported (`akit_assistant::pagetools` tests). Checked in a browser on
+  `akit run` with a stand-in model: on Routes, the panel's `page_get` and `page_edit` drew the
+  draft into the page (Unsaved changes, the assistant's draft and its Revert), the running config
+  stayed at version 1 until Save and apply made version 2; the MCP page renders. Next: I168.
 
 ### 2026-11-28: I166, the assistant VII: the MCP server
 

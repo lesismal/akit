@@ -20,6 +20,9 @@ pub enum Kind {
     /// `ask_user`: the call is shown in the panel as a question with buttons, and the
     /// conversation waits for the choice, which comes back as the call's result.
     Ask,
+    /// A page tool (I167): the call runs in the open page, sent to the panel over the chat's
+    /// stream and answered with `POST /api/chat/page`.
+    Page,
 }
 
 /// What hears of a propose tool's step outside a chat: the proposal, and the members it changes.
@@ -217,8 +220,10 @@ impl Tool {
             .str("name", self.name)
             .str("group", self.group)
             .str("level", self.level.name());
-        if self.kind == Kind::Ask {
-            o = o.str("kind", "ask");
+        match self.kind {
+            Kind::Ask => o = o.str("kind", "ask"),
+            Kind::Page => o = o.str("kind", "page"),
+            Kind::Pool => {}
         }
         o = o
             .str("description", self.description)

@@ -26,6 +26,7 @@ use akit_config::value::Value;
 use crate::conv::{Msg, now_ms};
 use crate::json::{self, Obj};
 use crate::model::{self, Answer, Event as ModelEvent, Message, Request, Role, ToolCall};
+use crate::pagetools;
 use crate::prompt::{self, Budget};
 use crate::redact::Redactor;
 use crate::registry::{Call, Kind, Tool};
@@ -153,6 +154,9 @@ type RunningSkill = (Option<Arc<Skill>>, BTreeMap<String, String>);
 /// What runs once a tool's call has its result.
 type Next = Arc<Mutex<Option<Box<dyn FnOnce() + Send>>>>;
 
+/// What hands a page tool's call its result, or why it has none (I167); once, the first time.
+pub(crate) type Deliver = Arc<dyn Fn(Result<String, String>) + Send + Sync>;
+
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -186,6 +190,9 @@ pub(crate) struct Chat {
     stream: Mutex<Option<BodyStream>>,
     /// The tools called, for the chat's audit entry, and the proposal its propose tools left.
     audit: Mutex<(Vec<audit::Call>, Option<audit::Prop>)>,
+    /// The page tool's call the chat waits on the open page for (I167): its ID, and what hands
+    /// it its result.
+    wait: Mutex<Option<(String, Deliver)>>,
 }
 
 #[derive(Default)]
@@ -248,6 +255,7 @@ impl Chat {
             st: Mutex::new(State::default()),
             stream: Mutex::new(None),
             audit: Mutex::new((Vec::new(), None)),
+            wait: Mutex::new(None),
         }
     }
 
@@ -310,10 +318,17 @@ impl Chat {
             .into_iter()
             .filter(|st| !tools.iter().any(|t| t.name == st.name))
             .map(|st| {
-                let why = if st.why.is_empty() {
-                    "the model calls no tools".to_owned()
-                } else {
+                let page = self
+                    .a
+                    .registry()
+                    .get(&st.name)
+                    .is_some_and(|t| t.kind == Kind::Page);
+                let why = if !st.why.is_empty() {
                     st.why
+                } else if page && !self.base.is_empty() {
+                    "no open page edits the config".to_owned()
+                } else {
+                    "the model calls no tools".to_owned()
                 };
                 format!("{} ({why})", st.name)
             })
@@ -476,6 +491,11 @@ impl Chat {
         for t in [ping, stall].into_iter().flatten() {
             let _ = t.cancel();
         }
+        // The page's call waited on is given up with the chat (I167).
+        let waited = lock(&self.wait).take();
+        if let Some((_, d)) = waited {
+            d(Err("not answered: the chat ended".to_owned()));
+        }
         let (calls, prop) = std::mem::take(&mut *lock(&self.audit));
         if !calls.is_empty() {
             self.a.audit(audit::Entry {
@@ -620,6 +640,8 @@ impl Chat {
             catalog_bytes: usize::try_from((self.window / 10).saturating_mul(3))
                 .unwrap_or(usize::MAX),
             skill,
+            page_get: offered.iter().any(|t| t.name == pagetools::PAGE_GET),
+            page_edit: offered.iter().any(|t| t.name == pagetools::PAGE_EDIT),
         });
         let tools: Vec<model::Tool> = offered.iter().map(Tool::model).collect();
         let tools_text: String = tools
@@ -874,6 +896,13 @@ impl Chat {
                     ),
                     true,
                 );
+            } else if t.kind == Kind::Page {
+                self.calls.fetch_add(1, Ordering::SeqCst);
+                let next = i.saturating_add(1);
+                let me = Arc::clone(self);
+                let calls2 = Arc::clone(&calls);
+                self.run_page(&t, tc.clone(), move || me.run_calls(calls2, next, ask));
+                return;
             } else if t.kind == Kind::Ask {
                 self.calls.fetch_add(1, Ordering::SeqCst);
                 match parse_ask(&tc.arguments) {
@@ -918,6 +947,121 @@ impl Chat {
             return self.finish(REASON_ASK, "");
         }
         self.step();
+    }
+
+    /// Runs a call of `t`, a page tool (I167): `page_edit`'s checked in akit first, on the tools'
+    /// pool, then sent to the page, whose answer is its result, all within the page's bound; and
+    /// then `next`.
+    fn run_page(self: &Arc<Self>, t: &Tool, tc: ToolCall, next: impl FnOnce() + Send + 'static) {
+        if t.name == pagetools::PAGE_EDIT && tc.arguments.len() > pagetools::MAX_DRAFT_BYTES {
+            self.result(
+                Some(t),
+                &tc,
+                &format!(
+                    "error: not drafted: the draft is {} bytes, over the page's bound of {}; draft a smaller change, or a part of it at a time",
+                    tc.arguments.len(),
+                    pagetools::MAX_DRAFT_BYTES
+                ),
+                true,
+            );
+            return next();
+        }
+        let done = Arc::new(AtomicBool::new(false));
+        let next: Next = Arc::new(Mutex::new(Some(Box::new(next))));
+        let timer: Arc<Mutex<Option<SendTimer>>> = Arc::default();
+        let deliver: Deliver = {
+            let (me, done, next, t, tc, timer) = (
+                Arc::clone(self),
+                Arc::clone(&done),
+                Arc::clone(&next),
+                t.clone(),
+                tc.clone(),
+                Arc::clone(&timer),
+            );
+            Arc::new(move |out: Result<String, String>| {
+                if done.swap(true, Ordering::SeqCst) {
+                    return;
+                }
+                {
+                    let mut w = lock(&me.wait);
+                    if w.as_ref().is_some_and(|(id, _)| *id == tc.id) {
+                        *w = None;
+                    }
+                }
+                if let Some(t) = lock(&timer).take() {
+                    let _ = t.cancel();
+                }
+                match out {
+                    Ok(s) => me.result(Some(&t), &tc, &s, false),
+                    Err(e) => me.result(Some(&t), &tc, &format!("error: {e}"), true),
+                }
+                if let Some(f) = lock(&next).take() {
+                    f();
+                }
+            })
+        };
+        let wait = self.a.page_timeout();
+        let d2 = Arc::clone(&deliver);
+        *lock(&timer) = akio::timer::after_send(wait, move || {
+            d2(Err(format!(
+                "the page did not answer within {}: it may have been left or closed; read it with page_get before you draft again",
+                akit_config::duration::format(wait)
+            )));
+        })
+        .ok();
+        let send = {
+            let (me, done, deliver, tc) = (
+                Arc::clone(self),
+                Arc::clone(&done),
+                Arc::clone(&deliver),
+                tc.clone(),
+            );
+            move |args: String| {
+                if me.ended() || done.load(Ordering::SeqCst) {
+                    return;
+                }
+                *lock(&me.wait) = Some((tc.id.clone(), Arc::clone(&deliver)));
+                me.emit(&Ev {
+                    typ: pagetools::EVENT_PAGE_CALL,
+                    id: &tc.id,
+                    name: &tc.name,
+                    arguments: &args,
+                    ..Ev::default()
+                });
+            }
+        };
+        if t.name != pagetools::PAGE_EDIT {
+            return send(tc.arguments.clone());
+        }
+        let (me, d3) = (Arc::clone(self), Arc::clone(&deliver));
+        let args = tc.arguments.clone();
+        let job = Box::new(move || {
+            let level = me.a.level(&me.user);
+            let checked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                pagetools::check_page_edit(&args, level, &me.page)
+            }))
+            .unwrap_or_else(|_| Err("the check failed".to_owned()));
+            match checked {
+                Ok(a) => send(a),
+                Err(e) => d3(Err(format!("not drafted: {e}"))),
+            }
+        });
+        if self.a.0.tools_pool.try_execute(job).is_err() {
+            deliver(Err("the console is busy; try again shortly".to_owned()));
+        }
+    }
+
+    /// The page tool's call `id` the chat waits on, no longer waited on; `None` when it waits on
+    /// none such, or has ended.
+    pub(crate) fn take_wait(&self, id: &str) -> Option<Deliver> {
+        if self.ended() {
+            return None;
+        }
+        let mut w = lock(&self.wait);
+        if w.as_ref().is_some_and(|(x, _)| x == id) {
+            return w.take().map(|(_, d)| d);
+        }
+        None
     }
 
     /// Runs a call of `t` on the tools' pool, within [`TOOL_TIMEOUT`], and then `next`.

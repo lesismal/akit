@@ -26,6 +26,8 @@
 //! POST /api/chat            {"message" | "retry" | "answer", "conversation", "page", "lang"}:
 //!                           the chat, as Server-Sent Events ([`chat`])
 //! POST /api/chat/stop       {"conversation"}: its chat stopped
+//! POST /api/chat/page       {"conversation", "id", "result" | "error"}: the open page's answer
+//!                           to a page tool's call ([`pagetools`])
 //! GET  /api/tools           the tools, and which this user may call
 //! GET  /api/conversations   the user's conversations, the latest first
 //! GET  /api/conversations/<id>, DELETE  one, with the question it waits on; deleted
@@ -39,6 +41,9 @@
 //! GET  /api/audit           the audit log, the latest first ([`audit`])
 //! GET  /api/skills          the skills, built in and added ([`skills`]); POST one added
 //! GET  /api/skills/<name>, PUT, DELETE  one whole, changed, deleted; POST .../enable, .../disable
+//! GET  /api/mcp             the MCP server's state and the user's tokens ([`mcp`]);
+//!                           POST /api/mcp/tokens one made, shown once; DELETE .../<id> revoked
+//! *    /mcp                 the MCP server, on the console's address outside its session
 //! ```
 //!
 //! Nothing here blocks an I/O thread (rule 1): what writes the store runs on a pool of the
@@ -54,6 +59,7 @@ pub mod json;
 pub mod linediff;
 pub mod mcp;
 pub mod model;
+pub mod pagetools;
 pub mod prompt;
 pub mod proposal;
 pub mod redact;
@@ -271,6 +277,11 @@ struct Inner {
     started: Instant,
     /// The MCP server's tokens and what they hold while used (I166).
     mcp: mcp::State,
+    /// The wait for the open page's answer to a page tool's call, in milliseconds (I167).
+    page_ms: std::sync::atomic::AtomicU64,
+    /// The chats ended, for the tests that wait for one.
+    #[cfg(test)]
+    ended: (Mutex<u64>, std::sync::Condvar),
 }
 
 impl Assistant {
@@ -355,6 +366,7 @@ impl Assistant {
         let mut tools = tools::read_tools();
         tools.push(skills::load_tool());
         tools.extend(proposal::tools());
+        tools.extend(pagetools::tools());
         tools.extend(extra);
         let a = Assistant(Arc::new(Inner {
             o,
@@ -372,6 +384,11 @@ impl Assistant {
             skills: skills::Skills::default(),
             started: Instant::now(),
             mcp,
+            page_ms: std::sync::atomic::AtomicU64::new(
+                u64::try_from(pagetools::PAGE_TIMEOUT.as_millis()).unwrap_or(u64::MAX),
+            ),
+            #[cfg(test)]
+            ended: (Mutex::new(0), std::sync::Condvar::new()),
         }));
         a.load_skills();
         a
@@ -612,6 +629,59 @@ impl Assistant {
         if gone.is_some() {
             self.give_slot();
         }
+        #[cfg(test)]
+        {
+            let mut n = self
+                .0
+                .ended
+                .0
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            *n = n.saturating_add(1);
+            self.0.ended.1.notify_all();
+        }
+    }
+
+    /// The wait for the open page's answer to a page tool's call.
+    pub(crate) fn page_timeout(&self) -> std::time::Duration {
+        std::time::Duration::from_millis(self.0.page_ms.load(Ordering::SeqCst))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_page_timeout(&self, d: std::time::Duration) {
+        self.0.page_ms.store(
+            u64::try_from(d.as_millis()).unwrap_or(u64::MAX),
+            Ordering::SeqCst,
+        );
+    }
+
+    /// The chats ended so far.
+    #[cfg(test)]
+    pub(crate) fn chats_ended(&self) -> u64 {
+        *self
+            .0
+            .ended
+            .0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Waits up to 30s for `n` chats ended in all.
+    #[cfg(test)]
+    pub(crate) fn wait_chats_ended(&self, n: u64) {
+        let g = self
+            .0
+            .ended
+            .0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let (_g, t) = self
+            .0
+            .ended
+            .1
+            .wait_timeout_while(g, std::time::Duration::from_secs(30), |c| *c < n)
+            .unwrap_or_else(PoisonError::into_inner);
+        assert!(!t.timed_out(), "{n} chats ended: not by 30s");
     }
 
     fn running(&self, user: &str, conv: &str) -> Option<Arc<chat::Chat>> {
@@ -778,6 +848,7 @@ impl Module for Assistant {
             ("/api/providers/test", Method::Post) => self.test(ctx),
             ("/api/chat", Method::Post) => self.chat(ctx, user),
             ("/api/chat/stop", Method::Post) => self.stop_chat(ctx, user),
+            ("/api/chat/page", Method::Post) => self.page_answer(ctx, user),
             ("/api/tools", Method::Get) => ctx.respond(pages::json(200, self.tools_view(user))),
             ("/api/conversations", Method::Get) => self.conversations(ctx, user),
             ("/api/proposals", Method::Get) => self.proposals(ctx, user),

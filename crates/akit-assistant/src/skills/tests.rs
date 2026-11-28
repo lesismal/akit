@@ -1179,7 +1179,14 @@ fn builtin_skills_run() {
         want.extend(
             f.a.skill_tools(&sk, Level::Propose, &settings)
                 .into_iter()
-                .filter(|t| t.ok)
+                // No page is open: the page tools are not offered (I167).
+                .filter(|t| {
+                    t.ok && f
+                        .a
+                        .registry()
+                        .get(&t.name)
+                        .is_some_and(|x| x.kind != Kind::Page)
+                })
                 .map(|t| t.name),
         );
         want.sort();
