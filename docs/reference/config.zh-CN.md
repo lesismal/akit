@@ -1209,7 +1209,7 @@ admin {
 | `default_level` | 字符串：`off`、`read`、`edit`、`propose`、`apply` | `"read"` |  |
 | `default_model` | [对象](#cfg-admin-assistant-default-model) |  |  |
 | `limits` | [对象](#cfg-admin-assistant-limits) |  |  |
-| `mcp` | [对象](#cfg-admin-assistant-mcp) |  | **akit：**按 fit 的方式读取和检查；`/mcp` 上的 MCP 服务器随 I166 提供，在此之前不应答任何请求。 |
+| `mcp` | [对象](#cfg-admin-assistant-mcp) |  | **akit：**与 fit 相同（I166）：控制台地址上 `/mcp` 处的 Streamable HTTP，支持 2026-07-28 修订版以及 2025-03-26 至 2025-11-25 的会话；资源为 `akit://`，akit 的令牌以 `akitmcp_` 开头（从 fit 迁来的存储中由 fit 创建的 `fitmcp_` 令牌照样可用；fit 不接受 akit 的令牌）。 |
 | `params` | [对象](#cfg-admin-assistant-params) |  |  |
 | `providers` | [对象](#cfg-admin-assistant-providers)的列表 |  |  |
 | `users` | [对象](#cfg-admin-assistant-users)的列表 |  |  |

@@ -170,6 +170,19 @@ impl Api for Fake {
                     body: data.into_bytes(),
                 }
             }
+            ("GET", "/versions") => {
+                let vs: Vec<String> = (1..=c.versions.len())
+                    .map(|n| format!(r#"{{"version":{n}}}"#))
+                    .collect();
+                answer(
+                    200,
+                    &format!(
+                        r#"{{"current":{},"versions":[{}]}}"#,
+                        c.versions.len(),
+                        vs.join(",")
+                    ),
+                )
+            }
             ("GET", p) if p.starts_with("/versions/") => {
                 let n: usize = p["/versions/".len()..].parse().unwrap_or(0);
                 match c.versions.get(n.wrapping_sub(1)) {
@@ -314,7 +327,7 @@ impl Fake {
 #[derive(Default)]
 pub(crate) struct Mem {
     pub(crate) sec: Mutex<HashMap<String, Vec<u8>>>,
-    pub(crate) fail: bool,
+    pub(crate) fail: std::sync::atomic::AtomicBool,
 }
 
 impl Store for Mem {
@@ -323,7 +336,7 @@ impl Store for Mem {
     }
 
     fn set_section(&self, name: &str, data: &[u8]) -> Result<(), String> {
-        if self.fail {
+        if self.fail.load(std::sync::atomic::Ordering::SeqCst) {
             return Err("the store is read-only".into());
         }
         self.sec
@@ -431,6 +444,10 @@ pub(crate) fn serve(
 ) -> Fx {
     let m = a.clone();
     let service = akio_http::serve(move |ctx: &mut Context| {
+        if ctx.path() == crate::mcp::PATH {
+            m.serve_outside(ctx, crate::mcp::PATH);
+            return;
+        }
         let user = ctx.header("X-Test-User").unwrap_or("ada").to_owned();
         let path = ctx
             .path()

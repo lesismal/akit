@@ -19,9 +19,46 @@ done and where the work differs from the plan.
 | akio requests | A1–A24, A29, A30, A32, A33, A35–A38, A45, A48, A49, A51–A54, A57, A58, A63–A66, A75, A78, A79, A90–A94, A105, A108, A109, A111–A113, A117, A132–A135, A148, A165–A172, A180, A200, A214, A215, A220, A230–A238, A245 and A247–A249 on akio's main and pinned; A225 (an external review, L15) requested ([akio API requests](akio-api-requests.md)) |
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
-| AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills) and I165 (the evaluation) done; I166 next |
+| AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation) and I166 (the MCP server) done; I167 next |
 
 ## Log
+
+### 2026-11-28: I166, the assistant VII: the MCP server
+
+- The MCP server (fit's I130, `akit_assistant::mcp`): with `admin.assistant.mcp`, `/mcp` on the
+  console's address answers outside agents (Claude Code, Cursor, an SDK's client) over Streamable
+  HTTP, in the stateless revision 2026-07-28 (each request's version in its `_meta` and in the
+  headers checked against the body) and in the sessions of 2025-03-26 to 2025-11-25
+  (`initialize`, `Mcp-Session-Id`). Its methods, headers, error codes and results are fit's; the
+  server is named `akit` and its resources are `akit://` (decision row 101): the base and
+  effective config, the status, the versions, the schema and the config reference by chapter,
+  with the templates `akit://schema/{path}`, `akit://versions/{n}` and
+  `akit://docs/reference/{chapter}`. The tools are the registry's that run on the pool (neither
+  `ask_user` nor the page tools); the prompts are the enabled skills, their inputs checked as
+  arguments.
+- MCP tokens (`akitmcp_<id>_<secret>`) are made on the console's MCP page (`GET /api/m/ai/mcp`,
+  `POST /api/m/ai/mcp/tokens`, shown once, `DELETE /api/m/ai/mcp/tokens/<id>`), kept as fit
+  keeps them in the store's section `assistant.mcp`, a hash and never the secret; a store moved
+  from fit keeps its tokens working (`fitmcp_`). A token's level is its own within its user's,
+  at most propose: a propose tool adds a step to the token's one pending proposal, in a
+  conversation of the user's titled `MCP: <name>`, applied only in the console after the Apply
+  click and its confirm; no tool applies. Each token is bounded in requests a minute, requests at
+  once, request bytes, sessions, and the addresses it is used from (loopback by default); its
+  propose calls run one at a time. Nothing blocks the console's I/O thread: tools and resources
+  run on the tools' pool, a call bounded at 30 s, its SSE stream pinged every 15 s and cut when
+  the client takes nothing for 60 s or leaves, which gives the call up (a propose step it would
+  still add is not). Every call and read is in the audit log, with the source `mcp` and the
+  token's name; a tool that panics fails its call.
+- The console serves `/mcp` outside its session (`Module::serve_outside`, akit-roles), and tells
+  the assistant its URL for the answers' links to `#/ai/proposals`.
+- fit's `assistant/mcp` tests ported (`akit_assistant::mcp` tests: the modern and legacy
+  revisions and their checks, proposals at once and across a restart, bounds, timeout, a client
+  that reads nothing and one that reads late, rates, prompts, refusals, the tokens' page and
+  store), and `assistant_propose::mcp_proposal_applied_in_console` through `akit run`'s console.
+  fit's `test/mcpsdk` (the official Go MCP SDK v1.8.0's client) passes against akit's binary as
+  against fit's, in 2026-07-28, 2025-11-25 and 2025-06-18: it lists, reads, calls and proposes,
+  and the proposal applies in the console.
+- The evaluation's temporary directories are removed as each test ends. Next: I167.
 
 ### 2026-11-28: akio pinned at `659417fd`: A311
 

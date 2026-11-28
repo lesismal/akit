@@ -22,8 +22,10 @@ pub enum Kind {
     Ask,
 }
 
+/// What hears of a propose tool's step outside a chat: the proposal, and the members it changes.
+pub type OnProposal<'a> = &'a (dyn Fn(&crate::proposal::Proposal, &[String]) + Sync);
+
 /// A call being run.
-#[derive(Debug)]
 pub struct Call<'a> {
     /// The assistant.
     pub a: &'a Assistant,
@@ -39,6 +41,17 @@ pub struct Call<'a> {
     pub expired: Option<&'a AtomicBool>,
     /// The chat the call is made for, which hears of a proposal's step.
     pub(crate) chat: Option<&'a Arc<Chat>>,
+    /// What hears of a proposal's step outside a chat (I166: an MCP client's call).
+    pub(crate) on_proposal: Option<OnProposal<'a>>,
+}
+
+impl std::fmt::Debug for Call<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Call")
+            .field("user", &self.user)
+            .field("conv", &self.conv)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Call<'_> {
@@ -53,6 +66,9 @@ impl Call<'_> {
     pub(crate) fn proposed(&self, p: &crate::proposal::Proposal, changed: &[String]) {
         if let Some(c) = self.chat {
             c.on_proposed(p, changed);
+        }
+        if let Some(f) = self.on_proposal {
+            f(p, changed);
         }
     }
 

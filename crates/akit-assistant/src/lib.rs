@@ -49,8 +49,10 @@ pub mod audit;
 pub mod chat;
 pub mod conv;
 mod endpoints;
+pub mod external;
 pub mod json;
 pub mod linediff;
+pub mod mcp;
 pub mod model;
 pub mod prompt;
 pub mod proposal;
@@ -267,6 +269,8 @@ struct Inner {
     skills: skills::Skills,
     /// When the assistant started.
     started: Instant,
+    /// The MCP server's tokens and what they hold while used (I166).
+    mcp: mcp::State,
 }
 
 impl Assistant {
@@ -276,6 +280,11 @@ impl Assistant {
     /// the control plane.
     #[must_use]
     pub fn new(o: Options) -> Assistant {
+        Assistant::build(o, Vec::new())
+    }
+
+    /// [`Assistant::new`] with the tools `extra` beside the registry's own: the tests'.
+    pub(crate) fn build(o: Options, extra: Vec<registry::Tool>) -> Assistant {
         let raw = if o.settings.raw.is_empty() {
             "{}".to_owned()
         } else {
@@ -336,9 +345,17 @@ impl Assistant {
             }
         }
         log.bound(state.settings.limits.audit_entries());
+        let mcp = mcp::State::new(
+            o.store
+                .as_ref()
+                .and_then(|s| s.section(mcp::tokens::SECTION))
+                .as_deref(),
+            &o.log,
+        );
         let mut tools = tools::read_tools();
         tools.push(skills::load_tool());
         tools.extend(proposal::tools());
+        tools.extend(extra);
         let a = Assistant(Arc::new(Inner {
             o,
             state: Mutex::new(state),
@@ -354,6 +371,7 @@ impl Assistant {
             applies: Mutex::new(apply::Applies::default()),
             skills: skills::Skills::default(),
             started: Instant::now(),
+            mcp,
         }));
         a.load_skills();
         a
@@ -786,9 +804,28 @@ impl Module for Assistant {
                 let delete = method == Method::Delete;
                 self.conversation(ctx, user, &id, delete);
             }
+            ("/api/mcp", Method::Get | Method::Head) => {
+                ctx.respond(pages::json(200, self.mcp_view(user)));
+            }
+            ("/api/mcp", _) => ctx.respond(not_allowed("GET")),
+            ("/api/mcp/tokens", Method::Post) => self.mcp_create(ctx, user),
+            ("/api/mcp/tokens", _) => ctx.respond(not_allowed("POST")),
+            (p, Method::Delete) if p.starts_with("/api/mcp/tokens/") => {
+                let id = p.trim_start_matches("/api/mcp/tokens/").to_owned();
+                self.mcp_revoke(ctx, user, &id);
+            }
+            (p, _) if p.starts_with("/api/mcp/tokens/") => ctx.respond(not_allowed("DELETE")),
             ("/api/providers/test", _) => ctx.respond(not_allowed("POST")),
             _ => ctx.respond(pages::no_endpoint()),
         }
+    }
+
+    fn console_url(&self, url: Option<&str>) {
+        self.0.mcp.set_url(url);
+    }
+
+    fn serve_outside(&self, ctx: &mut Context, path: &str) -> Option<bool> {
+        (path == mcp::PATH).then(|| self.serve_mcp(ctx))
     }
 }
 

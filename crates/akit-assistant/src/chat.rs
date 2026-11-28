@@ -970,6 +970,7 @@ impl Chat {
                 conv: &me.conv,
                 expired: Some(&*late),
                 chat: Some(&me),
+                on_proposal: None,
             };
             let out = match run {
                 Some(f) => f(&call),

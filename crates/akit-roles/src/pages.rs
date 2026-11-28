@@ -39,6 +39,16 @@ pub trait Module: Send + Sync {
     /// which knows a port chosen when it starts. Nothing by default.
     fn console_url(&self, _url: Option<&str>) {}
 
+    /// Answers `ctx`, a request to the console it is served by at `path`, a path outside
+    /// `/api/` that the module serves itself, without the console's session (the assistant's MCP
+    /// server at `/mcp`, I166, whose clients carry a token of their own): whether the caller was
+    /// let in, for the console's bookkeeping of connections, or `None` for a path it does not
+    /// serve, which the console answers as its pages. On the console's I/O thread, as
+    /// [`serve`](Module::serve). Nothing by default.
+    fn serve_outside(&self, _ctx: &mut Context, _path: &str) -> Option<bool> {
+        None
+    }
+
     /// Whether a request of `user` to the console it is served by, past its session's check,
     /// may go on: `None`, or why not, answered 403. The cluster manager's module bounds by it what
     /// each user changes of the manager itself (I139, fit's `ConsoleGate`). Nothing by default.

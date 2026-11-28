@@ -18,9 +18,31 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
-| AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）和 I165（评测）已完成；下一个是 I166 |
+| AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）和 I166（MCP 服务器）已完成；下一个是 I167 |
 
 ## 日志
+
+### 2026-11-28：I166，助手 VII：MCP 服务器
+
+- MCP 服务器（fit 的 I130，`akit_assistant::mcp`）：设置 `admin.assistant.mcp` 后，控制台地址上的 `/mcp` 经 Streamable HTTP
+  应答外部代理（Claude Code、Cursor、SDK 的客户端），支持无状态的 2026-07-28 修订版（每个请求的版本在其 `_meta` 中，并在与请求体
+  核对的头部中）和 2025-03-26 至 2025-11-25 的会话（`initialize`、`Mcp-Session-Id`）。方法、头部、错误码和结果与 fit 相同；服务器
+  名为 `akit`，资源为 `akit://`（决定第 101 行）：基础配置和生效配置、状态、版本、schema，以及按章节的配置参考，模板为
+  `akit://schema/{path}`、`akit://versions/{n}` 和 `akit://docs/reference/{chapter}`。工具是注册表中在池上运行的那些（不含
+  `ask_user` 和页面工具）；提示是已启用的技能，其输入作为参数检查。
+- MCP 令牌（`akitmcp_<id>_<secret>`）在控制台的 MCP 页面上创建（`GET /api/m/ai/mcp`、`POST /api/m/ai/mcp/tokens`，只显示一次、
+  `DELETE /api/m/ai/mcp/tokens/<id>`），按 fit 的方式保存在存储分区 `assistant.mcp` 中，只存哈希、从不存密钥本身；从 fit 迁来的存储中
+  的令牌（`fitmcp_`）照样可用。令牌的级别是它自己的级别与其用户级别中较低者，最高为 propose：propose 工具向该令牌唯一待定的提案添加
+  一步，提案保存在该用户名为 `MCP: <名称>` 的对话中，只在控制台中经点击 Apply 并确认后应用；没有工具会应用它。每个令牌的每分钟请求数、
+  同时请求数、请求字节数、会话数和可使用的地址（默认回环）都有上限；它的 propose 调用逐个运行。不阻塞控制台的 I/O 线程：工具和资源在
+  工具池上运行，一次调用上限 30 秒，其 SSE 流每 15 秒发一次 ping，客户端 60 秒内什么都不取或离开时流被切断，调用随之放弃（它还要添加
+  的提案步骤不会添加）。每次调用和读取都记入审计日志，来源为 `mcp` 并带令牌名；panic 的工具使其调用失败。
+- 控制台在会话之外提供 `/mcp`（`Module::serve_outside`，akit-roles），并把自己的 URL 告诉助手，用于回答中指向 `#/ai/proposals` 的链接。
+- fit 的 `assistant/mcp` 测试已移植（`akit_assistant::mcp` 的测试：新旧修订版及其检查、同时提出和跨重启的提案、上限、超时、什么都不读
+  的客户端和晚读的客户端、速率、提示、拒绝、令牌页面和存储），并新增经 `akit run` 控制台的
+  `assistant_propose::mcp_proposal_applied_in_console`。fit 的 `test/mcpsdk`（官方 Go MCP SDK v1.8.0 的客户端）对 akit 的二进制与对
+  fit 的一样通过，覆盖 2026-07-28、2025-11-25 和 2025-06-18：列出、读取、调用和提出提案，提案在控制台中应用。
+- 评测的临时目录在每个测试结束时删除。下一个：I167。
 
 ### 2026-11-28：akio 固定在 `659417fd`：A311
 

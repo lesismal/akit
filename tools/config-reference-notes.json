@@ -119,8 +119,8 @@
       "zh": "按 fit 的方式读取和检查（I160）。控制台以模块 `ai` 提供助手；“设置”页把设置连同各提供方的密钥整体保存到存储的 `assistant` 分区（fit 的文档），此后从那里读取（决定 044）。密钥从不应答、记录日志或导出。没有 `admin.store` 时设置取自本成员，无法从页面保存；密钥则来自 `api_key_env`。"
     },
     "admin.assistant.mcp": {
-      "en": "Read and checked as fit's; the MCP server at `/mcp` comes with I166 and answers nothing before it.",
-      "zh": "按 fit 的方式读取和检查；`/mcp` 上的 MCP 服务器随 I166 提供，在此之前不应答任何请求。"
+      "en": "As fit's (I166): Streamable HTTP at `/mcp` on the console's address, in the revision 2026-07-28 and in 2025-03-26 to 2025-11-25's sessions; the resources are `akit://`, and akit's tokens start `akitmcp_` (a token fit made, `fitmcp_`, is taken from a store moved over; fit refuses akit's).",
+      "zh": "与 fit 相同（I166）：控制台地址上 `/mcp` 处的 Streamable HTTP，支持 2026-07-28 修订版以及 2025-03-26 至 2025-11-25 的会话；资源为 `akit://`，akit 的令牌以 `akitmcp_` 开头（从 fit 迁来的存储中由 fit 创建的 `fitmcp_` 令牌照样可用；fit 不接受 akit 的令牌）。"
     },
     "admin.cluster": {
       "en": "Read and checked as fit's (I130); the manager runs since I132, its link listener (`link_address`) since I139b. The manager keeps its members in the store's `cluster` section, fit's document (decision 041).",

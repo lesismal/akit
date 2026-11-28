@@ -60,6 +60,7 @@ fn propose_late(
         conv,
         expired,
         chat: None,
+        on_proposal: None,
     };
     (a.registry().get(tool).unwrap().run.unwrap())(&call)
 }
@@ -229,6 +230,7 @@ fn propose_checks() {
         conv: "none",
         expired: None,
         chat: None,
+        on_proposal: None,
     };
     assert_eq!(run_config(&none).unwrap_err(), NO_CONVERSATION);
     let big = format!(r#"{{"summary": "{}"}}"#, "x".repeat(MAX_BYTES));
@@ -1520,7 +1522,7 @@ fn audit_log() {
     // memory.
     let bad = Arc::new(Mem {
         sec: Mutex::new([(audit::SECTION.to_owned(), b"[1]".to_vec())].into()),
-        fail: true,
+        fail: AtomicBool::new(true),
     });
     let h = start_with("", vec![text("-")], |o| {
         o.store = Some(bad as Arc<dyn Store>);

@@ -648,7 +648,7 @@ fn user_skills_bounds() {
 
     // A store that refuses keeps what was.
     let ro = Arc::new(Mem {
-        fail: true,
+        fail: std::sync::atomic::AtomicBool::new(true),
         ..Mem::default()
     });
     let h = start_with(r#", "default_level": "apply""#, vec![text("-")], |o| {
@@ -1023,6 +1023,7 @@ fn skill_load_edges() {
             conv: "",
             expired: None,
             chat: None,
+            on_proposal: None,
         };
         run_load(&call)
     };

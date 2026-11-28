@@ -324,14 +324,20 @@ impl Console {
         } else {
             max_body
         };
-        Console::start_kind(
+        let ai = assistant.clone();
+        let console = Console::start_kind(
             c,
             Kind::Admin(Arc::new(api), modules, opts.cluster.clone(), assistant),
             COOKIE.to_owned(),
             max_body,
             temporary,
             opts,
-        )
+        )?;
+        // The assistant's MCP page and answers link to the console (I166).
+        if let Some(ai) = ai {
+            ai.console_url(Some(&console.url()));
+        }
+        Ok(console)
     }
 
     /// Listens where `c`, a role's `console`, says and serves the role's pages: its `module`
@@ -758,6 +764,17 @@ impl Pages {
             }
         }
         let path = ctx.path().to_owned();
+        // The assistant's MCP server (I166): its clients carry a token of their own, which it
+        // checks, not the console's session.
+        if path == akit_assistant::mcp::PATH {
+            if let Some(ai) = self.module(akit_assistant::MODULE_ID) {
+                ctx.add_response_header("Cache-Control", "no-store");
+                if let Some(authed) = ai.serve_outside(ctx, &path) {
+                    self.conns.authenticated(conn.as_ref(), authed);
+                    return;
+                }
+            }
+        }
         if !path.starts_with("/api/") {
             ctx.add_response_header("Cache-Control", "no-cache");
             return ctx.respond(super::pages::serve(ctx.method(), &path));

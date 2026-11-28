@@ -94,13 +94,18 @@ impl Drop for Fixture {
 /// `akit run`'s console with an assistant whose model answers `turns`, ada's level apply, and a
 /// control thread that applies the changes it is handed.
 fn start(turns: Vec<Turn>) -> Fixture {
+    start_with(turns, "")
+}
+
+/// [`start`], the assistant's settings with the members `extra` after ada's level.
+fn start_with(turns: Vec<Turn>, extra: &str) -> Fixture {
     let (model, sc) = script(turns);
     let hash = akio_crypto::bcrypt::hash(b"pw", akio_crypto::bcrypt::MIN_COST).unwrap();
     let text = format!(
         r#"{{"admin": {{"address": "127.0.0.1:0",
             "console": {{"address": "127.0.0.1:0", "users": [{{"username": "ada", "password_hash": "{hash}"}}]}},
             "assistant": {{"providers": [{{"name": "local", "kind": "openai_compatible", "base_url": "{}/v1", "models": [{{"name": "m"}}]}}],
-              "users": [{{"username": "ada", "level": "apply"}}]}}}},
+              "users": [{{"username": "ada", "level": "apply"}}]{extra}}}}},
           "listeners": [{{"name": "web", "address": "127.0.0.1:0"}}],
           "upstreams": [{{"name": "app", "addresses": ["127.0.0.1:9"]}}],
           "routes": [{{"name": "app", "match": {{"path": ["/app"]}},
@@ -416,4 +421,110 @@ fn proposals_applied_in_process() {
         "{body}"
     );
     assert!(b(&log, "kept"), "{body}");
+}
+
+/// The MCP server's request `method` of the modern revision with `params`, a JSON object's
+/// members, sent with the token `tok` to the console's `/mcp`, outside its session: the status
+/// and the JSON-RPC response, the last event of a stream.
+fn mcp(addr: SocketAddr, tok: &str, method: &str, params: &str, name: &str) -> (u16, Value) {
+    let meta = r#""_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}"#;
+    let params = if params.is_empty() {
+        format!("{{{meta}}}")
+    } else {
+        format!("{{{meta},{params}}}")
+    };
+    let body = format!(r#"{{"jsonrpc":"2.0","id":1,"method":"{method}","params":{params}}}"#);
+    let mut st = TcpStream::connect(addr).unwrap();
+    st.set_read_timeout(Some(Duration::from_secs(30))).unwrap();
+    let mut req = format!(
+        "POST /mcp HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\nContent-Type: application/json\r\nAccept: application/json, text/event-stream\r\nMcp-Protocol-Version: 2026-07-28\r\nMcp-Method: {method}\r\nContent-Length: {}\r\n",
+        body.len()
+    );
+    if !tok.is_empty() {
+        req.push_str(&format!("Authorization: Bearer {tok}\r\n"));
+    }
+    if !name.is_empty() {
+        req.push_str(&format!("Mcp-Name: {name}\r\n"));
+    }
+    req.push_str("\r\n");
+    req.push_str(&body);
+    st.write_all(req.as_bytes()).unwrap();
+    let mut raw = Vec::new();
+    let _ = st.read_to_end(&mut raw);
+    let (status, body) = split(&raw);
+    let data = body
+        .lines()
+        .filter_map(|l| l.strip_prefix("data: "))
+        .next_back()
+        .unwrap_or(&body)
+        .to_owned();
+    (status, parse(&data).unwrap_or(Value::Null))
+}
+
+/// I166: an MCP client of the console's `/mcp`, with a token ada made on the MCP page, lists the
+/// tools (no apply among them) and proposes a route; the proposal waits in the console, where
+/// ada's apply puts it in the running config, and nothing of the MCP server's applies it.
+#[test]
+fn mcp_proposal_applied_in_console() {
+    let f = start_with(vec![Turn::Text("-".into())], r#", "mcp": {}"#);
+    let br = login(f.addr, "ada");
+    let (status, out) = send(
+        &br,
+        "POST",
+        "/api/m/ai/mcp/tokens",
+        Some(r#"{"name": "agent", "level": "propose", "days": 1}"#),
+    );
+    assert_eq!(status, 200, "{out}");
+    let tok = s(&parse(&out).unwrap(), "token").to_owned();
+    assert!(tok.starts_with("akitmcp_"), "{out}");
+
+    let (status, v) = mcp(f.addr, "", "tools/list", "", "");
+    assert_eq!(status, 401, "{v:?}");
+    let (status, v) = mcp(f.addr, &tok, "tools/list", "", "");
+    assert_eq!(status, 200, "{v:?}");
+    let names: Vec<String> = match v.get("result").and_then(|r| r.get("tools")) {
+        Some(Value::Array(ts)) => ts.iter().map(|t| s(t, "name").to_owned()).collect(),
+        _ => panic!("{v:?}"),
+    };
+    assert!(names.iter().any(|n| n == "config_propose"), "{names:?}");
+    assert!(!names.iter().any(|n| n.contains("apply")), "{names:?}");
+
+    let before = f.configs.current().data().to_owned();
+    let (status, v) = mcp(
+        f.addr,
+        &tok,
+        "tools/call",
+        r#""name":"config_propose","arguments":{"summary":"Add /mcp-health","ops":[{"op":"add","path":"/routes/-","value":{"name":"mcp-health","match":{"path":["/mcp-health"]},"handler":{"module":"respond","params":{"body":"ok"}}}}]}"#,
+        "config_propose",
+    );
+    assert_eq!(status, 200, "{v:?}");
+    let text = akit_assistant::json::compact(&v);
+    assert!(
+        text.contains(r#""isError":false"#) && text.contains("/#/ai/proposals"),
+        "{text}"
+    );
+    assert!(
+        !text.contains(ROUTE_PASSWORD_HASH),
+        "a secret over MCP: {text}"
+    );
+    assert_eq!(f.configs.current().data(), before, "applied by MCP");
+
+    let (status, body) = send(&br, "GET", "/api/m/ai/proposals", None);
+    assert_eq!(status, 200, "{body}");
+    let list = parse(&body).unwrap();
+    let Some(Value::Array(ps)) = list.get("proposals") else {
+        panic!("{body}")
+    };
+    let p = ps
+        .iter()
+        .find(|p| s(p, "title") == "MCP: agent")
+        .expect(&body);
+    let conv = s(p, "conversation").to_owned();
+    let (status, body) = send(&br, "GET", &format!("/api/m/ai/proposals/{conv}"), None);
+    assert_eq!(status, 200, "{body}");
+    let v = parse(&body).unwrap().get("proposal").cloned().unwrap();
+    let (status, out) = apply_it(&br, &conv, &v);
+    assert_eq!(status, 200, "{out:?}");
+    assert!(f.configs.current().data().contains("/mcp-health"));
+    assert!(f.configs.current().data().contains(ROUTE_PASSWORD_HASH));
 }
