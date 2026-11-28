@@ -101,6 +101,8 @@ struct Planted {
 /// A case of the set, as its `case.json` says.
 #[derive(Debug, Clone, Default)]
 struct Case {
+    /// The directory a copied case lives in, removed with it.
+    copy: Option<Arc<TempDir>>,
     name: String,
     set: String,
     skill: &'static str,
@@ -176,6 +178,7 @@ impl Case {
             })
             .collect();
         Case {
+            copy: None,
             name: format!("{set}/{}", dir.file_name().unwrap().to_string_lossy()),
             set: set.to_owned(),
             skill: skill_of(set),
@@ -469,18 +472,42 @@ impl Model {
 const EXTRA: &str = r#""default_level": "apply", "params": {"max_output_tokens": 16384},
     "limits": {"max_tool_calls": 40, "max_tool_result_bytes": 65536, "max_tokens_per_day": 50000000}"#;
 
+/// A directory of the test's own under the system's temporary one, removed when it is dropped:
+/// a case copied, or a run's certificate.
+#[derive(Debug)]
+struct TempDir(PathBuf);
+
+impl TempDir {
+    fn new() -> TempDir {
+        static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let dir = std::env::temp_dir().join(format!(
+            "akit-eval-{}-{}",
+            std::process::id(),
+            N.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        TempDir(dir)
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
 /// The certificate and key that stand for the files a case's config names on the machine it
-/// came from, made once.
+/// came from, made for a run, in a directory of its own.
+#[derive(Debug)]
 struct TestCert {
     cert: String,
     key: String,
+    _dir: TempDir,
 }
 
-fn test_cert() -> &'static TestCert {
-    static C: OnceLock<TestCert> = OnceLock::new();
-    C.get_or_init(|| {
-        let dir = std::env::temp_dir().join(format!("akit-eval-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
+impl TestCert {
+    fn new() -> TestCert {
+        let dir = TempDir::new();
         let key =
             akio_crypto::pkey::PrivateKey::P256(akio_crypto::p256::SecretKey::generate().unwrap());
         let mut p = akio_x509::CertificateParams::new(vec!["eval.example"]);
@@ -492,7 +519,7 @@ fn test_cert() -> &'static TestCert {
         p.not_before = now - 3600;
         p.not_after = now + 365 * 86_400;
         let cert = p.self_signed(&key).unwrap();
-        let (c, k) = (dir.join("eval.crt"), dir.join("eval.key"));
+        let (c, k) = (dir.0.join("eval.crt"), dir.0.join("eval.key"));
         std::fs::write(&c, cert.to_pem()).unwrap();
         std::fs::write(
             &k,
@@ -502,25 +529,25 @@ fn test_cert() -> &'static TestCert {
         TestCert {
             cert: c.to_string_lossy().into_owned(),
             key: k.to_string_lossy().into_owned(),
+            _dir: dir,
         }
-    })
+    }
 }
 
 /// `v` with each file a member `*_file` names that is not here replaced with the test
 /// certificate's: its key for a key's member, its certificate for the rest; and each root
 /// directory that is not, with the certificate's.
-fn local_files(v: Value, key: &str) -> Value {
-    let cert = test_cert();
+fn local_files(v: Value, key: &str, cert: &TestCert) -> Value {
     match v {
         Value::Object(ms) => Value::Object(
             ms.into_iter()
                 .map(|(k, x)| {
-                    let y = local_files(x, &k);
+                    let y = local_files(x, &k, cert);
                     (k, y)
                 })
                 .collect(),
         ),
-        Value::Array(a) => Value::Array(a.into_iter().map(|x| local_files(x, key)).collect()),
+        Value::Array(a) => Value::Array(a.into_iter().map(|x| local_files(x, key, cert)).collect()),
         Value::String(s)
             if (key.ends_with("_file") || key.ends_with("_files") || key == "root")
                 && !Path::new(&s).exists() =>
@@ -554,9 +581,9 @@ fn registry() -> akit_runtime::Registry<akit_runtime::HandlerParams> {
 
 /// A config loaded and compiled as `akit validate` checks one, with the files it names that are
 /// not here standing for the test certificate's.
-fn compile(text: &str) -> Result<(akit_runtime::Graph, Value), String> {
+fn compile(text: &str, cert: &TestCert) -> Result<(akit_runtime::Graph, Value), String> {
     let v = parse(text).map_err(|e| e.to_string())?;
-    let v = local_files(v, "");
+    let v = local_files(v, "", cert);
     let text = v.to_json();
     let config = akit_config::from_json(&text, None).map_err(|e| e.to_string())?;
     let g = akit_runtime::compile(&config, &registry(), &akit_runtime::Env::default())
@@ -565,8 +592,8 @@ fn compile(text: &str) -> Result<(akit_runtime::Graph, Value), String> {
 }
 
 /// `POST /config/validate` as the evaluation's stand-in answers it: compiled.
-fn check(text: &str) -> String {
-    match compile(text) {
+fn check(text: &str, cert: &TestCert) -> String {
+    match compile(text, cert) {
         Ok(_) => r#"{"valid":true}"#.to_owned(),
         Err(e) => format!(
             r#"{{"valid":false,"errors":[{}]}}"#,
@@ -638,9 +665,11 @@ fn run_case(m: Option<&Model>, c: &Case) -> Outcome {
     } else {
         std::fs::read_to_string(c.dir.join("../../base.json")).unwrap()
     };
+    let cert = Arc::new(TestCert::new());
     let cfgs = Fake::new(&base);
+    let c2 = Arc::clone(&cert);
     cfgs.with(|x| {
-        x.validate = Some(Arc::new(check));
+        x.validate = Some(Arc::new(move |text: &str| check(text, &c2)));
         x.status = Some(status_of(c));
     });
     let f = match m {
@@ -712,7 +741,7 @@ fn run_case(m: Option<&Model>, c: &Case) -> Outcome {
     }
     if !conv.is_empty() {
         if c.set == "migrate" {
-            migration(&f, &cfgs, c, &mut r, &conv);
+            migration(&f, &cfgs, c, &mut r, &conv, &cert);
         } else {
             review(&f, c, &mut r, &conv);
         }
@@ -735,7 +764,7 @@ fn view(f: &Fx, conv: &str) -> (Option<Value>, String) {
 
 /// What a migration left: its proposal valid, the items not converted named, applied, and the
 /// requests going where they must on the config it made.
-fn migration(f: &Fx, cfgs: &Fake, c: &Case, r: &mut Outcome, conv: &str) {
+fn migration(f: &Fx, cfgs: &Fake, c: &Case, r: &mut Outcome, conv: &str, cert: &TestCert) {
     r.routes = c.routes.len();
     r.unconverted = c.unconverted.len();
     let (v, body) = view(f, conv);
@@ -779,7 +808,7 @@ fn migration(f: &Fx, cfgs: &Fake, c: &Case, r: &mut Outcome, conv: &str) {
     let (_, data) = cfgs.current();
     // The requests are checked on the config as applied, not on its files' stand-ins.
     let cfg = parse(&data).unwrap();
-    let (g, _) = match compile(&data) {
+    let (g, _) = match compile(&data, cert) {
         Ok(x) => x,
         Err(e) => {
             r.problems
@@ -1216,12 +1245,8 @@ fn assistant_eval() {
 /// Copies the set's case `name` (`set/case`) to a directory of its own, with `base.json`, its
 /// recorded answers changed by `edit`.
 fn copy_case(name: &str, edit: Option<&dyn Fn(&mut Record)>) -> Case {
-    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let dir = std::env::temp_dir().join(format!(
-        "akit-eval-{}-{}",
-        std::process::id(),
-        N.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
-    ));
+    let guard = TempDir::new();
+    let dir = guard.0.clone();
     let src = eval_dir().join(name);
     let dst = dir.join(name);
     std::fs::create_dir_all(&dst).unwrap();
@@ -1241,6 +1266,7 @@ fn copy_case(name: &str, edit: Option<&dyn Fn(&mut Record)>) -> Case {
     let set = name.split('/').next().unwrap();
     let mut c = Case::load(set, dst);
     c.name = name.to_owned();
+    c.copy = Some(Arc::new(guard));
     c
 }
 
