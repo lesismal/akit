@@ -53,6 +53,9 @@ akit-media = { workspace = true }
 akit-tls = { workspace = true }
 
 [dev-dependencies]
+# The stand-ins of the model APIs the assistant's tests call (I161), for the assistant across a
+# cluster (I169).
+akit-assistant = { workspace = true, features = ["stand-ins"] }
 # Torrents the BitTorrent tests make and the clients they drive (I151).
 akio-bittorrent = { workspace = true }
 akio-deflate = { workspace = true }

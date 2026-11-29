@@ -172,6 +172,11 @@ pub struct Options {
     /// Where `llm.proxy`'s agents' API is bound, which the assistant's `llm_proxy` providers
     /// call (I161).
     pub assistant_proxy_addr: Option<akit_assistant::ProxyAddr>,
+    /// The cluster this akit manages, which the assistant's cluster tools read and plan on
+    /// (I169), and the bound its roles set on each user's level of the assistant.
+    pub assistant_cluster: Option<Arc<dyn akit_assistant::cluster::Cluster>>,
+    /// See [`assistant_cluster`](Options::assistant_cluster).
+    pub assistant_level_cap: Option<akit_assistant::LevelCap>,
 }
 
 /// The origins of [`Options::media_origins`], for the console's `Host`.
@@ -207,6 +212,7 @@ impl fmt::Debug for Options {
             .field("cluster", &self.cluster.is_some())
             .field("assistant_store", &self.assistant_store.is_some())
             .field("assistant_engine", &self.assistant_engine.is_some())
+            .field("assistant_cluster", &self.assistant_cluster.is_some())
             .finish()
     }
 }
@@ -240,6 +246,8 @@ impl Default for Options {
             assistant_engine: None,
             assistant_roots: None,
             assistant_proxy_addr: None,
+            assistant_cluster: None,
+            assistant_level_cap: None,
         }
     }
 }
@@ -591,6 +599,8 @@ pub struct Server {
     console: Option<crate::console::server::Console>,
     /// The TLS certificate's files, read again when they change (I94).
     certs: Option<Reloader>,
+    /// The console's assistant, when `admin.assistant` is set (I160).
+    assistant: Option<akit_assistant::Assistant>,
 }
 
 impl fmt::Debug for Server {
@@ -702,6 +712,9 @@ impl Server {
                     proxy_addr: opts.assistant_proxy_addr.clone(),
                     // The read tools read the Admin API in process (I162).
                     api: Some(Arc::new(LocalApi(shared.clone()))),
+                    // On a manager, the cluster tools and the roles' bound (I169).
+                    cluster: opts.assistant_cluster.clone(),
+                    level_cap: opts.assistant_level_cap.clone(),
                     log: Arc::new(|msg: String| {
                         akit_observe::logger::log(
                             akit_observe::logger::Logger::Admin,
@@ -710,7 +723,7 @@ impl Server {
                         );
                     }),
                 };
-                Some(akit_assistant::Assistant::new(o).module())
+                Some(akit_assistant::Assistant::new(o))
             }
             _ => None,
         };
@@ -729,7 +742,7 @@ impl Server {
                     ..shared.clone()
                 },
                 opts,
-                assistant,
+                assistant.as_ref().map(akit_assistant::Assistant::module),
             )?),
             None => None,
         };
@@ -798,7 +811,15 @@ impl Server {
             unix,
             console,
             certs,
+            assistant,
         })
+    }
+
+    /// The console's assistant, when `admin.assistant` is set (I160): what a cluster manager's
+    /// Users page reads each user's level of (I169).
+    #[must_use]
+    pub fn assistant(&self) -> Option<&akit_assistant::Assistant> {
+        self.assistant.as_ref()
     }
 
     /// Looks at the API's and the console's certificate files once (I94): `-watch-certs`, every

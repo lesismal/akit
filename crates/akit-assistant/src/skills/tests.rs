@@ -227,8 +227,8 @@ fn skill_prompt() {
     assert!(!sys.contains("- port"), "{sys}");
 }
 
-/// The tools of fit that akit's assistant has not yet, by the iteration that brings them: a
-/// built-in skill may name them, and its runs wait for them.
+/// The tools of fit that akit's assistant has not yet, by the iteration that brings them, or
+/// that only a cluster's manager has: a built-in skill may name them, and its runs wait for them.
 const TOOLS_TO_COME: &[(&str, &str)] = &[
     ("page_get", "I167"),
     ("page_edit", "I167"),
@@ -240,15 +240,15 @@ const TOOLS_TO_COME: &[(&str, &str)] = &[
     ("media_session_end_propose", "I168"),
     ("playback_sessions", "I168"),
     ("channels_status", "I168"),
-    ("cluster_members", "I169"),
-    ("cluster_metrics", "I169"),
-    ("cluster_log_tail", "I169"),
-    ("cluster_certs", "I169"),
-    ("cluster_rollouts", "I169"),
-    ("cluster_templates", "I169"),
-    ("cluster_op_propose", "I169"),
-    ("rollout_propose", "I169"),
-    ("drift_fix_propose", "I169"),
+    ("cluster_members", "a manager's (admin.cluster)"),
+    ("cluster_metrics", "a manager's (admin.cluster)"),
+    ("cluster_log_tail", "a manager's (admin.cluster)"),
+    ("cluster_certs", "a manager's (admin.cluster)"),
+    ("cluster_rollouts", "a manager's (admin.cluster)"),
+    ("cluster_templates", "a manager's (admin.cluster)"),
+    ("cluster_op_propose", "a manager's (admin.cluster)"),
+    ("rollout_propose", "a manager's (admin.cluster)"),
+    ("drift_fix_propose", "a manager's (admin.cluster)"),
     ("sync_pipelines", "the sync track"),
     ("sync_dry_run", "the sync track"),
     ("sync_test", "the sync track"),

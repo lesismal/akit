@@ -183,6 +183,8 @@ pub struct Parts<'a> {
     pub page_get: bool,
     /// See [`page_get`](Parts::page_get).
     pub page_edit: bool,
+    /// Whether akit manages a cluster (I169): the system prompt says what the cluster tools do.
+    pub cluster: bool,
 }
 
 /// The current skill as the system prompt carries it: its prompt, the inputs the person gave
@@ -214,6 +216,10 @@ pub fn system(p: &Parts<'_>) -> String {
     });
     if p.level >= Level::Propose {
         b.push_str(PROPOSE_PROMPT);
+    }
+    if p.cluster {
+        b.push_str("\n\n");
+        b.push_str(&crate::cluster::note());
     }
     crate::pagetools::write_prompt(&mut b, p.level, p.page_get, p.page_edit);
     if !p.proposal.is_empty() {

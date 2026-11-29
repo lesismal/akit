@@ -419,6 +419,8 @@ pub(crate) fn options(
         limits: crate::model::Limits::default(),
         proxy_addr: None,
         api: Some(Arc::new(api)),
+        cluster: None,
+        level_cap: None,
     }
 }
 

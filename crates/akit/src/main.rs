@@ -41,6 +41,7 @@
 //! - `version`, `help`.
 
 mod adapt;
+mod assistant_cluster;
 mod boot;
 mod bt;
 mod build_cli;
@@ -1638,6 +1639,13 @@ fn run(args: &[String]) -> ExitCode {
                 match akit_cluster::Manager::new(o) {
                     Ok(m) => {
                         api_opts.cluster = Some(m.module());
+                        // The assistant's cluster tools, and its level bounded by the users'
+                        // roles here (I169).
+                        api_opts.assistant_cluster =
+                            Some(Arc::new(assistant_cluster::Manager(m.assistant())));
+                        let roles = m.clone();
+                        api_opts.assistant_level_cap =
+                            Some(Arc::new(move |user: &str| roles.assistant_cap(user)));
                         // Its endpoints for akit cluster, on the Admin API alone (I139c).
                         let me = m.clone();
                         api_opts.cluster_api =
@@ -1764,6 +1772,13 @@ fn run(args: &[String]) -> ExitCode {
             }
             match akit_admin::Server::start(a, configs.clone(), submit, &api_opts) {
                 Ok(s) => {
+                    // The manager's Users page shows each user's level of the assistant (I169).
+                    if let (Some(m), Some(ai)) = (&cluster, s.assistant()) {
+                        let ai = ai.clone();
+                        m.set_assistant_level(Arc::new(move |user: &str| {
+                            ai.settings().level(user)
+                        }));
+                    }
                     println!("akit: admin API on {}", s.address());
                     if let Some(url) = s.console_url() {
                         println!("akit: console on {url}");

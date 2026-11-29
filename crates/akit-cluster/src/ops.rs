@@ -132,7 +132,7 @@ impl Purge {
         Ok(())
     }
 
-    fn json(&self) -> String {
+    pub(crate) fn json(&self) -> String {
         let mut o = Obj::new().str_omit("zone", &self.zone);
         for (k, l) in [
             ("keys", &self.keys),
@@ -387,6 +387,37 @@ pub(crate) fn reply_problem(r: &Reply, what: &str) -> Problem {
     .with_status(r.status)
 }
 
+/// Whether `names` are free of other operations and rollouts, and one more operation may run.
+fn free(ops: &Ops, names: &[String]) -> Result<(), Refusal> {
+    let taken: Vec<String> = names
+        .iter()
+        .filter_map(|n| ops.busy.get(n).map(|id| format!("{n} ({id})")))
+        .collect();
+    if !taken.is_empty() {
+        return Err(Refusal::Conflict(format!(
+            "an operation runs on {} already: wait for it to end",
+            taken.join(", ")
+        )));
+    }
+    if ops.running >= MAX_RUNNING_OPS {
+        return Err(Refusal::Busy(format!(
+            "{MAX_RUNNING_OPS} operations run already; try again once one ends"
+        )));
+    }
+    Ok(())
+}
+
+/// The latest `n` operations kept, the latest first, as JSON.
+pub(crate) fn latest(m: &Manager, n: usize) -> Vec<String> {
+    lock(&m.0.ops)
+        .list
+        .iter()
+        .rev()
+        .take(n)
+        .map(|o| lock(o).json())
+        .collect()
+}
+
 type Done = Box<dyn FnOnce(Result<(Option<String>, String, u64, u64), Problem>) + Send>;
 
 impl Manager {
@@ -513,9 +544,13 @@ impl Manager {
         Ok(names)
     }
 
-    /// Starts an operation as `user`, and returns it as it starts, every member pending: fit's
-    /// `StartOp`.
-    fn start_op(&self, user: &str, v: &Value) -> Result<String, Refusal> {
+    /// Checks the operation `v` as `user` would start it now, without starting it: its op,
+    /// group, members (sorted) and purge. fit's `checkOpLocked`.
+    pub(crate) fn check_op(
+        &self,
+        user: &str,
+        v: &Value,
+    ) -> Result<(String, String, Vec<String>, Option<Purge>), Refusal> {
         let op = json::str_of(v, "op").to_owned();
         if !OPS.contains(&op.as_str()) {
             return Err(Refusal::Field(field(
@@ -540,6 +575,11 @@ impl Manager {
         } else if purge.is_some() {
             return Err(Refusal::Field(field("purge", "only a purge takes purge")));
         }
+        if self.0.closed.load(Ordering::Acquire) {
+            return Err(Refusal::Unavailable(
+                "the manager is shutting down".to_owned(),
+            ));
+        }
         let ro = self.read_only();
         if !ro.is_empty() {
             // An operation is recorded in the audit log, which a read-only document cannot keep.
@@ -552,23 +592,17 @@ impl Manager {
             user,
             &crate::roles::Need::on(crate::roles::OPERATOR, names.clone()),
         )?;
+        free(&lock(&self.0.ops), &names)?;
+        Ok((op, group, names, purge))
+    }
+
+    /// Starts an operation as `user`, and returns it as it starts, every member pending: fit's
+    /// `StartOp`.
+    fn start_op(&self, user: &str, v: &Value) -> Result<String, Refusal> {
+        let (op, group, names, purge) = self.check_op(user, v)?;
         let op = {
             let mut ops = lock(&self.0.ops);
-            let taken: Vec<String> = names
-                .iter()
-                .filter_map(|n| ops.busy.get(n).map(|id| format!("{n} ({id})")))
-                .collect();
-            if !taken.is_empty() {
-                return Err(Refusal::Conflict(format!(
-                    "an operation runs on {} already: wait for it to end",
-                    taken.join(", ")
-                )));
-            }
-            if ops.running >= MAX_RUNNING_OPS {
-                return Err(Refusal::Busy(format!(
-                    "{MAX_RUNNING_OPS} operations run already; try again once one ends"
-                )));
-            }
+            free(&ops, &names)?;
             let op = Op {
                 id: new_id(),
                 op,

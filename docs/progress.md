@@ -19,9 +19,57 @@ done and where the work differs from the plan.
 | akio requests | A1–A24, A29, A30, A32, A33, A35–A38, A45, A48, A49, A51–A54, A57, A58, A63–A66, A75, A78, A79, A90–A94, A105, A108, A109, A111–A113, A117, A132–A135, A148, A165–A172, A180, A200, A214, A215, A220, A230–A238, A245 and A247–A249 on akio's main and pinned; A225 (an external review, L15) requested ([akio API requests](akio-api-requests.md)) |
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
-| AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) and I168 (the media library's tools) done; I169 next |
+| AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
 
 ## Log
+
+### 2026-11-29: I169, the assistant X: across a cluster
+
+- The cluster tools (fit's I153, `akit_assistant::cluster`), on a manager (`admin.cluster`) only:
+  `cluster_members` (each member's state as the poller last read it, filtered by group, label
+  selector or status, with the counts by status and the alerts firing on each),
+  `cluster_templates` (each template's parts, variables, groups and members by sync state; one
+  whole, its secrets masked, with each member's parts), `cluster_rollouts` (the latest 20 and the
+  latest 10 operations; one whole, its changes cut to 2 KiB a side for 64 members),
+  `cluster_metrics` (each member's `GET /status` read now, at most `max_concurrency` at once, and
+  sums by group, with the manager's series of I139c), `cluster_certs` (I139c's inventory, the
+  soonest first, 500 at most, `within_days`) and `cluster_log_tail` (I139c's merged tail, 50 lines
+  a member, behind `data.send_logs`). The propose tools plan on the manager: `rollout_propose`
+  (template, its draft, sync, patch or copy, with a suggested strategy; the secrets copied as
+  `[redacted]` go as the manager's mask `[secret]`, one written is refused), `cluster_op_propose`
+  (checked, not started, linked to the operations page filled in) and `drift_fix_propose` (a sync
+  rollout's plan for those out of sync, a reload checked for those whose check differs). None is a
+  step of the conversation's proposal: a person starts it on the Cluster pages with its confirm;
+  over MCP its link is said. The skills `fleet-health`, `rollout-planner` and `cluster-drift` are
+  offered on a manager only; the system prompt says what the cluster tools do.
+- The read tools that read the Admin API (`config_get`, `versions_diff`, `status_get`,
+  `metrics_query`, `upstream_health`, `consistency_check`, `certs_list`, `cache_zones`, and fit's
+  media, sync and BitTorrent ones once akit has them) take `member` on a manager: the call reads
+  that member through the manager's session with it, a read only (fit's paths; `POST
+  /config/render` and `/config/parse`), as the user with a role on it, within 20 s; the result
+  says the member and the manager's note of a member of another version. What only this akit
+  knows (its uptime, roles, `acme` settings) is the member's `GET /node`'s or left out.
+- The level: `akit_assistant::Options::level_cap`, the manager's `assistant_cap` (apply for a
+  cluster-wide admin, propose for an operator somewhere, read otherwise), bounds every check of a
+  user's level, the narrower winning; the manager checks its roles on every call besides.
+  `GET /api/m/cluster/me` answers that bound as fit's `assistant`, and `GET /api/m/cluster/access`
+  each user's level and its bound (`assistant`, `assistant_cap`) for the Users page.
+- The manager's side is `akit_cluster::assistant::AssistantApi` (`Manager::assistant`): reads that
+  block for their wait at most, on the assistant's tools' pool, the members' calls on akio's
+  client; a plan waited for on the rollouts' condition variable, and said to be still planning
+  when the wait ends. Rollouts the assistant plans are marked `source: assistant` with the
+  strategy suggested, which the Rollouts page fills its form with. The `akit` binary joins the
+  two crates (`assistant_cluster.rs`): neither depends on the other.
+- Where it differs from fit: a read tool's `member` reaches the call through a thread-local set
+  for that call on the tools' pool (fit's `context.Value`), so a tool added later that reads the
+  Admin API through `Assistant::api_call` takes it as it is; the waits are passed to the manager
+  rather than carried by a context; `cluster_bittorrent` waits for the manager's BitTorrent view
+  (fit's I206), which akit has not built.
+- fit's `assistant/cluster_test.go` and `levelcap_test.go` ported against a stand-in manager
+  (`akit_assistant::cluster` tests); the manager's side end to end in `crates/akit/tests/cluster.rs`
+  (`assistant_across_the_cluster`: two akit members, a scripted stand-in model, the reads, a patch
+  planned and started on the Rollouts page, an operation checked and not started, the roles'
+  bounds), with fit's member paths and plan bounds as unit tests. The track is done.
 
 ### 2026-11-29: I168, the assistant IX: the media library's tools and skills
 

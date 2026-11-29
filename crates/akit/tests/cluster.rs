@@ -2870,3 +2870,300 @@ fn metrics_logs_and_cli() {
 
     let _ = (m.stop(), a.stop(), bm.stop());
 }
+
+/// A body that came chunked, whole.
+fn dechunk(mut s: &str) -> String {
+    let mut out = String::new();
+    while let Some((size, rest)) = s.split_once("\r\n") {
+        let Ok(n) = usize::from_str_radix(size.trim(), 16) else {
+            break;
+        };
+        if n == 0 || rest.len() < n {
+            break;
+        }
+        out.push_str(&rest[..n]);
+        s = rest.get(n + 2..).unwrap_or("");
+    }
+    out
+}
+
+/// A chat with the manager's assistant: its events' data, as JSON.
+fn chat(b: &Browser, message: &str) -> Vec<akit_config::value::Value> {
+    let body = format!(r#"{{"message": {message:?}}}"#);
+    let (st, head, raw) = b.call("POST", "/api/m/ai/chat", &body);
+    assert_eq!(st, 200, "{raw}");
+    let text = if head
+        .to_ascii_lowercase()
+        .contains("transfer-encoding: chunked")
+    {
+        dechunk(&raw)
+    } else {
+        raw
+    };
+    text.split("\n\n")
+        .filter_map(|m| {
+            m.lines()
+                .find_map(|l| l.strip_prefix("data: "))
+                .and_then(|d| akit_config::value::parse(d).ok())
+        })
+        .collect()
+}
+
+/// The results of a chat's tool calls: name, content and whether it failed.
+fn results(events: &[akit_config::value::Value]) -> Vec<(String, String, bool)> {
+    events
+        .iter()
+        .filter(|e| str_member(e, "type") == "tool_result")
+        .map(|e| {
+            (
+                str_member(e, "name").to_owned(),
+                str_member(e, "content").to_owned(),
+                matches!(e.get("error"), Some(akit_config::value::Value::Bool(true))),
+            )
+        })
+        .collect()
+}
+
+fn tools_turn(calls: &[(&str, &str)]) -> akit_assistant::standin::Turn {
+    akit_assistant::standin::Turn::Tools(
+        calls
+            .iter()
+            .map(|(n, a)| ((*n).to_owned(), (*a).to_owned()))
+            .collect(),
+    )
+}
+
+/// The assistant across a cluster (I169, fit's `cluster/assistant_test.go` end to end): on a
+/// manager of akit members, the cluster tools read the members, their series, certificates and
+/// logs, the templates and the rollouts, and a read tool's member argument reads a member through
+/// the manager; a patch proposed is a rollout plan, each member's diff and dry run, nothing
+/// applied until a person starts it on the Rollouts page; an operation proposed is checked and
+/// linked, never started; the roles bound what the assistant does for a user, and the Users page
+/// and `/api/me` say the level each user has. Against a scripted stand-in of a model.
+#[test]
+fn assistant_across_the_cluster() {
+    use akit_assistant::standin::{Turn, script};
+    let d = Dir::new("assistant");
+    let h = hash("pw");
+    let a = Run::start(&["-c", s(&console_member(&d, "a", &h)), "-watch-certs=false"]);
+    let a_console = a.addr("console on http://");
+    let tb = "a-token-of-member-b-0123456789";
+    let bm = Run::start(&["-c", s(&token_member(&d, "b", tb)), "-watch-certs=false"]);
+    let b_api = bm.addr("admin API on ");
+    let (model, sc) = script(vec![Turn::Text("-".into())]);
+    let mcfg = d.file(
+        "manager.json",
+        &format!(
+            r#"{{"admin": {{"address": "127.0.0.1:0", "console": {{"address": "127.0.0.1:0",
+                "users": [{{"username": "ada", "password_hash": "{h}"}}, {{"username": "opal", "password_hash": "{h}"}},
+                          {{"username": "vic", "password_hash": "{h}"}}]}},
+                "cluster": {{"poll_interval": "1s", "timeout": "3s"}},
+                "assistant": {{"providers": [{{"name": "local", "kind": "openai_compatible", "base_url": "{}/v1", "models": [{{"name": "m"}}]}}],
+                               "default_level": "propose", "data": {{"send_logs": true}}}}}}, {WEB}}}"#,
+            model.url()
+        ),
+    );
+    let m = Run::start(&["-admin", "-c", s(&mcfg), "-watch-certs=false"]);
+    let console = m.addr("console on http://");
+    let mut ada = Browser::new(console);
+    assert_eq!(ada.login("ada", "pw").0, 200);
+    // Open: everyone is an admin, whose level the roles bound at apply.
+    let (_, _, me) = ada.call("GET", "/api/m/cluster/me", "");
+    assert!(me.contains(r#""assistant":"apply""#), "{me}");
+    add(
+        &ada,
+        &format!(
+            r#"{{"name": "a", "url": "http://{a_console}", "username": "ada", "password": "pw", "labels": {{"region": "eu"}}}}"#
+        ),
+    );
+    add(
+        &ada,
+        &format!(
+            r#"{{"name": "b", "url": "http://{b_api}", "access": "admin_api", "token": "{tb}", "labels": {{"region": "eu"}}}}"#
+        ),
+    );
+    for n in ["a", "b"] {
+        wait_state(&ada, n, "up", "");
+    }
+    let (st, _, g) = ada.call(
+        "POST",
+        "/api/m/cluster/groups",
+        r#"{"name": "eu", "selector": "region=eu"}"#,
+    );
+    assert_eq!(st, 201, "{g}");
+
+    // The reads, and the proposals: a patch planned, an operation checked.
+    sc.set(vec![
+        tools_turn(&[
+            ("cluster_members", r#"{"group": "eu"}"#),
+            ("cluster_metrics", r#"{"group": "eu"}"#),
+            ("cluster_certs", "{}"),
+            ("cluster_log_tail", r#"{"nodes": ["a", "b"]}"#),
+            ("cluster_templates", "{}"),
+            ("status_get", r#"{"member": "b"}"#),
+            ("config_get", r#"{"member": "a", "members": ["routes"]}"#),
+            ("config_get", r#"{"member": "nope"}"#),
+            (
+                "rollout_propose",
+                r#"{"summary": "Debug logs on eu", "kind": "patch", "group": "eu", "config": {"log": {"level": "debug"}}, "strategy": {"mode": "canary", "canary": 1}}"#,
+            ),
+            (
+                "cluster_op_propose",
+                r#"{"summary": "Reload eu", "op": "reload", "group": "eu"}"#,
+            ),
+            ("cluster_rollouts", "{}"),
+        ]),
+        Turn::Text("Planned.".into()),
+    ]);
+    let ev = chat(&ada, "debug logs on eu, please");
+    let res = results(&ev);
+    assert_eq!(res.len(), 11, "{ev:?}");
+    let want: [(&[&str], bool); 11] = [
+        (
+            &[
+                r#""name":"a""#,
+                r#""name":"b""#,
+                r#""listed":2"#,
+                r#""status":"up""#,
+            ],
+            false,
+        ),
+        (
+            &[
+                r#""node":"a""#,
+                r#""node":"b""#,
+                r#""by_group""#,
+                r#""series""#,
+            ],
+            false,
+        ),
+        (&[r#""certificates""#], false),
+        (&[r#""records""#], false),
+        (&[r#""templates":[]"#], false),
+        (
+            &[r#""member":"b""#, r#""listeners""#, r#""uptime_seconds""#],
+            false,
+        ),
+        (&[r#""member":"a""#, r#""result":{"routes":"#, "one"], false),
+        (&["no member is named"], true),
+        (
+            &[
+                r#""state":"planned""#,
+                r#""source":"assistant""#,
+                r#""suggested""#,
+                "#/cluster/rollout/",
+                "nothing was applied",
+            ],
+            false,
+        ),
+        (
+            &[
+                r#""members":["a","b"]"#,
+                "#/cluster/group/eu?op=reload&members=a%2Cb",
+                "not started",
+            ],
+            false,
+        ),
+        (&[r#""rollouts":["#, r#""operations":[]"#], false),
+    ];
+    for (i, (ws, err)) in want.iter().enumerate() {
+        let (name, content, failed) = &res[i];
+        assert_eq!(failed, err, "{name}: {content}");
+        for w in *ws {
+            assert!(content.contains(w), "{name} lacks {w}: {content}");
+        }
+    }
+    assert!(
+        !ev.iter().any(|e| str_member(e, "type") == "proposal"),
+        "a cluster tool joined the proposal"
+    );
+    for r in model.requests() {
+        let raw = String::from_utf8_lossy(&r.body);
+        assert!(
+            !raw.contains(tb) && !raw.contains("\"pw\""),
+            "a credential reached the model"
+        );
+    }
+    // Planned, not applied: a person starts it, and it applies.
+    let plan = &res[8].1;
+    let id = plan
+        .split(r##""link":"#/cluster/rollout/"##)
+        .nth(1)
+        .and_then(|x| x.split('"').next())
+        .unwrap()
+        .to_owned();
+    let (_, _, cfg) = ada.call("GET", "/api/n/b/m/admin/config", "");
+    assert!(!cfg.contains("debug"), "{cfg}");
+    let (_, _, ops) = ada.call("GET", "/api/m/cluster/ops", "");
+    assert!(ops.contains(r#""ops":[]"#), "an operation started: {ops}");
+    let (st, v) = steer(&ada, &id, "start", r#"{"strategy": {"mode": "all"}}"#);
+    assert_eq!(st, 200, "{v}");
+    wait_rollout(&ada, &id, "done", state_is("done"));
+    for n in ["a", "b"] {
+        let (_, _, cfg) = ada.call("GET", &format!("/api/n/{n}/m/admin/config"), "");
+        assert!(cfg.contains(r#""debug""#), "{n}: {cfg}");
+    }
+
+    // Roles: opal an operator on eu, vic a viewer.
+    let (_, head, _) = ada.call("GET", "/api/m/cluster/access", "");
+    let (st, _, v) = ada.call_with(
+        "PUT",
+        "/api/m/cluster/access",
+        &[("If-Match", &header_of(&head, "ETag"))],
+        r#"{"users": [{"user": "ada", "role": "admin"}, {"user": "opal", "groups": {"eu": "operator"}}, {"user": "vic", "role": "viewer"}]}"#,
+    );
+    assert_eq!(st, 200, "{v}");
+    let (_, _, acc) = ada.call("GET", "/api/m/cluster/access", "");
+    for w in [
+        r#""user":"ada","role":"admin","groups":{},"console":true,"assistant":"propose","assistant_cap":"propose""#,
+        r#""assistant":"propose","assistant_cap":"read""#,
+    ] {
+        assert!(acc.contains(w), "{w}: {acc}");
+    }
+    let mut opal = Browser::new(console);
+    assert_eq!(opal.login("opal", "pw").0, 200);
+    let (_, _, me) = opal.call("GET", "/api/m/cluster/me", "");
+    assert!(me.contains(r#""assistant":"propose""#), "{me}");
+    // An operator may not patch, which is an admin's of each member; it may propose a reload.
+    sc.set(vec![
+        tools_turn(&[
+            (
+                "rollout_propose",
+                r#"{"summary": "x", "kind": "patch", "group": "eu", "config": {"log": {"level": "info"}}}"#,
+            ),
+            (
+                "cluster_op_propose",
+                r#"{"summary": "Reload eu", "op": "reload", "group": "eu"}"#,
+            ),
+        ]),
+        Turn::Text("-".into()),
+    ]);
+    let res = results(&chat(&opal, "patch eu"));
+    assert!(
+        res.len() == 2 && res[0].2 && res[0].1.contains("may not") && !res[1].2,
+        "{res:?}"
+    );
+    // A viewer, whose roles cap the assistant at read, is offered no propose tool.
+    let mut vic = Browser::new(console);
+    assert_eq!(vic.login("vic", "pw").0, 200);
+    let before = model.requests().len();
+    sc.set(vec![
+        tools_turn(&[("rollout_propose", r#"{"summary": "x", "kind": "sync"}"#)]),
+        Turn::Text("-".into()),
+    ]);
+    let res = results(&chat(&vic, "sync them"));
+    assert!(
+        res.len() == 1 && res[0].2 && res[0].1.contains("no tool rollout_propose you may call"),
+        "{res:?}"
+    );
+    let reqs = model.requests();
+    let first = reqs[before..]
+        .iter()
+        .find(|r| r.method == "POST")
+        .map(|r| String::from_utf8_lossy(&r.body).into_owned())
+        .unwrap();
+    assert!(
+        first.contains("\"cluster_members\"") && !first.contains("\"rollout_propose\""),
+        "{first}"
+    );
+}

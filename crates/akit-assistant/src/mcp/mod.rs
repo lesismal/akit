@@ -407,7 +407,7 @@ impl Assistant {
             ));
             return false;
         }
-        let level = effective(tok.level, s.level(&tok.user));
+        let level = effective(tok.level, self.level_in(&s, &tok.user));
         if level == Level::Off {
             ctx.respond(json_body(
                 403,
@@ -1030,6 +1030,22 @@ impl Exchange {
                                 res.proposal,
                                 res.revision,
                                 a4.proposals_url()
+                            ),
+                        )
+                        .end(),
+                );
+            }
+            // A cluster propose tool's plan or operation waits on the Cluster pages (I169).
+            if !res.link.is_empty() && !res.error {
+                content.push(
+                    Obj::new()
+                        .str("type", "text")
+                        .str(
+                            "text",
+                            &format!(
+                                "It waits in akit's console: {}/{}. No tool starts it: a person whose role on the members allows it starts it there, with its own confirm.",
+                                a4.0.mcp.url().trim_end_matches('/'),
+                                res.link
                             ),
                         )
                         .end(),

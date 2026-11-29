@@ -22,6 +22,7 @@
 use std::collections::BTreeMap;
 
 use akio_http::{Context, Method, Response};
+use akit_config::assistant::Level;
 use akit_config::value::Value;
 use akit_roles::pages::{fail, json as answer};
 
@@ -45,6 +46,21 @@ pub const MAX_USER_GROUPS: usize = 64;
 /// console user of that name has no role.
 pub const ADMIN_API_USER: &str = "Admin API";
 const ACTION_ACCESS_UPDATE: &str = "access.update";
+
+/// A console user's level of the assistant, as its settings give it (I169).
+pub type AssistantLevel = std::sync::Arc<dyn Fn(&str) -> Level + Send + Sync>;
+
+/// The highest level the assistant has for a user of the roles `rs`: apply for a cluster-wide
+/// admin, propose for an operator somewhere, read otherwise. fit's `capFor`.
+fn cap_for(rs: &RoleSet) -> Level {
+    if rs.cluster == ADMIN {
+        Level::Apply
+    } else if rank(&rs.top()) >= rank(OPERATOR) {
+        Level::Propose
+    } else {
+        Level::Read
+    }
+}
 
 fn rank(r: &str) -> usize {
     ROLES
@@ -584,6 +600,26 @@ impl Manager {
         })
     }
 
+    /// The highest level the assistant has for `user` on this manager, by its roles: the bound
+    /// of its level, which the narrower of the two wins (I169). fit's `AssistantCap`.
+    #[must_use]
+    pub fn assistant_cap(&self, user: &str) -> Level {
+        if user == ADMIN_API_USER {
+            return cap_for(&RoleSet::default());
+        }
+        cap_for(&roles_in(&self.doc(), self.admins(), user))
+    }
+
+    /// Tells the manager each console user's level of the assistant, for the Users page (I169):
+    /// fit's `SetConsole`'s.
+    pub fn set_assistant_level(&self, level: AssistantLevel) {
+        *self
+            .0
+            .ai_level
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(level);
+    }
+
     /// `GET /api/me`: fit's `me`.
     pub(crate) fn me_json(&self, user: &str) -> String {
         let d = self.doc();
@@ -611,7 +647,7 @@ impl Manager {
             .raw("groups", &groups.end())
             .raw("nodes", &nodes.end())
             .bool("manager_read_only", !rs.open && rs.cluster != ADMIN)
-            .str("assistant", "")
+            .str("assistant", cap_for(&rs).name())
             .end()
     }
 
@@ -620,6 +656,12 @@ impl Manager {
         let d = self.doc();
         let admins = self.admins().to_vec();
         let open = d.access.is_none() && admins.is_empty();
+        let ai = self
+            .0
+            .ai_level
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
         let console: Vec<String> = self
             .0
             .o
@@ -660,6 +702,14 @@ impl Manager {
                     .bool("console", console.contains(n));
                 if fixed {
                     o = o.bool("fixed", true);
+                }
+                // The user's level of the assistant, and that level bounded by its roles (I169).
+                if let Some(level) = &ai {
+                    let l = level(n);
+                    let cap = cap_for(&roles_in(&d, &admins, n));
+                    o = o
+                        .str("assistant", l.name())
+                        .str("assistant_cap", l.min(cap).name());
                 }
                 o.end()
             })

@@ -753,7 +753,7 @@ impl Al {
             .find(|s| s.active(now) && s.matches(a))
     }
 
-    fn counts(&self, now: SystemTime) -> String {
+    pub(crate) fn counts(&self, now: SystemTime) -> String {
         let (mut firing, mut silenced) = (0usize, 0usize);
         let mut by = [0usize; 3];
         for a in self.active.values() {
@@ -1306,7 +1306,7 @@ impl Manager {
     }
 
     /// `POST /api/drift/fix`: a sync rollout of `nodes` planned: fit's `FixDrift`.
-    fn fix_drift(&self, user: &str, nodes: Vec<String>) -> Result<String, Refusal> {
+    pub(crate) fn fix_drift(&self, user: &str, nodes: Vec<String>) -> Result<String, Refusal> {
         if nodes.is_empty() {
             return Err(field("nodes", "a fix names the members it brings in sync"));
         }

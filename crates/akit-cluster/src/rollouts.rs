@@ -495,7 +495,7 @@ impl Strategy {
         })
     }
 
-    fn json(&self) -> String {
+    pub(crate) fn json(&self) -> String {
         let mut o = Obj::new().str("mode", &self.mode);
         for (k, n) in [
             ("batch_size", self.batch_size),
@@ -1404,10 +1404,17 @@ pub(crate) struct Request {
     pub(crate) paths: Vec<String>,
     pub(crate) config: Option<Value>,
     pub(crate) description: String,
+    /// Who planned it, [`PLAN_SOURCE`] for the assistant, and the strategy it suggests, which the
+    /// Rollouts page fills its form with (I169).
+    pub(crate) source: String,
+    pub(crate) suggested: Option<Strategy>,
 }
 
+/// A rollout planned by the assistant (I169): `Rollout::source`.
+pub const PLAN_SOURCE: &str = "assistant";
+
 impl Request {
-    fn from_value(v: &Value) -> Request {
+    pub(crate) fn from_value(v: &Value) -> Request {
         Request {
             kind: json::str_of(v, "kind").to_owned(),
             template: json::str_of(v, "template").to_owned(),
@@ -1417,6 +1424,7 @@ impl Request {
             paths: json::strings_of(v, "paths"),
             config: v.get("config").filter(|c| **c != Value::Null).cloned(),
             description: json::str_of(v, "description").to_owned(),
+            ..Request::default()
         }
     }
 }
@@ -2060,6 +2068,8 @@ impl Manager {
             template_base: base,
             description: req.description.clone(),
             planned_by: user.to_owned(),
+            source: req.source.clone(),
+            suggested: req.suggested.clone(),
             state: PLANNING.to_owned(),
             created: Some(SystemTime::now()),
             members: names

@@ -18,9 +18,39 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
-| AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）和 I168（媒体库工具）已完成；下一个是 I169 |
+| AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 
 ## 日志
+
+### 2026-11-29：I169，助手 X：跨集群
+
+- 集群工具（fit 的 I153，`akit_assistant::cluster`），只在管理端（`admin.cluster`）上提供：`cluster_members`（轮询器最近读到的
+  每个成员的状态，可按分组、标签选择器或状态过滤，附按状态的计数和每个成员上正在触发的告警）、`cluster_templates`（每个模板的部分、
+  变量、分组和按同步状态的成员；单个模板时给出整份，密钥遮蔽，并附每个成员的部分）、`cluster_rollouts`（最近 20 个发布和最近 10 个
+  操作；单个发布时给出整份，其改动每侧截到 2 KiB，最多 64 个成员）、`cluster_metrics`（当场读取每个成员的 `GET /status`，同时最多
+  `max_concurrency` 个，并按分组求和，附 I139c 的管理端时间序列）、`cluster_certs`（I139c 的证书清单，最早过期的在前，最多 500 个，
+  可用 `within_days`）和 `cluster_log_tail`（I139c 的合并尾部，每个成员 50 行，受 `data.send_logs` 控制）。提案工具在管理端上制定
+  计划：`rollout_propose`（模板、模板草稿、同步、补丁或复制，附建议的策略；以 `[redacted]` 抄回的密钥作为管理端的遮蔽值 `[secret]`
+  发送，写入的密钥被拒绝）、`cluster_op_propose`（只检查不启动，链接到已填好的操作页面）和 `drift_fix_propose`（对不同步的成员制定同步
+  发布计划，对一致性检查有差异的成员检查一次重载）。它们都不是对话提案的步骤：由人在集群页面上以页面自己的确认启动；在 MCP 上会说明其
+  链接。技能 `fleet-health`、`rollout-planner` 和 `cluster-drift` 只在管理端上提供；系统提示会说明集群工具的作用。
+- 读取 Admin API 的读取工具（`config_get`、`versions_diff`、`status_get`、`metrics_query`、`upstream_health`、
+  `consistency_check`、`certs_list`、`cache_zones`，以及 akit 有了之后 fit 的媒体、同步和 BitTorrent 工具）在管理端上接受
+  `member`：调用经管理端与该成员的会话读取那个成员，只读（fit 的路径；以及 `POST /config/render` 和 `/config/parse`），以在其上有角色
+  的用户身份，20 秒内；结果注明成员，以及管理端对其他版本成员的说明。只有本 akit 知道的内容（运行时长、角色、`acme` 设置）改用成员的
+  `GET /node` 或略去。
+- 级别：`akit_assistant::Options::level_cap`，即管理端的 `assistant_cap`（集群范围的 admin 为 apply，在某处是 operator 为
+  propose，否则为 read），约束对用户级别的每次检查，取较窄者；管理端在每次调用时也检查自己的角色。`GET /api/m/cluster/me` 以 fit 的
+  `assistant` 应答这个上限，`GET /api/m/cluster/access` 为用户页面给出每个用户的级别及其上限（`assistant`、`assistant_cap`）。
+- 管理端一侧是 `akit_cluster::assistant::AssistantApi`（`Manager::assistant`）：读取最多阻塞到其等待时间，运行在助手的工具池上，
+  对成员的调用走 akio 的客户端；等待计划时用发布的条件变量，等待结束时仍在计划的会说明。助手制定的发布标记为 `source: assistant` 并附
+  建议的策略，发布页面用它填写表单。`akit` 二进制把两个 crate 连接起来（`assistant_cluster.rs`）：两者互不依赖。
+- 与 fit 的不同：读取工具的 `member` 经一个线程局部变量传给调用，只在工具池上为该次调用设置（对应 fit 的 `context.Value`），因此
+  以后新增、经 `Assistant::api_call` 读取 Admin API 的工具无需改动即可接受它；等待时间作为参数传给管理端，而不是由 context 携带；
+  `cluster_bittorrent` 等待管理端的 BitTorrent 视图（fit 的 I206），akit 尚未实现。
+- fit 的 `assistant/cluster_test.go` 和 `levelcap_test.go` 已对管理端替身移植（`akit_assistant::cluster` 的测试）；管理端一侧在
+  `crates/akit/tests/cluster.rs` 中端到端测试（`assistant_across_the_cluster`：两个 akit 成员、脚本化的模型替身、各项读取、制定补丁
+  计划并在发布页面上启动、检查而不启动的操作、角色的上限），fit 的成员路径和计划上限作为单元测试。该路线已完成。
 
 ### 2026-11-29：I168，助手 IX：媒体库的工具和技能
 

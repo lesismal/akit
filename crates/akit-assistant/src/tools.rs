@@ -559,6 +559,20 @@ fn status_get(c: &Call<'_>) -> Result<String, String> {
         }
     }
     ms.retain(|(k, _)| k != "certificates");
+    if crate::cluster::on_member().is_some() {
+        // A member's roles and uptime are its GET /node's (I169).
+        let body = c.a.api_json("GET", "/node", Vec::new())?;
+        let node = akit_config::value::parse(&body)
+            .ok()
+            .filter(|v| matches!(v, Value::Object(_)))
+            .ok_or_else(|| {
+                "the member's GET /node: the answer is not what it should be".to_owned()
+            })?;
+        for k in ["roles", "uptime_seconds"] {
+            ms.push((k.into(), node.get(k).cloned().unwrap_or(Value::Null)));
+        }
+        return Ok(json::compact(&Value::Object(ms)));
+    }
     let cfg = config_json(c, "effective").unwrap_or(Value::Null);
     let roles: Vec<Value> = ROLE_MEMBERS
         .iter()
@@ -690,6 +704,10 @@ fn certs_list(c: &Call<'_>) -> Result<String, String> {
     let certs = st
         .get("certificates")
         .map_or_else(|| "[]".to_owned(), json::compact);
+    if crate::cluster::on_member().is_some() {
+        // The acme and auto_https settings are this akit's alone (I169).
+        return Ok(Obj::new().raw("certificates", &certs).end());
+    }
     let cfg = config_json(c, "effective").unwrap_or(Value::Null);
     let red = c.a.redactor(c.settings);
     let pick = |k: &str| {

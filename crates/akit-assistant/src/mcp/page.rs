@@ -60,7 +60,7 @@ impl Assistant {
     /// `GET /api/mcp`'s answer for `user`.
     pub(crate) fn mcp_view(&self, user: &str) -> String {
         let s = self.settings();
-        let level = s.level(user);
+        let level = self.level_in(&s, user);
         let all = level == Level::Apply;
         let m = s.mcp.clone().unwrap_or_default();
         let st = &self.0.mcp;
@@ -82,7 +82,7 @@ impl Assistant {
             .tokens
             .view(user, all)
             .iter()
-            .map(|t| token_view(t, effective(t.level, s.level(&t.user)), now))
+            .map(|t| token_view(t, effective(t.level, self.level_in(&s, &t.user)), now))
             .collect();
         let levels: Vec<&str> = LEVELS.iter().map(|l| l.name()).collect();
         Obj::new()
@@ -113,7 +113,7 @@ impl Assistant {
             Err(r) => return ctx.respond(*r),
         };
         let s = self.settings();
-        let level = s.level(user);
+        let level = self.level_in(&s, user);
         let m = s.mcp.clone().unwrap_or_default();
         let asked = match n.check(&m) {
             Ok(l) => l,

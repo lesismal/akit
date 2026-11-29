@@ -299,7 +299,7 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | I166 | The assistant VII: the MCP server | I163, I164 | done |
 | I167 | The assistant VIII: edits on the page | I163 | done |
 | I168 | The assistant IX: the media library's tools and skills | I163, I164, I149 | done |
-| I169 | The assistant X: across a cluster (fit's I153) | I163, I164, I139; I139c for three tools | todo |
+| I169 | The assistant X: across a cluster (fit's I153) | I163, I164, I139; I139c for three tools | done |
 
 Status: `todo`, `doing` or `done`. The next free iteration number is I127 (I84 and I88, reserved for the
 ## Benchmark and optimization status
@@ -2843,4 +2843,4 @@ of the model APIs on port 0, never to a real API or with a real key.
 - **Done when**: fit's `assistant/cluster_test.go` passes ported against stand-in members.
 - **Touches**: `akit-assistant`, `akit-cluster`, `docs`.
 - **fit**: `assistant/tools_cluster.go`, `cluster/assistant.go`; I153.
-- **Status**: todo.
+- **Status**: done (2026-11-29); see the progress log.

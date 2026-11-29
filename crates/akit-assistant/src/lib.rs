@@ -52,6 +52,7 @@
 mod apply;
 pub mod audit;
 pub mod chat;
+pub mod cluster;
 pub mod conv;
 mod endpoints;
 pub mod external;
@@ -219,6 +220,10 @@ pub trait Api: Send + Sync {
     }
 }
 
+/// The highest level a user has, as a cluster manager's roles bound it (I169): fit's
+/// `Options.LevelCap`.
+pub type LevelCap = Arc<dyn Fn(&str) -> Level + Send + Sync>;
+
 /// Where `llm.proxy`'s agents' API listens, its port as bound; `None` while it does not run.
 pub type ProxyAddr = Arc<dyn Fn() -> Option<std::net::SocketAddr> + Send + Sync>;
 
@@ -249,6 +254,11 @@ pub struct Options {
     pub proxy_addr: Option<ProxyAddr>,
     /// The Admin API, in process, which the read tools read; without it they say so.
     pub api: Option<Arc<dyn Api>>,
+    /// The cluster this akit manages (`admin.cluster`), which the cluster tools read and plan on
+    /// (I169); without it there are none.
+    pub cluster: Option<Arc<dyn cluster::Cluster>>,
+    /// The bound of each user's level, the manager's roles' (I169); none without it.
+    pub level_cap: Option<LevelCap>,
 }
 
 impl std::fmt::Debug for Options {
@@ -301,6 +311,9 @@ struct Inner {
     mcp: mcp::State,
     /// The wait for the open page's answer to a page tool's call, in milliseconds (I167).
     page_ms: std::sync::atomic::AtomicU64,
+    /// The cluster this akit manages, and the waits of the calls to it (I169).
+    cluster: Option<cluster::Hub>,
+
     /// The key of the playback sessions' subjects' hashes the model is shown (I168).
     subject_key: [u8; 32],
     /// The page the media tools read a policy's sessions in, and the most they read.
@@ -395,6 +408,11 @@ impl Assistant {
         tools.extend(media::tools());
         tools.extend(pagetools::tools());
         tools.extend(extra);
+        // On a manager, the read tools take member, and the cluster tools join them (I169).
+        let hub = o.cluster.clone().map(cluster::Hub::new);
+        if hub.is_some() {
+            cluster::on_manager(&mut tools);
+        }
         let a = Assistant(Arc::new(Inner {
             o,
             state: Mutex::new(state),
@@ -414,6 +432,8 @@ impl Assistant {
             page_ms: std::sync::atomic::AtomicU64::new(
                 u64::try_from(pagetools::PAGE_TIMEOUT.as_millis()).unwrap_or(u64::MAX),
             ),
+            cluster: hub,
+
             subject_key: media::subject_key(),
             media_scan: [
                 AtomicUsize::new(media::SESSIONS_PAGE),
@@ -465,10 +485,7 @@ impl Assistant {
     ///
     /// The API is not reachable here, or answered otherwise than 2xx.
     pub fn api_json(&self, method: &str, target: &str, body: Vec<u8>) -> Result<String, String> {
-        let Some(api) = &self.0.o.api else {
-            return Err(NO_API.to_owned());
-        };
-        let a = api.call(method, target, body);
+        let a = self.api_call(method, target, body)?;
         if (200..300).contains(&a.status) {
             return Ok(a.text());
         }
@@ -485,6 +502,10 @@ impl Assistant {
     ///
     /// The API is not reachable here.
     pub fn api_call(&self, method: &str, target: &str, body: Vec<u8>) -> Result<ApiAnswer, String> {
+        // A read tool's call that names a member reads that member, through the manager (I169).
+        if self.0.cluster.is_some() && cluster::on_member().is_some() {
+            return self.member_api(method, target, body);
+        }
         match &self.0.o.api {
             Some(api) => Ok(api.call(method, target, body)),
             None => Err(NO_API.to_owned()),
@@ -751,7 +772,24 @@ impl Assistant {
     /// What the console user `user` may have the assistant do, under the settings in use.
     #[must_use]
     pub fn level(&self, user: &str) -> Level {
-        self.settings().level(user)
+        self.level_in(&self.settings(), user)
+    }
+
+    /// `user`'s level under the settings `s`, bounded by [`Options::level_cap`]: every check of
+    /// a user's level goes through it (fit's `Level`).
+    #[must_use]
+    pub fn level_in(&self, s: &Settings, user: &str) -> Level {
+        let level = s.level(user);
+        match &self.0.o.level_cap {
+            Some(cap) => level.min(cap(user)),
+            None => level,
+        }
+    }
+
+    /// Whether the assistant runs on a manager of other akits (I169).
+    #[must_use]
+    pub fn on_cluster(&self) -> bool {
+        self.0.cluster.is_some()
     }
 
     /// The key of the provider `name` and where it is from, under the settings in use: for a

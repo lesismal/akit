@@ -642,6 +642,7 @@ impl Chat {
             skill,
             page_get: offered.iter().any(|t| t.name == pagetools::PAGE_GET),
             page_edit: offered.iter().any(|t| t.name == pagetools::PAGE_EDIT),
+            cluster: self.a.on_cluster(),
         });
         let tools: Vec<model::Tool> = offered.iter().map(Tool::model).collect();
         let tools_text: String = tools
@@ -1098,7 +1099,7 @@ impl Chat {
             )));
         })
         .ok();
-        let (me, d3, run, late) = (Arc::clone(self), Arc::clone(&deliver), t.run, done);
+        let (me, d3, tool, late) = (Arc::clone(self), Arc::clone(&deliver), t.clone(), done);
         let args = if tc.arguments.is_empty() {
             Value::Object(Vec::new())
         } else {
@@ -1116,10 +1117,8 @@ impl Chat {
                 chat: Some(&me),
                 on_proposal: None,
             };
-            let out = match run {
-                Some(f) => f(&call),
-                None => Err("the tool has nothing to run".to_owned()),
-            };
+            // On a manager, a call that names a member reads it (I169).
+            let out = crate::cluster::run(&tool, &call);
             if let Some(t) = timer {
                 let _ = t.cancel();
             }

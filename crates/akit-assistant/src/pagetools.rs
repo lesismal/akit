@@ -323,7 +323,7 @@ pub fn elsewhere(level: Level) -> &'static str {
 
 /// Refuses a value at `tokens` that writes a secret: a string under a secret-named member must be
 /// a redacted value `page_get` showed, which the page puts back as it holds it.
-fn guard_draft(tokens: &[String], v: &Value, secret: bool) -> Result<(), String> {
+pub(crate) fn guard_draft(tokens: &[String], v: &Value, secret: bool) -> Result<(), String> {
     match v {
         Value::Object(ms) => {
             for (k, x) in ms {

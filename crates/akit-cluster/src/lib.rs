@@ -52,6 +52,7 @@ mod adminapi;
 mod alerteval;
 pub mod alerts;
 mod api;
+pub mod assistant;
 pub mod groups;
 mod insight;
 pub mod link;
@@ -220,6 +221,9 @@ pub(crate) struct Inner {
     /// The manager's schema and its digest, `sha256:` and hex.
     pub(crate) schema: &'static [u8],
     pub(crate) schema_digest: String,
+    /// Each console user's level of the assistant, before the roles bound it, for the Users page
+    /// (I169): the assistant's, once it runs.
+    pub(crate) ai_level: Mutex<Option<roles::AssistantLevel>>,
 }
 
 /// The manager of an akit's members. Cheap to clone.
@@ -307,6 +311,7 @@ impl Manager {
             al_wake: Mutex::new(None),
             al_thread: Mutex::new(None),
             pass_held: AtomicUsize::new(0),
+            ai_level: Mutex::new(None),
             schema: o.schema,
             schema_digest: format!(
                 "sha256:{}",

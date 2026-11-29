@@ -744,7 +744,7 @@ impl Assistant {
         let builtin: Vec<Arc<Skill>> = builtin()
             .into_iter()
             // The cluster's skills are a manager's (I169).
-            .filter(|s| !CLUSTER_SKILLS.contains(&s.name.as_str()))
+            .filter(|s| self.on_cluster() || !CLUSTER_SKILLS.contains(&s.name.as_str()))
             .map(Arc::new)
             .collect();
         let mut snap = Snap {
@@ -932,7 +932,7 @@ impl Assistant {
         match (name, action, &method) {
             ("", "", Method::Get) => {
                 let s = self.settings();
-                let level = s.level(user);
+                let level = self.level_in(&s, user);
                 let snap = self.skill_snap();
                 let list: Vec<String> = snap
                     .builtin
@@ -961,7 +961,7 @@ impl Assistant {
                 match snap.find(name) {
                     Some((sk, _, _)) => ctx.respond(pages::json(
                         200,
-                        self.skill_view(&snap, &sk, s.level(user), &s, true),
+                        self.skill_view(&snap, &sk, self.level_in(&s, user), &s, true),
                     )),
                     None => ctx.respond(pages::fail(404, &format!("no skill {name}"))),
                 }
@@ -1028,7 +1028,7 @@ impl Assistant {
                     match snap.find(&name) {
                         Some((sk, _, _)) => d.respond(pages::json(
                             200,
-                            me.skill_view(&snap, &sk, s.level(&user), &s, true),
+                            me.skill_view(&snap, &sk, me.level_in(&s, &user), &s, true),
                         )),
                         None => d.respond(pages::json(200, Obj::new().str("deleted", &name).end())),
                     }

@@ -87,6 +87,9 @@ pub struct ExternalResult {
     pub revision: u64,
     /// The conversation the caller's proposals are kept in.
     pub conversation: String,
+    /// The console's link (`#/cluster/...`) of the rollout plan or operation a cluster propose
+    /// tool made (I169), where a person starts it.
+    pub link: String,
 }
 
 /// A resource the assistant serves outside.
@@ -240,7 +243,9 @@ impl Assistant {
                 }
             };
             let mut conv = String::new();
-            if t.level == Level::Propose {
+            // A cluster propose tool plans on the manager, not a step of a proposal: it needs no
+            // conversation (I169).
+            if t.level == Level::Propose && !crate::cluster::is_propose(name) {
                 conv = self.ensure_conversation(&x.user, &x.conversation, &x.title)?;
                 res.conversation.clone_from(&conv);
             }
@@ -259,14 +264,14 @@ impl Assistant {
                 chat: None,
                 on_proposal: Some(&hook),
             };
-            let out = t.run.map_or_else(
-                || Err("the tool has nothing to run".to_owned()),
-                |f| {
-                    // A tool that panics fails its call, and leaves the pool's thread as it was.
-                    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(&call)))
-                        .unwrap_or_else(|p| Err(format!("the tool failed: {}", panic_text(&*p))))
-                },
-            )?;
+            // A tool that panics fails its call, and leaves the pool's thread as it was.
+            let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                crate::cluster::run(&t, &call)
+            }))
+            .unwrap_or_else(|p| Err(format!("the tool failed: {}", panic_text(&*p))))?;
+            if crate::cluster::is_propose(name) {
+                res.link = crate::cluster::link_of(&out);
+            }
             let mut limit = s.limits.tool_result_bytes();
             if t.max_bytes > 0 && t.max_bytes < limit {
                 limit = t.max_bytes;
