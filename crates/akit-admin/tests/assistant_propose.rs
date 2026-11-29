@@ -99,6 +99,11 @@ fn start(turns: Vec<Turn>) -> Fixture {
 
 /// [`start`], the assistant's settings with the members `extra` after ada's level.
 fn start_with(turns: Vec<Turn>, extra: &str) -> Fixture {
+    start_tuned(turns, extra, |_| {})
+}
+
+/// [`start_with`], the Admin API's options tuned by `tune`.
+fn start_tuned(turns: Vec<Turn>, extra: &str, tune: impl FnOnce(&mut Options)) -> Fixture {
     let (model, sc) = script(turns);
     let hash = akio_crypto::bcrypt::hash(b"pw", akio_crypto::bcrypt::MIN_COST).unwrap();
     let text = format!(
@@ -134,6 +139,7 @@ fn start_with(turns: Vec<Turn>, extra: &str) -> Fixture {
     opts.backend = Some(backend());
     opts.assistant_engine = Some(engine());
     opts.assistant_store = Some(Arc::clone(&store) as Arc<dyn akit_assistant::Store>);
+    tune(&mut opts);
     let api = Server::start(&settings, configs.clone(), submit, &opts).unwrap();
     let cs = configs.clone();
     let control = std::thread::spawn(move || {
@@ -302,10 +308,11 @@ fn propose(f: &Fixture, br: &Browser, calls: &[(&str, &str)]) -> (String, Value)
 
 fn apply_it(br: &Browser, conv: &str, v: &Value) -> (u16, Value) {
     let body = format!(
-        r#"{{"id": "{}", "revision": {}, "etag": {}}}"#,
+        r#"{{"id": "{}", "revision": {}, "etag": {}, "media_tag": {}}}"#,
         s(v, "id"),
         n(v, "revision"),
-        akit_assistant::json::quoted(s(v, "etag"))
+        akit_assistant::json::quoted(s(v, "etag")),
+        akit_assistant::json::quoted(s(v, "media_tag"))
     );
     let (status, out) = send(
         br,
@@ -527,4 +534,84 @@ fn mcp_proposal_applied_in_console() {
     assert_eq!(status, 200, "{out:?}");
     assert!(f.configs.current().data().contains("/mcp-health"));
     assert!(f.configs.current().data().contains(ROUTE_PASSWORD_HASH));
+}
+
+/// The roles' endpoints made in process (I168): the media tools read a role's endpoint through
+/// the Admin API's in-process calls, its answer made on another thread, as a role's pool makes
+/// it; a media step of a proposal is applied as the person who applies it; a path no role has is
+/// the Admin API's own, which the assistant does not reach.
+#[test]
+fn media_endpoints_in_process() {
+    let seen: Arc<Mutex<Vec<String>>> = Arc::default();
+    let s2 = Arc::clone(&seen);
+    let endpoint: akit_admin::LocalEndpoint =
+        Arc::new(move |r: akit_admin::LocalRequest, reply| {
+            s2.lock().unwrap().push(format!(
+                "{} {} {} {}",
+                r.method.as_str(),
+                r.path,
+                r.user,
+                String::from_utf8_lossy(&r.body)
+            ));
+            std::thread::spawn(move || {
+                let body: &[u8] = match (r.method.as_str(), r.path.as_str()) {
+                    ("GET", "/media/library") => {
+                        br#"{"libraries": [{"name": "films", "items": 3}]}"#
+                    }
+                    ("GET", "/media/library/films") => {
+                        br#"{"name": "films", "matched": 0, "page": []}"#
+                    }
+                    ("POST", "/media/library/films/rescan") => br#"{"queued": true}"#,
+                    _ => br#"{"error": "no such endpoint"}"#,
+                };
+                let status = if body.starts_with(br#"{"error""#) {
+                    404
+                } else {
+                    200
+                };
+                reply(akio_http::Response::with_body(
+                    status,
+                    "application/json",
+                    body.to_vec(),
+                ));
+            });
+        });
+    let f = start_tuned(vec![Turn::Text("-".into())], "", move |o| {
+        o.local.push(("/media/library", endpoint));
+    });
+    let br = login(f.addr, "ada");
+    let (conv, v) = propose(
+        &f,
+        &br,
+        &[
+            ("media_library_search", "{}"),
+            ("media_library_search", r#"{"library": "music"}"#),
+            (
+                "media_scan_propose",
+                r#"{"summary": "Scan films", "library": "films"}"#,
+            ),
+        ],
+    );
+    assert!(b(&v, "valid"), "{v:?}");
+    let (status, out) = apply_it(&br, &conv, &v);
+    assert_eq!(status, 200, "{out:?}");
+    assert_eq!(s(&out, "outcome"), "applied", "{out:?}");
+    let got = seen.lock().unwrap().clone();
+    assert!(
+        got.iter().any(|x| x.starts_with("GET /media/library  "))
+            && got
+                .iter()
+                .any(|x| x.starts_with("GET /media/library/music  "))
+            && got
+                .iter()
+                .any(|x| x == "POST /media/library/films/rescan ada "),
+        "{got:?}"
+    );
+    // The model read the libraries and was told of the one that is not there.
+    let reqs = f._model.requests();
+    let last = String::from_utf8_lossy(&reqs.last().unwrap().body).into_owned();
+    assert!(
+        last.contains("films") && last.contains("no such endpoint"),
+        "{last}"
+    );
 }

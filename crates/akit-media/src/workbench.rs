@@ -387,6 +387,48 @@ pub fn serve(key: usize, view: &ViewFn, ctx: &mut Context) -> bool {
     true
 }
 
+/// A request of these endpoints made in process (I168: the assistant's media tools, and the steps
+/// of its proposals a person applies, as the console's user `user`), answered through `reply` on
+/// the crate's pool: 404 for a path that is not theirs.
+#[allow(clippy::too_many_arguments)]
+pub fn local(
+    key: usize,
+    view: &ViewFn,
+    method: &Method,
+    path: &str,
+    query: &str,
+    user: &str,
+    body: &[u8],
+    reply: Box<dyn FnOnce(Response) + Send>,
+) {
+    if !PREFIXES
+        .iter()
+        .any(|p| path == *p || path.strip_prefix(p).is_some_and(|r| r.starts_with('/')))
+    {
+        return reply(error(404, "there is no such endpoint"));
+    }
+    if body.len() > MAX_BODY {
+        return reply(error(413, "the body is too large"));
+    }
+    let req = Req {
+        key,
+        method: method.clone(),
+        path: path.to_owned(),
+        query: query.to_owned(),
+        body: body.to_vec(),
+        user: user.to_owned(),
+        host: String::new(),
+    };
+    let view = Arc::clone(view);
+    crate::pool::submit(Box::new(move |late| {
+        reply(if late {
+            error(503, "the media endpoints are busy").header("Retry-After", "1")
+        } else {
+            req.answer(&view)
+        });
+    }));
+}
+
 /// A request, as the pool answers it.
 struct Req {
     key: usize,

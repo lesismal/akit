@@ -18,9 +18,33 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
-| AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）和 I167（在页面上编辑）已完成；下一个是 I168 |
+| AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）和 I168（媒体库工具）已完成；下一个是 I169 |
 
 ## 日志
+
+### 2026-11-29：I168，助手 IX：媒体库的工具和技能
+
+- 媒体工具（fit 的 I152，`akit_assistant::media`）：`media_library_search`、`media_item_get`、`channels_status` 和
+  `playback_sessions`（级别 read）通过 Admin API 的媒体端点读取媒体库、频道、推流目标和 media_auth 策略，与控制台的媒体页面
+  相同；`media_scan_propose`、`media_session_end_propose`、`media_key_rotate_propose` 和 `media_file_propose`（级别
+  propose）向对话唯一的待定提案添加步骤。除非设置了 `data.send_subjects`，播放会话的主体以 `subject-` 加 16 位十六进制
+  （以每次 akit 启动时生成的密钥做 HMAC-SHA256）发给模型；提案工具再按哈希匹配。签名的播放 URL 在任何位置都会脱敏，推流目标的
+  URL 仍是配置中的密钥。
+- 每个媒体步骤都按当前运行状态检查（媒体库、条目、策略及其密钥、仍在播放的会话、按媒体库读取方式解析的 sidecar，及其相对当前
+  sidecar 或文件名草稿的 diff），文件步骤说明谁在使用该条目（列出或播放它的频道、观众）：提案视图显示这些，其摘要 `media_tag`
+  由应用请求带上；确认的若不是当前的，则提案重新提供（412）。应用时，媒体步骤在配置变更之后、缓存清除之前按顺序以应用者身份执行，
+  文件步骤只强制执行其已被警告的部分；某步失败时其余步骤仍完成，结果为 partial，错误写入应答、说明和审计日志。控制台面板早已能
+  绘制它们（fit 的 `proposals.js`）。
+- 进程内调用，与 fit 的 handler 相同：Admin API 新增 `Options::local`，按前缀保存助手调用的角色端点，即 `LocalEndpoint`，以
+  在任意线程调用一次的回复应答 `LocalRequest`；akit 二进制注册了媒体库的（`akit_media::library::admin::local`）、频道与推流
+  目标的（`akit_media::channels::local`）和媒体页面的（`akit_media::workbench::local`）。读取在助手的工具池上等待媒体池给出的
+  应答，单向且最多 30 秒；步骤的动作（新增的 `akit_assistant::Api::act`，默认 501）经其回调应答。媒体库的文件端点拆成读取请求和
+  应答（`files_answer`）两部分，供两条路径共用；上传不在进程内进行。
+- 技能 `vod-setup`、`channel-scheduler`、`library-health` 和 `playback-troubleshoot` 自 I164 已在，现在有了它们的工具。
+  系统提示说明媒体提案工具的作用，与 fit 相同。
+- 移植了 fit 的 `media_test.go` 及其 fixture（`akit_assistant::media` 测试，Admin API 的替身提供 fit 的假媒体端点）；
+  akit-media `workbench.rs` 的 `made_in_process` 在真实媒体库上调用进程内端点；akit-admin `assistant_propose.rs` 的
+  `media_endpoints_in_process` 经 Admin API 进程内读取并应用。下一个：I169。
 
 ### 2026-11-28：I167，助手 VIII：在页面上编辑
 

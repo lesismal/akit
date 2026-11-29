@@ -1712,6 +1712,56 @@ fn run(args: &[String]) -> ExitCode {
                     }),
                 ));
             }
+            // The same endpoints, made in process for the assistant's media tools and the media
+            // steps of its proposals (I168).
+            {
+                let view = Arc::clone(&view);
+                api_opts.local.push((
+                    akit_media::library::admin::PREFIX,
+                    Arc::new(move |r: akit_admin::LocalRequest, reply| {
+                        akit_media::library::admin::local(
+                            key,
+                            Some(&view),
+                            &r.method,
+                            &r.path,
+                            &r.query,
+                            &r.body,
+                            reply,
+                        );
+                    }),
+                ));
+            }
+            for prefix in [
+                akit_media::channels::PREFIX,
+                akit_media::channels::PUSH_PREFIX,
+            ] {
+                api_opts.local.push((
+                    prefix,
+                    Arc::new(move |r: akit_admin::LocalRequest, reply| {
+                        reply(
+                            akit_media::channels::local(key, &r.method, &r.path, &r.body)
+                                .unwrap_or_else(|| {
+                                    akio_http::Response::with_body(
+                                        404,
+                                        "application/json",
+                                        b"{\"error\":\"there is no such endpoint\"}\n".to_vec(),
+                                    )
+                                }),
+                        );
+                    }),
+                ));
+            }
+            for prefix in akit_media::workbench::PREFIXES {
+                let view = Arc::clone(&view);
+                api_opts.local.push((
+                    prefix,
+                    Arc::new(move |r: akit_admin::LocalRequest, reply| {
+                        akit_media::workbench::local(
+                            key, &view, &r.method, &r.path, &r.query, &r.user, &r.body, reply,
+                        );
+                    }),
+                ));
+            }
             match akit_admin::Server::start(a, configs.clone(), submit, &api_opts) {
                 Ok(s) => {
                     println!("akit: admin API on {}", s.address());

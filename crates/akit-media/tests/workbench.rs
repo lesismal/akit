@@ -528,3 +528,109 @@ fn stats() {
     assert!(n(&v, "time") > 0);
     assert_eq!(a.api("POST", "/media/stats", "").status, 405);
 }
+
+/// Waits for an endpoint's answer made in process, with a deadline.
+fn local(f: impl FnOnce(Box<dyn FnOnce(akio_http::Response) + Send>)) -> (u16, Value) {
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    f(Box::new(move |r| {
+        let _ = tx.send(r);
+    }));
+    let r = rx.recv_timeout(T).expect("an answer in time");
+    let v = parse(std::str::from_utf8(&r.body).unwrap()).unwrap_or(Value::Null);
+    (r.status, v)
+}
+
+/// The endpoints made in process for the assistant (I168): a library's page, what uses an item,
+/// its sidecar, a change refused while the item is in use, the policies and a key rotated as the
+/// console's user, the channels and push targets; an upload and a path not theirs are 404.
+#[test]
+fn made_in_process() {
+    use akio_http::Method;
+    let dir = temp();
+    let file = dir.0.join("site-secret");
+    std::fs::write(&file, SECRET).unwrap();
+    let a = start(&doc(&lib_root(), &file));
+    let key = akit_media::library::key(&a.engine);
+    let lib = |m: Method, path: &'static str, q: &'static str, body: &'static str| {
+        let view = Arc::clone(&a.view);
+        local(move |reply| {
+            akit_media::library::admin::local(
+                key,
+                Some(&view),
+                &m,
+                path,
+                q,
+                body.as_bytes(),
+                reply,
+            );
+        })
+    };
+    let (st, v) = lib(Method::Get, "/media/library/lib", "limit=1", "");
+    assert!(
+        st == 200 && arr(&v, "page").len() == 1 && n(&v, "matched") >= 4,
+        "{st} {v:?}"
+    );
+    let (st, v) = lib(
+        Method::Get,
+        "/media/library/lib/usage",
+        "item=films%2Fbbb",
+        "",
+    );
+    assert!(
+        st == 200
+            && arr(&v, "channels")
+                .iter()
+                .any(|c| *c == Value::String("tv/a".into())),
+        "{st} {v:?}"
+    );
+    let (st, v) = lib(
+        Method::Get,
+        "/media/library/lib/sidecar",
+        "item=films%2Fbbb",
+        "",
+    );
+    assert!(st == 200 && v.get("sidecar").is_some(), "{st} {v:?}");
+    let (st, v) = lib(
+        Method::Post,
+        "/media/library/lib/delete",
+        "",
+        r#"{"item": "films/bbb"}"#,
+    );
+    assert!(st == 409 && v.get("usage").is_some(), "{st} {v:?}");
+    let (st, _) = lib(Method::Post, "/media/library/lib/delete", "", "not json");
+    assert_eq!(st, 400);
+    let (st, _) = lib(Method::Get, "/media/library/lib/uploads", "", "");
+    assert_eq!(st, 404);
+    let (st, _) = lib(Method::Get, "/media/libraryx", "", "");
+    assert_eq!(st, 404);
+    let (st, v) = lib(Method::Post, "/media/library/lib/rescan", "", "");
+    assert!(st == 202 && v.get("queued").is_some(), "{st} {v:?}");
+
+    let wb = |m: Method, path: &'static str, body: &'static str| {
+        let view = Arc::clone(&a.view);
+        local(move |reply| {
+            akit_media::workbench::local(key, &view, &m, path, "", "ada", body.as_bytes(), reply);
+        })
+    };
+    let (st, v) = wb(Method::Get, "/media/auth", "");
+    assert!(
+        st == 200 && s(&arr(&v, "policies")[0], "name") == "site",
+        "{st} {v:?}"
+    );
+    assert!(!format!("{v:?}").contains(SECRET));
+    let (st, v) = wb(Method::Post, "/media/auth/site/rotate", "{}");
+    assert_eq!(st, 200, "{v:?}");
+    assert_ne!(
+        std::fs::read_to_string(&file).unwrap(),
+        SECRET,
+        "the secret was not rotated"
+    );
+    let (st, _) = wb(Method::Get, "/media/nothing", "");
+    assert_eq!(st, 404);
+
+    let ch = |m: Method, path: &str| akit_media::channels::local(key, &m, path, b"");
+    let r = ch(Method::Get, "/streaming/channels").unwrap();
+    assert!(r.status == 200 && String::from_utf8_lossy(&r.body).contains("tv/a"));
+    assert_eq!(ch(Method::Get, "/streaming/push").unwrap().status, 200);
+    assert!(ch(Method::Get, "/streaming/other").is_none());
+}

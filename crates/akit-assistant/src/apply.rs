@@ -21,6 +21,7 @@ use akit_roles::pages;
 use crate::audit::{self, Entry, Prop};
 use crate::conv::now_ms;
 use crate::json::{self, Obj, quoted};
+use crate::media::propose::MediaResult;
 use crate::proposal::{self, Built, DIFF_FORMATS, KIND_PATCH, Proposal, Purge};
 use crate::redact::Redactor;
 use crate::{ApiAnswer, Assistant};
@@ -75,6 +76,8 @@ struct Body {
     id: String,
     revision: u64,
     etag: String,
+    /// The digest of what uses the files its media steps change, as the person was shown it.
+    media_tag: String,
 }
 
 /// An apply's answer, fit's `applyResult`.
@@ -85,6 +88,7 @@ struct Res {
     etag: String,
     warnings: Vec<String>,
     purged: Vec<(Purge, u64, String)>,
+    media: Vec<MediaResult>,
     proposal: String,
     error: String,
     errors: String,
@@ -107,6 +111,10 @@ impl Res {
                 .map(|(p, n, e)| p.members().num("purged", n).str_omit("error", e).end())
                 .collect();
             o = o.raw("purged", &format!("[{}]", items.join(",")));
+        }
+        if !self.media.is_empty() {
+            let items: Vec<String> = self.media.iter().map(MediaResult::json).collect();
+            o = o.raw("media", &format!("[{}]", items.join(",")));
         }
         if !self.proposal.is_empty() {
             o = o.raw("proposal", &self.proposal);
@@ -288,6 +296,14 @@ impl Assistant {
             let purges: Vec<String> = b.purges.iter().map(|x| x.members().end()).collect();
             o = o.raw("purges", &format!("[{}]", purges.join(",")));
         }
+        if !b.media.steps.is_empty() {
+            // The person sees the sessions' subjects as they are.
+            o = o.raw(
+                "media",
+                &crate::media::propose::list_json(&b.media.steps, &str::to_owned),
+            );
+        }
+        o = o.str_omit("media_tag", &b.media_tag);
         let unconverted: Vec<String> = proposal::unconverted(&p.steps)
             .iter()
             .map(|it| red.text(it))
@@ -422,6 +438,7 @@ impl Assistant {
                         _ => 0,
                     },
                     etag: json::str_of(&body, "etag").to_owned(),
+                    media_tag: json::str_of(&body, "media_tag").to_owned(),
                 };
                 let (user, ok) = self.owner(viewer, &body.user);
                 if !ok {
@@ -607,6 +624,12 @@ impl Assistant {
         if !ap.b.kind.is_empty() && (stale || body.etag != ap.b.etag) {
             return ap.rebase("");
         }
+        if body.media_tag != ap.b.media_tag {
+            return ap.rebase(
+                "what uses the files the proposal changes is not what was confirmed: it is \
+                 offered again with what uses them now; review it and apply again",
+            );
+        }
         if !ap.b.valid {
             let Applying { a, d, entry, p, .. } = ap;
             return a.refuse(
@@ -621,7 +644,7 @@ impl Assistant {
         if !ap.b.kind.is_empty() && (ap.b.kind != KIND_PATCH || !ap.b.changed.is_empty()) {
             return ap.change_config();
         }
-        ap.purge(0);
+        ap.media(0);
     }
 
     /// `POST .../discard`: the proposal is dropped, and nothing else changes.
@@ -812,7 +835,7 @@ impl Applying {
                     .collect();
             }
         }
-        self.purge(0);
+        self.media(0);
     }
 
     /// The Admin API refused the change: nothing was applied, the proposal stays with why.
@@ -849,6 +872,59 @@ impl Applying {
             p.id
         ));
         d.respond(pages::json(422, res.json()));
+    }
+
+    /// The media steps from `i` on, one after the other, as the person who applies the proposal,
+    /// then the purges (fit's `applyMedia`).
+    fn media(mut self, i: usize) {
+        let Some(m) = self.b.media.steps.get(i).cloned() else {
+            return self.purge(0);
+        };
+        let Some(api) = self.a.0.o.api.clone() else {
+            self.res.media.push(MediaResult::failed(&m, crate::NO_API));
+            self.res.outcome = audit::PARTIAL;
+            return self.media(i.saturating_add(1));
+        };
+        let calls = crate::media::propose::calls(&m);
+        self.media_call(api, m, calls, Vec::new(), i);
+    }
+
+    /// The calls of the media step `i`, `m`, from the one after `answers` on; then its result,
+    /// and the next step, back on the pool.
+    fn media_call(
+        self,
+        api: Arc<dyn crate::Api>,
+        m: crate::media::propose::MediaAction,
+        calls: Vec<(&'static str, String, String)>,
+        mut answers: Vec<ApiAnswer>,
+        i: usize,
+    ) {
+        let Some((method, target, body)) = calls.get(answers.len()).cloned() else {
+            let mut ap = self;
+            let r = crate::media::propose::result(&m, &answers);
+            if !r.error.is_empty() {
+                ap.res.outcome = audit::PARTIAL;
+            }
+            ap.res.media.push(r);
+            return ap.media(i.saturating_add(1));
+        };
+        let viewer = self.viewer.clone();
+        let me = Arc::new(Mutex::new(Some((self, m, calls))));
+        let api2 = Arc::clone(&api);
+        api.act(
+            &viewer,
+            method,
+            &target,
+            body.into_bytes(),
+            Box::new(move |ans| {
+                let Some((ap, m, calls)) = lock(&me).take() else {
+                    return;
+                };
+                answers.push(ans);
+                let a = ap.a.clone();
+                a.on_pool(Box::new(move || ap.media_call(api2, m, calls, answers, i)));
+            }),
+        );
     }
 
     /// The purges from `i` on, one after the other, then the answer.
@@ -913,12 +989,21 @@ impl Applying {
         if res.version > 0 {
             note.push_str(&format!(" as config version {}", res.version));
         }
+        for r in res.media.iter().filter(|r| !r.error.is_empty()) {
+            note.push_str(&format!(
+                "; its step {} ({}) failed: {}",
+                r.step, r.op, r.error
+            ));
+        }
         if res.purged.iter().any(|(_, _, e)| !e.is_empty()) {
             note.push_str("; a cache purge failed");
         }
         a.set_proposal(&user, &conv, &p.id, p.revision, None, &format!("{note}."));
         entry.outcome = res.outcome.to_owned();
         entry.version = res.version;
+        if let Some(r) = res.media.iter().find(|r| !r.error.is_empty()) {
+            entry.detail.clone_from(&r.error);
+        }
         if let Some((_, _, e)) = res.purged.iter().rev().find(|(_, _, e)| !e.is_empty()) {
             entry.detail.clone_from(e);
         }
@@ -929,7 +1014,7 @@ impl Applying {
 }
 
 /// `s` as Go's `url.QueryEscape` writes it.
-fn query_escape(s: &str) -> String {
+pub(crate) fn query_escape(s: &str) -> String {
     let mut out = String::new();
     for b in s.bytes() {
         match b {

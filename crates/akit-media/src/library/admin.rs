@@ -289,27 +289,29 @@ fn file_error(e: &super::FileError) -> Response {
     }
 }
 
+/// A JSON body's members; an empty body is no members.
+fn parse_members(data: &[u8]) -> Members {
+    if data.iter().all(u8::is_ascii_whitespace) {
+        return Ok(Vec::new());
+    }
+    let text =
+        std::str::from_utf8(data).map_err(|_| Box::new(error(400, "the body: not UTF-8")))?;
+    match akit_config::value::parse(text) {
+        Ok(Value::Object(m)) => Ok(m),
+        Ok(_) => Err(Box::new(error(400, "the body: not a JSON object"))),
+        Err(e) => Err(Box::new(error(400, &format!("the body: {e}")))),
+    }
+}
+
 /// Reads the request's JSON body, streamed or not, within [`MAX_JSON_BODY`], and calls `f` with
 /// its members, or the error to answer; an empty body is no members.
 pub(crate) fn read_json(
     ctx: &mut Context,
     f: impl FnOnce(&mut Context, Result<Vec<(String, Value)>, Box<Response>>) + Send + 'static,
 ) {
-    fn parse(data: &[u8]) -> Result<Vec<(String, Value)>, Box<Response>> {
-        if data.iter().all(u8::is_ascii_whitespace) {
-            return Ok(Vec::new());
-        }
-        let text =
-            std::str::from_utf8(data).map_err(|_| Box::new(error(400, "the body: not UTF-8")))?;
-        match akit_config::value::parse(text) {
-            Ok(Value::Object(m)) => Ok(m),
-            Ok(_) => Err(Box::new(error(400, "the body: not a JSON object"))),
-            Err(e) => Err(Box::new(error(400, &format!("the body: {e}")))),
-        }
-    }
     if ctx.body_reads().is_none() {
         let data = ctx.req().body.clone();
-        return f(ctx, parse(&data));
+        return f(ctx, parse_members(&data));
     }
     if !ctx.limit_body(MAX_JSON_BODY) {
         return;
@@ -320,7 +322,7 @@ pub(crate) fn read_json(
         BodyEvent::Chunk(c) => data.extend_from_slice(c),
         BodyEvent::End(_) => {
             if let Some(f) = f.take() {
-                f(ctx, parse(&data));
+                f(ctx, parse_members(&data));
             }
         }
         BodyEvent::TooLarge => {}
@@ -417,11 +419,6 @@ fn uploads(key: usize, ctx: &mut Context, name: &str, id: Option<&str>) {
     }
 }
 
-/// A query parameter, decoded; "" when it is not there.
-fn query_of(ctx: &Context, k: &str) -> String {
-    crate::http::query_param(ctx.req().query().unwrap_or(""), k).unwrap_or_default()
-}
-
 /// A JSON member: a boolean, or false when it is not there.
 fn member_bool(m: &[(String, Value)], k: &str) -> Result<bool, Box<Response>> {
     match m.iter().find(|(x, _)| x == k).map(|(_, v)| v) {
@@ -482,7 +479,22 @@ fn in_use(
     })
 }
 
-/// The files' endpoints: `op` of the library `name`.
+/// What answers a request of the endpoints, called once, on whichever thread the answer is made.
+pub type Reply = Box<dyn FnOnce(Response) + Send>;
+
+/// The JSON body of a request, read: its members, or the error to answer.
+type Members = Result<Vec<(String, Value)>, Box<Response>>;
+
+/// Whether `op` with `method` reads a JSON body.
+fn takes_body(op: &str, method: &Method) -> bool {
+    matches!(
+        (op, method),
+        ("rename" | "move" | "delete", Method::Post) | ("sidecar", Method::Put)
+    )
+}
+
+/// The endpoints of an item's files: `dirs`, `usage`, `rename`, `move`, `delete` and `sidecar`,
+/// the request detached and answered when done.
 fn files(
     key: usize,
     view: Option<crate::workbench::ViewFn>,
@@ -497,17 +509,62 @@ fn files(
         ));
     };
     let method = ctx.method().clone();
+    let query = ctx.req().query().unwrap_or("").to_owned();
+    let op = op.to_owned();
+    if takes_body(&op, &method) {
+        read_json(ctx, move |ctx, m| {
+            let Some(det) = ctx.detach() else { return };
+            files_answer(
+                key,
+                view,
+                l,
+                &method,
+                &query,
+                Some(m),
+                &op,
+                Box::new(move |r| det.respond(r)),
+            );
+        });
+        return;
+    }
+    let Some(det) = ctx.detach() else { return };
+    files_answer(
+        key,
+        view,
+        l,
+        &method,
+        &query,
+        None,
+        &op,
+        Box::new(move |r| det.respond(r)),
+    );
+}
+
+/// Answers `op` of the library `l` through `reply`: `body` is the request's JSON body, read when
+/// the operation takes one.
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+fn files_answer(
+    key: usize,
+    view: Option<crate::workbench::ViewFn>,
+    l: Arc<Library>,
+    method: &Method,
+    query: &str,
+    body: Option<Members>,
+    op: &str,
+    reply: Reply,
+) {
     let get = matches!(method, Method::Get | Method::Head);
+    let query_of = |k: &str| crate::http::query_param(query, k).unwrap_or_default();
+    let members = || body.unwrap_or_else(|| Ok(Vec::new()));
     match op {
         "dirs" if get => {
-            let mut root = query_of(ctx, "root");
+            let mut root = query_of("root");
             if root.is_empty() {
                 root = l.roots().first().cloned().unwrap_or_default();
             }
-            let Some(det) = ctx.detach() else { return };
             let roots = l.roots();
             l.dirs(&root.clone(), move |r| {
-                det.respond(match r {
+                reply(match r {
                     Ok(dirs) => json(
                         200,
                         &obj(vec![
@@ -528,14 +585,13 @@ fn files(
             });
         }
         "usage" if get => {
-            let id = query_of(ctx, "item");
+            let id = query_of("item");
             if l.item(&id).is_none() {
-                return ctx.respond(file_error(&super::FileError::NoItem));
+                return reply(file_error(&super::FileError::NoItem));
             }
-            let Some(det) = ctx.detach() else { return };
             let library = l.name().to_owned();
             crate::pool::submit(Box::new(move |late| {
-                det.respond(match (&view, late) {
+                reply(match (&view, late) {
                     (_, true) => file_error(&super::FileError::Busy),
                     (Some(v), false) => {
                         json(200, &crate::workbench::usage(key, &v(), &library, &id).0)
@@ -554,112 +610,156 @@ fn files(
             }));
         }
         "sidecar" if get => {
-            let id = query_of(ctx, "item");
-            let Some(det) = ctx.detach() else { return };
+            let id = query_of("item");
             l.read_sidecar(&id, move |r| {
-                det.respond(match r {
+                reply(match r {
                     Ok(v) => json(200, &v.to_value()),
                     Err(e) => file_error(&e),
                 });
             });
         }
-        "rename" | "move" | "delete" if method == Method::Post => {
+        "rename" | "move" | "delete" if *method == Method::Post => {
+            let m = match members() {
+                Ok(m) => m,
+                Err(r) => return reply(*r),
+            };
+            let fields = (|| {
+                Ok::<_, Box<Response>>((
+                    member_str(&m, "item")?,
+                    member_str(&m, "name")?,
+                    member_str(&m, "dir")?,
+                    member_bool(&m, "force")?,
+                ))
+            })();
+            let (item, new_name, dir, force) = match fields {
+                Ok(f) => f,
+                Err(r) => return reply(*r),
+            };
+            if l.item(&item).is_none() {
+                return reply(file_error(&super::FileError::NoItem));
+            }
             let op = op.to_owned();
-            read_json(ctx, move |ctx, m| {
-                let m = match m {
-                    Ok(m) => m,
-                    Err(r) => return ctx.respond(*r),
-                };
-                let fields = (|| {
-                    Ok::<_, Box<Response>>((
-                        member_str(&m, "item")?,
-                        member_str(&m, "name")?,
-                        member_str(&m, "dir")?,
-                        member_bool(&m, "force")?,
-                    ))
-                })();
-                let (item, new_name, dir, force) = match fields {
-                    Ok(f) => f,
-                    Err(r) => return ctx.respond(*r),
-                };
-                if l.item(&item).is_none() {
-                    return ctx.respond(file_error(&super::FileError::NoItem));
+            crate::pool::submit(Box::new(move |late| {
+                if late {
+                    return reply(file_error(&super::FileError::Busy));
                 }
-                let Some(det) = ctx.detach() else { return };
-                crate::pool::submit(Box::new(move |late| {
-                    if late {
-                        return det.respond(file_error(&super::FileError::Busy));
-                    }
+                if let Some(r) = in_use(key, view.as_ref(), l.name(), &item, force) {
+                    return reply(r);
+                }
+                let done = move |r| reply(change_answer(r));
+                match op.as_str() {
+                    "rename" => l.rename_item(&item, &new_name, done),
+                    "move" => l.move_item(&item, &dir, done),
+                    _ => l.delete_item(&item, done),
+                }
+            }));
+        }
+        "sidecar" if *method == Method::Put => {
+            let m = match members() {
+                Ok(m) => m,
+                Err(r) => return reply(*r),
+            };
+            let (item, force) = match (member_str(&m, "item"), member_bool(&m, "force")) {
+                (Ok(i), Ok(f)) => (i, f),
+                (Err(r), _) | (_, Err(r)) => return reply(*r),
+            };
+            let Some(it) = l.item(&item) else {
+                return reply(file_error(&super::FileError::NoItem));
+            };
+            let sd = match m.iter().find(|(k, _)| k == "sidecar").map(|(_, v)| v) {
+                None | Some(Value::Null) => {
+                    return reply(error(
+                        400,
+                        "the body names the item and its sidecar: {\"item\", \"sidecar\"}",
+                    ));
+                }
+                Some(v) => match super::manage::sidecar_from(v) {
+                    Ok(sd) => sd,
+                    Err(e) => return reply(file_error(&e)),
+                },
+            };
+            // Go's zero time is no time; another time must parse.
+            let modified = match member_str(&m, "modified") {
+                Ok(t) if t.is_empty() || t.starts_with("0001-01-01T00:00:00") => None,
+                Ok(t) => match super::upload::parse_time(&t) {
+                    Some(t) => Some(t),
+                    None => return reply(error(400, "the body: modified is not a time")),
+                },
+                Err(r) => return reply(*r),
+            };
+            // A new ID is a new item to what names the old one.
+            let new_id = if sd.id.is_empty() {
+                super::catalog::path_id(&it.path)
+            } else {
+                sd.id.clone()
+            };
+            crate::pool::submit(Box::new(move |late| {
+                if late {
+                    return reply(file_error(&super::FileError::Busy));
+                }
+                if new_id != it.id {
                     if let Some(r) = in_use(key, view.as_ref(), l.name(), &item, force) {
-                        return det.respond(r);
+                        return reply(r);
                     }
-                    let done = move |r| det.respond(change_answer(r));
-                    match op.as_str() {
-                        "rename" => l.rename_item(&item, &new_name, done),
-                        "move" => l.move_item(&item, &dir, done),
-                        _ => l.delete_item(&item, done),
-                    }
-                }));
-            });
+                }
+                l.write_sidecar(&item, &sd, modified, move |r| reply(change_answer(r)));
+            }));
         }
-        "sidecar" if method == Method::Put => {
-            read_json(ctx, move |ctx, m| {
-                let m = match m {
-                    Ok(m) => m,
-                    Err(r) => return ctx.respond(*r),
-                };
-                let (item, force) = match (member_str(&m, "item"), member_bool(&m, "force")) {
-                    (Ok(i), Ok(f)) => (i, f),
-                    (Err(r), _) | (_, Err(r)) => return ctx.respond(*r),
-                };
-                let Some(it) = l.item(&item) else {
-                    return ctx.respond(file_error(&super::FileError::NoItem));
-                };
-                let sd = match m.iter().find(|(k, _)| k == "sidecar").map(|(_, v)| v) {
-                    None | Some(Value::Null) => {
-                        return ctx.respond(error(
-                            400,
-                            "the body names the item and its sidecar: {\"item\", \"sidecar\"}",
-                        ));
-                    }
-                    Some(v) => match super::manage::sidecar_from(v) {
-                        Ok(sd) => sd,
-                        Err(e) => return ctx.respond(file_error(&e)),
-                    },
-                };
-                // Go's zero time is no time; another time must parse.
-                let modified = match member_str(&m, "modified") {
-                    Ok(t) if t.is_empty() || t.starts_with("0001-01-01T00:00:00") => None,
-                    Ok(t) => match super::upload::parse_time(&t) {
-                        Some(t) => Some(t),
-                        None => return ctx.respond(error(400, "the body: modified is not a time")),
-                    },
-                    Err(r) => return ctx.respond(*r),
-                };
-                // A new ID is a new item to what names the old one.
-                let new_id = if sd.id.is_empty() {
-                    super::catalog::path_id(&it.path)
-                } else {
-                    sd.id.clone()
-                };
-                let Some(det) = ctx.detach() else { return };
-                crate::pool::submit(Box::new(move |late| {
-                    if late {
-                        return det.respond(file_error(&super::FileError::Busy));
-                    }
-                    if new_id != it.id {
-                        if let Some(r) = in_use(key, view.as_ref(), l.name(), &item, force) {
-                            return det.respond(r);
-                        }
-                    }
-                    l.write_sidecar(&item, &sd, modified, move |r| det.respond(change_answer(r)));
-                }));
-            });
-        }
-        "dirs" | "usage" => ctx.respond(not_allowed("GET, HEAD")),
-        "sidecar" => ctx.respond(not_allowed("GET, HEAD, PUT")),
-        _ => ctx.respond(not_allowed("POST")),
+        "dirs" | "usage" => reply(not_allowed("GET, HEAD")),
+        "sidecar" => reply(not_allowed("GET, HEAD, PUT")),
+        _ => reply(not_allowed("POST")),
     }
+}
+
+/// Answers a request of the endpoints made in process (I168: the assistant's media tools, and
+/// the steps of its proposals a person applies), `path` its path, `query` its query and `body`
+/// its JSON body, through `reply`: 404 for a path that is not theirs, or an upload, which is not
+/// made in process. It reads the libraries' state, and hands what touches the
+/// disk to the library's pool: it never blocks.
+pub fn local(
+    key: usize,
+    view: Option<&crate::workbench::ViewFn>,
+    method: &Method,
+    path: &str,
+    query: &str,
+    body: &[u8],
+    reply: Reply,
+) {
+    let Some(rest) = path
+        .strip_prefix(PREFIX)
+        .filter(|r| r.is_empty() || r.starts_with('/'))
+    else {
+        return reply(error(404, "there is no such endpoint"));
+    };
+    if uploads_path(rest).is_some() {
+        return reply(error(404, "an upload is not made in process"));
+    }
+    if let Some((name, op)) = rest
+        .strip_prefix('/')
+        .and_then(|r| r.split_once('/'))
+        .filter(|(_, op)| {
+            matches!(
+                *op,
+                "dirs" | "usage" | "rename" | "move" | "delete" | "sidecar"
+            )
+        })
+    {
+        let Some(l) = lookup(key, name) else {
+            return reply(error(
+                404,
+                &format!("no media library named {name:?} runs here"),
+            ));
+        };
+        let m = takes_body(op, method).then(|| {
+            if u64::try_from(body.len()).unwrap_or(u64::MAX) > MAX_JSON_BODY {
+                return Err(Box::new(error(413, "the body is too large")));
+            }
+            parse_members(body)
+        });
+        return files_answer(key, view.cloned(), l, method, query, m, op, reply);
+    }
+    let read = matches!(method, Method::Get | Method::Head);
+    reply(route(key, rest, read, *method == Method::Post, query));
 }
 
 /// Ends a write whose body went before it ended: the upload goes on from what was written.

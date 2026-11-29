@@ -19,9 +19,47 @@ done and where the work differs from the plan.
 | akio requests | A1–A24, A29, A30, A32, A33, A35–A38, A45, A48, A49, A51–A54, A57, A58, A63–A66, A75, A78, A79, A90–A94, A105, A108, A109, A111–A113, A117, A132–A135, A148, A165–A172, A180, A200, A214, A215, A220, A230–A238, A245 and A247–A249 on akio's main and pinned; A225 (an external review, L15) requested ([akio API requests](akio-api-requests.md)) |
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
-| AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server) and I167 (edits on the page) done; I168 next |
+| AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) and I168 (the media library's tools) done; I169 next |
 
 ## Log
+
+### 2026-11-29: I168, the assistant IX: the media library's tools and skills
+
+- The media tools (fit's I152, `akit_assistant::media`): `media_library_search`,
+  `media_item_get`, `channels_status` and `playback_sessions` (level read) read the media
+  libraries, channels, push targets and media_auth policies through the Admin API's media
+  endpoints, as the console's media pages do; `media_scan_propose`,
+  `media_session_end_propose`, `media_key_rotate_propose` and `media_file_propose` (level
+  propose) add steps to the conversation's one pending proposal. A playback session's subject
+  reaches the model as `subject-` and 16 hex digits of an HMAC-SHA256 with a key made each time
+  akit starts, unless `data.send_subjects` is set; the propose tools match the hash again. A
+  signed playback URL is redacted wherever it is, and a push target's URL is a secret of the
+  config, as before.
+- Each media step is checked on what runs now (the library, the item, the policy and its keys,
+  the sessions still playing, a sidecar as the library reads one, with its diff from the sidecar
+  now or the draft of its files' names), and a file step says what uses the item (the channels
+  that name or play it, the viewers): the proposal's view shows it, and its `media_tag`, a digest
+  of it, is what an apply names; a confirm of another is offered again (412). On the apply, the
+  media steps run after the config's change and before the purges, in their order, as the person
+  who applies them, a file step forcing only what they were warned of; one that fails leaves the
+  others done and the outcome partial, its error in the answer, the note and the audit log. The
+  console's panel already drew them (fit's `proposals.js`).
+- In process, as fit's handler: the Admin API's new `Options::local` holds the roles' endpoints
+  the assistant calls, by prefix, as a `LocalEndpoint` that answers a `LocalRequest` through a
+  reply called once on any thread; akit's binary registers the media library's
+  (`akit_media::library::admin::local`), the channels' and push targets'
+  (`akit_media::channels::local`) and the media pages' (`akit_media::workbench::local`). A read
+  waits for the answer, made on the media pool, on the assistant's tools' pool, one way and at
+  most 30 s; a step's action (`akit_assistant::Api::act`, new, 501 by default) is answered
+  through its callback. The library's file endpoints were split into a part that reads the
+  request and one that answers (`files_answer`) for both; an upload is not made in process.
+- The skills `vod-setup`, `channel-scheduler`, `library-health` and `playback-troubleshoot` were
+  in since I164 and now have their tools. The system prompt says what the media propose tools
+  do, as fit's.
+- fit's `media_test.go` and its fixture ported (`akit_assistant::media` tests, the Admin API's
+  stand-in serving fit's fake media endpoints); akit-media `workbench.rs` `made_in_process` calls
+  the in-process endpoints on a real library; akit-admin `assistant_propose.rs`
+  `media_endpoints_in_process` reads and applies through the Admin API in process. Next: I169.
 
 ### 2026-11-28: I167, the assistant VIII: edits on the page
 

@@ -58,6 +58,7 @@ pub mod external;
 pub mod json;
 pub mod linediff;
 pub mod mcp;
+pub mod media;
 pub mod model;
 pub mod pagetools;
 pub mod prompt;
@@ -195,6 +196,27 @@ pub trait Api: Send + Sync {
                 .to_vec(),
         });
     }
+
+    /// `method` on `target` with `body`, as the console's user `user`: an action of a role's
+    /// endpoints a proposal applies (I168: a media step, as `POST /media/library/{name}/rescan`),
+    /// answered through `done`, called once, on whichever thread the answer is made: never
+    /// blocking for it. None by default: 501.
+    fn act(
+        &self,
+        user: &str,
+        method: &str,
+        target: &str,
+        body: Vec<u8>,
+        done: Box<dyn FnOnce(ApiAnswer) + Send>,
+    ) {
+        let _ = (user, method, target, body);
+        done(ApiAnswer {
+            status: 501,
+            headers: Vec::new(),
+            body: b"{\"error\":\"the Admin API takes no action from the assistant here\"}\n"
+                .to_vec(),
+        });
+    }
 }
 
 /// Where `llm.proxy`'s agents' API listens, its port as bound; `None` while it does not run.
@@ -279,6 +301,10 @@ struct Inner {
     mcp: mcp::State,
     /// The wait for the open page's answer to a page tool's call, in milliseconds (I167).
     page_ms: std::sync::atomic::AtomicU64,
+    /// The key of the playback sessions' subjects' hashes the model is shown (I168).
+    subject_key: [u8; 32],
+    /// The page the media tools read a policy's sessions in, and the most they read.
+    media_scan: [AtomicUsize; 2],
     /// The chats ended, for the tests that wait for one.
     #[cfg(test)]
     ended: (Mutex<u64>, std::sync::Condvar),
@@ -366,6 +392,7 @@ impl Assistant {
         let mut tools = tools::read_tools();
         tools.push(skills::load_tool());
         tools.extend(proposal::tools());
+        tools.extend(media::tools());
         tools.extend(pagetools::tools());
         tools.extend(extra);
         let a = Assistant(Arc::new(Inner {
@@ -387,6 +414,11 @@ impl Assistant {
             page_ms: std::sync::atomic::AtomicU64::new(
                 u64::try_from(pagetools::PAGE_TIMEOUT.as_millis()).unwrap_or(u64::MAX),
             ),
+            subject_key: media::subject_key(),
+            media_scan: [
+                AtomicUsize::new(media::SESSIONS_PAGE),
+                AtomicUsize::new(media::MAX_SESSIONS_SCAN),
+            ],
             #[cfg(test)]
             ended: (Mutex::new(0), std::sync::Condvar::new()),
         }));

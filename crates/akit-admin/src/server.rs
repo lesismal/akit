@@ -49,6 +49,32 @@ pub type Metrics = Arc<dyn Fn(&mut Vec<u8>) + Send + Sync>;
 /// is not its own. They answer on the API's thread and must not block.
 pub type Endpoint = Arc<dyn Fn(&mut Context) -> bool + Send + Sync>;
 
+/// A request of the roles' endpoints made in process (I168): the assistant's media tools read
+/// them, and the media steps of its proposals a person applies act on them, as the console's
+/// user `user`.
+#[derive(Debug, Clone)]
+pub struct LocalRequest {
+    /// The method.
+    pub method: Method,
+    /// The path, and the query without its `?`.
+    pub path: String,
+    /// See [`path`](Self::path).
+    pub query: String,
+    /// The console's user it is made for; empty for a read.
+    pub user: String,
+    /// The body.
+    pub body: Vec<u8>,
+}
+
+/// The roles' endpoints made in process (I168), by prefix as [`Endpoint`]s are: each answers a
+/// request under its prefix through the reply, called once, on whichever thread the answer is
+/// made. Called on the assistant's tools' pool or an apply's: it must not block.
+pub type LocalEndpoint = Arc<dyn Fn(LocalRequest, Box<dyn FnOnce(Response) + Send>) + Send + Sync>;
+
+/// How long the assistant's read of a role's endpoint waits for its answer, made on the role's
+/// own pool.
+const LOCAL_TIMEOUT: Duration = Duration::from_secs(30);
+
 /// Where the Admin API serves a cluster manager's endpoints (I139c), fit's
 /// `cluster.AdminAPIPrefix`: [`Options::cluster_api`]'s, not the API's own surface.
 pub const CLUSTER_PREFIX: &str = "/cluster";
@@ -99,6 +125,8 @@ pub struct Options {
     pub modules: Option<akit_roles::pages::Modules>,
     /// The roles' endpoints, by prefix (I141); none without them.
     pub endpoints: Vec<(&'static str, Endpoint)>,
+    /// The roles' endpoints the assistant calls in process (I168), by prefix; none without them.
+    pub local: Vec<(&'static str, LocalEndpoint)>,
     /// The prefixes of [`endpoints`](Self::endpoints) whose requests with a body (any method but
     /// GET and HEAD) have it streamed in, for the endpoint to read with [`Context::on_body`]
     /// within bounds of its own (I157: the BitTorrent roles' `.torrent` uploads); the others'
@@ -168,6 +196,10 @@ impl fmt::Debug for Options {
                 &self.endpoints.iter().map(|(p, _)| *p).collect::<Vec<_>>(),
             )
             .field("streamed", &self.streamed)
+            .field(
+                "local",
+                &self.local.iter().map(|(p, _)| *p).collect::<Vec<_>>(),
+            )
             .field("console_unauth_timeout", &self.console_unauth_timeout)
             .field("console_idle_timeout", &self.console_idle_timeout)
             .field("console_grace", &self.console_grace)
@@ -194,6 +226,7 @@ impl Default for Options {
             tokens: None,
             modules: None,
             endpoints: Vec::new(),
+            local: Vec::new(),
             streamed: Vec::new(),
             console_unauth_timeout: crate::console::UNAUTH_TIMEOUT,
             console_idle_timeout: crate::console::IDLE_TIMEOUT,
@@ -644,6 +677,7 @@ impl Server {
             node: opts.node.clone(),
             endpoints: opts.endpoints.clone(),
             streamed: opts.streamed.clone(),
+            local: opts.local.clone(),
             cluster_api: opts.cluster_api.clone(),
             dashboard: !settings.disable_dashboard,
             token,
@@ -921,6 +955,8 @@ pub(crate) struct Shared {
     endpoints: Vec<(&'static str, Endpoint)>,
     /// The prefixes of the endpoints whose bodies stream in (I157).
     streamed: Vec<&'static str>,
+    /// The roles' endpoints the assistant calls in process (I168).
+    local: Vec<(&'static str, LocalEndpoint)>,
     /// The cluster manager's endpoints, `/cluster/...` (I139c): the Admin API's alone.
     cluster_api: Option<Endpoint>,
     /// Whether the dashboard is served (I63): unless `disable_dashboard`.
@@ -1355,10 +1391,69 @@ fn local_validate(configs: &Configs, body: &[u8]) -> Response {
 /// The Admin API's reads, in process, for the assistant's tools (I162).
 struct LocalApi(Shared);
 
+impl LocalApi {
+    /// The role's endpoint `path` is under, when one is.
+    fn local_endpoint(&self, path: &str) -> Option<LocalEndpoint> {
+        self.0
+            .local
+            .iter()
+            .find(|(prefix, _)| under(path, prefix))
+            .map(|(_, e)| Arc::clone(e))
+    }
+}
+
 impl akit_assistant::Api for LocalApi {
     fn call(&self, method: &str, target: &str, body: Vec<u8>) -> akit_assistant::ApiAnswer {
         let (path, query) = target.split_once('?').unwrap_or((target, ""));
+        if let Some(e) = self.local_endpoint(path) {
+            // The role answers on its own pool, which never waits on the assistant's: this wait
+            // goes one way (rule 4), and is bounded.
+            let (tx, rx) = std::sync::mpsc::sync_channel(1);
+            e(
+                LocalRequest {
+                    method: Method::parse(method),
+                    path: path.to_owned(),
+                    query: query.to_owned(),
+                    user: String::new(),
+                    body,
+                },
+                Box::new(move |r| {
+                    let _ = tx.send(r);
+                }),
+            );
+            return match rx.recv_timeout(LOCAL_TIMEOUT) {
+                Ok(r) => answer_of(r),
+                Err(_) => answer_of(error(504, "the role's endpoint did not answer in time")),
+            };
+        }
         answer_of(local_answer(&self.0, method, path, query, body))
+    }
+
+    fn act(
+        &self,
+        user: &str,
+        method: &str,
+        target: &str,
+        body: Vec<u8>,
+        done: Box<dyn FnOnce(akit_assistant::ApiAnswer) + Send>,
+    ) {
+        let (path, query) = target.split_once('?').unwrap_or((target, ""));
+        match self.local_endpoint(path) {
+            Some(e) => e(
+                LocalRequest {
+                    method: Method::parse(method),
+                    path: path.to_owned(),
+                    query: query.to_owned(),
+                    user: user.to_owned(),
+                    body,
+                },
+                Box::new(move |r| done(answer_of(r))),
+            ),
+            None => done(answer_of(error(
+                404,
+                "the assistant acts only on the roles' endpoints",
+            ))),
+        }
     }
 
     fn change(

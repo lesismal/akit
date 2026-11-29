@@ -371,6 +371,10 @@ pub struct Built {
     pub rollback: u64,
     /// Its purges, in order.
     pub purges: Vec<Purge>,
+    /// Its media steps (I168), in order, with what their checks read.
+    pub(crate) media: crate::media::propose::Media,
+    /// A digest of what uses the items its file steps change, as the person is shown it.
+    pub(crate) media_tag: String,
     /// Each step's error; empty for none.
     pub step_errs: Vec<String>,
     /// The top-level members it changes: those set, then those removed.
@@ -498,6 +502,8 @@ pub fn build(a: &Assistant, red: &Redactor, steps: &[Step]) -> Result<Built, Str
         fixes: Vec::new(),
         rollback: 0,
         purges: Vec::new(),
+        media: crate::media::propose::Media::default(),
+        media_tag: String::new(),
         step_errs: vec![String::new(); steps.len()],
         changed: Vec::new(),
         valid: false,
@@ -517,6 +523,7 @@ pub fn build(a: &Assistant, red: &Redactor, steps: &[Step]) -> Result<Built, Str
     if b.kind == KIND_RECONCILE {
         b.apply_fixes();
     }
+    b.media_tag = crate::media::propose::media_tag(&b.media.steps);
     if let (Value::Object(after), Value::Object(base)) = (&b.after, &b.base) {
         for (k, v) in after {
             if b.base.get(k).is_none_or(|w| !tree::equal(w, v)) {
@@ -530,7 +537,11 @@ pub fn build(a: &Assistant, red: &Redactor, steps: &[Step]) -> Result<Built, Str
         }
     }
     b.valid = b.step_errs.iter().all(String::is_empty);
-    if b.kind == KIND_PATCH && b.changed.is_empty() && b.purges.is_empty() {
+    if b.kind == KIND_PATCH
+        && b.changed.is_empty()
+        && b.purges.is_empty()
+        && b.media.steps.is_empty()
+    {
         b.valid = false;
         b.errors
             .push(Problem::whole("the proposal changes nothing"));
@@ -635,6 +646,10 @@ impl Built {
                 self.rollback_to(a, n)
             }
             PURGE_PROPOSE => self.purge(a, &args),
+            t if crate::media::propose::is_media_tool(t) => {
+                self.media
+                    .step(a, i, &crate::media::propose::StepArgs { tool: t, v: &v })
+            }
             other => Err(format!("{other} is not a propose tool")),
         }
     }
@@ -1188,7 +1203,7 @@ fn run_purge(c: &Call<'_>) -> Result<String, String> {
 /// and, unless the step itself is wrong, added to the conversation's pending proposal, made when
 /// there is none. A proposal whose whole does not check is kept, with its errors, for the next
 /// step to mend; it cannot be applied. fit's `toolPropose`.
-fn propose(c: &Call<'_>, name: &str) -> Result<String, String> {
+pub(crate) fn propose(c: &Call<'_>, name: &str) -> Result<String, String> {
     let a = c.a;
     let args = compact(&c.args);
     if args.len() > MAX_BYTES {
@@ -1252,8 +1267,14 @@ fn propose(c: &Call<'_>, name: &str) -> Result<String, String> {
     if !b.errors.is_empty() {
         o = o.raw("errors", &problems_json(&b.errors));
     }
+    o = o.str("kind", b.kind);
+    if !b.media.steps.is_empty() {
+        o = o.raw(
+            "media",
+            &crate::media::propose::model_json(a, c.settings, &b.media.steps),
+        );
+    }
     o = o
-        .str("kind", b.kind)
         .str(
             "note",
             "The person reviews the proposal in the panel and applies it, or not; you cannot \

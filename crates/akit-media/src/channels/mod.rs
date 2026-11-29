@@ -592,6 +592,21 @@ pub fn serve(key: usize, ctx: &mut Context) -> bool {
     true
 }
 
+/// [`serve`] and [`serve_push`] made in process (I168: the assistant's media tools): the answer
+/// to `method` on `path` with `body`; `None` for a path that is not theirs. It reads the
+/// channels' state and never blocks.
+#[must_use]
+pub fn local(key: usize, method: &Method, path: &str, body: &[u8]) -> Option<Response> {
+    let under = |prefix: &str| {
+        path.strip_prefix(prefix)
+            .filter(|r| r.is_empty() || r.starts_with('/'))
+    };
+    if let Some(rest) = under(PREFIX) {
+        return Some(route(key, rest, method, body));
+    }
+    under(PUSH_PREFIX).map(|rest| route_push(key, rest, method, body))
+}
+
 fn route(key: usize, rest: &str, method: &Method, body: &[u8]) -> Response {
     let read = matches!(method, Method::Get | Method::Head);
     let name = rest.trim_start_matches('/');

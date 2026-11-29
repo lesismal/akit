@@ -73,6 +73,8 @@ pub(crate) struct Cfgs {
     pub(crate) validate: Option<Check>,
     /// `GET /status`'s answer for a version and its config, when not the fixed one.
     pub(crate) status: Option<Status>,
+    /// The media endpoints (I168), when the test has them.
+    pub(crate) media: Option<Arc<crate::media::fixture::FakeMedia>>,
 }
 
 /// The answer of `POST /config/validate` to a config.
@@ -154,6 +156,12 @@ impl Api for Fake {
     fn call(&self, method: &str, target: &str, body: Vec<u8>) -> ApiAnswer {
         let (path, query) = target.split_once('?').unwrap_or((target, ""));
         let body = String::from_utf8(body).unwrap();
+        let media = self.with(|c| c.media.clone());
+        if let Some(m) = media {
+            if let Some(a) = m.answer(method, path, query, &body, "") {
+                return a;
+            }
+        }
         let c = self.0.lock().unwrap();
         if c.down || c.broken.iter().any(|b| *b == format!("{method} {path}")) {
             return answer(500, "");
@@ -245,6 +253,24 @@ impl Api for Fake {
     ) {
         let ans = self.changed_by(method, target, if_match, &String::from_utf8(body).unwrap());
         // Answered elsewhere, as the control thread answers a change.
+        std::thread::spawn(move || done(ans));
+    }
+
+    fn act(
+        &self,
+        user: &str,
+        method: &str,
+        target: &str,
+        body: Vec<u8>,
+        done: Box<dyn FnOnce(ApiAnswer) + Send>,
+    ) {
+        let (path, query) = target.split_once('?').unwrap_or((target, ""));
+        let body = String::from_utf8(body).unwrap();
+        let ans = self
+            .with(|c| c.media.clone())
+            .and_then(|m| m.answer(method, path, query, &body, user))
+            .unwrap_or_else(|| answer(404, r#"{"error":"no such action"}"#));
+        // Answered elsewhere, as the media pool answers one.
         std::thread::spawn(move || done(ans));
     }
 }
@@ -736,6 +762,7 @@ impl Fx {
             .num("revision", n(v, "revision"))
             .str("etag", s(v, "etag"))
             .str("user", s(v, "user"))
+            .str("media_tag", s(v, "media_tag"))
             .end();
         let (status, out) = self.post(&format!("/api/proposals/{conv}/apply"), &body);
         (status, parse(&out).unwrap_or(Value::Null))
