@@ -147,6 +147,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A327 | One job of an `InstancePool` stopped while it runs: a handle `submit` returns (or an interrupt the job's budget takes besides the pool's) that interrupts that call alone, as closing the pool interrupts them all | requested (2026-11-29) | 1, 10 | I172 |
 | A328 | A TLS handshake begun on an established connection (STARTTLS), client side, and server side if it falls out: the bytes exchanged in clear before it stay the caller's, and after it the connection's handler sends and receives plaintext as under `Tls::client` | requested (2026-11-30) | 1, 15, 21 | I179, I184, I190, I191, I203, I206 |
 | A329 | RSA encryption with OAEP (SHA-1 and SHA-256, MGF1 of the same hash) of a public key read from SPKI DER or PEM | requested (2026-11-30) | 15, 21 | I179 |
+| A330 | LZ4 (frame and block formats, xxHash32) and Snappy (raw and xerial's framing) codecs, compression and bounded decompression | requested (2026-11-30) | 7, 21 | I191, I204 |
 | A314 | A socket's buffer sizes set and read (akio-sys): `SO_SNDBUF` and `SO_RCVBUF`, safely, so that akit's tests of a peer that stops reading pin their own sockets instead of depending on the host's TCP autotuning | on akio's main and pinned (since `a7ef6314`): `akio_sys::set_buffer_sizes` and `akio_sys::buffer_sizes`; the stalled-peer tests pin their sockets to 64 KiB (`crates/akit-listener/tests/support/stall.rs`) | 14, 18 | — |
 
 ## A1 TCP listeners on a running engine
@@ -3612,3 +3613,33 @@ label: &[u8]) -> Result<Vec<u8>, Error>`, with its randomness from akio's, and t
 **How akit would use it.** `akit-sync-mysql`'s authentication encrypts the password with the key
 `server_public_key` names, or the one asked of the server when `allow_public_key_retrieval` is
 set, as fit's.
+
+## A330 LZ4 and Snappy
+
+**Status.** Requested by akit (2026-11-30) for I191 (the Kafka client) and I204 (Pulsar). Until
+then Kafka's batches compressed with `lz4` or `snappy` are refused (`compression` takes `none`,
+`gzip` and `zstd`), naming this request; gzip and zstd come from akio-deflate and akio-zstd.
+
+**Problem.** Kafka's record batches (magic 2) name their codec in their attributes: gzip, snappy,
+lz4 or zstd, and a client must read all four, whatever its producers chose; `lz4` is the default
+of fit's sink. Kafka's LZ4 is the LZ4 frame format (with its xxHash32 header checksum, blocks
+independent or linked, block and content checksums optional); its Snappy is written in xerial's
+framing (snappy-java's `SnappyOutputStream`: a magic header and length-prefixed raw blocks) and
+read raw or framed. Pulsar compresses a message's payload with a raw LZ4 block, raw Snappy, zlib
+or zstd. akio has DEFLATE, zstd and Brotli, neither LZ4 nor Snappy.
+
+**Evidence.** At akio `2c175238`, `crates/`: akio-deflate, akio-zstd, akio-brotli; no LZ4 or
+Snappy. fit's `sync/kafka/wire/lz4.go` and `lz4block.go` write them in fit (about 300 lines; the
+frame format and xxHash32), its Snappy is klauspost/compress's; `sync/pulsar/wire` uses the same
+LZ4 block code.
+
+**Suggested API.** Two crates as akio's other codecs, safe Rust, no dependency: `akio-lz4` with
+`compress_frame(data) -> Vec<u8>` (independent 64 KiB blocks, as fit writes), `decompress_frame(data,
+limit) -> Result<Vec<u8>, Error>` (any block size, linked blocks, the checksums checked when
+present, `limit` bounding the output before it is allocated), `compress_block(data)`,
+`decompress_block(data, out_len_limit)`, and `xxh32`; `akio-snappy` with `compress(data)`,
+`decompress(data, limit)` (raw), `compress_xerial(data)` and `decompress_any(data, limit)` (raw or
+xerial-framed).
+
+**How akit would use it.** `akit-sync-kafka` reads and writes every Kafka codec, as fit's client
+does, and `akit-sync-pulsar` reads and writes Pulsar's LZ4 and Snappy payloads.
