@@ -130,7 +130,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A286 | A torrent's own storage directory for a magnet link, once its info arrives (fib's `StorageOpener`) | on akio's main, not pinned yet (akio `7c3e8c43`, ADR-196): `AddOptions::dir`, `storage_opener` | — | I153 |
 | A287 | A reader of a torrent's bytes that waits for their pieces and asks for them first, and file priorities | on akio's main, not pinned yet (akio `906253d3`, ADR-196): `Torrent::reader`, `Reader::read_at`, `set_file_priorities` | 1 | I155 |
 | A288 | A torrent's trackers with their announces, its peer sources and web seeds' state, and a recheck in place (fib's A87, A88); a builder of chosen files that stops | on akio's main, not pinned yet (akio `8f165a95`, ADR-196): `Torrent::trackers`, `web_seeds`, `recheck`, `PeerInfo::source`; `Builder::build_path_files`, `stop_flag` | — | I157, I156 |
-| A277 | A client response's peer certificate chain, and a client TLS verifier that keeps a certificate it refused for the caller to see | on akio's main (`d299b182`, akio's ADR-193), not pinned yet; stopgap until the pin moves: a probe of the member's certificate | 1, 15 | I132–I139c |
+| A277 | A client response's peer certificate chain, and a client TLS verifier that keeps a certificate it refused for the caller to see | on akio's main and pinned (since `14866da8`), akio's ADR-193; used by the cluster manager's transport (akit-cluster): every call keeps the chain its connection verified, a refused one comes from `ClientError::Tls`; the probe is gone | 1, 15 | I132–I139c |
 | A295 | akio-media's MP4 reader: a probe that skips the sample tables, and a table's size before it is built | on akio's main, not pinned yet (akio `ea3516d1`, ADR-197): `mp4::Prober` (`ProbedMovie`, `TableCounts`), `SampleIndex::estimate_bytes`, `index_bytes_estimate` | 4 | I141 |
 | A296 | A timer a handler can set on its engine | on akio's main (`8dff4488`, akio's ADR-195), not pinned yet; stopgap until the pin moves: akit-media's deadline thread | 1, 4 | I142, I145, I146 |
 | A297 | akio-media's RTMP client over TLS (`rtmps://`) | on akio's main, not pinned yet (akio `b49bb0da`, ADR-197): `rtmps://` (`RtmpUrl::tls`, `RtmpClientConfig::tls`) | — | I146 |
@@ -3061,7 +3061,7 @@ alert and a message), told from `Io`/`Closed`; `H2Client::dial`/`connect` give a
 source is the `RefusedCertificate`; on a plain akio-tls connection
 `akio_tls::refused_certificate(c.inner())` reads it from `on_close`. The refused chain is unproven
 (the handshake stopped before the server showed it holds the key): to show and pin, as fit's
-`tls_untrusted`/`tls_pin_mismatch` do. The probe (`Transport::probe`) goes once akit's pin moves
+`tls_untrusted`/`tls_pin_mismatch` do. Pinned and used since `14866da8`: `Transport::probe` is gone
 (requested by I132, 2026-11-27).
 
 **Problem.** fit's cluster manager (`cluster/transport.go`) checks a member's certificate itself in

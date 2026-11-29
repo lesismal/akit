@@ -657,26 +657,19 @@ fn test(
             me2.0.tests.fetch_sub(1, Ordering::AcqRel);
         }));
     };
+    // Over TLS the call keeps the certificate its connection showed, refused or not (akio
+    // request A277), so that a person sees it whatever the call finds.
     let path = n.paths().node;
-    let n3 = Arc::clone(&n);
-    let run = move || {
-        n3.get(
-            path,
-            Box::new(move |r| match r {
-                Err(p) => end(d, Some(p), 0, None),
-                Ok((body, took)) => {
-                    let info = json::parse(&body).map(|v| crate::node::node_info_json(&v));
-                    end(d, None, json::millis(took), info);
-                }
-            }),
-        );
-    };
-    // Over TLS the probe reads the certificate first (akio request A277's stopgap), so that a
-    // person sees it whatever the call finds.
-    match n.transport().filter(|t| t.tls()) {
-        Some(t) => t.probe(Box::new(move |_| run())),
-        None => run(),
-    }
+    n.get(
+        path,
+        Box::new(move |r| match r {
+            Err(p) => end(d, Some(p), 0, None),
+            Ok((body, took)) => {
+                let info = json::parse(&body).map(|v| crate::node::node_info_json(&v));
+                end(d, None, json::millis(took), info);
+            }
+        }),
+    );
 }
 
 pub(crate) fn clip(s: &str, max: usize) -> String {

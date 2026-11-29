@@ -130,7 +130,7 @@ pub struct State {
     pub certificates: Option<String>,
     /// See [`config`](State::config).
     pub drift: Option<String>,
-    /// The certificate the member presented at the latest probe.
+    /// The certificate the member presented at the latest call.
     pub tls: Option<CertInfo>,
     /// The member's config schema digest and running config's version, as the last poll that
     /// read it found them (I134).
@@ -229,7 +229,6 @@ struct Mu {
     backoff: Duration,
     state: State,
     logins: Option<Vec<LoginDone>>,
-    probed: bool,
 }
 
 /// How a member that links out is called: over its link (I139b).
@@ -296,7 +295,6 @@ impl Node {
                 backoff: Duration::ZERO,
                 state: State::new(),
                 logins: None,
-                probed: false,
             }),
             ins: Mutex::new(crate::insight::Insight::default()),
         }
@@ -550,22 +548,8 @@ impl Node {
 
     /// Polls the member once, and calls `done` when it is over, whatever came of it.
     pub fn poll(self: &Arc<Self>, done: Box<dyn FnOnce() + Send>) {
-        // The certificate is read by a probe at the first poll (A277's stopgap), before the
-        // member is read: a member over TLS is never told up without the certificate it showed.
-        // The probe always ends, within its own timeout.
-        let probe = {
-            let mut mu = lock(&self.mu);
-            let first = !mu.probed;
-            mu.probed = true;
-            first
-        };
-        if let (true, Some(t)) = (probe, &self.t) {
-            if t.tls() {
-                let me = Arc::clone(self);
-                t.probe(Box::new(move |_| me.read(done)));
-                return;
-            }
-        }
+        // A member over TLS is never told up without the certificate it showed: every call keeps
+        // the one its connection's handshake verified or refused (akio request A277).
         self.read(done);
     }
 
@@ -955,7 +939,7 @@ impl Node {
         }
     }
 
-    /// The transport, for a test's probe.
+    /// The transport, for a test and the certificate it saw.
     #[must_use]
     pub fn transport(&self) -> Option<&Arc<Transport>> {
         self.t.as_ref()

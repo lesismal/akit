@@ -129,7 +129,7 @@
 | A286 | 磁力链接的种子在其 info 到达后使用自己的存储目录（fib 的 `StorageOpener`） | 已进入 akio 的 main，尚未锁定（akio `7c3e8c43`，ADR-196）：`AddOptions::dir`、`storage_opener` | — | I153 |
 | A287 | 等待分片并优先请求它们的种子字节读取器，以及文件优先级 | 已进入 akio 的 main，尚未锁定（akio `906253d3`，ADR-196）：`Torrent::reader`、`Reader::read_at`、`set_file_priorities` | 1 | I155 |
 | A288 | 种子的 tracker 及其 announce、peer 来源和 web seed 的状态，以及原地重新校验（fib 的 A87、A88）；构建选定文件、可停止的构建器 | 已进入 akio 的 main，尚未锁定（akio `8f165a95`，ADR-196）：`Torrent::trackers`、`web_seeds`、`recheck`、`PeerInfo::source`；`Builder::build_path_files`、`stop_flag` | — | I157, I156 |
-| A277 | 客户端响应所在连接的对端证书链，以及能把被拒绝的证书留给调用方查看的客户端 TLS 校验 | 已在 akio 的 main（`d299b182`，akio 的 ADR-193），尚未固定；固定前的权宜做法：探测成员的证书 | 1, 15 | I132–I139c |
+| A277 | 客户端响应所在连接的对端证书链，以及能把被拒绝的证书留给调用方查看的客户端 TLS 校验 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-193；集群管理端的传输（akit-cluster）使用它：每次调用保留其连接验证过的证书链，被拒绝的证书来自 `ClientError::Tls`；探测已移除 | 1, 15 | I132–I139c |
 | A295 | akio-media 的 MP4 读取器：跳过样本表的探测，以及构建之前就知道表的大小 | 已进入 akio 的 main，尚未锁定（akio `ea3516d1`，ADR-197）：`mp4::Prober`（`ProbedMovie`、`TableCounts`）、`SampleIndex::estimate_bytes`、`index_bytes_estimate` | 4 | I141 |
 | A296 | 处理器可在其引擎上设置的定时器 | 已在 akio 的 main（`8dff4488`，akio 的 ADR-195），尚未固定；固定前的权宜做法：akit-media 的计时线程 | 1, 4 | I142, I145, I146 |
 | A297 | akio-media 的基于 TLS 的 RTMP 客户端（`rtmps://`） | 已进入 akio 的 main，尚未锁定（akio `b49bb0da`，ADR-197）：`rtmps://`（`RtmpUrl::tls`、`RtmpClientConfig::tls`） | — | I146 |

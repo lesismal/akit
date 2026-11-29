@@ -3,13 +3,11 @@
 //! says (a pin, its CAs, or the system's), every call within `timeout` and its answer within
 //! `max_response_bytes`; and what went wrong, told apart as fit's problem kinds.
 //!
-//! The certificate a member presented is read by a probe of its own (akio request A277's
-//! stopgap): akio's client neither gives a response's peer chain nor lets a certificate it
-//! refused be seen, as fit's `VerifyConnection` does. The probe opens a TLS connection that
-//! verifies nothing, sends a request with no credentials, reads the chain once the handshake is
-//! done, closes, and checks the chain as the member's `tls` says (the pin's SHA-256, or
-//! akio-x509's verifier with the CAs and the URL's host). It runs for a test, after a call that
-//! failed on an `https` member, and at a member's first poll; never with a credential.
+//! The certificate a member presented is kept from every call, as fit's `VerifyConnection` keeps
+//! it (akio request A277): the chain the answering connection's handshake verified
+//! (`ClientResponse::peer_certificates`), trusted as the member's `tls` says; or the one the
+//! client refused (`ClientError::Tls`), shown with its fingerprint so that a person can pin it, as
+//! `tls_untrusted` or `tls_pin_mismatch`.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -29,9 +27,6 @@ pub const MAX_DIAL_TIMEOUT: Duration = Duration::from_secs(10);
 pub const IDLE_CONN_TIMEOUT: Duration = Duration::from_secs(60);
 /// The largest answer's head: fit's `maxHeaderBytes`.
 pub const MAX_HEADER_BYTES: usize = 64 << 10;
-/// What a probe sends once its handshake is done: a request without credentials, which a
-/// member answers with an error, to have it send something back.
-const PROBE_REQUEST: &[u8] = b"GET /node HTTP/1.1\r\nHost: probe\r\nConnection: close\r\n\r\n";
 
 /// The kinds of a [`Problem`], fit's: what went wrong reaching a member, each told apart so that a
 /// person knows what to fix.
@@ -262,7 +257,17 @@ enum Trust {
     Roots(RootCerts, &'static str),
 }
 
-/// What the last probe saw: the certificate, and the problem it is, if any.
+impl Trust {
+    /// How a certificate the handshake verified was trusted, as [`CertInfo::verified`] says it.
+    fn how(&self) -> &'static str {
+        match self {
+            Trust::Pin(_) => "pin",
+            Trust::Roots(_, how) => how,
+        }
+    }
+}
+
+/// What the latest call saw: the certificate, and the problem it is, if any.
 #[derive(Debug, Clone)]
 pub(crate) struct Seen {
     pub(crate) cert: CertInfo,
@@ -272,10 +277,7 @@ pub(crate) struct Seen {
 /// A member's connections.
 pub struct Transport {
     client: Client,
-    engine: Arc<akio::Engine>,
     base: String,
-    host: String,
-    port: u16,
     trust: Option<Trust>,
     lim: Limits,
     seen: Mutex<Option<Seen>>,
@@ -314,13 +316,8 @@ impl Transport {
             .split_once("://")
             .ok_or_else(|| format!("{:?} is not a URL", m.url))?;
         let authority = rest.split('/').next().unwrap_or("");
-        let host = host_of(authority).ok_or_else(|| format!("{:?} has no host", m.url))?;
+        host_of(authority).ok_or_else(|| format!("{:?} has no host", m.url))?;
         let https = scheme == "https";
-        let port = authority
-            .rsplit_once(':')
-            .filter(|(h, _)| !h.ends_with(']') || authority.starts_with('['))
-            .and_then(|(_, p)| p.parse().ok())
-            .unwrap_or(if https { 443 } else { 80 });
         let mut opts = ClientOptions::default();
         opts.max_head_bytes = MAX_HEADER_BYTES;
         opts.max_body_bytes = lim.max_bytes;
@@ -353,10 +350,7 @@ impl Transport {
         }
         Ok(Transport {
             client,
-            engine: Arc::clone(engine),
             base,
-            host,
-            port,
             trust,
             lim,
             seen: Mutex::new(None),
@@ -426,61 +420,99 @@ impl Transport {
         self.client.request(req, move |r| {
             lock(&me.calls).remove(&id);
             match r {
-                Ok(resp) => done(Ok(Reply {
-                    status: resp.status,
-                    headers: resp
-                        .headers
-                        .iter()
-                        .map(|(n, v)| (n.to_owned(), v.to_owned()))
-                        .collect(),
-                    body: resp.body,
-                    took: start.elapsed(),
-                })),
+                Ok(resp) => {
+                    me.saw(resp.peer_certificates.as_deref());
+                    done(Ok(Reply {
+                        status: resp.status,
+                        headers: resp
+                            .headers
+                            .iter()
+                            .map(|(n, v)| (n.to_owned(), v.to_owned()))
+                            .collect(),
+                        body: resp.body,
+                        took: start.elapsed(),
+                    }));
+                }
                 Err(e) => me.failure(&e, done),
             }
         });
     }
 
-    /// The problem of `e`, a call's failure: a certificate the probe finds refused, a timeout,
-    /// an answer too large, or no connection.
-    fn failure(self: &Arc<Self>, e: &ClientError, done: Done) {
-        let p = if e.is_timeout() {
-            Problem::new(KIND_TIMEOUT, e.to_string())
-        } else if matches!(e, ClientError::TooLarge(_)) {
-            Problem::new(
-                KIND_TOO_LARGE,
-                "the member's answer is larger than max_response_bytes",
-            )
-        } else if matches!(e, ClientError::Cancelled) {
-            Problem::new(KIND_UNREACHABLE, CLOSED)
-        } else {
-            Problem::new(KIND_UNREACHABLE, e.to_string())
+    /// Keeps `chain`, the one a call's handshake verified, as trusted the way the member's `tls`
+    /// says; nothing when the member is not reached over TLS.
+    fn saw(&self, chain: Option<&[Vec<u8>]>) {
+        let (Some(trust), Some(leaf)) = (&self.trust, chain.and_then(<[Vec<u8>]>::first)) else {
+            return;
         };
-        if p.kind != KIND_UNREACHABLE || !self.tls() || p.message == CLOSED {
-            return done(Err(p));
+        let mut g = lock(&self.seen);
+        if g.as_ref().is_some_and(|s| {
+            s.problem.is_none() && s.cert.fingerprint == format_fingerprint(&Sha256::digest(leaf))
+        }) {
+            return;
         }
-        // The connection failed over TLS: the probe tells a certificate refused from the rest.
-        self.probe(Box::new(move |seen| {
-            done(Err(match seen {
-                Some(Seen {
-                    cert,
-                    problem: Some((kind, msg)),
-                }) => Problem {
-                    certificate: Some(cert),
-                    ..Problem::new(kind, msg)
-                },
-                _ => p,
-            }));
-        }));
+        let mut cert = CertInfo::of(leaf);
+        trust.how().clone_into(&mut cert.verified);
+        *g = Some(Seen {
+            cert,
+            problem: None,
+        });
     }
 
-    /// The certificate of the latest probe, as trusted or not.
+    /// The problem of `e`, a call's failure: a certificate refused (kept, with its fingerprint),
+    /// a timeout, an answer too large, or no connection.
+    fn failure(&self, e: &ClientError, done: Done) {
+        let p = match e {
+            ClientError::Tls(r) => self.refused(r),
+            e if e.is_timeout() => Problem::new(KIND_TIMEOUT, e.to_string()),
+            ClientError::TooLarge(_) => Problem::new(
+                KIND_TOO_LARGE,
+                "the member's answer is larger than max_response_bytes",
+            ),
+            ClientError::Cancelled => Problem::new(KIND_UNREACHABLE, CLOSED),
+            e => Problem::new(KIND_UNREACHABLE, e.to_string()),
+        };
+        done(Err(p));
+    }
+
+    /// The problem of a certificate the client refused, which is kept as the latest seen.
+    fn refused(&self, r: &akio::tls::RefusedCertificate) -> Problem {
+        let Some(leaf) = r.chain.first() else {
+            return Problem::new(KIND_TLS_UNTRUSTED, "the member sent no certificate");
+        };
+        let cert = CertInfo::of(leaf);
+        let (kind, msg) = match r.reason {
+            akio::tls::Refusal::PinMismatch => (
+                KIND_TLS_PIN,
+                format!(
+                    "the member's certificate {} is not the one pinned",
+                    cert.fingerprint
+                ),
+            ),
+            _ => (
+                KIND_TLS_UNTRUSTED,
+                format!(
+                    "the member's certificate {} is not trusted: {}",
+                    cert.fingerprint, r.message
+                ),
+            ),
+        };
+        *lock(&self.seen) = Some(Seen {
+            cert: cert.clone(),
+            problem: Some((kind, msg.clone())),
+        });
+        Problem {
+            certificate: Some(cert),
+            ..Problem::new(kind, msg)
+        }
+    }
+
+    /// The certificate the latest call saw, as trusted or not.
     #[must_use]
     pub fn certificate(&self) -> Option<CertInfo> {
         lock(&self.seen).as_ref().map(|s| s.cert.clone())
     }
 
-    /// The certificate of the latest probe and the problem it is, if any.
+    /// The certificate the latest call saw and the problem it is, if any.
     #[must_use]
     pub fn certificate_problem(&self) -> Option<Problem> {
         lock(&self.seen).as_ref().and_then(|s| {
@@ -489,119 +521,6 @@ impl Transport {
                 ..Problem::new(k, m.clone())
             })
         })
-    }
-
-    /// Reads the member's certificate with a probe of its own (akio request A277's stopgap),
-    /// checks it as the member's `tls` says, keeps what it saw, and calls `done` with it: `None`
-    /// when the member is not reached over TLS or the probe did not complete a handshake.
-    pub(crate) fn probe(self: &Arc<Self>, done: Box<dyn FnOnce(Option<Seen>) + Send>) {
-        let Some(trust) = self.trust.clone() else {
-            return done(None);
-        };
-        let cfg = match ClientConfig::builder()
-            .resumption(false)
-            .insecure_skip_verify()
-            .handshake_timeout(Some(self.lim.timeout))
-            .build()
-        {
-            Ok(c) => c,
-            Err(_) => return done(None),
-        };
-        let me = Arc::clone(self);
-        let host = self.host.clone();
-        let report: Report = Arc::new(Mutex::new(Some(Box::new(
-            move |chain: Option<Vec<Vec<u8>>>| {
-                let seen = chain.map(|c| me.judge(&trust, &c));
-                if let Some(s) = &seen {
-                    *lock(&me.seen) = Some(s.clone());
-                }
-                done(seen);
-            },
-        ))));
-        let on_open = Arc::clone(&report);
-        let acceptor = akio::fn_acceptor(move |c: &akio::Conn<Probe>| {
-            let _ = c.send(PROBE_REQUEST);
-            let r = Arc::clone(&on_open);
-            let deadline = c.clone();
-            // The probe's whole time, a handshake and an answer's first bytes: a timeout.
-            let _ = akio::timer::after_send(MAX_DIAL_TIMEOUT, move || deadline.close());
-            Probe(Some(r))
-        });
-        let sni = if host.parse::<std::net::IpAddr>().is_ok() {
-            "probe.invalid".to_owned()
-        } else {
-            host.clone()
-        };
-        let fail_report = Arc::clone(&report);
-        let fail = move |_e: std::io::Error| {
-            let taken = lock(&fail_report).take();
-            if let Some(f) = taken {
-                f(None);
-            }
-        };
-        match akio::tls::Tls::client(cfg, &sni, acceptor) {
-            Ok(a) => {
-                let mut he = akio::dns::HappyEyeballs::default();
-                he.connect_timeout = self.lim.timeout.min(MAX_DIAL_TIMEOUT);
-                he.connect(&self.engine, &host, self.port, a, fail);
-            }
-            Err(e) => fail(e),
-        }
-    }
-
-    /// Checks `chain`, the member's, as `trust` says.
-    fn judge(&self, trust: &Trust, chain: &[Vec<u8>]) -> Seen {
-        let Some(leaf) = chain.first() else {
-            return Seen {
-                cert: CertInfo::default(),
-                problem: Some((
-                    KIND_TLS_UNTRUSTED,
-                    "the member sent no certificate".to_owned(),
-                )),
-            };
-        };
-        let mut cert = CertInfo::of(leaf);
-        let problem = match trust {
-            Trust::Pin(pin) => {
-                let sum = Sha256::digest(leaf);
-                if sum.as_slice() == pin.as_slice() {
-                    cert.verified = "pin".to_owned();
-                    None
-                } else {
-                    Some((
-                        KIND_TLS_PIN,
-                        format!(
-                            "the member's certificate {} is not the one pinned",
-                            cert.fingerprint
-                        ),
-                    ))
-                }
-            }
-            Trust::Roots(roots, how) => {
-                let verified = akio_x509::Certificate::from_der(leaf.clone()).and_then(|l| {
-                    let inter: Vec<akio_x509::Certificate> = chain
-                        .iter()
-                        .skip(1)
-                        .filter_map(|d| akio_x509::Certificate::from_der(d.clone()).ok())
-                        .collect();
-                    akio_x509::Verifier::new(roots.store()).verify_server(&l, &inter, &self.host)
-                });
-                match verified {
-                    Ok(_) => {
-                        cert.verified = (*how).to_owned();
-                        None
-                    }
-                    Err(e) => Some((
-                        KIND_TLS_UNTRUSTED,
-                        format!(
-                            "the member's certificate {} is not trusted: {e:?}",
-                            cert.fingerprint
-                        ),
-                    )),
-                }
-            }
-        };
-        Seen { cert, problem }
     }
 
     /// Abandons the calls in flight: their `done` hear [`CLOSED`].
@@ -617,41 +536,5 @@ impl Transport {
         self.closed.store(true, Ordering::Release);
         self.abandon();
         self.client.close_idle();
-    }
-}
-
-/// Where a probe reports the chain it read, once.
-type Report = Arc<Mutex<Option<Box<dyn FnOnce(Option<Vec<Vec<u8>>>) + Send>>>>;
-
-/// A probe's connection: it reads the chain once the member answers, and closes.
-struct Probe(Option<Report>);
-
-impl std::fmt::Debug for Probe {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Probe").finish_non_exhaustive()
-    }
-}
-
-impl akio::Handler for Probe {
-    fn on_data(&mut self, c: &akio::Conn<Self>, _data: &[u8]) {
-        if let Some(r) = self.0.take() {
-            let chain = akio::tls::tls_info(c)
-                .map(|i| i.peer_certificates)
-                .filter(|ch| !ch.is_empty());
-            let taken = lock(&r).take();
-            if let Some(f) = taken {
-                f(chain);
-            }
-            c.close();
-        }
-    }
-
-    fn on_close(&mut self, _c: &akio::Conn<Self>, _err: Option<akio::Error>) {
-        if let Some(r) = self.0.take() {
-            let taken = lock(&r).take();
-            if let Some(f) = taken {
-                f(None);
-            }
-        }
     }
 }
