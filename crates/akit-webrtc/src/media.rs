@@ -21,7 +21,7 @@
 //! or leaves the role out, ends them.
 
 use std::collections::HashMap;
-use std::net::{IpAddr, SocketAddr, UdpSocket};
+use std::net::{IpAddr, SocketAddr};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, RwLock, Weak};
 use std::time::{Duration, Instant};
@@ -1067,22 +1067,11 @@ pub(crate) fn advertised(listen: SocketAddr, public: &[IpAddr]) -> Vec<SocketAdd
 
 impl Media {
     fn start(&self, m: &WebRtcMedia, key: String, epoch: u64) -> Result<Running, String> {
-        let mut addr = crate::turn::listen_addr(&m.listen)
+        let addr = crate::turn::listen_addr(&m.listen)
             .ok_or_else(|| format!("listen: {:?} is not an address to listen on", m.listen))?;
-        if addr.port() == 0 {
-            // The answers name the port: a free one is found first, and bound after, which
-            // another process may take meanwhile; akio's A268 would bind first and name the
-            // candidates after.
-            let probe = UdpSocket::bind(SocketAddr::new(addr.ip(), 0))
-                .map_err(|e| format!("listen on {}: {e}", m.listen))?;
-            let port = probe
-                .local_addr()
-                .map_err(|e| format!("listen on {}: {e}", m.listen))?
-                .port();
-            drop(probe);
-            addr.set_port(port);
-        }
-        let addrs = advertised(addr, &m.public_ips);
+        // The answers name the port: on port 0, the one the listener binds, given to the server
+        // once it is bound (akio A268, `set_host_candidates`); port 0's are left out until then.
+        let mut addrs = advertised(addr, &m.public_ips);
         let server = RtcServer::new(addrs.clone())
             .connect_timeout(None)
             .max_peers(0);
@@ -1095,6 +1084,17 @@ impl Media {
             .engine
             .add_listener(l)
             .map_err(|e| format!("listen on {}: {e}", m.listen))?;
+        if addr.port() == 0 {
+            let bound = self
+                .host
+                .engine
+                .listeners()
+                .into_iter()
+                .find(|i| i.id == listener)
+                .map_or(addr, |i| i.local_addr);
+            addrs = advertised(bound, &m.public_ips);
+            server.set_host_candidates(addrs.clone());
+        }
         Ok(Running {
             key,
             member: m.clone(),

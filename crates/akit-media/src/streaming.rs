@@ -7,8 +7,8 @@
 //! one port, carrying akio-media's WHIP and WHEP sessions (`RtcMedia`, `WhipServer`), which
 //! `stream_whip` and `stream_whep` hand their POSTs to once checked ([`Rtc`]). Its host
 //! candidates are `public_ips` at the port, or, for a wildcard address, every interface's address
-//! that is up (not loopback, link-local or multicast), as fib's `hostAddrs`; a port of 0 is
-//! chosen before the listener binds it (akio A268).
+//! that is up (not loopback, link-local or multicast), as fib's `hostAddrs`; on a port of 0 they
+//! take the port the listener bound (akio A268's `set_host_candidates`).
 //!
 //! Every listener may name a `media_auth` policy with `auth`, checked by the stream's path in the
 //! hub's hooks, on the I/O thread the request arrived on: RTMP's publish and play with the
@@ -788,20 +788,11 @@ impl Server {
     /// The WebRTC port (I124): an ICE-lite `RtcServer` on a UDP listener, and the WHIP and WHEP
     /// server of its sessions in front of the hub.
     fn start_webrtc(&self, hub: &Hub, c: &StreamWebRtc) -> Result<Bound<StreamWebRtc>, String> {
-        let mut addr = listen_addr(&c.listen)
+        let addr = listen_addr(&c.listen)
             .ok_or_else(|| format!("{}: not an address to listen on", c.listen))?;
-        if addr.port() == 0 {
-            // The answers name the port before the listener binds it: a free one is found first,
-            // as akio-media's own tests do (akio A268).
-            let probe = std::net::UdpSocket::bind(addr)
-                .map_err(|e| format!("listen on {}: {e}", c.listen))?;
-            let port = probe
-                .local_addr()
-                .map_err(|e| format!("listen on {}: {e}", c.listen))?
-                .port();
-            drop(probe);
-            addr.set_port(port);
-        }
+        // On port 0 the candidates' port is the one the listener binds: the server is made
+        // without them (their port 0 leaves them out) and given them once it is bound (akio
+        // A268, `set_host_candidates`).
         let hosts = host_addrs(addr, &c.public_ips)?;
         let server = RtcMedia::rtc_server(hosts)
             .connect_timeout(Some(c.connect()))
@@ -822,13 +813,20 @@ impl Server {
             whip,
             server: server.clone(),
         });
-        let (id, bound) = match self.bind(&addr.to_string(), true, |l| l.serve(server)) {
+        let (id, bound) = match self.bind(&addr.to_string(), true, |l| l.serve(server.clone())) {
             Ok(b) => b,
             Err(e) => {
                 rtc.close();
                 return Err(e);
             }
         };
+        // public_ips checked above: the same list cannot fail now.
+        if let Some(Ok(h)) = bound
+            .filter(|_| addr.port() == 0)
+            .map(|b| host_addrs(b, &c.public_ips))
+        {
+            server.set_host_candidates(h);
+        }
         if !c.play_wait.is_zero() {
             akit_observe::warn!(
                 Webrtc,

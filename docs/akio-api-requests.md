@@ -122,7 +122,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A265 | akio-media's SRT server: the query of an access control stream ID's resource (`#!::r=live/cam?token=T,m=publish`) split from the stream's path, as of a plain one | on akio's main, not pinned yet (akio `f363d3c4`, ADR-197): `StreamId::parse` splits `r=`'s query into `query` | 19 | I122 |
 | A266 | akio-media's `HttpFlv` and `Hls` under a path prefix, the request's path left as it came; one `Hls` serving both segment formats (`?format=`) | on akio's main, not pinned yet (akio `f904c660`, ADR-197): `HttpFlvConfig::prefix`, `HlsConfig::prefix`, `HlsConfig::formats` | 13, 19 | I123 |
 | A267 | akio-media's WHEP: an offer for a stream with no publisher held until one comes, within a wait (and a bound on those held), and a viewer whose publisher leaves kept for the next one within a wait | on akio's main, not pinned yet (akio `a48a423f`, ADR-197): `WhipConfig::play_wait`, `max_play_waiters`; `RtcMediaConfig::republish_wait` | 10, 11, 19 | I124 |
-| A268 | An `RtcServer` on a UDP listener bound to port 0: its host candidates taking the port the listener bound | on akio's main (`932474df`, akio's ADR-192), not pinned yet | 19 | I124 |
+| A268 | An `RtcServer` on a UDP listener bound to port 0: its host candidates taking the port the listener bound | on akio's main and pinned (since `14866da8`), akio's ADR-192; used by streaming.webrtc (akit-media) and webrtc.media (akit-webrtc), whose port-0 listeners give their candidates the port they bound: the probe sockets are gone | 19 | I124 |
 | A264 | akio-media's RTSP server: a hook on each request (its method, URL, `Authorization` and the connection's session) that may answer it; DESCRIBE asked of the hub's play hook; an idle deadline for a connection without a session | on akio's main, not pinned yet (akio `d92490d8`, ADR-197): `RtspConfig::on_request` (`RequestInfo`, after `credentials`), DESCRIBE asked of `on_subscribe`, `Content-Base` keeping the query, a track control after the query, `RtspConfig::idle_timeout` | 4, 19 | I122 |
 | A283 | The BitTorrent client on the caller's engine (fit's fib A79) | on akio's main, not pinned yet (akio `55a687f1`, ADR-196): `ClientConfig::engine` | 16 | I152 |
 | A284 | The BitTorrent client's peers refused by address, its connections and dials bounded, its limits changed at run time (fib's A77, A78) | on akio's main, not pinned yet (akio `9772e107`, ADR-196): `ClientConfig::filter`, `max_conns`, `max_half_open`, `disk_queue_bytes`; `Client::set_filter`, `refilter`, `set_limits`; `Torrent::set_limits` | 11 | I152, I154 |
@@ -2878,8 +2878,8 @@ warning dropped, and a republish wait of 10 seconds, as fit's.
 `RtcServer::set_host_candidates(&self, addrs)` replaces the server's UDP host candidates (component
 1) for the peers made from then on, on any clone. Make the server with no addresses (port 0 ones are
 left out), bind its listener, read the port from `Engine::local_addrs` / `Engine::listeners` and
-give the addresses; TCP, RTCP, server-reflexive and relayed candidates are kept. The probe socket
-goes once akit's pin moves (requested by I124, 2026-11-27).
+give the addresses; TCP, RTCP, server-reflexive and relayed candidates are kept. Pinned and used since
+`14866da8`: the probe sockets are gone (requested by I124, 2026-11-27).
 
 **Problem.** An answer's host candidates name the port peers reach the server at, so
 `RtcServer::new` takes them before the listener it serves is bound; a listener on port 0, as fit's
