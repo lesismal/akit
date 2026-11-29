@@ -41,7 +41,7 @@ trap cleanup EXIT INT TERM
 
 # The CA and the server's certificate, made by the openssl of the first server's image.
 first=$(echo "$PG_SERVERS" | awk '{print $1}')
-docker run --rm -v "$TLS_DIR:/w" "postgres:$first-bookworm" sh -c 'set -e; cd /w
+docker run --rm -v "$TLS_DIR:/w" "postgres:$first" sh -c 'set -e; cd /w
 openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=akit-sync-test-ca -keyout ca.key -out ca.crt 2>/dev/null
 openssl req -newkey rsa:2048 -nodes -subj /CN=localhost -keyout server.key -out server.csr 2>/dev/null
 printf "subjectAltName=DNS:localhost,IP:127.0.0.1\n" > ext
@@ -63,7 +63,7 @@ for v in $PG_SERVERS; do
 	docker run -d --name "$name" -p "127.0.0.1:$((PG_PORT + v)):5432" -v "$TLS_DIR:/tls:ro" \
 		-e POSTGRES_USER=akit -e POSTGRES_PASSWORD="$PG_PASSWORD" -e POSTGRES_DB=akit \
 		-e POSTGRES_HOST_AUTH_METHOD=scram-sha-256 -e POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256 \
-		"postgres:$v-bookworm" sh -c "$PG_INIT" >/dev/null
+		"postgres:$v" sh -c "$PG_INIT" >/dev/null
 done
 
 addrs=
