@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1368** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 204 objects akit reads, each has its table below.
+akit reads **1369** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 204 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -3199,7 +3199,7 @@ is `bt_tracker`, and over UDP on its own `listen`. akit reads and checks the rol
 `watch_dir`, .torrent URLs, the queue and the disk check from I153. What later iterations run is
 refused as not supported yet: the client's `access`, `disk_queue_bytes`, `rss`, a
 category's `media_library`, and the limits akio-bittorrent does not set yet (`alt_speed` and a
-category's rates and seed limits run from I154); the tracker's `max_peers` and `store`. A
+category's rates and seed limits run from I154); the tracker's `store`. A
 private tracker (`auth`, I159) takes the passkeys of a `media_auth` policy: its users' passkeys
 are fit's, and a passkey over UDP rides in BEP 41's URL data.
 
@@ -3410,7 +3410,7 @@ bittorrent {
 | `interval` | duration | `"30m"` | How often clients are told to announce. 30m when left out. A change applies at once, keeping the swarms. |
 | `listen` | string |  | The host and port the tracker answers UDP announces and scrapes on (BEP 15), as ":6969". Announces over HTTP and HTTPS come through a route whose handler is bt_tracker, on akit's listeners. No UDP when left out. A change moves the UDP port, keeping the swarms. |
 | `max_numwant` | integer, 0 to 1000 | `200` | The most peers an announce gets, whatever its numwant asks; 50 when it asks for none. A UDP answer is also kept within 1400 bytes. 200 when left out or 0. |
-| `max_peers` | integer, 0 to 4194304 | `500000` | **Not supported yet**: refused by name. The most peers kept of all torrents together, each about 150 bytes; a peer past it still gets peers but is not handed out. 500000 when left out or 0. A change applies in place, keeping the swarms; lowered, it drops no peer. |
+| `max_peers` | integer, 0 to 4194304 | `500000` | The most peers kept of all torrents together, each about 150 bytes; a peer past it still gets peers but is not handed out. 500000 when left out or 0. A change applies in place, keeping the swarms; lowered, it drops no peer. |
 | `max_peers_per_torrent` | integer, 0 to 65536 | `10000` | The most peers kept of one torrent; a peer past it still gets peers but is not handed out. 10000 when left out or 0. A change applies in place, keeping the swarms; lowered, it drops no peer. |
 | `max_scrape` | integer, 0 to 1000 | `64` | The most torrents one HTTP scrape may name; a UDP scrape is bounded to 74 by its packet. A scrape naming none, a full scrape, gets nothing. 64 when left out or 0. |
 | `max_torrents` | integer, 0 to 1048576 | `100000` | The most torrents tracked at once; an announce of one more is refused with "tracker is full". 100000 when left out or 0. A change applies in place, keeping the swarms; lowered, it drops none and refuses new torrents until the store is back under it. |

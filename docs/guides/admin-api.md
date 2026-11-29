@@ -156,7 +156,7 @@ tracker's statistics. An endpoint of a role that does not run answers 404 saying
 | `GET`, `PUT /bittorrent/alt_speed` | the alternative rates; `{"mode": "auto" \| "on" \| "off"}` |
 | `GET /bittorrent/publish`, `/publish/{name}`, `/publish/{name}/torrents/{id}` | the publish entries, one, and a .torrent file one publishes |
 | `GET /bittorrent/events` | the client's events as server-sent events (`added`, `removed`, `state`, `completed`, `error`, `seed_limit`, `alt_speed`); `Last-Event-ID` (or `?after=`) replays those missed of the last 1,024, `reset` when some are gone; a comment every 15 s; 32 streams at most |
-| `GET /bittorrent/tracker/stats`, `/tracker/torrents`, `/tracker/torrents/{hash}` | the tracker's totals, the allow-list's swarms, one swarm |
+| `GET /bittorrent/tracker/stats`, `/tracker/torrents`, `/tracker/torrents/{hash}` | the tracker's totals, the allow-list's swarms or a public tracker's (`offset`, or `after` and `next`), one swarm |
 
 A torrent's `{id}` is its v1 info hash in hex, or its v2 hash (64 hex digits). `GET /metrics`
 carries the client's `akit_bittorrent_*` families (bytes, rates, peers and torrents in each state

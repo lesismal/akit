@@ -9,8 +9,7 @@
 //! iteration (the [plan](https://github.com/lesismal/akit/blob/main/docs/dev-plan.md#bittorrent)):
 //! the client's `categories`, `watch_dir`, `url_timeout` and `alt_speed` (I153, I154), its
 //! `access` and the limits akio-bittorrent does not set yet (akio's A284), `publish` (I156) and
-//! `rss` (I159); the tracker's `auth` (a `media_auth` policy, which akit does not read yet),
-//! `max_peers` (akio's A285) and `store` (I159).
+//! `rss` (I159); the tracker's `store` (I159).
 
 use std::time::Duration;
 
@@ -77,6 +76,10 @@ pub const DEFAULT_BT_TRACKER_MAX_PEERS_PER_TORRENT: usize = 10_000;
 pub const DEFAULT_BT_TRACKER_MAX_NUMWANT: usize = 200;
 /// fit's `DefaultBTTrackerMaxScrape`: the most torrents an HTTP scrape may name.
 pub const DEFAULT_BT_TRACKER_MAX_SCRAPE: usize = 64;
+/// fit's `DefaultBTTrackerMaxPeers`: the peers kept of every torrent together.
+pub const DEFAULT_BT_TRACKER_MAX_PEERS: usize = 500_000;
+/// fit's `MaxBTTrackerPeers`: the most `max_peers` may be.
+pub const MAX_BT_TRACKER_PEERS: usize = 1 << 22;
 /// fit's `MaxBTTrackerTorrents`: the most `max_torrents` may be.
 pub const MAX_BT_TRACKER_TORRENTS: usize = 1 << 20;
 /// fit's `MaxBTTrackerPeersPerTorrent`: the most `max_peers_per_torrent` may be.
@@ -661,6 +664,9 @@ pub struct BitTorrentTracker {
     pub max_torrents: usize,
     /// `max_peers_per_torrent`: [`DEFAULT_BT_TRACKER_MAX_PEERS_PER_TORRENT`] when left out or 0.
     pub max_peers_per_torrent: usize,
+    /// `max_peers`: the peers kept of every torrent together, [`DEFAULT_BT_TRACKER_MAX_PEERS`]
+    /// when left out or 0.
+    pub max_peers: usize,
     /// `max_numwant`: [`DEFAULT_BT_TRACKER_MAX_NUMWANT`] when left out or 0.
     pub max_numwant: usize,
     /// `max_scrape`: [`DEFAULT_BT_TRACKER_MAX_SCRAPE`] when left out or 0.
@@ -704,6 +710,12 @@ impl BitTorrentTracker {
             self.max_peers_per_torrent,
             DEFAULT_BT_TRACKER_MAX_PEERS_PER_TORRENT,
         )
+    }
+
+    /// `max_peers`, or its default.
+    #[must_use]
+    pub fn peers(&self) -> usize {
+        or(self.max_peers, DEFAULT_BT_TRACKER_MAX_PEERS)
     }
 
     /// `max_numwant`, or its default.
@@ -842,6 +854,7 @@ const BT_TRACKER_FIELDS: &[&str] = &[
     "peer_ttl",
     "max_torrents",
     "max_peers_per_torrent",
+    "max_peers",
     "max_numwant",
     "max_scrape",
     "allow",
@@ -850,9 +863,8 @@ const BT_TRACKER_FIELDS: &[&str] = &[
     "console",
     "auth",
 ];
-// The store's bound of every torrent's peers (akio's A285); the store several instances share
-// (I159).
-const BT_TRACKER_FIT_ONLY: &[&str] = &["max_peers", "store"];
+// The store several instances share (I159).
+const BT_TRACKER_FIT_ONLY: &[&str] = &["store"];
 
 /// Decodes `bittorrent`, with the `media_auth` policy its tracker names (I159), checked once
 /// every file is read.
@@ -1331,6 +1343,7 @@ fn tracker(
         "max_peers_per_torrent",
         MAX_BT_TRACKER_PEERS_PER_TORRENT as i64,
     );
+    t.max_peers = count(d, &mut o, "max_peers", MAX_BT_TRACKER_PEERS as i64);
     t.max_numwant = count(d, &mut o, "max_numwant", MAX_BT_TRACKER_NUMWANT as i64);
     t.max_scrape = count(d, &mut o, "max_scrape", MAX_BT_TRACKER_SCRAPE as i64);
     let allow = list(d, &mut o, "allow", |d, n, p| {

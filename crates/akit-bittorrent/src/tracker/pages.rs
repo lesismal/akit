@@ -1,8 +1,9 @@
 //! The tracker's console (I151, fit's `bittorrent/tracker/api.go`): its statistics, read-only, at
 //! `GET /api/stats`, `/api/torrents` (the allow-list's, paged by `offset` and `limit`, at most
-//! 1,000) and `/api/torrents/<hash>`. A public tracker's torrents are listed once akio-bittorrent
-//! can walk its store (akio's A285). A private tracker's (`auth`, I159) `/api/passkey?user=`
-//! gives a user's passkey.
+//! 1,000; a public tracker's, those its store has peers of, ordered by info hash and paged by
+//! `offset` or `after`, walked through akio's `TrackerServer::range`, A285, off the I/O thread)
+//! and `/api/torrents/<hash>`. A private tracker's (`auth`, I159) `/api/passkey?user=` gives a
+//! user's passkey.
 
 use std::fmt::Write as _;
 
@@ -34,8 +35,8 @@ fn stats_json(s: &Stats) -> String {
     let mut b = String::from("{");
     let _ = write!(
         b,
-        "\"torrents\":{},\"announces\":{},\"scrapes\":{},\"refused\":{{",
-        s.torrents, s.announces, s.scrapes
+        "\"torrents\":{},\"peers\":{},\"announces\":{},\"scrapes\":{},\"refused\":{{",
+        s.torrents, s.peers, s.announces, s.scrapes
     );
     for (i, (name, n)) in s.refused.iter().enumerate() {
         if i > 0 {
@@ -49,7 +50,11 @@ fn stats_json(s: &Stats) -> String {
         b.push_str(",\"udp\":");
         write_string(&mut b, &u.to_string());
     }
-    let _ = writeln!(b, ",\"max_torrents\":{}}}", s.max_torrents);
+    let _ = writeln!(
+        b,
+        ",\"max_torrents\":{},\"max_peers\":{}}}",
+        s.max_torrents, s.max_peers
+    );
     b
 }
 
@@ -63,13 +68,16 @@ fn torrent_json(b: &mut String, t: &TorrentStats) {
     );
 }
 
-fn query_usize(target: &str, key: &str) -> usize {
+fn query<'a>(target: &'a str, key: &str) -> Option<&'a str> {
     let q = target.split_once('?').map_or("", |(_, q)| q);
     q.split('&')
         .filter_map(|kv| kv.split_once('='))
         .find(|(k, _)| *k == key)
-        .and_then(|(_, v)| v.parse().ok())
-        .unwrap_or(0)
+        .map(|(_, v)| v)
+}
+
+fn query_usize(target: &str, key: &str) -> usize {
+    query(target, key).and_then(|v| v.parse().ok()).unwrap_or(0)
 }
 
 impl Module for Pages {
@@ -79,11 +87,12 @@ impl Module for Pages {
 
     fn serve(&self, ctx: &mut Context, _user: &str, path: &str) {
         let get = ctx.req().method == akio_http::Method::Get;
-        if get && path == "/api/passkey" {
+        if get && (path == "/api/passkey" || path == "/api/torrents") {
             // Off the console's I/O thread: a policy not found yet is looked up in akit-media's
-            // registry, as fit's goes off its worker.
+            // registry, and a public tracker's list walks its store, as fit's go off its worker.
             let (me, target) = (Pages { key: self.key }, ctx.req().target.clone());
-            ctx.detach_to_pool(move |d| d.respond(me.passkey(&target, false)));
+            let path = path.to_owned();
+            ctx.detach_to_pool(move |d| d.respond(me.answer(true, &target, &path)));
             return;
         }
         let r = self.answer(get, &ctx.req().target, path);
@@ -108,7 +117,19 @@ impl Pages {
                 if limit == 0 || limit > MAX_LISTED {
                     limit = MAX_LISTED;
                 }
-                self.list(offset, limit)
+                let after = match query(target, "after").filter(|a| !a.is_empty()) {
+                    None => None,
+                    Some(a) => match parse_info_hash(a) {
+                        Some(h) => Some(h),
+                        None => {
+                            return fail(
+                                400,
+                                "after is not an info hash: 40 hex digits (v1) or 64 (v2)",
+                            );
+                        }
+                    },
+                };
+                self.list(offset, limit, after)
             }
             "/api/passkey" => self.passkey(target, false),
             p => match p.strip_prefix("/api/torrents/") {
@@ -180,19 +201,24 @@ impl Pages {
         })
     }
 
-    /// A page of the allow-list's torrents with their statistics.
-    fn list(&self, offset: usize, limit: usize) -> akio_http::Response {
+    /// A page of the allow-list's torrents with their statistics, or of a public tracker's
+    /// store (fit's `ListTorrents`). The store is walked a shard at a time: call it off an I/O
+    /// thread.
+    fn list(&self, offset: usize, limit: usize, after: Option<[u8; 20]>) -> akio_http::Response {
         with_snap(self.key, |s| {
             let Some(s) = s else {
                 return fail(503, NOT_RUNNING);
             };
             let Some(a) = &s.allow else {
-                return fail(
-                    501,
-                    "bittorrent.tracker: a public tracker's torrents are listed once akio can \
-                     walk its store (akio's A285); a torrent is read by its info hash",
-                );
+                return list_store(&s.server, offset, limit, after);
             };
+            if after.is_some() {
+                return fail(
+                    400,
+                    "bittorrent.tracker: after pages a public tracker's torrents; a tracker with \
+                     an allow-list is paged by offset",
+                );
+            }
             let from = offset.min(a.list.len());
             let to = from.saturating_add(limit).min(a.list.len());
             let mut b = String::from("{\"torrents\":[");
@@ -210,4 +236,63 @@ impl Pages {
             json(200, b)
         })
     }
+}
+
+/// A page of the torrents `server`'s store has peers of, ordered by info hash, past `after`
+/// (fit's `ListTorrents` of a public tracker): the `offset + limit` smallest info hashes are
+/// kept as the store is walked, so a call takes memory in those only.
+fn list_store(
+    server: &akio_bittorrent::tracker::TrackerServer,
+    offset: usize,
+    limit: usize,
+    after: Option<[u8; 20]>,
+) -> akio_http::Response {
+    use akio_bittorrent::tracker::ScrapeStats;
+    use std::collections::BinaryHeap;
+    // A max-heap of the `keep` smallest info hashes past `after`, and one more, which says
+    // whether there is a next page.
+    let keep = offset.saturating_add(limit);
+    let mut top: BinaryHeap<([u8; 20], (u32, u32, u32))> = BinaryHeap::new();
+    let mut total = 0usize;
+    server.range(|h, st: ScrapeStats| {
+        if after.is_some_and(|a| h.0 <= a) {
+            return true;
+        }
+        total = total.saturating_add(1);
+        let e = (h.0, (st.complete, st.incomplete, st.downloaded));
+        if top.len() <= keep {
+            top.push(e);
+        } else if top.peek().is_some_and(|m| h.0 < m.0) {
+            top.pop();
+            top.push(e);
+        }
+        true
+    });
+    let mut v = top.into_sorted_vec();
+    let more = v.len() > keep;
+    v.truncate(keep);
+    let page = v.get(offset.min(v.len())..).unwrap_or(&[]);
+    let mut b = String::from("{\"torrents\":[");
+    for (i, (h, (seeders, leechers, completed))) in page.iter().enumerate() {
+        if i > 0 {
+            b.push(',');
+        }
+        torrent_json(
+            &mut b,
+            &TorrentStats {
+                info_hash: super::serve::hex(h),
+                seeders: *seeders,
+                leechers: *leechers,
+                completed: *completed,
+                tracked: true,
+            },
+        );
+    }
+    let _ = write!(b, "],\"total\":{total},\"source\":\"store\"");
+    if let (true, Some((h, _))) = (more, page.last()) {
+        b.push_str(",\"next\":");
+        write_string(&mut b, &super::serve::hex(h));
+    }
+    b.push_str("}\n");
+    json(200, b)
 }

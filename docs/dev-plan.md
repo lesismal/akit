@@ -2397,8 +2397,8 @@ waits for the Cluster management track.
   each other through it.
 - **Touches**: `akit-bittorrent` (new), `akit-config`, `akit`.
 - **fit**: `bittorrent/tracker`; I201, I209.
-- **Status**: done (2026-11-27). See the progress log. Stopgaps until akio's A285: decision rows
-  77–79.
+- **Status**: done (2026-11-27). See the progress log. The stopgaps of decision rows 77 and 79 went
+  on akio's A285 (2026-11-29); its own HTTP and UDP sides stay (rows 78 and 110).
 
 ### I152 BitTorrent III: the client role
 

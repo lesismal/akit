@@ -1656,3 +1656,5 @@ routes[].handler<bt_publish>.params
 routes[].handler<bt_publish>.params.publish
 # I159: a private tracker's passkeys, a media_auth policy's.
 bittorrent.tracker.auth
+# akio's A285: the tracker's bound of every torrent's peers, set in place on a reload.
+bittorrent.tracker.max_peers

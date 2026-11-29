@@ -314,6 +314,71 @@ fn store_bounds() {
     }
     let s = env.scrape(&env.http_url(), &[InfoHash([1; 20])]).unwrap();
     assert_eq!(s[&InfoHash([1; 20])].incomplete, 2);
+    assert_eq!(stats(&env.engine).unwrap().peers, 3);
+}
+
+/// fit's `max_peers` (akio's A285): the peers of every torrent together are bounded; a peer past
+/// it gets peers but is not kept, nor handed out.
+#[test]
+fn max_peers_bounds_every_torrent_together() {
+    let env = Env::start(r#"{"max_peers": 2}"#);
+    env.announce(&env.http_url(), &req([1; 20], 1, 6001, 1))
+        .unwrap();
+    env.announce(&env.http_url(), &req([2; 20], 2, 6002, 1))
+        .unwrap();
+    // Past the bound: an answer with the torrent's peer, the newcomer not kept.
+    let r = env
+        .announce(&env.http_url(), &req([1; 20], 3, 6003, 1))
+        .unwrap();
+    assert_eq!(r.peers.len(), 1);
+    let st = stats(&env.engine).unwrap();
+    assert_eq!((st.peers, st.max_peers), (2, 2));
+    let s = env.scrape(&env.http_url(), &[InfoHash([1; 20])]).unwrap();
+    assert_eq!(s[&InfoHash([1; 20])].incomplete, 1);
+}
+
+/// A public tracker's torrents listed from its store (akio's A285, fit's `ListTorrents`):
+/// ordered by info hash, paged by `offset` and by `after` with `next`; `after` refused with an
+/// allow-list.
+#[test]
+fn a_public_trackers_torrents_listed() {
+    let env = Env::start("{}");
+    for i in [3u8, 1, 2] {
+        env.announce(&env.http_url(), &req([i; 20], i, 6000, 1))
+            .unwrap();
+    }
+    let pages = super::pages::Pages::new(key_of(&env.engine));
+    let call = |path: &str| {
+        let r = super::tests_serve(&pages, path);
+        (r.status, String::from_utf8(r.body).unwrap())
+    };
+    let (code, body) = call("/api/torrents");
+    assert_eq!(code, 200);
+    let at = |h: u8| body.find(&hex(&[h; 20])).unwrap();
+    assert!(at(1) < at(2) && at(2) < at(3), "{body}");
+    assert!(body.contains(r#""total":3,"source":"store"}"#), "{body}");
+    let (_, body) = call("/api/torrents?limit=2");
+    assert!(
+        body.contains(&format!(r#""next":"{}""#, hex(&[2; 20]))),
+        "{body}"
+    );
+    assert!(!body.contains(&hex(&[3; 20])), "{body}");
+    let (_, body) = call(&format!("/api/torrents?after={}", hex(&[2; 20])));
+    assert!(body.contains(&hex(&[3; 20])), "{body}");
+    assert!(body.contains(r#""total":1,"#), "{body}");
+    let (_, body) = call("/api/torrents?offset=1&limit=1");
+    assert!(
+        body.contains(&hex(&[2; 20])) && !body.contains(&hex(&[1; 20])),
+        "{body}"
+    );
+    assert_eq!(call("/api/torrents?after=zz").0, 400);
+    let (_, body) = call("/api/stats");
+    assert!(body.contains(r#""torrents":3,"peers":3,"#), "{body}");
+    assert!(body.contains(r#""max_peers":500000}"#), "{body}");
+    let allowed = Env::start(&format!(r#"{{"allow": ["{}"]}}"#, hex(&[1; 20])));
+    let pages = super::pages::Pages::new(key_of(&allowed.engine));
+    let r = super::tests_serve(&pages, &format!("/api/torrents?after={}", hex(&[1; 20])));
+    assert_eq!(r.status, 400);
 }
 
 /// The allow-list, inline and in a file: other torrents refused "unregistered torrent" and their
@@ -466,9 +531,8 @@ fn udp_by_hand() {
     assert_eq!(n, 8 + 74 * 12);
 }
 
-/// Reloads, as fit's `TestReload`: the interval changing in place keeps the swarms; new bounds
-/// make a new store (until akio's A285); `listen` moved and removed; a taken port leaves all as
-/// it was.
+/// Reloads, as fit's `TestReload`: the interval and the store's bounds changing in place keep
+/// the swarms (akio's A285); `listen` moved and removed; a taken port leaves all as it was.
 #[test]
 fn reloads() {
     let mut env = Env::start(&format!(r#"{{"listen": "{ANY}"}}"#));
@@ -497,11 +561,17 @@ fn reloads() {
     let p2 = env.udp().port();
     assert_ne!(p2, p1);
     env.announce(&env.udp_url(), &req(ih, 2, 6001, 5)).unwrap();
-    // New bounds: a new store.
-    env.apply(r#"{"listen": "localhost:0", "interval": "10m", "max_torrents": 5}"#)
+    // New bounds, set in place: the swarm is kept, and a lowered bound refuses new torrents
+    // without dropping the one it has.
+    env.apply(r#"{"listen": "localhost:0", "interval": "10m", "max_torrents": 1, "max_peers": 7, "peer_ttl": "2h"}"#)
         .unwrap();
     let s = env.scrape(&env.udp_url(), &[InfoHash(ih)]).unwrap();
-    assert_eq!(s[&InfoHash(ih)].complete, 0, "new bounds start a new store");
+    assert_eq!(s[&InfoHash(ih)].complete, 1, "new bounds keep the swarms");
+    let e = env
+        .announce(&env.http_url(), &req([8; 20], 3, 6002, 5))
+        .unwrap_err();
+    assert_eq!(e, TrackerError::Failure("tracker is full".into()));
+    assert_eq!(stats(&env.engine).unwrap().max_peers, 7);
     // No UDP.
     env.apply(r#"{"max_torrents": 5}"#).unwrap();
     assert!(super::udp_addr(&env.engine).is_none());
@@ -547,7 +617,10 @@ fn console_routes() {
     };
     let (code, body) = call("/api/stats");
     assert_eq!(code, 200);
-    assert!(body.contains(r#""torrents":1,"announces":1"#), "{body}");
+    assert!(
+        body.contains(r#""torrents":1,"peers":1,"announces":1"#),
+        "{body}"
+    );
     assert!(body.contains(r#""allowed":1"#), "{body}");
     let (code, body) = call("/api/torrents?limit=5");
     assert_eq!(code, 200);

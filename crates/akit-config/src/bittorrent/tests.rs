@@ -153,19 +153,13 @@ fn not_supported_yet() {
     ] {
         refused(&client(m), &format!("{field}: not supported yet"));
     }
-    for (m, field) in [
-        (r#""max_peers": 1"#, "bittorrent.tracker.max_peers"),
-        (r#""store": {}"#, "bittorrent.tracker.store"),
-    ] {
-        refused(
-            &format!(r#"{{"bittorrent": {{"tracker": {{{m}}}}}}}"#),
-            &format!("{field}: not supported yet"),
-        );
-    }
+    refused(
+        r#"{"bittorrent": {"tracker": {"store": {}}}}"#,
+        "bittorrent.tracker.store: not supported yet",
+    );
 }
 
-/// fit's `TestBitTorrentTrackerChecks`, but for the fields akit does not read yet (`auth`,
-/// `store`, `max_peers`).
+/// fit's `TestBitTorrentTrackerChecks`, but for the field akit does not read yet (`store`).
 #[test]
 fn tracker_checks() {
     let tracker = |js: &str| format!(r#"{{"bittorrent": {{"tracker": {js}}}}}"#);
@@ -200,6 +194,7 @@ fn tracker_checks() {
             tracker(r#"{"max_peers_per_torrent": 70000}"#),
             "max_peers_per_torrent",
         ),
+        (tracker(r#"{"max_peers": 4194305}"#), "max_peers"),
         (tracker(r#"{"max_numwant": 1001}"#), "max_numwant"),
         (tracker(r#"{"max_scrape": 1001}"#), "max_scrape"),
         (tracker(r#"{"access": {"allow": ["nope"]}}"#), "nope"),
@@ -220,6 +215,7 @@ fn tracker_checks() {
         (t.torrents(), t.peers_per_torrent(), t.numwant(), t.scrape()),
         (100_000, 10_000, 200, 64)
     );
+    assert_eq!(t.peers(), 500_000);
     assert_eq!(t.files(), vec!["a.txt".to_owned(), "d.txt".to_owned()]);
     let h = parse_info_hash(&format!(" {h64} ")).unwrap();
     assert_eq!((h[0], h[19]), (0xcd, 0xcd));

@@ -1228,6 +1228,7 @@ fn bittorrent(out: &mut Vec<(String, String, Read)>) {
             f("peer_ttl", q("2h"), q("3h")),
             f("max_torrents", "1", "2"),
             f("max_peers_per_torrent", "1", "2"),
+            f("max_peers", "1", "2"),
             f("max_numwant", "1", "2"),
             f("max_scrape", "1", "2"),
             f(

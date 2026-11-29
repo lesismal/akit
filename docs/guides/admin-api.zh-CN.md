@@ -138,7 +138,7 @@ fit 签发的 token 换上 akit 的前缀就是同一个 token：`fitt1.<id>.<se
 | `GET`、`PUT /bittorrent/alt_speed` | 备用速率；`{"mode": "auto" \| "on" \| "off"}` |
 | `GET /bittorrent/publish`、`/publish/{name}`、`/publish/{name}/torrents/{id}` | 发布条目、其中一个，以及它发布的一个 .torrent 文件 |
 | `GET /bittorrent/events` | 客户端的事件，以 server-sent events 推送（`added`、`removed`、`state`、`completed`、`error`、`seed_limit`、`alt_speed`）；`Last-Event-ID`（或 `?after=`）重放最近 1,024 个中错过的事件，有些已不在时先发 `reset`；每 15 秒一条注释；至多 32 个流 |
-| `GET /bittorrent/tracker/stats`、`/tracker/torrents`、`/tracker/torrents/{hash}` | tracker 的总数、允许列表中的 swarm、一个 swarm |
+| `GET /bittorrent/tracker/stats`、`/tracker/torrents`、`/tracker/torrents/{hash}` | tracker 的总数、允许列表中的 swarm 或公开 tracker 的 swarm（`offset`，或 `after` 与 `next`）、一个 swarm |
 
 种子的 `{id}` 是其 v1 info hash 的十六进制，或其 v2 hash（64 个十六进制数字）。`GET /metrics` 包含客户端的
 `akit_bittorrent_*` 指标族（按分类的字节数、速率、peer 和各状态的种子数，备用速率，事件流，已发布的种子）以及 tracker 的

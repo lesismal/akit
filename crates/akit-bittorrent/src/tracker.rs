@@ -12,10 +12,10 @@
 //! refreshed only when the board changed: no lock and no shared reference count per request.
 //!
 //! A reload changes in place the allow-list, the access, the answers (`interval`,
-//! `min_interval`, `max_numwant`, `max_scrape`) and the console, keeping the swarms. A change of
-//! the store's bounds (`max_torrents`, `max_peers_per_torrent`, `peer_ttl`) makes a new store,
-//! its swarms starting empty (clients announce again within their interval), until akio's A285
-//! sets them in place. A `listen` change moves the UDP binding; a port that cannot be bound
+//! `min_interval`, `max_numwant`, `max_scrape`), the console and the store's bounds
+//! (`max_torrents`, `max_peers_per_torrent`, `max_peers`, `peer_ttl`, akio's A285
+//! `TrackerServer::set_config`), keeping the swarms: lowered bounds refuse new torrents and peers
+//! until enough leave or expire, dropping none. A `listen` change moves the UDP binding; a port that cannot be bound
 //! leaves the one before. The UDP connection IDs are keyed by a secret the role keeps across
 //! reloads, not restarts.
 
@@ -125,6 +125,8 @@ pub(crate) struct Snap {
     /// Where UDP is answered, for the statistics.
     pub(crate) udp: Option<SocketAddr>,
     pub(crate) max_torrents: usize,
+    /// `max_peers`: the store's bound of every torrent's peers.
+    pub(crate) max_peers: usize,
     /// A private tracker's passkeys' policy (I159); none for a public tracker.
     pub(crate) auth: Option<Guard>,
 }
@@ -208,34 +210,18 @@ pub(crate) fn with_snap<R>(key: usize, mut f: impl FnMut(Option<&Snap>) -> R) ->
     f(s.as_deref())
 }
 
-/// The store's bounds, which make a new store when they change (until akio's A285).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct StoreKey {
-    torrents: usize,
-    per_torrent: usize,
-    ttl: Duration,
-}
-
-impl StoreKey {
-    fn of(cfg: &BitTorrentTracker) -> StoreKey {
-        StoreKey {
-            torrents: cfg.torrents(),
-            per_torrent: cfg.peers_per_torrent(),
-            ttl: cfg.ttl(),
-        }
-    }
-
-    fn server(self) -> TrackerServer {
-        let mut c = TrackerConfig::default();
-        c.max_swarms = self.torrents;
-        c.max_peers_per_swarm = self.per_torrent;
-        c.peer_ttl = self.ttl;
-        // The role bounds each announce's peers itself (max_numwant, 50 by default, a UDP
-        // answer's 1,400 bytes) before asking the store: the store's bound is the most the
-        // config may set.
-        c.max_peers = akit_config::bittorrent::MAX_BT_TRACKER_NUMWANT;
-        TrackerServer::new(c)
-    }
+/// The store's settings of `cfg`: its bounds, set in place on a reload (akio's A285).
+fn store_config(cfg: &BitTorrentTracker) -> TrackerConfig {
+    let mut c = TrackerConfig::default();
+    c.max_swarms = cfg.torrents();
+    c.max_peers_per_swarm = cfg.peers_per_torrent();
+    c.max_total_peers = cfg.peers();
+    c.peer_ttl = cfg.ttl();
+    // The role bounds each announce's peers itself (max_numwant, 50 by default, a UDP
+    // answer's 1,400 bytes) before asking the store: the store's bound is the most the
+    // config may set.
+    c.max_peers = akit_config::bittorrent::MAX_BT_TRACKER_NUMWANT;
+    c
 }
 
 /// The UDP binding.
@@ -251,7 +237,7 @@ pub struct Tracker {
     key: usize,
     counters: Arc<Counters>,
     secret: Arc<[u8; 32]>,
-    store: Option<(StoreKey, TrackerServer)>,
+    store: Option<TrackerServer>,
     udp: Option<Udp>,
     files: Vec<(String, [u8; 32])>,
     pages: Arc<pages::Pages>,
@@ -504,18 +490,14 @@ impl Role for Tracker {
         let mut files = BTreeMap::new();
         let policy = policy(cfg.access.as_ref(), config.access.as_ref(), &mut files)?;
         let allow = load_allow(cfg, &mut files).map_err(|e| format!("allow-list: {e}"))?;
-        let key = StoreKey::of(cfg);
-        // A new store, when the role starts or its bounds changed, made before anything changes.
-        let fresh = match &self.store {
-            Some((k, _)) if *k == key => None,
-            _ => Some(key.server()),
-        };
         self.move_listen(&cfg.listen, policy.as_ref())?;
-        if let Some(s) = fresh {
-            self.store = Some((key, s));
-        }
-        let Some((_, server)) = &self.store else {
-            return Err("no store".to_owned());
+        // The store made when the role starts; its bounds set in place after, keeping the swarms.
+        let server = match &self.store {
+            Some(s) => {
+                s.set_config(store_config(cfg));
+                s
+            }
+            None => self.store.insert(TrackerServer::new(store_config(cfg))),
         };
         let snap = Snap {
             server: server.clone(),
@@ -529,6 +511,7 @@ impl Role for Tracker {
             secret: Arc::clone(&self.secret),
             udp: self.udp.as_ref().map(|u| u.addr),
             max_torrents: cfg.torrents(),
+            max_peers: cfg.peers(),
             auth: (!cfg.auth.is_empty()).then(|| Guard {
                 key: self.key,
                 name: cfg.auth.clone(),
@@ -572,7 +555,7 @@ impl Role for Tracker {
 
 /// The tracker's metrics (I157, fit's `tracker/metrics.go`): the torrents its store keeps and
 /// their bound, the announces and scrapes served, the requests refused by reason, and the
-/// allow-list's size; its peers and their bound once akio's store counts them (A285). Read from
+/// allow-list's size, its peers and their bound (akio's A285). Read from
 /// its counters and snapshot, never a lock a request waits for; nothing while it does not run.
 fn write_metrics(key: usize, out: &mut Vec<u8>) {
     let Some(st) = stats_of(key) else { return };
@@ -588,6 +571,16 @@ fn write_metrics(key: usize, out: &mut Vec<u8>) {
             "akit_bittorrent_tracker_max_torrents",
             "The tracker's max_torrents.",
             n(st.max_torrents),
+        ),
+        (
+            "akit_bittorrent_tracker_peers",
+            "Peers the tracker's store keeps, expired ones it has not looked at yet among them.",
+            n(st.peers),
+        ),
+        (
+            "akit_bittorrent_tracker_max_peers",
+            "The tracker's max_peers.",
+            n(st.max_peers),
         ),
         (
             "akit_bittorrent_tracker_allowed",
@@ -634,12 +627,13 @@ impl Drop for Tracker {
     }
 }
 
-/// The tracker's statistics, fit's `tracker.Stats` but for what akio's store cannot count yet
-/// (its peers and their bound, akio's A285).
+/// The tracker's statistics, fit's `tracker.Stats`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Stats {
     /// Torrents tracked now.
     pub torrents: usize,
+    /// Peers the store keeps now, expired ones it has not looked at yet among them.
+    pub peers: usize,
     /// Announces served.
     pub announces: u64,
     /// Scrapes served.
@@ -654,6 +648,8 @@ pub struct Stats {
     pub udp: Option<SocketAddr>,
     /// `max_torrents`.
     pub max_torrents: usize,
+    /// `max_peers`.
+    pub max_peers: usize,
 }
 
 /// A torrent's statistics, fit's `tracker.TorrentStats`.
@@ -683,6 +679,7 @@ pub(crate) fn stats_of(key: usize) -> Option<Stats> {
         let c = &s.counters;
         Some(Stats {
             torrents: s.server.swarms(),
+            peers: s.server.peers(),
             announces: c.announces.load(Ordering::Relaxed),
             scrapes: c.scrapes.load(Ordering::Relaxed),
             refused: REFUSAL_NAMES
@@ -694,6 +691,7 @@ pub(crate) fn stats_of(key: usize) -> Option<Stats> {
             allowed: s.allow.as_ref().map_or(0, |a| a.list.len()),
             udp: s.udp,
             max_torrents: s.max_torrents,
+            max_peers: s.max_peers,
         })
     })
 }

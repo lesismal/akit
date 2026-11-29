@@ -124,7 +124,7 @@
 | A268 | 绑定在端口 0 的 UDP 监听器上的 `RtcServer`：其 host 候选取监听器实际绑定的端口 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-192；streaming.webrtc（akit-media）和 webrtc.media（akit-webrtc）使用它，端口 0 的监听器把绑定到的端口给候选：探测套接字已移除 | 19 | I124 |
 | A283 | 运行在调用者引擎上的 BitTorrent 客户端（fit 向 fib 提出的 A79） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：其客户端运行在监听器的引擎上（`ClientConfig::engine` 设为 `Host::engine`）：它自己的引擎已移除 | 16 | I152 |
 | A284 | BitTorrent 客户端按地址拒绝 peer、限制其连接数和同时拨号数、在运行时修改其限制（fib 的 A77、A78） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：重载原地设置 `max_conns_per_torrent` 和 `upload_slots`（`Client::set_limits`），保留 peer：此类变化所建立的新客户端已移除；客户端的 `access`、其连接限制以及种子的 `max_conns` 和 `upload_slots` 属于 I154b | 11 | I152, I154 |
-| A285 | tracker 服务器的存储：所有 peer 的上限、原地修改上限和 TTL、列出并计数其种子（fib 的 A85） | 已进入 akio 的 main，尚未锁定（akio `d6240cd6`，ADR-196）：`TrackerConfig::max_total_peers`（即 akit 的 `max_peers`）、`TrackerServer::set_config`、`peers`、`range`；与 fib 一致的应答及 `allow_fn`/`authorize` | 11 | I151 |
+| A285 | tracker 服务器的存储：所有 peer 的上限、原地修改上限和 TTL、列出并计数其种子（fib 的 A85） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；tracker 角色（akit-bittorrent）使用它：读取 `max_peers`（`max_total_peers`），重载原地设置上限（`set_config`），统计和指标中有 `peers`，列出公开 tracker 的种子（`range`）：上限变化时新建存储和对 `max_peers` 的拒绝已移除；其 HTTP 和 UDP 仍为 akit 自己的实现（决定第 110 行） | 11 | I151 |
 | A286 | 磁力链接的种子在其 info 到达后使用自己的存储目录（fib 的 `StorageOpener`） | 已进入 akio 的 main，尚未锁定（akio `7c3e8c43`，ADR-196）：`AddOptions::dir`、`storage_opener` | — | I153 |
 | A287 | 等待分片并优先请求它们的种子字节读取器，以及文件优先级 | 已进入 akio 的 main，尚未锁定（akio `906253d3`，ADR-196）：`Torrent::reader`、`Reader::read_at`、`set_file_priorities` | 1 | I155 |
 | A288 | 种子的 tracker 及其 announce、peer 来源和 web seed 的状态，以及原地重新校验（fib 的 A87、A88）；构建选定文件、可停止的构建器 | 已进入 akio 的 main，尚未锁定（akio `8f165a95`，ADR-196）：`Torrent::trackers`、`web_seeds`、`recheck`、`PeerInfo::source`；`Builder::build_path_files`、`stop_flag` | — | I157, I156 |
@@ -2373,10 +2373,9 @@ ADR-192），尚未固定，按建议实现：`RtcServer::set_host_candidates(&s
 
 ## A285 tracker 服务器的存储：所有 peer 的上限、原地修改上限、列出种子
 
-**完成。** 已进入 akio 的 main，尚未锁定（akio `d6240cd6`，ADR-196）。所有 peer 的上限是 `TrackerConfig::max_total_peers`（500,000）：akio 的 `max_peers` 已表示一次应答给出的最多 peer 数（fib 的 `MaxNumWant`），所以 akit 的 `max_peers` 对应 `max_total_peers`。`TrackerServer::set_config`/`config` 保留 swarm，`peers()` 统计 peer 数，`range(|InfoHash, ScrapeStats| -> bool)` 遍历 swarm。`http()` 和 `udp()` 按 fib 的方式应答（除非 `0` 否则紧凑、缺少 `left` 视为下载者、`default_num_want` 50、`min_interval`、`external ip`、`peers6`、`tracker is full`、`unregistered torrent`、错误查询用 fib 的原因、UDP 应答不超过 1,400 字节、过期的连接 ID 被丢弃），`TrackerConfig::allow_fn` 和 `authorize`（`TrackerAuth`，含请求的 passkey）以各自的原因拒绝。UDP 请求不带 URL（不读取 BEP 41 的 URL 数据），因此 `authorize` 对它们看到空 URL。
+**完成。** 已进入 akio 的 main（akio `d6240cd6`，ADR-196），自 `4e6ee715` 起已固定。所有 peer 的上限是 `TrackerConfig::max_total_peers`（500,000）：akio 的 `max_peers` 已表示一次应答给出的最多 peer 数（fib 的 `MaxNumWant`），所以 akit 的 `max_peers` 对应 `max_total_peers`。`TrackerServer::set_config`/`config` 保留 swarm，`peers()` 统计 peer 数，`range(|InfoHash, ScrapeStats| -> bool)` 遍历 swarm。`http()` 和 `udp()` 按 fib 的方式应答（除非 `0` 否则紧凑、缺少 `left` 视为下载者、`default_num_want` 50、`min_interval`、`external ip`、`peers6`、`tracker is full`、`unregistered torrent`、错误查询用 fib 的原因、UDP 应答不超过 1,400 字节、过期的连接 ID 被丢弃），`TrackerConfig::allow_fn` 和 `authorize`（`TrackerAuth`，含请求的 passkey）以各自的原因拒绝。UDP 请求不带 URL（不读取 BEP 41 的 URL 数据），因此 `authorize` 对它们看到空 URL。
 
-**状态。** 由 I150 为 I151 提出（2026-11-27）。在此之前 akit 拒绝 tracker 的 `max_peers`，`max_torrents`、`max_peers_per_torrent`
-或 `peer_ttl` 的变化会建立新的 `TrackerServer`，其 swarm 从空开始（fit 的 I201 在 fib 的 A85 之前也是如此）。
+**状态。** 由 I150 为 I151 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；tracker 角色使用它（2026-11-29）：读取 `max_peers` 并设为 `max_total_peers`，重载以 `set_config` 原地设置存储的上限并保留 swarm，`/api/stats` 和指标统计其 `peers`，公开 tracker 的 `/api/torrents` 以 `range` 遍历存储：上限变化时新建存储和对 `max_peers` 的拒绝已移除。角色在存储之上继续使用自己的 HTTP 和 UDP 应答（决定第 110 行）。
 
 **问题。** fit 的 tracker 存储（fib 的 `MemoryStore`，A85）限制所有种子的 peer 总数（`max_peers`，默认 500,000，约 80 MiB），原地修改其上限
 和 TTL（`SetConfig`），列出其种子（`Range`，用于在页面上显示公开 tracker 的种子），并计数其 peer（`Peers`，用于统计）。

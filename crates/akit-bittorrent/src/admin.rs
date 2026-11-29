@@ -26,7 +26,8 @@
 //!                                             .../{name}/torrents/{id} a .torrent file
 //! GET    /bittorrent/events                   the client's events, server-sent
 //! GET    /bittorrent/tracker/stats            the tracker's totals
-//! GET    /bittorrent/tracker/torrents         the allow-list's swarms (offset, limit);
+//! GET    /bittorrent/tracker/torrents         the allow-list's swarms (offset, limit), or a
+//!                                             public tracker's store's (offset or after);
 //!                                             .../{hash} one torrent's swarm
 //! GET    /bittorrent/tracker/passkey?user=    a private tracker's user's passkey
 //! ```
@@ -220,11 +221,12 @@ fn serve(apis: &Apis, ctx: &mut Context, path: &str) {
     if !methods.contains(&name) {
         return ctx.respond(not_allowed(methods));
     }
-    if pattern == "/bittorrent/tracker/passkey" {
+    if pattern == "/bittorrent/tracker/passkey" || pattern == "/bittorrent/tracker/torrents" {
         // Off the API's I/O thread: a policy not found yet is looked up in akit-media's
-        // registry.
+        // registry, and a public tracker's list walks its store.
         let (apis, target) = (Arc::clone(apis), ctx.req().target.clone());
-        return on_pool(ctx, move || tracker_answer(&apis, &target, "passkey", &[]));
+        let rest = pattern.trim_start_matches("/bittorrent/tracker/");
+        return on_pool(ctx, move || tracker_answer(&apis, &target, rest, &[]));
     }
     if let Some(rest) = pattern.strip_prefix("/bittorrent/tracker/") {
         return ctx.respond(tracker(apis, ctx, rest, &params));
@@ -1004,7 +1006,8 @@ fn events(api: &ClientApi, ctx: &mut Context) {
     }
 }
 
-/// The tracker's endpoints, answered at once from its statistics (no lock a request waits for).
+/// The tracker's endpoints but its list and passkeys, answered at once from its statistics (no
+/// lock a request waits for).
 fn tracker(apis: &Apis, ctx: &Context, rest: &str, params: &[String]) -> Response {
     tracker_answer(apis, &ctx.req().target, rest, params)
 }

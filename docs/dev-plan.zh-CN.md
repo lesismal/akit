@@ -1996,7 +1996,7 @@ fit 的 I196–I210（其 [BitTorrent 指南](https://github.com/lesismal/fit/bl
   akit 的 tracker announce，两个 fit 客户端经由它互相找到。
 - **涉及**：`akit-bittorrent`（新）、`akit-config`、`akit`。
 - **fit**：`bittorrent/tracker`；I201、I209。
-- **状态**：done（2026-11-27）。见进度日志。在 akio 的 A285 之前的临时做法：决定第 77–79 行。
+- **状态**：done（2026-11-27）。见进度日志。决定第 77 和 79 行的临时做法已基于 akio 的 A285 移除（2026-11-29）；其自己的 HTTP 和 UDP 实现保留（第 78 和 110 行）。
 
 ### I152 BitTorrent III：客户端角色
 
