@@ -263,8 +263,6 @@ struct Inbox {
     abandoned: bool,
     /// Its reads are held: `data` passed `hold_at`.
     held: bool,
-    /// The context its reader waits on is done.
-    stopped: bool,
     /// An [`Interrupter`] asked the wait under way, or the next, to return.
     interrupted: bool,
     /// Bumped each time what was queued has been written, which a [`Stream::flush`] waits for.
@@ -293,8 +291,12 @@ impl Wire {
         self.cv.notify_all();
     }
 
-    fn stop(&self) {
-        self.inbox().stopped = true;
+    /// Wakes the waits: a context ended. Each checks its own context, so that the end of one
+    /// stops only the waits made under it, and a connection outlives the context of a run it
+    /// served (a pooled one, idle meanwhile). The lock is taken so that a wait between its
+    /// check and its sleep is not missed.
+    fn wake(&self) {
+        drop(self.inbox());
         self.cv.notify_all();
     }
 }
@@ -456,7 +458,7 @@ impl Stream {
             if let Some(why) = &ib.closed {
                 return Err(NetError::Broken(why.clone()));
             }
-            if ib.stopped || ctx.is_done() {
+            if ctx.is_done() {
                 ib.abandoned = true;
                 return Err(NetError::Stopped);
             }
@@ -489,7 +491,7 @@ impl Stream {
         let weak: Weak<Wire> = Arc::downgrade(&self.wire);
         let key = ctx.on_cancel(move || {
             if let Some(w) = weak.upgrade() {
-                w.stop();
+                w.wake();
             }
         });
         if let Some(key) = key {
@@ -575,7 +577,7 @@ impl Stream {
             if let Some(why) = &ib.closed {
                 return Err(NetError::Broken(why.clone()));
             }
-            if ib.stopped || ctx.is_done() {
+            if ctx.is_done() {
                 drop(ib);
                 self.wire.close("the pipeline is stopping");
                 return Err(NetError::Stopped);
@@ -636,7 +638,7 @@ impl Stream {
             });
             ib = self.wire.inbox();
             while ib.drained == seen && ib.conn.is_some() {
-                if ib.stopped || ctx.is_done() {
+                if ctx.is_done() {
                     drop(ib);
                     self.wire.close("the pipeline is stopping");
                     return Err(NetError::Stopped);

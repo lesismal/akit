@@ -535,3 +535,53 @@ fn a_stopped_context_still_closes() {
     t.join().unwrap();
     assert!(st.broken().is_some());
 }
+
+#[test]
+fn a_context_ends_only_the_waits_made_under_it() {
+    let net = Net::own().unwrap();
+    let addr = server(|mut s| {
+        // Echoes lines until the client goes.
+        let mut b = [0u8; 64];
+        while let Ok(n) = s.read(&mut b) {
+            if n == 0 || s.write_all(&b[..n]).is_err() {
+                return;
+            }
+        }
+    });
+    let st = dial(&net, addr, Limits::default());
+    // Used under a run's context A, which ends while no wait is under way.
+    let a = Ctx::new();
+    st.send(b"one\n").unwrap();
+    assert_eq!(st.read(&a, soon(10), line).unwrap(), "one");
+    a.cancel();
+    assert!(st.broken().is_none());
+    // The next run's context B: the pooled connection goes on.
+    let b = Ctx::new();
+    st.send(b"two\n").unwrap();
+    assert_eq!(st.read(&b, soon(10), line).unwrap(), "two");
+    st.flush(&b, soon(10)).unwrap();
+    let mut io = st.into_io(&b, Duration::from_secs(10));
+    io.write_all(b"three\n").unwrap();
+    let mut got = [0u8; 6];
+    io.read_exact(&mut got).unwrap();
+    assert_eq!(&got, b"three\n");
+    // A context ending during a wait made under it still stops it, and breaks the stream.
+    let st = dial(&net, addr_of_silent(), Limits::default());
+    let c = Ctx::new();
+    let c2 = c.clone();
+    let t = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(50));
+        c2.cancel();
+    });
+    assert_eq!(st.read(&c, soon(10), line).unwrap_err(), NetError::Stopped);
+    t.join().unwrap();
+    assert!(st.broken().is_some());
+}
+
+/// A server that reads and says nothing.
+fn addr_of_silent() -> SocketAddr {
+    server(|mut s| {
+        let mut b = [0u8; 64];
+        while matches!(s.read(&mut b), Ok(n) if n > 0) {}
+    })
+}
