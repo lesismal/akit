@@ -591,19 +591,19 @@ impl Stream {
     }
 
     /// Waits until the bytes queued to be written are at most [`Limits::max_queued`], until
-    /// `deadline` or `ctx` is done (rule 8: a writer goes no faster than its server reads).
+    /// `deadline` or `ctx` is done (rule 8: a writer goes no faster than its server reads). A
+    /// connection that has closed has nothing left to wait for: what the server said before it
+    /// closed is still read.
     ///
     /// # Errors
     ///
-    /// The connection closed, the deadline passed or `ctx` done; the last two break it.
+    /// The deadline passed or `ctx` done, either of which breaks the connection.
     pub fn flush(&self, ctx: &Ctx, deadline: Instant) -> Result<(), NetError> {
         self.hook(ctx);
         loop {
             let mut ib = self.wire.inbox();
             let Some(conn) = ib.conn.clone() else {
-                return Err(NetError::Broken(
-                    ib.closed.clone().unwrap_or_else(|| "closed".to_owned()),
-                ));
+                return Ok(());
             };
             if conn.queued_bytes() <= self.wire.limits.max_queued {
                 return Ok(());
@@ -753,7 +753,14 @@ impl std::io::Write for Io {
         if self.ctx.is_done() {
             return Err(io_error(NetError::Stopped));
         }
-        self.stream.send(buf).map_err(io_error)?;
+        if let Err(e) = self.stream.send(buf) {
+            // A server that answered and closed (an error, say) before this write: the write
+            // goes nowhere, as a socket's would, and the next read takes what it said.
+            if !self.stream.wire.inbox().data.is_empty() {
+                return Ok(buf.len());
+            }
+            return Err(io_error(e));
+        }
         let deadline = self.deadline();
         self.stream.flush(&self.ctx, deadline).map_err(io_error)?;
         Ok(buf.len())

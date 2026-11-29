@@ -315,6 +315,35 @@ fn a_stream_takes_its_hooks_back() {
     assert_eq!(ctx.hook_count(), 0);
 }
 
+/// A server that answers and closes before the client's next write: the write succeeds, as a
+/// socket's does, and the client reads the answer, then the end (PostgreSQL's refused password).
+#[test]
+fn an_answer_before_a_close_is_read_after_a_write() {
+    let net = Net::own().unwrap();
+    let addr = server(|mut s| {
+        let mut b = [0u8; 5];
+        s.read_exact(&mut b).unwrap();
+        s.write_all(b"refused\n").unwrap();
+    });
+    let st = dial(&net, addr, Limits::default());
+    let ctx = Ctx::new();
+    let mut io = st.into_io(&ctx, Duration::from_secs(10));
+    io.write_all(b"hello").unwrap();
+    // Wait until the server has answered and closed.
+    let t = Instant::now();
+    while io.stream().broken().is_none() {
+        assert!(
+            t.elapsed() < Duration::from_secs(10),
+            "the server never closed"
+        );
+        thread::sleep(Duration::from_millis(5));
+    }
+    io.write_all(b"more").unwrap();
+    let mut got = String::new();
+    io.read_to_string(&mut got).unwrap();
+    assert_eq!(got, "refused\n");
+}
+
 #[test]
 fn io_errors() {
     assert_eq!(
