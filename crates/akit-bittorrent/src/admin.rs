@@ -25,6 +25,16 @@
 //! GET    /bittorrent/publish                  the publish entries; .../{name} one;
 //!                                             .../{name}/torrents/{id} a .torrent file
 //! GET    /bittorrent/events                   the client's events, server-sent
+//! GET    /bittorrent/rss                      the RSS feeds (last poll, result, counts) and
+//!                                             rules (I159)
+//! GET    /bittorrent/rss/items                the items seen, the newest first: {"items",
+//!                                             "total"}, filtered by feed and outcome, at most
+//!                                             limit (100, at most 1000)
+//! POST   /bittorrent/rss/feeds/{name}/poll    poll a feed now, enabled or not, and answer
+//!                                             what the poll did; 409 while it is polled
+//! PUT    /bittorrent/rss/feeds/{name}         {"enabled": true | false | null}: its polling
+//!                                             on or off, or back to the config
+//! PUT    /bittorrent/rss/rules/{name}         the same for a rule
 //! GET    /bittorrent/tracker/stats            the tracker's totals
 //! GET    /bittorrent/tracker/torrents         the allow-list's swarms (offset, limit), or a
 //!                                             public tracker's store's (offset or after);
@@ -54,6 +64,7 @@ use akit_roles::pages::{fail, json};
 use crate::client::inspect::{AltSpeedStatus, FileStatus, PeerStatus, Trackers};
 use crate::client::pages::{files_json, status_json, status_json_with};
 use crate::client::publish_handler::entry_json;
+use crate::client::rss::{self, RssError};
 use crate::client::{AddRequest, ApiError, ClientApi, Source, Status};
 
 /// The paths the endpoints serve: this one and those below it.
@@ -74,6 +85,11 @@ pub const ROUTES: &[(&str, &[&str])] = &[
     ("/bittorrent/publish/{name}", &["GET"]),
     ("/bittorrent/publish/{name}/torrents/{id}", &["GET"]),
     ("/bittorrent/events", &["GET"]),
+    ("/bittorrent/rss", &["GET"]),
+    ("/bittorrent/rss/items", &["GET"]),
+    ("/bittorrent/rss/feeds/{name}/poll", &["POST"]),
+    ("/bittorrent/rss/feeds/{name}", &["PUT"]),
+    ("/bittorrent/rss/rules/{name}", &["PUT"]),
     ("/bittorrent/tracker/stats", &["GET"]),
     ("/bittorrent/tracker/torrents", &["GET"]),
     ("/bittorrent/tracker/torrents/{hash}", &["GET"]),
@@ -248,6 +264,26 @@ fn serve(apis: &Apis, ctx: &mut Context, path: &str) {
         ("/bittorrent/torrents", "GET") => list(api, ctx),
         ("/bittorrent/torrents", _) => add(api, ctx),
         ("/bittorrent/events", _) => events(&api, ctx),
+        ("/bittorrent/rss", _) => on_pool(ctx, move || {
+            let mut b = String::new();
+            rss::status_json(&mut b, &api.rss());
+            b.push('\n');
+            json(200, b)
+        }),
+        ("/bittorrent/rss/items", _) => rss_items(api, ctx),
+        ("/bittorrent/rss/feeds/{name}/poll", _) => {
+            on_pool(ctx, move || match api.poll_feed(&p0) {
+                Ok(r) => {
+                    let mut b = String::new();
+                    rss::poll_json(&mut b, &r);
+                    b.push('\n');
+                    json(200, b)
+                }
+                Err(e) => rss_error(e),
+            });
+        }
+        ("/bittorrent/rss/feeds/{name}", _) => rss_toggle(api, ctx, p0, false),
+        ("/bittorrent/rss/rules/{name}", _) => rss_toggle(api, ctx, p0, true),
         ("/bittorrent/alt_speed", "GET") => on_pool(ctx, move || alt_answer(&api)),
         ("/bittorrent/alt_speed", _) => {
             read_json(ctx, MAX_PATCH_BYTES, move |ctx, v| {
@@ -369,6 +405,98 @@ fn serve(apis: &Apis, ctx: &mut Context, path: &str) {
             }
         }
     }
+}
+
+/// An error of the RSS API, as fit's `btRSSError` answers it.
+fn rss_error(e: RssError) -> Response {
+    match e {
+        RssError::NoFeed | RssError::NoRule => fail(404, &e.to_string()),
+        RssError::Busy => {
+            let mut r = fail(409, &e.to_string());
+            r.headers.set("Retry-After", "5");
+            r
+        }
+        RssError::NotRunning => api_error(&ApiError::NotRunning),
+    }
+}
+
+/// `GET /bittorrent/rss/items`: `feed`, `outcome` and `limit` (1 to 1000).
+fn rss_items(api: ClientApi, ctx: &mut Context) {
+    let outcome = query(ctx, "outcome").unwrap_or_default();
+    if !outcome.is_empty() && !rss::OUTCOMES.contains(&outcome.as_str()) {
+        let list: Vec<String> = rss::OUTCOMES.iter().map(|o| format!("{o:?}")).collect();
+        return ctx.respond(fail(400, &format!("outcome is one of {}", list.join(", "))));
+    }
+    let limit = match query(ctx, "limit").filter(|v| !v.is_empty()) {
+        None => 0,
+        Some(v) => match v.parse::<usize>() {
+            Ok(n) if (1..=rss::MAX_RSS_ITEMS_PAGE).contains(&n) => n,
+            _ => return ctx.respond(fail(400, "limit is 1 to 1000")),
+        },
+    };
+    let feed = query(ctx, "feed").unwrap_or_default();
+    on_pool(ctx, move || match api.rss_items(&feed, &outcome, limit) {
+        Ok((items, total)) => {
+            let mut b = String::from("{\"items\":[");
+            for (i, it) in items.iter().enumerate() {
+                if i > 0 {
+                    b.push(',');
+                }
+                rss::item_json(&mut b, it);
+            }
+            let _ = writeln!(b, "],\"total\":{total}}}");
+            json(200, b)
+        }
+        Err(e) => rss_error(e),
+    });
+}
+
+/// `PUT /bittorrent/rss/feeds/{name}` and `/rules/{name}`: `{"enabled": true | false | null}`;
+/// the feed or the rule answered.
+fn rss_toggle(api: ClientApi, ctx: &mut Context, name: String, rule: bool) {
+    read_json(ctx, MAX_PATCH_BYTES, move |ctx, v| {
+        let on = match &v {
+            Value::Object(m) if m.len() == 1 => match m.first() {
+                Some((k, Value::Bool(b))) if k == "enabled" => Some(*b),
+                Some((k, Value::Null)) if k == "enabled" => None,
+                Some((k, _)) if k == "enabled" => {
+                    return ctx.respond(fail(400, "enabled is true, false or null"));
+                }
+                _ => {
+                    return ctx
+                        .respond(fail(400, r#"the body is {"enabled": true | false | null}"#));
+                }
+            },
+            _ => {
+                return ctx.respond(fail(400, r#"the body is {"enabled": true | false | null}"#));
+            }
+        };
+        on_pool(ctx, move || {
+            let set = if rule {
+                api.set_rule_enabled(&name, on)
+            } else {
+                api.set_feed_enabled(&name, on)
+            };
+            if let Err(e) = set {
+                return rss_error(e);
+            }
+            let st = api.rss();
+            let mut b = String::new();
+            if rule {
+                match st.rules.iter().find(|r| r.name == name) {
+                    Some(r) => rss::rule_json(&mut b, r),
+                    None => rss::status_json(&mut b, &st),
+                }
+            } else {
+                match st.feeds.iter().find(|f| f.name == name) {
+                    Some(f) => rss::feed_json(&mut b, f),
+                    None => rss::status_json(&mut b, &st),
+                }
+            }
+            b.push('\n');
+            json(200, b)
+        });
+    });
 }
 
 fn status_answer(code: u16, s: &Status, files: Option<&[FileStatus]>) -> Response {

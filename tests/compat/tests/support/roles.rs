@@ -1086,6 +1086,66 @@ fn bittorrent(out: &mut Vec<(String, String, Read)>) {
             f("publish", "[]", r#"[{"name": "a", "dir": "/srv/a"}]"#),
             f("access", "{}", r#"{"allow": ["10.0.0.0/8"]}"#),
             f("disk_queue_bytes", "1", "2"),
+            f("rss", "{}", r#"{"history_size": 5}"#),
+        ],
+    );
+    // I159: the RSS auto-download.
+    let rss = |m: &str| {
+        client(&format!(
+            r#"{{"listen": "127.0.0.1:6881", "data_dir": "d", "categories": [{{"name": "tv"}}, {{"name": "tv2"}}], "rss": {m}}}"#
+        ))
+    };
+    emit(
+        out,
+        "bittorrent.client.rss",
+        &rss,
+        &[],
+        vec![
+            f("feeds", "[]", r#"[{"name": "a", "url": "http://x/"}]"#),
+            f("rules", "[]", r#"[{"name": "a"}]"#),
+            f("history_size", "500", "600"),
+            f("max_feed_bytes", "1", "2"),
+            f("timeout", q("1s"), q("2s")),
+        ],
+    );
+    let rf = |m: &str| rss(&format!(r#"{{"feeds": [{m}]}}"#));
+    emit(
+        out,
+        "bittorrent.client.rss.feeds[]",
+        &rf,
+        &[("name", q("a")), ("url", q("http://x/"))],
+        vec![
+            f("name", q("a"), q("b")),
+            f("url", q("http://x/"), q("https://y/")),
+            f("interval", q("1m"), q("2m")),
+            f("enabled", "true", "false"),
+            f("max_items", "1", "2"),
+            f("headers", r#"{"Cookie": "a"}"#, r#"{"Cookie": "b"}"#),
+            f("headers_env", r#"{"X-A": "A"}"#, r#"{"X-A": "B"}"#),
+        ],
+    );
+    let rr = |m: &str| {
+        rss(&format!(
+            r#"{{"feeds": [{{"name": "a", "url": "http://x/"}}], "rules": [{m}]}}"#
+        ))
+    };
+    emit(
+        out,
+        "bittorrent.client.rss.rules[]",
+        &rr,
+        &[("name", q("r"))],
+        vec![
+            f("name", q("r"), q("s")),
+            f("feeds", "[]", r#"["a"]"#),
+            f("patterns", r#"["*a*"]"#, r#"["re:b"]"#),
+            f("exclude", r#"["*a*"]"#, r#"["re:b"]"#),
+            f("category", q("tv"), q("tv2")),
+            f("paused", "true", "false"),
+            f("min_size", "1", "2"),
+            f("max_size", "10", "20"),
+            f("episodes", "true", "false"),
+            f("max_per_poll", "1", "2"),
+            f("enabled", "true", "false"),
         ],
     );
     let pw = |m: &str| {

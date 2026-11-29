@@ -14,7 +14,7 @@ akit 配置的每个字段：配置的每一部分是做什么的、一个示例
 akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1449** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 221 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1473** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 224 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -3371,7 +3371,9 @@ media_library films {
 HTTP 经由处理器为 `bt_tracker` 的路由，UDP 在其自己的 `listen` 上。akit 像 fit 一样读取并检查这些
 角色（I150）；`akit run` 从 I151 起运行 tracker，从 I152 起运行客户端，从 I153 起支持分类、
 `watch_dir`、.torrent URL、队列和磁盘检查。后续迭代才运行的内容以"尚不支持"拒绝：客户端的
-`rss` 和分类的 `media_library`；tracker 的 `store`。客户端的 `access`、其连接限制和 `disk_queue_bytes`
+分类的 `media_library`；tracker 的 `store`。客户端的 RSS 自动下载（`rss`）从 I159 起运行：订阅源由
+akit 自己的有界 XML 读取器读取，规则的 `re:` 模式由 akio 的正则表达式读取，语法与 Go 相同，但不支持
+Unicode 类和 POSIX 类（akio 的 A326）。客户端的 `access`、其连接限制和 `disk_queue_bytes`
 以及种子或分类的 `max_conns` 和 `upload_slots` 从 I154b 起运行，重载时原地设置。私有 tracker（`auth`，I159）接受 `media_auth` 策略的 passkey：其用户的 passkey 与
 fit 的相同，经 UDP 时 passkey 放在 BEP 41 的 URL 数据中。
 
@@ -3423,7 +3425,7 @@ bittorrent {
 | `lsd` | 布尔值 |  |  |
 | `pex` | 布尔值 | `true` |  |
 | `publish` | [对象](#cfg-bittorrent-client-publish)的列表 |  |  |
-| `rss` | 对象 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `rss` | [对象](#cfg-bittorrent-client-rss) |  |  |
 | `save_interval` | 时长 | `"5s"` |  |
 | `url_timeout` | 时长 | `"30s"` |  |
 | `utp` | 布尔值 | `true` |  |
@@ -3515,6 +3517,62 @@ bittorrent {
 | `piece_length` | 整数，0 到 67108864 |  |  |
 | `private` | 布尔值 |  |  |
 | `web_seed` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `bittorrent.client.rss`
+
+<!-- BEGIN GENERATED: bittorrent.client.rss -->
+<a id="cfg-bittorrent-client-rss"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-bittorrent-client-rss)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `feeds` | [对象](#cfg-bittorrent-client-rss-feeds)的列表 |  |  |
+| `history_size` | 整数，0 到 10000 | `1000` |  |
+| `max_feed_bytes` | 整数，0 到 33554432 | `4194304` |  |
+| `rules` | [对象](#cfg-bittorrent-client-rss-rules)的列表 |  |  |
+| `timeout` | 时长 | `"30s"` |  |
+<!-- END GENERATED -->
+
+### `bittorrent.client.rss.feeds[]`
+
+<!-- BEGIN GENERATED: bittorrent.client.rss.feeds[] -->
+<a id="cfg-bittorrent-client-rss-feeds"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-bittorrent-client-rss-feeds)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | 字符串 | 必填 |  |
+| `url` | 字符串 | 必填 |  |
+| `enabled` | 布尔值 | `true` |  |
+| `headers` | 值为字符串的映射 |  |  |
+| `headers_env` | 值为字符串的映射 |  |  |
+| `interval` | 时长 | `"15m"` |  |
+| `max_items` | 整数，0 到 1000 | `200` |  |
+<!-- END GENERATED -->
+
+### `bittorrent.client.rss.rules[]`
+
+<!-- BEGIN GENERATED: bittorrent.client.rss.rules[] -->
+<a id="cfg-bittorrent-client-rss-rules"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-bittorrent-client-rss-rules)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | 字符串 | 必填 |  |
+| `category` | 字符串 |  |  |
+| `enabled` | 布尔值 | `true` |  |
+| `episodes` | 布尔值 |  |  |
+| `exclude` | 字符串的列表 |  | **akit：**与 `patterns` 相同：`re:` 使用 akio 的正则表达式，不支持 Unicode 类和 POSIX 类（akio 的 A326）。 |
+| `feeds` | 字符串的列表 |  |  |
+| `max_per_poll` | 整数，0 到 100 | `5` |  |
+| `max_size` | 整数，≥ 0 |  |  |
+| `min_size` | 整数，≥ 0 |  |  |
+| `patterns` | 字符串的列表 |  | **akit：**`re:` 之后的模式由 akio 的正则表达式（`akio-regex`，耗时与标题长度成线性）编译，语法与 Go 相同，`\d`、`\w` 和 `\b` 与 Go 一样只匹配 ASCII，但不支持 Unicode 类（`\p{Han}`）、POSIX 类（`[[:alpha:]]`）和 `\Q...\E`，加载配置时会被拒绝（akio 的 A326）。 |
+| `paused` | 布尔值 |  |  |
 <!-- END GENERATED -->
 
 ### `bittorrent.client.limits`

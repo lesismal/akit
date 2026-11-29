@@ -319,5 +319,7 @@ pub(crate) fn write(shared: &Shared, out: &mut Vec<u8>) {
             );
         }
     }
+    // The RSS auto-download's feeds (I159).
+    shared.rss.write_metrics(&mut w);
     *out = w.out;
 }

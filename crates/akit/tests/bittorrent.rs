@@ -478,6 +478,122 @@ fn akit_bt_through_the_admin_api() {
     assert!(err.contains("the Admin API answered 400"), "{err}");
 }
 
+/// A feed server of the test's own: every request answered `body`, the connection closed.
+fn feed_server(body: String) -> SocketAddr {
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = l.local_addr().unwrap();
+    std::thread::spawn(move || {
+        for c in l.incoming() {
+            let Ok(mut c) = c else { break };
+            c.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+            let mut head = Vec::new();
+            let mut b = [0u8; 1024];
+            while !head.windows(4).any(|w| w == b"\r\n\r\n") {
+                match c.read(&mut b) {
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => head.extend_from_slice(&b[..n]),
+                }
+            }
+            let _ = write!(
+                c,
+                "HTTP/1.1 200 OK\r\nContent-Type: application/rss+xml\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+        }
+    });
+    addr
+}
+
+/// fit's `cli/bt_rss_test.go` (I159): `akit bt rss` lists the feeds and the rules, polls a feed,
+/// lists the items it saw, turns a feed and a rule off and back; a bad command line is refused.
+#[test]
+fn akit_bt_rss_through_the_admin_api() {
+    let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("bittorrent-akit-bt-rss");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let feed = feed_server(
+        "<rss><channel><title>T</title><item><title>Show S01E01</title><guid>1</guid>\
+         <enclosure url=\"magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&amp;dn=s\"/></item>\
+         <item><title>Other</title><guid>2</guid></item></channel></rss>"
+            .to_owned(),
+    );
+    let sock = std::env::temp_dir().join(format!("akit-btr-{}.sock", std::process::id()));
+    let _ = std::fs::remove_file(&sock);
+    let path = dir.join("akit.json");
+    std::fs::write(
+        &path,
+        format!(
+            r#"{{"listeners": [{{"name": "web", "address": "{ANY}"}}],
+                "admin": {{"address": "unix/{}"}},
+                "bittorrent": {{"client": {{"listen": "{ANY}", "data_dir": {:?}, "dht": false,
+                    "rss": {{"feeds": [{{"name": "f", "url": "http://{feed}/rss?passkey=secret", "enabled": false}}],
+                             "rules": [{{"name": "shows", "patterns": ["*S01E*"], "paused": true}}]}}}}}}}}"#,
+            sock.display(),
+            dir.join("data").to_str().unwrap()
+        ),
+    )
+    .unwrap();
+    let _akit = run(&path, "akit: admin API on");
+
+    let (code, out, err) = akit_bt(&path, &["rss"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.starts_with("FEED  ON   EVERY"), "{out}");
+    assert!(
+        out.contains(&format!("http://{feed}/rss")) && !out.contains("secret"),
+        "{out}"
+    );
+    assert!(out.contains("shows") && out.contains("15m0s"), "{out}");
+    let (code, out, err) = akit_bt(&path, &["rss", "poll", "f"]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(
+        out,
+        "feed f: 2 items, 2 new, 1 added, 0 failed, 0 left for the next poll\n"
+    );
+    let (code, out, _) = akit_bt(&path, &["rss", "items", "-outcome", "added"]);
+    assert_eq!(code, 0);
+    assert!(
+        out.starts_with("SEEN") && out.contains("Show S01E01") && !out.contains("Other"),
+        "{out}"
+    );
+    let (code, out, _) = akit_bt(&path, &["rss", "items", "-json", "-limit", "1"]);
+    assert!(
+        code == 0 && out.starts_with(r#"{"items":[{"feed":"f""#) && out.contains(r#""total":2"#),
+        "{out}"
+    );
+    let (code, out, err) = akit_bt(&path, &["rss", "enable", "f"]);
+    assert_eq!(
+        (code, out.as_str()),
+        (0, "feed f: on, whatever the config says\n"),
+        "{err}"
+    );
+    let (code, out, _) = akit_bt(&path, &["rss", "disable", "-rule", "shows"]);
+    assert_eq!(
+        (code, out.as_str()),
+        (0, "rule shows: off, whatever the config says\n")
+    );
+    let (code, out, _) = akit_bt(&path, &["rss", "reset", "-rule", "shows"]);
+    assert_eq!(
+        (code, out.as_str()),
+        (0, "rule shows: on, as the config says\n")
+    );
+    let (code, _, err) = akit_bt(&path, &["rss", "poll", "nope"]);
+    assert_eq!(code, 1);
+    assert!(err.contains("the Admin API answered 404"), "{err}");
+    for (args, want) in [
+        (&["rss", "poll"][..], "name a feed"),
+        (&["rss", "items", "x"][..], "takes no arguments"),
+        (&["rss", "ls", "-rule"][..], "-rule goes with"),
+        (&["rss", "poll", "-feed", "f", "f"][..], "go with items"),
+        (&["rss", "items", "-limit", "0"][..], "-limit is 1 to 1000"),
+        (&["rss", "nope"][..], "unknown command"),
+    ] {
+        let (code, _, err) = akit_bt(&path, args);
+        assert_eq!(code, 2, "{args:?}: {err}");
+        assert!(err.contains(want), "{args:?}: {err}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A private tracker through `akit run` (I159): `media_auth`'s user's passkey in the announce's
 /// path lets the announce in, none is refused, and the access log writes the passkey as
 /// `REDACTED`, as fit's handler does.

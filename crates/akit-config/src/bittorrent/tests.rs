@@ -123,15 +123,10 @@ fn not_supported_yet() {
     let client = |m: &str| {
         format!(r#"{{"bittorrent": {{"client": {{"listen": ":6881", "data_dir": "d", {m}}}}}}}"#)
     };
-    for (m, field) in [
-        (r#""rss": {}"#, "bittorrent.client.rss"),
-        (
-            r#""categories": [{"name": "a", "media_library": "m"}]"#,
-            "bittorrent.client.categories[0].media_library",
-        ),
-    ] {
-        refused(&client(m), &format!("{field}: not supported yet"));
-    }
+    refused(
+        &client(r#""categories": [{"name": "a", "media_library": "m"}]"#),
+        "bittorrent.client.categories[0].media_library: not supported yet",
+    );
     refused(
         r#"{"bittorrent": {"tracker": {"store": {}}}}"#,
         "bittorrent.tracker.store: not supported yet",
@@ -562,4 +557,197 @@ fn bt_stream_params() {
             Duration::from_secs(600)
         )
     );
+}
+
+/// fit's `TestBitTorrentRSS` (I159): `rss`'s fields, defaults and checks.
+#[test]
+fn rss_checks() {
+    let head = r#"{"bittorrent": {"client": {"listen": ":6881", "data_dir": "/var/lib/bt", "categories": [{"name": "tv"}], "rss": "#;
+    let c = loads(&format!(
+        "{head}{}}}}}}}",
+        r#"{"history_size": 500, "max_feed_bytes": 1048576, "timeout": "10s",
+        "feeds": [{"name": "a", "url": "https://example.com/rss?passkey=x", "interval": "5m", "enabled": false, "max_items": 50,
+            "headers": {"Cookie": "k=v"}, "headers_env": {"Authorization": "FEED_AUTH"}}, {"name": "b", "url": "http://example.com/atom"}],
+        "rules": [{"name": "shows", "feeds": ["a"], "patterns": ["*Show*", "re:S0\\dE\\d+"], "exclude": ["*720p*"], "category": "tv",
+            "paused": true, "min_size": 1, "max_size": 2, "episodes": true, "max_per_poll": 3, "enabled": false}, {"name": "all"}]}"#
+    ));
+    let r = c.bittorrent.unwrap().client.unwrap().rss.unwrap();
+    assert_eq!(
+        (r.history(), r.feed_bytes(), r.fetch_timeout()),
+        (500, 1 << 20, Duration::from_secs(10))
+    );
+    assert_eq!((r.feeds.len(), r.rules.len()), (2, 2));
+    let (a, b) = (&r.feeds[0], &r.feeds[1]);
+    assert!(!a.on() && b.on());
+    assert_eq!(
+        (a.every(), a.items(), b.every(), b.items()),
+        (
+            Duration::from_secs(300),
+            50,
+            DEFAULT_BT_RSS_INTERVAL,
+            DEFAULT_BT_RSS_MAX_ITEMS
+        )
+    );
+    assert_eq!(a.headers, vec![("Cookie".to_owned(), "k=v".to_owned())]);
+    assert_eq!(
+        a.headers_env,
+        vec![("Authorization".to_owned(), "FEED_AUTH".to_owned())]
+    );
+    assert!(!r.rules[0].on() && r.rules[1].on());
+    assert_eq!(
+        (r.rules[0].per_poll(), r.rules[1].per_poll()),
+        (3, DEFAULT_BT_RSS_MAX_PER_POLL)
+    );
+    assert_eq!(r.feed("b"), Some(b));
+    assert_eq!(r.feed("c"), None);
+    let rl = &r.rules[0];
+    assert_eq!(
+        (
+            rl.category.as_str(),
+            rl.paused,
+            rl.min_size,
+            rl.max_size,
+            rl.episodes
+        ),
+        ("tv", true, 1, 2, true)
+    );
+    let d = BitTorrentRss::default();
+    assert_eq!(
+        (d.history(), d.feed_bytes(), d.fetch_timeout()),
+        (
+            DEFAULT_BT_RSS_HISTORY,
+            DEFAULT_BT_RSS_MAX_FEED_BYTES,
+            DEFAULT_BT_RSS_TIMEOUT
+        )
+    );
+    let feed = |extra: &str| {
+        format!(r#"{{"feeds": [{{"name": "a", "url": "https://example.com/rss"{extra}}}]"#)
+    };
+    for (doc, want) in [
+        (r#"{"feeds": [{"name": "-a", "url": "https://x/"}]}"#.to_owned(), "not a valid name"),
+        (
+            r#"{"feeds": [{"name": "a", "url": "https://x/"}, {"name": "a", "url": "https://y/"}]}"#.to_owned(),
+            r#"another feed is already named "a""#,
+        ),
+        (r#"{"feeds": [{"name": "a", "url": "ftp://x/"}]}"#.to_owned(), "not an http or https URL"),
+        (r#"{"feeds": [{"name": "a"}]}"#.to_owned(), "url"),
+        (feed(r#", "interval": "30s""#) + "}", "interval is at least 1m"),
+        (feed(r#", "max_items": 2000"#) + "}", "greater than the maximum"),
+        (format!(r#"{{"history_size": 10, {}}}"#, &feed("")[1..]), "more than history_size"),
+        (r#"{"history_size": 20000}"#.to_owned(), "greater than the maximum"),
+        (r#"{"max_feed_bytes": 67108864}"#.to_owned(), "greater than the maximum"),
+        (r#"{"timeout": "-1s"}"#.to_owned(), "negative"),
+        (feed(r#", "headers": {"Bad Name": "x"}"#) + "}", "not a header's name"),
+        (feed(r#", "headers": {"Host": "x"}"#) + "}", "the request's own"),
+        (feed(r#", "headers": {"X-A": "a\u0001"}"#) + "}", "control character"),
+        (
+            feed(r#", "headers_env": {"X-A": "1BAD"}"#) + "}",
+            "not an environment variable's name",
+        ),
+        (
+            feed(r#", "headers": {"X-A": "a"}, "headers_env": {"X-A": "ENV"}"#) + "}",
+            "in headers too",
+        ),
+        (
+            r#"{"rules": [{"name": "a"}, {"name": "a"}]}"#.to_owned(),
+            r#"another rule is already named "a""#,
+        ),
+        (
+            r#"{"rules": [{"name": "a", "feeds": ["nope"]}]}"#.to_owned(),
+            r#"no feed is named "nope""#,
+        ),
+        (r#"{"rules": [{"name": "a", "patterns": ["re:("]}]}"#.to_owned(), "is not a pattern"),
+        (
+            r#"{"rules": [{"name": "a", "exclude": [""]}]}"#.to_owned(),
+            "a pattern is 1 to 512 bytes",
+        ),
+        (
+            r#"{"rules": [{"name": "a", "category": "films"}]}"#.to_owned(),
+            r#"no category is named "films""#,
+        ),
+        (
+            r#"{"rules": [{"name": "a", "min_size": 5, "max_size": 4}]}"#.to_owned(),
+            "min_size is more than max_size",
+        ),
+        (r#"{"rules": [{"name": "a", "min_size": -1}]}"#.to_owned(), "less than the minimum"),
+        (
+            r#"{"rules": [{"name": "a", "max_per_poll": 101}]}"#.to_owned(),
+            "greater than the maximum",
+        ),
+        (r#"{"rules": [{"name": "a", "nope": 1}]}"#.to_owned(), "unknown field"),
+    ] {
+        refused(&format!("{head}{doc}}}}}}}"), want);
+    }
+    // An out-of-range history_size is reported alone, not as a max_items over its default.
+    let doc = format!(
+        r#"{head}{{"history_size": 20000, {}}}}}}}}}"#,
+        &feed("")[1..]
+    );
+    match from_json(&doc, None) {
+        Err(e) => assert!(!e.to_string().contains("more than history_size"), "{e}"),
+        Ok(_) => panic!("loaded"),
+    }
+    let mut many = String::from(r#"{"rules": ["#);
+    for i in 0..=MAX_BT_RSS_RULES {
+        if i > 0 {
+            many.push(',');
+        }
+        many.push_str(&format!(r#"{{"name": "r{i}"}}"#));
+    }
+    many.push_str("]}");
+    refused(&format!("{head}{many}}}}}}}"), "more than 200");
+}
+
+/// fit's `TitlePattern`: a glob matching the whole title, its other characters literal; a
+/// regular expression after `re:`; both in any case, Go's classes ASCII.
+#[test]
+fn title_patterns() {
+    let p = title_pattern("a?c[1]").unwrap();
+    assert!(p.is_match("ABC[1]") && !p.is_match("abc1") && !p.is_match("xabc[1]"));
+    let g = title_pattern("*show name*1080p*").unwrap();
+    assert!(g.is_match("SHOW NAME S01E01 1080P") && !g.is_match("Show Name 720p"));
+    assert!(
+        title_pattern("a.b+(c)|$^{}\\")
+            .unwrap()
+            .is_match("A.B+(C)|$^{}\\")
+    );
+    let r = title_pattern(r"re:S0[1-3]E\d+").unwrap();
+    assert!(r.is_match("x s02e10 y") && !r.is_match("x s04e10 y"));
+    // \d is ASCII, as Go's.
+    assert!(!title_pattern(r"re:^\d$").unwrap().is_match("٢"));
+    assert!(title_pattern("re:(").is_err());
+    // The newline: a glob's * crosses it ((?s)), as fit's.
+    assert!(title_pattern("a*b").unwrap().is_match("a\nb"));
+}
+
+/// The feed URLs `url.Parse` takes as http or https with a host, and their plain form.
+#[test]
+fn http_urls() {
+    let u = parse_http_url("HTTPS://user:pw@example.com:8443/rss/a?passkey=x#f").unwrap();
+    assert_eq!(
+        (u.scheme, u.user, u.host, u.path, u.query, u.fragment),
+        (
+            "https",
+            Some("user:pw"),
+            "example.com:8443",
+            "/rss/a",
+            Some("passkey=x"),
+            Some("f")
+        )
+    );
+    assert_eq!(u.plain(), "https://example.com:8443/rss/a");
+    assert_eq!(parse_http_url("http://[::1]:80").unwrap().host, "[::1]:80");
+    for bad in [
+        "ftp://x/",
+        "http:x",
+        "http://",
+        "http://[::1",
+        "http://x:ab/",
+        "http://x/%zz",
+        "http://x/\u{1}",
+        "https:///path",
+        "http://a:b:c/",
+    ] {
+        assert!(parse_http_url(bad).is_none(), "{bad}");
+    }
 }

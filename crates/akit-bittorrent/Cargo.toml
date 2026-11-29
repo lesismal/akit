@@ -17,6 +17,8 @@ akio-bittorrent = { workspace = true }
 akio-crypto = { workspace = true }
 # The bt_tracker handler and the roles' pages.
 akio-http = { workspace = true }
+# The RSS rules' title patterns and the episodes' expressions (I159), in linear time.
+akio-regex = { workspace = true }
 # The disk's free space for min_free_bytes (I153).
 akio-sys = { workspace = true }
 # The Admin API's endpoints of the roles (I157).

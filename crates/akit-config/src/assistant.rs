@@ -1230,7 +1230,7 @@ fn mcp(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Mcp> {
 }
 
 /// Whether `s` is an environment variable's name: fit's `envNamePattern`.
-fn env_name(s: &str) -> bool {
+pub(crate) fn env_name(s: &str) -> bool {
     let mut b = s.bytes();
     b.next()
         .is_some_and(|c| c.is_ascii_alphabetic() || c == b'_')

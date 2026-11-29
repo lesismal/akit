@@ -3512,6 +3512,8 @@ fn akit_config_lists_match_the_inventory() {
         "webrtc.rs",
         // I150: the BitTorrent roles.
         "bittorrent.rs",
+        // I159: the BitTorrent client's RSS auto-download.
+        "bittorrent/rss.rs",
         // I130: cluster management.
         "cluster.rs",
         // I160: the console's assistant.
@@ -3539,7 +3541,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 220] = [
+    let objects: [(&str, &str, Option<&str>); 223] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -3887,6 +3889,9 @@ fn akit_config_lists_match_the_inventory() {
         ),
         ("bittorrent.client.alt_speed", "BT_ALT_SPEED_FIELDS", None),
         ("bittorrent.client.publish[]", "BT_PUBLISH_FIELDS", None),
+        ("bittorrent.client.rss", "BT_RSS_FIELDS", None),
+        ("bittorrent.client.rss.feeds[]", "BT_RSS_FEED_FIELDS", None),
+        ("bittorrent.client.rss.rules[]", "BT_RSS_RULE_FIELDS", None),
         (
             "bittorrent.client.alt_speed.schedules[]",
             "BT_SCHEDULE_FIELDS",

@@ -118,7 +118,7 @@ API 的下一个版本中才会去掉，并在其改动清单中写明。
 | `POST /config/render`、`POST /config/parse`、`PUT /config/text`、`POST /config/export`、`POST /config/import` | 配置或其部分顶层成员（`?members=`）的 `.conf`、YAML 或 JSON 文本（`?format=`），以及应用一段文本或一个文件，即 fit 控制台的原文编辑器和导入导出页面所调用的（冻结之后新增，I91；fit 的 `store` 格式，即用自己的密码或正在运行的 store 的密钥密封的 `fitstore` 文件，自 I93b 起） |
 | `GET`、`HEAD` `/tokens` 和 `/tokens/{成员}`、`POST /tokens/{成员}`、`PATCH` 和 `DELETE /tokens/{成员}/{id}` | 隧道 hub 和 LLM 角色的链路 token：签发、列出、修改过期时间和撤销，同 fit 的 `admin/tokens.go`；akit 的作用于运行中配置所设置的成员，无论其角色是否已在运行（冻结之后新增，I100） |
 | `GET`、`HEAD` `/media/library`、`/media/library/{name}`、`/media/library/{name}/items/{id...}`、`POST /media/library/{name}/rescan` | 媒体库：其扫描的状态、分页和筛选的媒体库条目、完整的单个条目，以及立即请求一次扫描，同 fit 的 `admin/medialib.go`（冻结之后新增，I141） |
-| `/bittorrent/torrents`、`/bittorrent/torrents/{id}` 及其 `files`、`peers`、`trackers`、`/bittorrent/alt_speed`、`/bittorrent/publish/...`、`/bittorrent/events`、`/bittorrent/tracker/...` | BitTorrent 角色的种子、修改、事件和统计，同 fit 的 `admin/bittorrent.go` 和 `admin/btevents.go`；akio 尚不能做的事按名称以 501 应答（冻结之后新增，I157） |
+| `/bittorrent/torrents`、`/bittorrent/torrents/{id}` 及其 `files`、`peers`、`trackers`、`/bittorrent/alt_speed`、`/bittorrent/publish/...`、`/bittorrent/events`、`/bittorrent/rss/...`、`/bittorrent/tracker/...` | BitTorrent 角色的种子、修改、事件、RSS 自动下载和统计，同 fit 的 `admin/bittorrent.go`、`admin/btevents.go` 和 `admin/btrss.go`；akio 尚不能做的事按名称以 501 应答（冻结之后新增，I157；`/bittorrent/rss/...` 为 I159） |
 | `GET`、`HEAD` `/streaming/channels`、`/streaming/channels/{name...}`、`POST /streaming/channels/{name...}` | 流媒体角色的频道：每个频道在播放什么、接下来播放什么、其计数器，以及一个操作（`start`、`stop`、`skip`，跳到下一个条目或指定的条目），同 fit 的 `admin/channels.go`（冻结之后新增，I145） |
 | `GET`、`HEAD` `/streaming/push`、`POST /streaming/push/{name...}` | 流媒体角色的推送目标：每个目标的状态、连接和失败次数，以及一个操作（`start`、`stop`、`restart`），同 fit 的 `admin/channels.go`（冻结之后新增，I146） |
 | `GET /dashboard/` | 仪表盘，给人看（不覆盖） |
@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1449 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1473 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -338,7 +338,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`acme`](#fields-acme) | 43 | 43 | 0 |
 | [`admin`](#fields-admin) | 105 | 103 | 2 |
 | [`auto_https`](#fields-auto-https) | 5 | 5 | 0 |
-| [`bittorrent`](#fields-bittorrent) | 160 | 117 | 43 |
+| [`bittorrent`](#fields-bittorrent) | 160 | 141 | 19 |
 | [`engine`](#fields-engine) | 11 | 8 | 3 |
 | [`http.handlers/bt_publish`](#fields-http-handlers-bt-publish) | 3 | 3 | 0 |
 | [`http.handlers/bt_stream`](#fields-http-handlers-bt-stream) | 14 | 14 | 0 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 1449 | 2372 |
+| **合计** | 3821 | 1473 | 2348 |
 
 <a id="fields-access"></a>
 
@@ -748,30 +748,30 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `bittorrent.client.publish[].piece_length` | `integer` | 已支持 |
 | `bittorrent.client.publish[].private` | `boolean` | 已支持 |
 | `bittorrent.client.publish[].web_seed` | `string` | 已支持 |
-| `bittorrent.client.rss` | `object` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.feeds` | `array<object>` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.feeds[].enabled` | `boolean` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.feeds[].headers` | `map<string>` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.feeds[].headers_env` | `map<string>` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.feeds[].interval` | `duration` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.feeds[].max_items` | `integer` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.feeds[].name` | `string, required` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.feeds[].url` | `string, required` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.history_size` | `integer` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.max_feed_bytes` | `integer` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.rules` | `array<object>` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.rules[].category` | `string` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.rules[].enabled` | `boolean` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.rules[].episodes` | `boolean` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.rules[].exclude` | `array<string>` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.rules[].feeds` | `array<string>` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.rules[].max_per_poll` | `integer` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.rules[].max_size` | `integer` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.rules[].min_size` | `integer` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.rules[].name` | `string, required` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.rules[].patterns` | `array<string>` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.rules[].paused` | `boolean` | 尚不支持（not supported yet） |
-| `bittorrent.client.rss.timeout` | `duration` | 尚不支持（not supported yet） |
+| `bittorrent.client.rss` | `object` | 已支持 |
+| `bittorrent.client.rss.feeds` | `array<object>` | 已支持 |
+| `bittorrent.client.rss.feeds[].enabled` | `boolean` | 已支持 |
+| `bittorrent.client.rss.feeds[].headers` | `map<string>` | 已支持 |
+| `bittorrent.client.rss.feeds[].headers_env` | `map<string>` | 已支持 |
+| `bittorrent.client.rss.feeds[].interval` | `duration` | 已支持 |
+| `bittorrent.client.rss.feeds[].max_items` | `integer` | 已支持 |
+| `bittorrent.client.rss.feeds[].name` | `string, required` | 已支持 |
+| `bittorrent.client.rss.feeds[].url` | `string, required` | 已支持 |
+| `bittorrent.client.rss.history_size` | `integer` | 已支持 |
+| `bittorrent.client.rss.max_feed_bytes` | `integer` | 已支持 |
+| `bittorrent.client.rss.rules` | `array<object>` | 已支持 |
+| `bittorrent.client.rss.rules[].category` | `string` | 已支持 |
+| `bittorrent.client.rss.rules[].enabled` | `boolean` | 已支持 |
+| `bittorrent.client.rss.rules[].episodes` | `boolean` | 已支持 |
+| `bittorrent.client.rss.rules[].exclude` | `array<string>` | 已支持 |
+| `bittorrent.client.rss.rules[].feeds` | `array<string>` | 已支持 |
+| `bittorrent.client.rss.rules[].max_per_poll` | `integer` | 已支持 |
+| `bittorrent.client.rss.rules[].max_size` | `integer` | 已支持 |
+| `bittorrent.client.rss.rules[].min_size` | `integer` | 已支持 |
+| `bittorrent.client.rss.rules[].name` | `string, required` | 已支持 |
+| `bittorrent.client.rss.rules[].patterns` | `array<string>` | 已支持 |
+| `bittorrent.client.rss.rules[].paused` | `boolean` | 已支持 |
+| `bittorrent.client.rss.timeout` | `duration` | 已支持 |
 | `bittorrent.client.save_interval` | `duration` | 已支持 |
 | `bittorrent.client.url_timeout` | `duration` | 已支持 |
 | `bittorrent.client.utp` | `boolean` | 已支持 |

@@ -137,11 +137,15 @@ fit 签发的 token 换上 akit 的前缀就是同一个 token：`fitt1.<id>.<se
 | `GET /bittorrent/torrents/{id}/files`、`/peers`、`/trackers` | 它的文件、peer、tracker 和 web seed |
 | `GET`、`PUT /bittorrent/alt_speed` | 备用速率；`{"mode": "auto" \| "on" \| "off"}` |
 | `GET /bittorrent/publish`、`/publish/{name}`、`/publish/{name}/torrents/{id}` | 发布条目、其中一个，以及它发布的一个 .torrent 文件 |
-| `GET /bittorrent/events` | 客户端的事件，以 server-sent events 推送（`added`、`removed`、`state`、`completed`、`error`、`seed_limit`、`alt_speed`）；`Last-Event-ID`（或 `?after=`）重放最近 1,024 个中错过的事件，有些已不在时先发 `reset`；每 15 秒一条注释；至多 32 个流 |
+| `GET /bittorrent/events` | 客户端的事件，以 server-sent events 推送（`added`、`removed`、`state`、`completed`、`error`、`seed_limit`、`alt_speed`、`rss_added`）；`Last-Event-ID`（或 `?after=`）重放最近 1,024 个中错过的事件，有些已不在时先发 `reset`；每 15 秒一条注释；至多 32 个流 |
+| `GET /bittorrent/rss` | RSS 自动下载（I159）：每个订阅源的上次轮询、结果和计数（其 URL 不含用户和查询），以及各规则 |
+| `GET /bittorrent/rss/items` | 见过的条目，最新的在前，`{items, total}`；`feed`、`outcome`（`added`、`exists`、`duplicate`、`unmatched`、`no_source`、`failed`）、`limit`（默认 100，最多 1,000） |
+| `POST /bittorrent/rss/feeds/{name}/poll` | 立即轮询一个订阅源，无论是否启用，并应答这次轮询做了什么；轮询中返回 409 |
+| `PUT /bittorrent/rss/feeds/{name}`、`/bittorrent/rss/rules/{name}` | `{"enabled": true \| false \| null}`：不论配置如何开启或关闭订阅源的轮询或规则，或恢复为配置；保存在 `data_dir/rss.json` 中 |
 | `GET /bittorrent/tracker/stats`、`/tracker/torrents`、`/tracker/torrents/{hash}` | tracker 的总数、允许列表中的 swarm 或公开 tracker 的 swarm（`offset`，或 `after` 与 `next`）、一个 swarm |
 
 种子的 `{id}` 是其 v1 info hash 的十六进制，或其 v2 hash（64 个十六进制数字）。`GET /metrics` 包含客户端的
-`akit_bittorrent_*` 指标族（按分类的字节数、速率、peer 和各状态的种子数，备用速率，事件流，已发布的种子）以及 tracker 的
+`akit_bittorrent_*` 指标族（按分类的字节数、速率、peer 和各状态的种子数，备用速率，事件流，已发布的种子，RSS 订阅源的轮询和条目）以及 tracker 的
 `akit_bittorrent_tracker_*`。`akit bt` 调用这些端点，就像 `akit token` 调用它自己的端点：
 
 ```sh
@@ -150,12 +154,14 @@ akit bt ls -c akit.json -state downloading,seeding
 akit bt info -c akit.json ubuntu        # 按名称、ID，或 ID 的至少 4 个十六进制数字开头
 akit bt limit -c akit.json -up 512K -seed-time 12h ubuntu
 akit bt alt -c akit.json on
+akit bt rss poll -c akit.json shows    # 然后：akit bt rss items -c akit.json -outcome added
 akit bt rm -c akit.json -delete-data ubuntu
 ```
 
 akio 尚不能做的事按名称以 501 拒绝：顺序下载（akio 的 A320）。种子的 `max_conns` 和 `upload_slots` 随其限制设置（akio 的 A284）。文件优先级为 fib 的 0 到 7（akio 的 A287：0 跳过文件，1 到 4 为普通，5 到 7 优先）。种子的
 tracker 带有其 announce 状态，并给出按来源的 peer 和 web seed 的状态；重新校验原地检查每个分片，种子保留其位置、计数和暂停状态（akio 的 A288）。
-fit 的 `fit bt rss` 随 RSS 一起提供。
+`akit bt rss`（fit 的 `fit bt rss`）列出订阅源和规则、见过的条目，立即轮询订阅源，并开启、关闭订阅源或规则（`-rule`）
+或恢复为配置。
 
 ## 指标和追踪
 

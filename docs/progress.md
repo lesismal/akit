@@ -21,9 +21,59 @@ done and where the work differs from the plan.
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
 | Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`) done; the connectors come by fit's order |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
-| BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing) and I157 (the Admin API, events, `akit bt`, metrics) done, on akio's A283–A288 since `575ab8fe`; I158 (the pages) and I159 (RSS, the shared store; passkeys done) to do |
+| BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing) and I157 (the Admin API, events, `akit bt`, metrics) done, on akio's A283–A288 since `575ab8fe`; I158 (the pages) and I159 (the shared store; passkeys and RSS done) to do |
 
 ## Log
+
+### 2026-11-29: I159, RSS auto-download
+
+- As fit's I207 and I208 (`bittorrent/rss*.go`): `bittorrent.client.rss` is read with fit's
+  fields, defaults, bounds and checks (akit-config's `BitTorrentRss`, the rules' patterns compiled
+  by `title_pattern`, fit's `TitlePattern`) and run by the client role (`client::rss`). A thread of
+  the role's own looks every second for the feeds due and starts each poll on a thread of its own,
+  at most 4 at once (fit's `MaxRSSPolls`). A poll downloads its feed with akio's HTTP client on
+  the listeners' engine, its callback only handing the answer over: the ETag and Last-Modified
+  sent back, the config's `headers` and `headers_env`, at most `max_feed_bytes`, within `timeout`,
+  at most 5 redirects, http and https only. The feed is read on the poll's thread and its new
+  items given to the rules; their torrents are added through the role's own paths, a magnet link
+  as `ClientApi::add`, a .torrent's URL as `add_url` (I153's rules), with the rule's category and
+  `paused`. Episodes are told as fit tells them (S01E02, 1x02, a date; the show's name before
+  them), `max_per_poll` leaves items for the next poll, a .torrent that cannot be downloaded is
+  tried at 3 polls; the ETag is kept only when nothing was left for later. `data_dir/rss.json`
+  is fit's file (the items seen, at most `history_size`; the episodes, at most 10,000; the API's
+  toggles), written to a temporary file renamed, read back and a bad one moved aside.
+- Feeds are read without an XML crate: `client::rss::xml`, a bounded pull reader of what fit's
+  `encoding/xml` reads non-strictly (elements and attributes by local name, text and CDATA,
+  comments, processing instructions and the doctype skipped, XML's and HTML 4's entities and
+  character references, UTF-8 and ISO-8859-1 as fit's `charsetReader`, nesting at most 256 deep
+  and 256 attributes an element); RSS 2.0, RSS 1.0 and Atom as fit's `rss_parse.go` reads them.
+  Patterns and episodes run on `akio-regex` with Go's ASCII classes; a pattern with a Unicode or
+  POSIX class or `\Q...\E`, which akio-regex does not read, is refused when the config is loaded
+  (akio's A326).
+- The Admin API's `GET /bittorrent/rss`, `GET /bittorrent/rss/items` (`feed`, `outcome`, `limit`),
+  `POST /bittorrent/rss/feeds/{name}/poll` (409 while it polls) and
+  `PUT /bittorrent/rss/feeds/{name}` and `/rules/{name}` (`{"enabled": true | false | null}`), on
+  akio's logical pool, as fit's `admin/btrss.go`; the event `rss_added`; the metrics
+  `akit_bittorrent_rss_polls_total`, `_items_added_total` and `_items_failed_total`; `akit bt rss`
+  (`ls`, `items`, `poll`, `enable`, `disable`, `reset`), fit's `fit bt rss`. Stopping the role
+  cancels the feeds' downloads and waits for the polls.
+- Where it differs from fit (decision rows 126–130): the XML reader's non-strict edges (an end tag
+  naming no element open fails at once; the document is checked as UTF-8 before it is read); the
+  polls on threads of the role's own; a show's name kept with Rust's Unicode `Alphabetic` and
+  `Numeric`, wider than Go's `IsLetter` and `IsDigit`; errors name a feed's URL without its user
+  and query; times to the millisecond; a .torrent download under way at a stop runs to its
+  `url_timeout`.
+- Tests: `client::rss::tests` (fit's `rss_test.go`, `rss_parse_test.go` and `rss_edges_test.go`:
+  `TestRSSPoll`, `TestRSSMaxPerPoll`, `TestRSSHistory`, `TestRSSBadFeeds`, `TestRSSFailedFetch`,
+  `TestRSSSchedule`, `TestRSSReload`, `TestRSSStopDuringPoll`, `TestRSSPollEdges`,
+  `TestRSSReloadTrimsAndRemakes`, `TestRSSStateBounds`, `TestRSSSaveFails`, `TestRSSPollsBounded`,
+  `TestRSSWithoutConfig`, the parse, size, time, episode, rule and state tests; fit's
+  `admin/btrss_test.go`), against a feed server of the test's own on loopback; the XML reader's
+  (entities, non-strict input, malformed input, charsets, every prefix and flipped byte of a feed
+  read without a panic); akit-config's `rss_checks` (fit's `TestBitTorrentRSS`),
+  `title_patterns`, `http_urls`; `akit_bt_rss_through_the_admin_api` (`akit bt rss` under
+  `akit run`); the gate's samples, the reference, the v1 freeze's additions.
+- Benchmark: none (the control plane: a feed polled every few minutes off the I/O threads).
 
 ### 2026-11-29: stalled-peer tests independent of TCP autotuning
 

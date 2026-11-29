@@ -1685,6 +1685,32 @@ routes[].handler<bt_stream>.params.max_temporary_bytes
 routes[].handler<bt_stream>.params.temporary_ttl
 routes[].handler<bt_stream>.params.cache_control
 routes[].handler<bt_stream>.params.cors
+# I159: the client's RSS auto-download (akit-bittorrent's client::rss).
+bittorrent.client.rss
+bittorrent.client.rss.feeds
+bittorrent.client.rss.feeds[].enabled
+bittorrent.client.rss.feeds[].headers
+bittorrent.client.rss.feeds[].headers_env
+bittorrent.client.rss.feeds[].interval
+bittorrent.client.rss.feeds[].max_items
+bittorrent.client.rss.feeds[].name
+bittorrent.client.rss.feeds[].url
+bittorrent.client.rss.history_size
+bittorrent.client.rss.max_feed_bytes
+bittorrent.client.rss.rules
+bittorrent.client.rss.rules[].category
+bittorrent.client.rss.rules[].enabled
+bittorrent.client.rss.rules[].episodes
+bittorrent.client.rss.rules[].exclude
+bittorrent.client.rss.rules[].feeds
+bittorrent.client.rss.rules[].max_per_poll
+bittorrent.client.rss.rules[].max_size
+bittorrent.client.rss.rules[].min_size
+bittorrent.client.rss.rules[].name
+bittorrent.client.rss.rules[].patterns
+bittorrent.client.rss.rules[].paused
+bittorrent.client.rss.timeout
+
 # I170: fit's sync role (fit's I163): its pipelines, their sinks, the queue and retry, and the
 # modules generate, memory and stdout; job (fit's I167) and generate's chunk_records are refused
 # as not supported yet, as are fit's other connectors and its transforms.

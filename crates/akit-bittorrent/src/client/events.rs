@@ -53,6 +53,9 @@ pub const ERROR: &str = "error";
 pub const SEED_LIMIT: &str = "seed_limit";
 /// The alternative rates started (`state` `on`) or stopped (`off`) holding.
 pub const ALT_SPEED: &str = "alt_speed";
+/// A rule of the RSS auto-download added a torrent (I159): `feed`, `rule` and the item's
+/// `title` say which.
+pub const RSS_ADDED: &str = "rss_added";
 
 /// Something that happened to the role or one of its torrents, fit's `Event`.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -77,6 +80,12 @@ pub struct Event {
     pub error: String,
     /// A [`REMOVED`] deleted the torrent's files.
     pub data_deleted: bool,
+    /// The feed, the rule and the item's title of an [`RSS_ADDED`].
+    pub feed: String,
+    /// Its rule.
+    pub rule: String,
+    /// Its item's title.
+    pub title: String,
 }
 
 impl Event {
@@ -102,6 +111,16 @@ impl Event {
         }
         if self.data_deleted {
             b.push_str(",\"data_deleted\":true");
+        }
+        for (k, v) in [
+            ("feed", &self.feed),
+            ("rule", &self.rule),
+            ("title", &self.title),
+        ] {
+            if !v.is_empty() {
+                let _ = write!(b, ",\"{k}\":");
+                write_string(&mut b, v);
+            }
         }
         b.push('}');
         b
@@ -288,6 +307,12 @@ impl Hub {
     /// Whether the role has not stopped.
     pub(crate) fn open(&self) -> bool {
         !lock(&self.st).closed
+    }
+
+    /// The events kept (tests).
+    #[cfg(test)]
+    pub(crate) fn kept(&self) -> Vec<Event> {
+        lock(&self.st).ring.iter().cloned().collect()
     }
 
     /// The subscribers now.

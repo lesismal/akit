@@ -9,9 +9,13 @@
 //! iteration (the [plan](https://github.com/lesismal/akit/blob/main/docs/dev-plan.md#bittorrent)):
 //! the client's `categories`, `watch_dir`, `url_timeout` and `alt_speed` (I153, I154), its
 //! `access`, connection limits and `disk_queue_bytes` (I154b, akio's A284), `publish` (I156) and
-//! `rss` (I159); the tracker's `store` (I159).
+//! `rss` (I159, [`rss`](BitTorrentRss)); the tracker's `store` (I159).
+
+mod rss;
 
 use std::time::Duration;
+
+pub use rss::*;
 
 use crate::decode::{Decoder, Obj};
 use crate::error::join_field;
@@ -181,6 +185,8 @@ pub struct BitTorrentClient {
     pub access: Option<Access>,
     /// `disk_queue_bytes` (I154b): [`DEFAULT_BT_DISK_QUEUE_BYTES`] when left out or 0.
     pub disk_queue_bytes: u64,
+    /// `rss` (I159): the RSS auto-download; none when left out.
+    pub rss: Option<BitTorrentRss>,
 }
 
 /// `bittorrent.client.publish[]` (I156): a directory published as torrents.
@@ -1103,9 +1109,10 @@ const BT_CLIENT_FIELDS: &[&str] = &[
     // I154b.
     "access",
     "disk_queue_bytes",
+    // I159.
+    "rss",
 ];
-// I159: rss.
-const BT_CLIENT_FIT_ONLY: &[&str] = &["rss"];
+const BT_CLIENT_FIT_ONLY: &[&str] = &[];
 const BT_LIMITS_FIELDS: &[&str] = &[
     "upload_rate",
     "download_rate",
@@ -1287,6 +1294,8 @@ fn client(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<BitTorrentClient>
     c.publish = pubs.into_iter().map(|(e, _, _)| e).collect();
     c.access = access_of(d, &mut o);
     c.disk_queue_bytes = bytes(d, &mut o, "disk_queue_bytes");
+    let cats: Vec<String> = c.categories.iter().map(|c| c.name.clone()).collect();
+    c.rss = o.take("rss").and_then(|v| rss(d, v, &o.at("rss"), &cats));
     o.finish(d, BT_CLIENT_FIELDS, BT_CLIENT_FIT_ONLY);
     Some(c)
 }

@@ -448,6 +448,7 @@ dependencies = [
  "akio-bittorrent",
  "akio-crypto",
  "akio-http",
+ "akio-regex",
  "akio-sys",
  "akit-access",
  "akit-admin",
@@ -498,6 +499,7 @@ name = "akit-config"
 version = "0.0.1"
 dependencies = [
  "akio-crypto",
+ "akio-regex",
  "akit-router",
 ]
 

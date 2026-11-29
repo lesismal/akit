@@ -135,7 +135,7 @@ version of the schema or the API, which says so in its list of changes.
 | `POST /config/render`, `POST /config/parse`, `PUT /config/text`, `POST /config/export`, `POST /config/import` | The config, or some of its top-level members (`?members=`), as `.conf`, YAML or JSON text (`?format=`), and a text or file applied, as fit's console's raw editors and transfer page call them (added after the freeze, I91; fit's `store` format, a `fitstore` file sealed with a password of its own or the running store's key, since I93b) |
 | `GET`, `HEAD` `/tokens` and `/tokens/{member}`, `POST /tokens/{member}`, `PATCH` and `DELETE /tokens/{member}/{id}` | The link tokens of the tunnel's hub and the LLM roles, issued, listed, their expiry changed and revoked, as fit's `admin/tokens.go`; akit's work on the member the running config sets, whether or not its role runs yet (added after the freeze, I100) |
 | `GET`, `HEAD` `/media/library`, `/media/library/{name}`, `/media/library/{name}/items/{id...}`, `POST /media/library/{name}/rescan` | The media libraries: their scans' status, a library's items paged and filtered, an item whole, and a scan asked for now, as fit's `admin/medialib.go` (added after the freeze, I141) |
-| `/bittorrent/torrents`, `/bittorrent/torrents/{id}` and its `files`, `peers`, `trackers`, `/bittorrent/alt_speed`, `/bittorrent/publish/...`, `/bittorrent/events`, `/bittorrent/tracker/...` | The BitTorrent roles' torrents, changes, events and statistics, as fit's `admin/bittorrent.go` and `admin/btevents.go`; what akio cannot do yet answered 501 by name (added after the freeze, I157) |
+| `/bittorrent/torrents`, `/bittorrent/torrents/{id}` and its `files`, `peers`, `trackers`, `/bittorrent/alt_speed`, `/bittorrent/publish/...`, `/bittorrent/events`, `/bittorrent/rss/...`, `/bittorrent/tracker/...` | The BitTorrent roles' torrents, changes, events, RSS auto-download and statistics, as fit's `admin/bittorrent.go`, `admin/btevents.go` and `admin/btrss.go`; what akio cannot do yet answered 501 by name (added after the freeze, I157; `/bittorrent/rss/...`, I159) |
 | `GET`, `HEAD` `/streaming/channels`, `/streaming/channels/{name...}`, `POST /streaming/channels/{name...}` | The streaming role's channels: what each plays and comes next, its counters, and an action (`start`, `stop`, `skip`, to the next item or one named), as fit's `admin/channels.go` (added after the freeze, I145) |
 | `GET`, `HEAD` `/streaming/push`, `POST /streaming/push/{name...}` | The streaming role's push targets: each one's state, connections and failures, and an action (`start`, `stop`, `restart`), as fit's `admin/channels.go` (added after the freeze, I146) |
 | `GET /dashboard/` | The dashboard, for people (not covered) |
@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 1449 supported.
+3821 fields in 121 sections, at fit `7daee573`; 1473 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -408,7 +408,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`acme`](#fields-acme) | 43 | 43 | 0 |
 | [`admin`](#fields-admin) | 105 | 103 | 2 |
 | [`auto_https`](#fields-auto-https) | 5 | 5 | 0 |
-| [`bittorrent`](#fields-bittorrent) | 160 | 117 | 43 |
+| [`bittorrent`](#fields-bittorrent) | 160 | 141 | 19 |
 | [`engine`](#fields-engine) | 11 | 8 | 3 |
 | [`http.handlers/bt_publish`](#fields-http-handlers-bt-publish) | 3 | 3 | 0 |
 | [`http.handlers/bt_stream`](#fields-http-handlers-bt-stream) | 14 | 14 | 0 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 1449 | 2372 |
+| **Total** | 3821 | 1473 | 2348 |
 
 <a id="fields-access"></a>
 
@@ -818,30 +818,30 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `bittorrent.client.publish[].piece_length` | `integer` | supported |
 | `bittorrent.client.publish[].private` | `boolean` | supported |
 | `bittorrent.client.publish[].web_seed` | `string` | supported |
-| `bittorrent.client.rss` | `object` | not supported yet |
-| `bittorrent.client.rss.feeds` | `array<object>` | not supported yet |
-| `bittorrent.client.rss.feeds[].enabled` | `boolean` | not supported yet |
-| `bittorrent.client.rss.feeds[].headers` | `map<string>` | not supported yet |
-| `bittorrent.client.rss.feeds[].headers_env` | `map<string>` | not supported yet |
-| `bittorrent.client.rss.feeds[].interval` | `duration` | not supported yet |
-| `bittorrent.client.rss.feeds[].max_items` | `integer` | not supported yet |
-| `bittorrent.client.rss.feeds[].name` | `string, required` | not supported yet |
-| `bittorrent.client.rss.feeds[].url` | `string, required` | not supported yet |
-| `bittorrent.client.rss.history_size` | `integer` | not supported yet |
-| `bittorrent.client.rss.max_feed_bytes` | `integer` | not supported yet |
-| `bittorrent.client.rss.rules` | `array<object>` | not supported yet |
-| `bittorrent.client.rss.rules[].category` | `string` | not supported yet |
-| `bittorrent.client.rss.rules[].enabled` | `boolean` | not supported yet |
-| `bittorrent.client.rss.rules[].episodes` | `boolean` | not supported yet |
-| `bittorrent.client.rss.rules[].exclude` | `array<string>` | not supported yet |
-| `bittorrent.client.rss.rules[].feeds` | `array<string>` | not supported yet |
-| `bittorrent.client.rss.rules[].max_per_poll` | `integer` | not supported yet |
-| `bittorrent.client.rss.rules[].max_size` | `integer` | not supported yet |
-| `bittorrent.client.rss.rules[].min_size` | `integer` | not supported yet |
-| `bittorrent.client.rss.rules[].name` | `string, required` | not supported yet |
-| `bittorrent.client.rss.rules[].patterns` | `array<string>` | not supported yet |
-| `bittorrent.client.rss.rules[].paused` | `boolean` | not supported yet |
-| `bittorrent.client.rss.timeout` | `duration` | not supported yet |
+| `bittorrent.client.rss` | `object` | supported |
+| `bittorrent.client.rss.feeds` | `array<object>` | supported |
+| `bittorrent.client.rss.feeds[].enabled` | `boolean` | supported |
+| `bittorrent.client.rss.feeds[].headers` | `map<string>` | supported |
+| `bittorrent.client.rss.feeds[].headers_env` | `map<string>` | supported |
+| `bittorrent.client.rss.feeds[].interval` | `duration` | supported |
+| `bittorrent.client.rss.feeds[].max_items` | `integer` | supported |
+| `bittorrent.client.rss.feeds[].name` | `string, required` | supported |
+| `bittorrent.client.rss.feeds[].url` | `string, required` | supported |
+| `bittorrent.client.rss.history_size` | `integer` | supported |
+| `bittorrent.client.rss.max_feed_bytes` | `integer` | supported |
+| `bittorrent.client.rss.rules` | `array<object>` | supported |
+| `bittorrent.client.rss.rules[].category` | `string` | supported |
+| `bittorrent.client.rss.rules[].enabled` | `boolean` | supported |
+| `bittorrent.client.rss.rules[].episodes` | `boolean` | supported |
+| `bittorrent.client.rss.rules[].exclude` | `array<string>` | supported |
+| `bittorrent.client.rss.rules[].feeds` | `array<string>` | supported |
+| `bittorrent.client.rss.rules[].max_per_poll` | `integer` | supported |
+| `bittorrent.client.rss.rules[].max_size` | `integer` | supported |
+| `bittorrent.client.rss.rules[].min_size` | `integer` | supported |
+| `bittorrent.client.rss.rules[].name` | `string, required` | supported |
+| `bittorrent.client.rss.rules[].patterns` | `array<string>` | supported |
+| `bittorrent.client.rss.rules[].paused` | `boolean` | supported |
+| `bittorrent.client.rss.timeout` | `duration` | supported |
 | `bittorrent.client.save_interval` | `duration` | supported |
 | `bittorrent.client.url_timeout` | `duration` | supported |
 | `bittorrent.client.utp` | `boolean` | supported |

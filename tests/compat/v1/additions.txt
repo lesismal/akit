@@ -909,6 +909,14 @@ admin	added	endpoint	GET	/bittorrent/tracker/torrents/{hash}
 admin	added	endpoint	HEAD	/bittorrent/tracker/torrents/{hash}
 admin	added	endpoint	GET	/bittorrent/tracker/passkey
 admin	added	endpoint	HEAD	/bittorrent/tracker/passkey
+# I159: the RSS auto-download's endpoints (fit's admin/btrss.go).
+admin	added	endpoint	GET	/bittorrent/rss
+admin	added	endpoint	HEAD	/bittorrent/rss
+admin	added	endpoint	GET	/bittorrent/rss/items
+admin	added	endpoint	HEAD	/bittorrent/rss/items
+admin	added	endpoint	POST	/bittorrent/rss/feeds/{name}/poll
+admin	added	endpoint	PUT	/bittorrent/rss/feeds/{name}
+admin	added	endpoint	PUT	/bittorrent/rss/rules/{name}
 config	added	supported	bittorrent.tracker.auth
 config	added	supported	media_auth[].keys
 config	added	supported	media_auth[].keys[].key
@@ -1070,6 +1078,31 @@ config	added	supported	streaming.rtmp.max_message_bytes
 config	added	supported	streaming.rtsp.auth_methods
 config	added	supported	streaming.rtsp.idle_timeout
 config	added	supported	streaming.rtsp.realm
+config	added	supported	bittorrent.client.rss
+config	added	supported	bittorrent.client.rss.feeds
+config	added	supported	bittorrent.client.rss.feeds[].enabled
+config	added	supported	bittorrent.client.rss.feeds[].headers
+config	added	supported	bittorrent.client.rss.feeds[].headers_env
+config	added	supported	bittorrent.client.rss.feeds[].interval
+config	added	supported	bittorrent.client.rss.feeds[].max_items
+config	added	supported	bittorrent.client.rss.feeds[].name
+config	added	supported	bittorrent.client.rss.feeds[].url
+config	added	supported	bittorrent.client.rss.history_size
+config	added	supported	bittorrent.client.rss.max_feed_bytes
+config	added	supported	bittorrent.client.rss.rules
+config	added	supported	bittorrent.client.rss.rules[].category
+config	added	supported	bittorrent.client.rss.rules[].enabled
+config	added	supported	bittorrent.client.rss.rules[].episodes
+config	added	supported	bittorrent.client.rss.rules[].exclude
+config	added	supported	bittorrent.client.rss.rules[].feeds
+config	added	supported	bittorrent.client.rss.rules[].max_per_poll
+config	added	supported	bittorrent.client.rss.rules[].max_size
+config	added	supported	bittorrent.client.rss.rules[].min_size
+config	added	supported	bittorrent.client.rss.rules[].name
+config	added	supported	bittorrent.client.rss.rules[].patterns
+config	added	supported	bittorrent.client.rss.rules[].paused
+config	added	supported	bittorrent.client.rss.timeout
+
 config	added	supported	sync
 config	added	supported	sync.pipelines
 config	added	supported	sync.pipelines[].checkpoint_interval

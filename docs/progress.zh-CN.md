@@ -20,9 +20,46 @@
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
 | 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）已完成；连接器按 fit 的顺序随后到来 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
-| BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）和 I157（Admin API、事件、`akit bt`、指标）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288；I158（页面）和 I159（RSS、共享存储；passkey 已完成）待做 |
+| BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）和 I157（Admin API、事件、`akit bt`、指标）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288；I158（页面）和 I159（共享存储；passkey 和 RSS 已完成）待做 |
 
 ## 日志
+
+### 2026-11-29：I159，RSS 自动下载
+
+- 同 fit 的 I207 和 I208（`bittorrent/rss*.go`）：`bittorrent.client.rss` 按 fit 的字段、默认值、界限和检查读取
+  （akit-config 的 `BitTorrentRss`，规则的模式由 `title_pattern` 编译，即 fit 的 `TitlePattern`），由客户端角色运行
+  （`client::rss`）。角色自己的一个线程每秒查看到期的订阅源，并在各自的线程上启动每次轮询，同时最多 4 个
+  （fit 的 `MaxRSSPolls`）。一次轮询用 akio 的 HTTP 客户端在监听器的引擎上下载订阅源，其回调只把应答交出：
+  回送 ETag 和 Last-Modified，带上配置的 `headers` 和 `headers_env`，最多 `max_feed_bytes`，在 `timeout` 内，
+  最多 5 次重定向，只限 http 和 https。订阅源在轮询的线程上读取，新条目交给规则；其种子经角色自己的路径添加，
+  磁力链接用 `ClientApi::add`，.torrent 的 URL 用 `add_url`（I153 的规则），带上规则的分类和 `paused`。剧集按
+  fit 的方式识别（S01E02、1x02、日期；其前为剧名），`max_per_poll` 把条目留到下一次轮询，无法下载的 .torrent
+  在 3 次轮询中重试；只有没有条目留到以后时才保留 ETag。`data_dir/rss.json` 是 fit 的文件（见过的条目，最多
+  `history_size` 个；剧集，最多 10,000 个；API 的开关），写入临时文件后改名，读回时损坏的文件被移到一旁。
+- 订阅源不用 XML crate 读取：`client::rss::xml` 是一个有界的拉取式读取器，读取 fit 的 `encoding/xml` 以非严格模式
+  读取的内容（按本地名称的元素和属性，文本和 CDATA，跳过注释、处理指令和 doctype，XML 和 HTML 4 的实体及字符
+  引用，按 fit 的 `charsetReader` 读取 UTF-8 和 ISO-8859-1，嵌套最多 256 层，每个元素最多 256 个属性）；按 fit 的
+  `rss_parse.go` 读取 RSS 2.0、RSS 1.0 和 Atom。模式和剧集在 `akio-regex` 上以 Go 的 ASCII 类运行；含 Unicode
+  类、POSIX 类或 `\Q...\E`（akio-regex 不读取）的模式在加载配置时被拒绝（akio 的 A326）。
+- Admin API 的 `GET /bittorrent/rss`、`GET /bittorrent/rss/items`（`feed`、`outcome`、`limit`）、
+  `POST /bittorrent/rss/feeds/{name}/poll`（轮询中返回 409）以及 `PUT /bittorrent/rss/feeds/{name}` 和
+  `/rules/{name}`（`{"enabled": true | false | null}`），在 akio 的逻辑池上运行，同 fit 的 `admin/btrss.go`；事件
+  `rss_added`；指标 `akit_bittorrent_rss_polls_total`、`_items_added_total` 和 `_items_failed_total`；
+  `akit bt rss`（`ls`、`items`、`poll`、`enable`、`disable`、`reset`），即 fit 的 `fit bt rss`。停止角色时取消订阅源
+  的下载并等待轮询结束。
+- 与 fit 的不同（决定 126–130）：XML 读取器的非严格边界（结束标签没有对应的已打开元素时立即失败；读取前先把整个
+  文档检查为 UTF-8）；轮询在角色自己的线程上；剧名按 Rust 的 Unicode `Alphabetic` 和 `Numeric` 保留，比 Go 的
+  `IsLetter` 和 `IsDigit` 宽；错误中订阅源的 URL 不含用户和查询；时间精确到毫秒；停止时正在进行的 .torrent 下载
+  运行到其 `url_timeout`。
+- 测试：`client::rss::tests`（fit 的 `rss_test.go`、`rss_parse_test.go` 和 `rss_edges_test.go`：`TestRSSPoll`、
+  `TestRSSMaxPerPoll`、`TestRSSHistory`、`TestRSSBadFeeds`、`TestRSSFailedFetch`、`TestRSSSchedule`、
+  `TestRSSReload`、`TestRSSStopDuringPoll`、`TestRSSPollEdges`、`TestRSSReloadTrimsAndRemakes`、
+  `TestRSSStateBounds`、`TestRSSSaveFails`、`TestRSSPollsBounded`、`TestRSSWithoutConfig`，以及解析、大小、时间、
+  剧集、规则和状态的测试；fit 的 `admin/btrss_test.go`），针对测试自己在回环上的订阅源服务器；XML 读取器的测试
+  （实体、非严格输入、格式错误的输入、字符集、订阅源的每个前缀和翻转的字节读取时都不 panic）；akit-config 的
+  `rss_checks`（fit 的 `TestBitTorrentRSS`）、`title_patterns`、`http_urls`；`akit_bt_rss_through_the_admin_api`
+  （`akit run` 下的 `akit bt rss`）；门禁的样例、参考文档、v1 冻结的新增项。
+- 基准测试：无（控制面：每隔几分钟在 I/O 线程之外轮询一次订阅源）。
 
 ### 2026-11-29：对端停滞的测试不再依赖 TCP 自动调整
 

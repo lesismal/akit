@@ -155,12 +155,16 @@ tracker's statistics. An endpoint of a role that does not run answers 404 saying
 | `GET /bittorrent/torrents/{id}/files`, `/peers`, `/trackers` | its files, its peers, its trackers and web seeds |
 | `GET`, `PUT /bittorrent/alt_speed` | the alternative rates; `{"mode": "auto" \| "on" \| "off"}` |
 | `GET /bittorrent/publish`, `/publish/{name}`, `/publish/{name}/torrents/{id}` | the publish entries, one, and a .torrent file one publishes |
-| `GET /bittorrent/events` | the client's events as server-sent events (`added`, `removed`, `state`, `completed`, `error`, `seed_limit`, `alt_speed`); `Last-Event-ID` (or `?after=`) replays those missed of the last 1,024, `reset` when some are gone; a comment every 15 s; 32 streams at most |
+| `GET /bittorrent/events` | the client's events as server-sent events (`added`, `removed`, `state`, `completed`, `error`, `seed_limit`, `alt_speed`, `rss_added`); `Last-Event-ID` (or `?after=`) replays those missed of the last 1,024, `reset` when some are gone; a comment every 15 s; 32 streams at most |
+| `GET /bittorrent/rss` | the RSS auto-download (I159): each feed's last poll, result and counts (its URL without its user and query), and the rules |
+| `GET /bittorrent/rss/items` | the items seen, the newest first, `{items, total}`; `feed`, `outcome` (`added`, `exists`, `duplicate`, `unmatched`, `no_source`, `failed`), `limit` (100 by default, 1,000 at most) |
+| `POST /bittorrent/rss/feeds/{name}/poll` | poll a feed now, enabled or not, and answer what the poll did; 409 while it is polled |
+| `PUT /bittorrent/rss/feeds/{name}`, `/bittorrent/rss/rules/{name}` | `{"enabled": true \| false \| null}`: a feed's polling, or a rule, on or off whatever the config says, or back to it; kept in `data_dir/rss.json` |
 | `GET /bittorrent/tracker/stats`, `/tracker/torrents`, `/tracker/torrents/{hash}` | the tracker's totals, the allow-list's swarms or a public tracker's (`offset`, or `after` and `next`), one swarm |
 
 A torrent's `{id}` is its v1 info hash in hex, or its v2 hash (64 hex digits). `GET /metrics`
 carries the client's `akit_bittorrent_*` families (bytes, rates, peers and torrents in each state
-by category, the alternative rates, the event streams, the published torrents) and the tracker's
+by category, the alternative rates, the event streams, the published torrents, the RSS feeds' polls and items) and the tracker's
 `akit_bittorrent_tracker_*`. `akit bt` calls these endpoints, as `akit token` does its own:
 
 ```sh
@@ -169,6 +173,7 @@ akit bt ls -c akit.json -state downloading,seeding
 akit bt info -c akit.json ubuntu        # by name, ID, or 4 hex digits or more of it
 akit bt limit -c akit.json -up 512K -seed-time 12h ubuntu
 akit bt alt -c akit.json on
+akit bt rss poll -c akit.json shows    # then: akit bt rss items -c akit.json -outcome added
 akit bt rm -c akit.json -delete-data ubuntu
 ```
 
@@ -176,7 +181,8 @@ What akio cannot do yet is refused by name, 501: a sequential download (akio's A
 `max_conns` and `upload_slots` are set with its limits (akio's A284). Files' priorities are fib's 0 to 7 (akio's A287: 0 skips a
 file, 1 to 4 are normal, 5 to 7 come first). A torrent's trackers come with
 the state of their announces, its peers by source and its web seeds' state, and a recheck checks
-every piece in place, the torrent keeping its place, counters and pause (akio's A288). fit's `fit bt rss` comes with RSS.
+every piece in place, the torrent keeping its place, counters and pause (akio's A288). `akit bt rss` (fit's `fit bt rss`) lists the feeds and the rules, the items seen,
+polls a feed and turns a feed or a rule (`-rule`) on, off or back to the config.
 
 ## Metrics and tracing
 

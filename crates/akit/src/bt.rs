@@ -1,7 +1,7 @@
 //! `akit bt` (I157), as fit's `fit bt` (`cli/bt.go`): see and steer a running akit's BitTorrent
 //! client through its Admin API's `/bittorrent/...` endpoints. It reaches the API as `akit token`
-//! does ([`crate::token::Api`]): the bootstrap config's `admin`, its token and its TLS. fit's
-//! `rss` commands come with RSS (I159).
+//! does ([`crate::token::Api`]): the bootstrap config's `admin`, its token and its TLS. `rss`
+//! (I159, fit's `cli/bt_rss.go`) shows and steers the RSS auto-download.
 
 use std::fmt::Write as _;
 use std::process::ExitCode;
@@ -122,6 +122,29 @@ const ADD: &[Spec] = &[
     },
 ];
 
+const RSS: &[Spec] = &[
+    Spec {
+        name: "feed",
+        bool: false,
+        usage: "rss items: only the items of this feed",
+    },
+    Spec {
+        name: "outcome",
+        bool: false,
+        usage: "rss items: only the items of this outcome: added, exists, duplicate, unmatched, no_source or failed",
+    },
+    Spec {
+        name: "limit",
+        bool: false,
+        usage: "rss items: at most this many, the newest first (100 when left out, at most 1000)",
+    },
+    Spec {
+        name: "rule",
+        bool: true,
+        usage: "rss enable, disable and reset: name rules, not feeds",
+    },
+];
+
 const RM: &[Spec] = &[Spec {
     name: "delete-data",
     bool: true,
@@ -212,10 +235,7 @@ pub(crate) fn bt(args: &[String]) -> ExitCode {
         "rm" => [COMMON, RM].concat(),
         "limit" => [COMMON, LIMIT].concat(),
         "info" | "pause" | "resume" | "alt" => COMMON.to_vec(),
-        "rss" => {
-            eprintln!("akit bt rss: RSS comes with I159: not supported yet");
-            return ExitCode::from(2);
-        }
+        "rss" => [COMMON, RSS].concat(),
         other => {
             eprint!("akit bt: unknown command {other:?}\n\n{USAGE}");
             return ExitCode::from(2);
@@ -228,6 +248,12 @@ pub(crate) fn bt(args: &[String]) -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    if cmd == "rss" {
+        if let Err(e) = check_rss_args(&names, &given) {
+            eprintln!("akit bt rss{e}");
+            return ExitCode::from(2);
+        }
+    }
     let rate = |name: &str| -> Result<Option<i64>, String> {
         match given.get(name) {
             "" if !given.0.iter().any(|(n, _)| *n == name) => Ok(None),
@@ -313,6 +339,7 @@ pub(crate) fn bt(args: &[String]) -> ExitCode {
         "ls" => b.ls(&given),
         "add" => b.add(&names, &given, up, down),
         "alt" => b.alt(names.first().map(String::as_str)),
+        "rss" => b.rss(&names, &given),
         _ => b.each(&names, &given, (up, down, ratio, &seed_time, clear)),
     };
     api.close();
@@ -640,6 +667,328 @@ impl Cmd<'_> {
             }
         }
         code
+    }
+}
+
+/// Checks `akit bt rss`'s arguments before the Admin API is reached (a usage error is exit code
+/// 2): the error after "akit bt rss".
+fn check_rss_args(names: &[String], given: &Given) -> Result<(), String> {
+    let sub = names.first().map_or("ls", String::as_str);
+    match sub {
+        "ls" | "items" if names.len() > 1 => return Err(format!(" {sub}: takes no arguments")),
+        "ls" | "items" => {}
+        "poll" | "enable" | "disable" | "reset" if names.len() < 2 => {
+            return Err(format!(
+                " {sub}: name a feed{}",
+                if sub == "poll" {
+                    ""
+                } else {
+                    " or, with -rule, a rule"
+                }
+            ));
+        }
+        "poll" | "enable" | "disable" | "reset" => {}
+        other => {
+            return Err(format!(
+                ": unknown command {other:?}: ls, items, poll, enable, disable or reset"
+            ));
+        }
+    }
+    let rule = given.get("rule") == "true";
+    if rule && !matches!(sub, "enable" | "disable" | "reset") {
+        return Err(format!(" {sub}: -rule goes with enable, disable and reset"));
+    }
+    let (feed, outcome, limit) = (given.get("feed"), given.get("outcome"), given.get("limit"));
+    if (!feed.is_empty() || !outcome.is_empty() || !limit.is_empty()) && sub != "items" {
+        return Err(format!(" {sub}: -feed, -outcome and -limit go with items"));
+    }
+    if !limit.is_empty()
+        && !limit
+            .parse::<usize>()
+            .is_ok_and(|n| (1..=1000).contains(&n))
+    {
+        return Err(" items: -limit is 1 to 1000".to_owned());
+    }
+    Ok(())
+}
+
+/// A time the Admin API wrote (RFC 3339), as `akit bt` shows them: `-` for none.
+fn when_text(v: &Value, k: &str) -> String {
+    let t = s(v, k);
+    if t.is_empty() {
+        return "-".to_owned();
+    }
+    let t = t.trim_end_matches('Z').replacen('T', " ", 1);
+    t.split('.').next().unwrap_or("").to_owned() + " UTC"
+}
+
+fn on_text(v: &Value) -> String {
+    let mut s = if b(v, "enabled") { "on" } else { "off" }.to_owned();
+    if b(v, "toggled") {
+        s.push('*');
+    }
+    s
+}
+
+/// The RSS status's text, as `fit bt rss` writes it.
+fn rss_text(v: &Value) -> String {
+    if !b(v, "configured") {
+        return "the config has no rss\n".to_owned();
+    }
+    let list = |k: &str| match v.get(k) {
+        Some(Value::Array(a)) => a.clone(),
+        _ => Vec::new(),
+    };
+    let mut rows = vec![
+        [
+            "FEED",
+            "ON",
+            "EVERY",
+            "LAST POLL",
+            "RESULT",
+            "NEXT POLL",
+            "SEEN",
+            "ADDED",
+            "FAILED",
+            "URL",
+        ]
+        .map(str::to_owned)
+        .to_vec(),
+    ];
+    let feeds = list("feeds");
+    for x in &feeds {
+        let res = s(x, "last_result");
+        rows.push(vec![
+            s(x, "name"),
+            on_text(x),
+            flags::format_duration(Duration::from_secs_f64((f(x, "interval") / 1e9).max(0.0))),
+            when_text(x, "last_poll"),
+            if res.is_empty() { "-".to_owned() } else { res },
+            when_text(x, "next_poll"),
+            format!("{}", f(x, "seen")),
+            format!("{}", f(x, "added")),
+            format!("{}", f(x, "failed")),
+            s(x, "url"),
+        ]);
+    }
+    let mut out = table(&rows);
+    for x in &feeds {
+        let e = s(x, "last_error");
+        if !e.is_empty() {
+            let _ = writeln!(out, "feed {}: {e}", s(x, "name"));
+        }
+    }
+    let rules = list("rules");
+    if !rules.is_empty() {
+        out.push('\n');
+        let mut rows = vec![
+            [
+                "RULE",
+                "ON",
+                "FEEDS",
+                "CATEGORY",
+                "EPISODES",
+                "ADDED",
+                "LAST ADDED",
+            ]
+            .map(str::to_owned)
+            .to_vec(),
+        ];
+        for r in &rules {
+            let feeds: Vec<String> = match r.get("feeds") {
+                Some(Value::Array(a)) => a
+                    .iter()
+                    .filter_map(|v| match v {
+                        Value::String(s) => Some(s.clone()),
+                        _ => None,
+                    })
+                    .collect(),
+                _ => Vec::new(),
+            };
+            rows.push(vec![
+                s(r, "name"),
+                on_text(r),
+                if feeds.is_empty() {
+                    "all".to_owned()
+                } else {
+                    format!("[{}]", feeds.join(" "))
+                },
+                s(r, "category"),
+                if b(r, "episodes") {
+                    format!("{}", f(r, "episodes_seen"))
+                } else {
+                    "-".to_owned()
+                },
+                format!("{}", f(r, "added")),
+                when_text(r, "last_added"),
+            ]);
+        }
+        out.push_str(&table(&rows));
+    }
+    out.push_str("(* turned on or off through the Admin API, whatever the config says)\n");
+    let e = s(v, "error");
+    if !e.is_empty() {
+        let _ = writeln!(out, "saving the state: {e}");
+    }
+    out
+}
+
+fn rss_items_text(v: &Value) -> String {
+    let items = match v.get("items") {
+        Some(Value::Array(a)) => a.clone(),
+        _ => Vec::new(),
+    };
+    if items.is_empty() {
+        return "no items\n".to_owned();
+    }
+    let mut rows = vec![
+        ["SEEN", "FEED", "OUTCOME", "RULE", "TORRENT", "TITLE"]
+            .map(str::to_owned)
+            .to_vec(),
+    ];
+    for it in &items {
+        let mut title = s(it, "title");
+        if title.chars().count() > 64 {
+            title = format!("{}...", title.chars().take(61).collect::<String>());
+        }
+        let mut outcome = s(it, "outcome");
+        let e = s(it, "error");
+        if !e.is_empty() {
+            let _ = write!(outcome, " ({e})");
+        }
+        rows.push(vec![
+            when_text(it, "seen"),
+            s(it, "feed"),
+            outcome,
+            s(it, "rule"),
+            s(it, "torrent").chars().take(12).collect(),
+            title,
+        ]);
+    }
+    let mut out = table(&rows);
+    let total = f(v, "total");
+    #[allow(clippy::cast_precision_loss)]
+    if total > items.len() as f64 {
+        let _ = writeln!(out, "{} of {total} items", items.len());
+    }
+    out
+}
+
+fn rss_poll_text(v: &Value) -> String {
+    let feed = s(v, "feed");
+    match s(v, "result").as_str() {
+        "error" => format!("feed {feed}: error: {}\n", s(v, "error")),
+        "not_modified" => format!("feed {feed}: not modified\n"),
+        _ => {
+            let mut out = format!(
+                "feed {feed}: {} items, {} new, {} added, {} failed, {} left for the next poll\n",
+                f(v, "items"),
+                f(v, "new"),
+                f(v, "added"),
+                f(v, "failed"),
+                f(v, "deferred")
+            );
+            let e = s(v, "error");
+            if !e.is_empty() {
+                let _ = writeln!(out, "  {e}");
+            }
+            out
+        }
+    }
+}
+
+impl Cmd<'_> {
+    /// `akit bt rss`: `ls`, `items`, `poll`, `enable`, `disable` and `reset`.
+    fn rss(&self, names: &[String], given: &Given) -> ExitCode {
+        let sub = names.first().map_or("ls", String::as_str);
+        let cmd = format!("rss {sub}");
+        let c = Cmd {
+            api: self.api,
+            cmd: &cmd,
+            json: self.json,
+        };
+        match sub {
+            "ls" | "items" => {
+                let path = if sub == "ls" {
+                    "/bittorrent/rss".to_owned()
+                } else {
+                    let q: Vec<String> = ["feed", "outcome", "limit"]
+                        .iter()
+                        .filter(|k| !given.get(k).is_empty())
+                        .map(|k| format!("{k}={}", enc(given.get(k))))
+                        .collect();
+                    if q.is_empty() {
+                        "/bittorrent/rss/items".to_owned()
+                    } else {
+                        format!("/bittorrent/rss/items?{}", q.join("&"))
+                    }
+                };
+                let Some(out) = c.call(Method::Get, &path, None) else {
+                    return ExitCode::from(1);
+                };
+                if self.json {
+                    print!("{out}");
+                } else {
+                    let v = akit_config::value::parse(&out).unwrap_or(Value::Null);
+                    print!(
+                        "{}",
+                        if sub == "ls" {
+                            rss_text(&v)
+                        } else {
+                            rss_items_text(&v)
+                        }
+                    );
+                }
+                ExitCode::SUCCESS
+            }
+            _ => {
+                let kind = if given.get("rule") == "true" {
+                    "rules"
+                } else {
+                    "feeds"
+                };
+                let mut code = ExitCode::SUCCESS;
+                for name in names.iter().skip(1) {
+                    let p = format!("/bittorrent/rss/{kind}/{}", enc(name));
+                    let body = |on: &str| {
+                        Some((
+                            format!("{{\"enabled\": {on}}}").into_bytes(),
+                            "application/json",
+                        ))
+                    };
+                    let out = match sub {
+                        "poll" => c.call(Method::Post, &format!("{p}/poll"), None),
+                        "enable" => c.call(Method::Put, &p, body("true")),
+                        "disable" => c.call(Method::Put, &p, body("false")),
+                        _ => c.call(Method::Put, &p, body("null")),
+                    };
+                    let Some(out) = out else {
+                        code = ExitCode::from(1);
+                        continue;
+                    };
+                    let v = akit_config::value::parse(&out).unwrap_or(Value::Null);
+                    if sub == "poll" && s(&v, "result") == "error" {
+                        code = ExitCode::from(1);
+                    }
+                    if self.json {
+                        print!("{out}");
+                        continue;
+                    }
+                    if sub == "poll" {
+                        print!("{}", rss_poll_text(&v));
+                        continue;
+                    }
+                    let state = if b(&v, "enabled") { "on" } else { "off" };
+                    let how = if b(&v, "toggled") {
+                        "whatever the config says"
+                    } else {
+                        "as the config says"
+                    };
+                    println!("{} {name}: {state}, {how}", kind.trim_end_matches('s'));
+                }
+                code
+            }
+        }
     }
 }
 

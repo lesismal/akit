@@ -20,6 +20,9 @@
 //! or of `data_dir` makes a new client: the state is saved and the client
 //! closed (akio saves each torrent's resume data), and the new one starts from the state of its
 //! `data_dir`, resuming without a check. A new client that cannot be made brings the old one back.
+//!
+//! The RSS auto-download (I159, [`rss`]) polls `rss`'s feeds on threads of the role's own and adds
+//! the torrents its rules pick through the same API, its state in `data_dir/rss.json`.
 
 pub mod events;
 mod fetch;
@@ -30,6 +33,7 @@ mod metrics;
 pub(crate) mod pages;
 pub mod publish;
 pub mod publish_handler;
+pub mod rss;
 pub(crate) mod state;
 pub mod stream;
 pub mod temporary;
@@ -413,6 +417,8 @@ struct Shared {
     /// The torrents `bt_stream` reads (I155): how many streams each, and when a temporary one
     /// no stream reads is removed.
     streams: Mutex<Vec<temporary::Streamed>>,
+    /// The RSS auto-download (I159).
+    rss: Arc<rss::Rss>,
 }
 
 impl fmt::Debug for Shared {
@@ -1034,7 +1040,9 @@ impl Run {
 
 impl ClientRole {
     fn new(host: Host, tick: Duration) -> ClientRole {
-        let shared = Arc::new(Shared {
+        let events = events::Hub::new();
+        let shared = Arc::new_cyclic(|me| Shared {
+            rss: rss::Rss::new(me.clone(), Arc::clone(&host.engine), Arc::clone(&events)),
             run: Mutex::new(None),
             engine: Arc::clone(&host.engine),
             fetches: std::sync::atomic::AtomicUsize::new(0),
@@ -1043,7 +1051,7 @@ impl ClientRole {
             wake: Mutex::new(None),
             tick,
             pubs: Mutex::new(Vec::new()),
-            events: events::Hub::new(),
+            events,
             meters: Mutex::new(metrics::Meters::default()),
             streams: Mutex::new(Vec::new()),
         });
@@ -1184,6 +1192,10 @@ impl Role for ClientRole {
             }
         }
         drop(g);
+        // The RSS auto-download (I159), its state in data_dir read here, on the control thread.
+        self.shared
+            .rss
+            .apply(cfg.rss.as_ref(), &absolute(Path::new(&cfg.data_dir)))?;
         self.files = files.into_iter().collect();
         match &self.saver {
             Some(_) => {}
@@ -1206,6 +1218,8 @@ impl Role for ClientRole {
             return;
         }
         self.stopped = true;
+        // The polls end first, their adds made while the client still runs.
+        self.shared.rss.stop();
         if let Some((tx, h)) = self.saver.take() {
             *lock(&self.shared.wake) = None;
             let _ = tx.send(SaverMsg::Stop);

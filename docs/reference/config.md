@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1449** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 221 objects akit reads, each has its table below.
+akit reads **1473** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 224 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -3198,8 +3198,10 @@ a client (`bittorrent.client`) that downloads and seeds torrents on one port for
 is `bt_tracker`, and over UDP on its own `listen`. akit reads and checks the roles as fit does
 (I150); `akit run` runs the tracker from I151 and the client from I152, with categories,
 `watch_dir`, .torrent URLs, the queue and the disk check from I153. What later iterations run is
-refused as not supported yet: the client's `rss` and a category's `media_library`; the tracker's
-`store`. The client's `access`, its connection limits and `disk_queue_bytes` and a torrent's or
+refused as not supported yet: a category's `media_library`; the tracker's `store`. The client's
+RSS auto-download (`rss`) runs from I159: its feeds are read by a bounded XML reader of akit's own,
+and its rules' `re:` patterns by akio's regular expressions, Go's syntax but Unicode and POSIX
+classes (akio's A326). The client's `access`, its connection limits and `disk_queue_bytes` and a torrent's or
 category's `max_conns` and `upload_slots` run from I154b, set in place by a reload. A
 private tracker (`auth`, I159) takes the passkeys of a `media_auth` policy: its users' passkeys
 are fit's, and a passkey over UDP rides in BEP 41's URL data.
@@ -3248,7 +3250,7 @@ bittorrent {
 | `lsd` | boolean |  | Find peers on the local network by local service discovery (BEP 14, IPv4 multicast). Off by default. A change makes a new client. |
 | `pex` | boolean | `true` | Exchange peers with connected peers (BEP 11). On when left out. A change makes a new client. |
 | `publish` | list of [object](#cfg-bittorrent-client-publish) |  | Directories the client publishes: each built into hybrid torrents, a torrent of each file or one of the whole directory, on threads of its own, and seeded where the files are, the .torrent files and magnet links served by the bt_publish handler. Each follows the disk: a file added gets a torrent, and one changed or removed stops its torrent, a changed one getting a new torrent. The torrents are kept in data_dir/publish/<name>/, so that a restart neither builds nor checks a file that did not change. None when left out. |
-| `rss` | object |  | **Not supported yet**: refused by name. RSS auto-download: feeds polled on their intervals, and rules adding the torrents of the items they pick (magnet links, .torrent enclosures or links) in a category, with size bounds and each episode once. What was seen is kept in data_dir/rss.json. A change applies in place. None when left out. |
+| `rss` | [object](#cfg-bittorrent-client-rss) |  | RSS auto-download: feeds polled on their intervals, and rules adding the torrents of the items they pick (magnet links, .torrent enclosures or links) in a category, with size bounds and each episode once. What was seen is kept in data_dir/rss.json. A change applies in place. None when left out. |
 | `save_interval` | duration | `"5s"` | How often, at most, the state is saved when something changed: a piece verified, a torrent added, removed, paused or its metadata received. It is saved when the role stops too, and changes to the list of torrents are saved at once. 5s when left out. |
 | `url_timeout` | duration | `"30s"` | How long the download of a .torrent file by its URL may take in all, connecting, redirects (at most 5) and the body (at most 32 MiB) included; at most 4 run at once. 30s when left out. |
 | `utp` | boolean | `true` | Speak uTP (BEP 29) beside TCP: peers are dialed over uTP first, then TCP. On when left out. A change makes a new client. |
@@ -3330,6 +3332,56 @@ bittorrent {
 | `piece_length` | integer, 0 to 67108864 |  | The torrents' piece length, a power of two from 16 KiB to 64 MiB. Picked for each torrent's size when left out or 0: the smallest of at least 16 KiB that makes fewer than 2048 pieces, up to 16 MiB. A change makes new torrents. |
 | `private` | boolean |  | Mark the torrents private (BEP 27): clients find peers only through the trackers of announce, not the DHT or peer exchange. A change makes new torrents, of other info hashes. |
 | `web_seed` | string |  | The http or https URL at which dir is served, as by a static route whose root is dir, put in every torrent as its web seed (BEP 19): a file's own URL in mode per_file, and in mode whole_dir the URL's parent, so the URL's last element must be dir's last element then. None when left out. |
+<!-- END GENERATED -->
+
+### `bittorrent.client.rss`
+
+<!-- BEGIN GENERATED: bittorrent.client.rss -->
+<a id="cfg-bittorrent-client-rss"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `feeds` | list of [object](#cfg-bittorrent-client-rss-feeds) |  | The feeds polled, RSS 2.0 (or 1.0) and Atom, each on its own interval. Their URLs come from the config alone. At most 100. |
+| `history_size` | integer, 0 to 10000 | `1000` | How many items of each feed are remembered as seen, in data_dir/rss.json, so that an item is handled once, across restarts; the oldest are forgotten first. At least each feed's max_items. 1000 when left out or 0. |
+| `max_feed_bytes` | integer, 0 to 33554432 | `4194304` | The most bytes of a feed downloaded: a larger one fails its poll. 4 MiB when left out or 0, at most 32 MiB. |
+| `rules` | list of [object](#cfg-bittorrent-client-rss-rules) |  | The rules that pick the items whose torrents are added, tried in order: an item is added by the first rule whose feeds, patterns and size bounds it meets; an item no rule picks is only remembered as seen. At most 200. |
+| `timeout` | duration | `"30s"` | How long a feed's download may take in all: connecting, redirects (at most 5) and the body. 30s when left out. |
+<!-- END GENERATED -->
+
+### `bittorrent.client.rss.feeds[]`
+
+<!-- BEGIN GENERATED: bittorrent.client.rss.feeds[] -->
+<a id="cfg-bittorrent-client-rss-feeds"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | string | required | The feed's name, which the rules, the Admin API and data_dir/rss.json know it by. Letters, digits, '_', '.' and '-'. |
+| `url` | string | required | The feed's http or https URL. Redirects are followed, at most 5. A private tracker's passkey may be in it: the Admin API and the pages show it without its user and query. |
+| `enabled` | boolean | `true` | Poll the feed. On when left out. The Admin API may turn it off or on, which data_dir keeps until it is turned back. |
+| `headers` | map of string |  | Headers sent with the feed's requests, as a cookie a site wants. Not Host or the body's framing. A secret is better named by headers_env. |
+| `headers_env` | map of string |  | Headers sent with the feed's requests whose values are read from environment variables at each poll, by the header's name: {"Authorization": "FEED_AUTH"}. A variable not set sends no header. |
+| `interval` | duration | `"15m"` | How often the feed is polled, at least 1m; the server's ETag and Last-Modified are sent back, so that an unchanged feed answers 304 and costs nothing more. 15m when left out. |
+| `max_items` | integer, 0 to 1000 | `200` | The most items of the feed read at a poll, the first in the document; the rest are left out. 200 when left out or 0. |
+<!-- END GENERATED -->
+
+### `bittorrent.client.rss.rules[]`
+
+<!-- BEGIN GENERATED: bittorrent.client.rss.rules[] -->
+<a id="cfg-bittorrent-client-rss-rules"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | string | required | The rule's name, which the Admin API and data_dir/rss.json know it by. Letters, digits, '_', '.' and '-'. |
+| `category` | string |  | The category the torrents are added in, one of categories. None, download_dir, when left out. |
+| `enabled` | boolean | `true` | Use the rule. On when left out. The Admin API may turn it off or on, which data_dir keeps until it is turned back. |
+| `episodes` | boolean |  | Add each episode once: an item whose title names an episode (S01E02, 1x02, or a date, as 2026-11-09) the rule has added already, of a show of the same name (the title before the episode), is left out, as another quality or a repack of it. Without an episode in the title, an item is told only by its own ID. |
+| `exclude` | list of string |  | Patterns, as patterns writes them, of titles the rule leaves out, as *720p* or re:(?:cam\|ts)\b. None when left out. At most 32. **akit:** As `patterns`: `re:` takes akio's regular expressions, without Unicode or POSIX classes (akio's A326). |
+| `feeds` | list of string |  | The feeds whose items the rule looks at, by name. Every feed when left out. |
+| `max_per_poll` | integer, 0 to 100 | `5` | The most torrents the rule adds at one poll of a feed; the items past it are left for the next poll. 5 when left out or 0. |
+| `max_size` | integer, 0 or more |  | The most size of an item's content, in bytes, as min_size reads it. No bound when left out or 0. |
+| `min_size` | integer, 0 or more |  | The least size of an item's content, in bytes, from its torrent:contentLength, or its enclosure's length. An item whose size the feed does not give passes. No bound when left out or 0. |
+| `patterns` | list of string |  | Patterns an item's title must match one of, in any case: a glob matching the whole title, where * matches any run of characters and ? one, as *Show Name*1080p*; or, after re:, a regular expression (Go's syntax) found anywhere in it, as re:S0[1-3]E\d+. Every title when left out. At most 32. **akit:** A pattern after `re:` is compiled by akio's regular expressions (`akio-regex`, linear in the title), Go's syntax with Go's ASCII `\d`, `\w` and `\b`, but not Unicode classes (`\p{Han}`), POSIX classes (`[[:alpha:]]`) or `\Q...\E`, which are refused when the config is loaded (akio's A326). |
+| `paused` | boolean |  | Add the torrents paused. |
 <!-- END GENERATED -->
 
 ### `bittorrent.client.limits`
