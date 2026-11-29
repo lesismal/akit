@@ -21,7 +21,7 @@ done and where the work differs from the plan.
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
 | Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`) and I171 (the built-in transforms) done; the connectors come by fit's order |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
-| BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing), I157 (the Admin API, events, `akit bt`, metrics) and I159 (passkeys, RSS auto-download, the tracker's shared store in Redis) done, on akio's A283–A288 since `575ab8fe`; I158 (the pages) to do |
+| BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing), I157 (the Admin API, events, `akit bt`, metrics) and I159 (passkeys, RSS auto-download, the tracker's shared store in Redis) and I158 (the pages: their endpoints behind the console, the assistant's BitTorrent tools) done, on akio's A283–A288 since `575ab8fe` |
 
 ## Log
 
@@ -62,6 +62,39 @@ done and where the work differs from the plan.
   `unsafe` in Rust 2024. Decision rows 131–133.
 - Left for a benchmark task (rule 30): the transforms' chain per record, added to Sync's row in the
   dev plan.
+
+### 2026-11-29: I158, the BitTorrent pages
+
+- As fit's I204. The pages themselves (`console/web/bittorrent/`: Torrents, a torrent's
+  Overview, Files, Peers and Trackers, the alternative rates, Tracker, Publishing, RSS, in
+  English and Chinese) came with the console's pages (I91); what they call is I157's Admin API,
+  which the console calls in process behind its sessions at `/api/m/admin/bittorrent/...`, on the
+  console's own connection: the client's events stream there as fit's console route streams them
+  (fit's `admin/btconsole.go` needs no counterpart), and a published torrent's `.torrent` file
+  downloads there.
+- The assistant's BitTorrent tools (`akit_assistant::bt`, fit's `assistant/tools_bittorrent.go`
+  and `proposals_bt.go`): the read tools `bt_torrents` (with the ratio and the time left, and
+  the alternative rates), `bt_torrent` (its files and peers bounded, no magnet link, a tracker's
+  URL as scheme, host and last element, a web seed's without user or query, their errors with
+  those parts redacted, no peer IDs), `bt_tracker_stats` and `bt_rss` (a feed's URL alike, no
+  item's link); the propose tools `bt_add_propose` (a magnet link, read by akio-bittorrent's
+  `Magnet`, or an http(s) URL; the category checked on the running config; a torrent the client
+  holds refused, one `bt_stream` added kept with a warning), `bt_pause_propose` and
+  `bt_resume_propose` (those already so left out, with a note), whose steps join the proposal's
+  media steps and are applied after its config as the person who confirms; the system prompt says
+  so. The Functions page's group and the proposals' words were in the pages already.
+- The Admin API's in-process calls reach the roles' endpoints of `Options::endpoints` too
+  (`akit_admin`'s `Endpoints`, on akio's A306 `serve_local_with`, with the API's own bounded
+  pool): a role that serves no local endpoint, as the BitTorrent roles, answers the assistant's
+  reads and acts as it answers the console, a body streamed in as the endpoint asks, the
+  console's user with it.
+- Tests: `bt::tests` (fit's `bt_test.go`: the reads, a proposal applied with a config change, a
+  failure and a torrent gone, each check, the tools by level and group, the redaction),
+  `assistant_propose`'s `role_endpoints_in_process`, and `akit/tests/console.rs`'s
+  `bittorrent_pages_under_akit_run` (the files, 401 without a session, the list, an add seen on
+  the event stream, a published `.torrent` downloaded), and akit-admin's `bittorrent_pages`
+  (fit's `app/workbench/bittorrent_test.go`: every word in both languages and used, every state,
+  hold, event and priority worded, the endpoints the pages call; the assistant's tools worded).
 
 ### 2026-11-29: I159, the tracker's shared store
 

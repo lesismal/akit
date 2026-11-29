@@ -615,3 +615,120 @@ fn media_endpoints_in_process() {
         "{last}"
     );
 }
+
+/// The roles' endpoints of `Options::endpoints` reached in process by the assistant (I158), as
+/// the console reaches them: the BitTorrent tools read a role's endpoint answered on the API's
+/// pool, a BitTorrent step of a proposal is applied as the person who applies it, its JSON body
+/// streamed in as the endpoint asks, with the console's user; a path no endpoint answers is the
+/// endpoint's 404.
+#[test]
+fn role_endpoints_in_process() {
+    const ID: &str = "08ada5a7a6183aae1e09d831df6748d566095a10";
+    let seen: Arc<Mutex<Vec<String>>> = Arc::default();
+    let s2 = Arc::clone(&seen);
+    let endpoint: akit_admin::Endpoint = Arc::new(move |ctx: &mut akio_http::Context| {
+        let line = format!(
+            "{} {} {} {}",
+            ctx.method().as_str(),
+            ctx.req().target,
+            ctx.header("Akit-Console-User").unwrap_or(""),
+            ctx.header("Content-Type").unwrap_or("")
+        );
+        let status = format!(
+            r#"{{"id": "{ID}", "name": "Sintel", "state": "downloading", "paused": false, "size": 10, "uploaded": 5}}"#
+        );
+        match (ctx.method().as_str(), ctx.path()) {
+            ("POST", p) if p == format!("/bittorrent/torrents/{ID}") => {
+                let s3 = Arc::clone(&s2);
+                let mut body = Vec::new();
+                ctx.on_body(move |ctx, ev| match ev {
+                    akio_http::BodyEvent::Chunk(c) => body.extend_from_slice(c),
+                    akio_http::BodyEvent::End(_) => {
+                        s3.lock()
+                            .unwrap()
+                            .push(format!("{line} {}", String::from_utf8_lossy(&body)));
+                        ctx.respond(akio_http::Response::with_body(
+                            200,
+                            "application/json",
+                            status.clone().into_bytes(),
+                        ));
+                    }
+                    akio_http::BodyEvent::TooLarge => {}
+                });
+            }
+            ("GET", "/bittorrent/torrents") => {
+                s2.lock().unwrap().push(line);
+                // Answered on a pool, as the role's reads are.
+                ctx.detach_to_pool(move |d| {
+                    d.respond(akio_http::Response::with_body(
+                        200,
+                        "application/json",
+                        format!(r#"{{"torrents": [{status}], "total": 1, "offset": 0}}"#)
+                            .into_bytes(),
+                    ));
+                });
+            }
+            ("GET", p) if p == format!("/bittorrent/torrents/{ID}") => {
+                s2.lock().unwrap().push(line);
+                ctx.respond(akio_http::Response::with_body(
+                    200,
+                    "application/json",
+                    status.into_bytes(),
+                ));
+            }
+            _ => {
+                s2.lock().unwrap().push(line);
+                ctx.respond(akio_http::Response::with_body(
+                    404,
+                    "application/json",
+                    br#"{"error": "the bittorrent.client role does not run here"}"#.to_vec(),
+                ));
+            }
+        }
+        true
+    });
+    let f = start_tuned(vec![Turn::Text("-".into())], "", move |o| {
+        o.endpoints.push(("/bittorrent", endpoint));
+        o.streamed.push("/bittorrent");
+    });
+    let br = login(f.addr, "ada");
+    let (conv, v) = propose(
+        &f,
+        &br,
+        &[
+            ("bt_torrents", "{}"),
+            ("bt_tracker_stats", "{}"),
+            (
+                "bt_pause_propose",
+                &format!(r#"{{"summary": "Pause Sintel", "torrents": ["{ID}"]}}"#),
+            ),
+        ],
+    );
+    assert!(b(&v, "valid"), "{v:?}");
+    let (status, out) = apply_it(&br, &conv, &v);
+    assert_eq!(status, 200, "{out:?}");
+    assert_eq!(s(&out, "outcome"), "applied", "{out:?}");
+    let got = seen.lock().unwrap().clone();
+    assert!(
+        got.iter()
+            .any(|x| x == "GET /bittorrent/torrents?limit=50&offset=0  ")
+            && got.iter().any(|x| x == "GET /bittorrent/tracker/stats  ")
+            && got
+                .iter()
+                .any(|x| x == &format!("GET /bittorrent/torrents/{ID}  "))
+            && got.iter().any(|x| x
+                == &format!(
+                    r#"POST /bittorrent/torrents/{ID} ada application/json {{"action":"pause"}}"#
+                )),
+        "{got:?}"
+    );
+    // The model read the torrent, with its ratio, and was told the tracker does not run.
+    let reqs = f._model.requests();
+    let last = String::from_utf8_lossy(&reqs.last().unwrap().body).into_owned();
+    assert!(
+        last.contains("Sintel")
+            && last.contains(r#"\"ratio\":0.5"#)
+            && last.contains("does not run here"),
+        "{last}"
+    );
+}

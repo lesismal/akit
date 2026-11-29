@@ -646,10 +646,25 @@ impl Built {
                 self.rollback_to(a, n)
             }
             PURGE_PROPOSE => self.purge(a, &args),
-            t if crate::media::propose::is_media_tool(t) => {
-                self.media
-                    .step(a, i, &crate::media::propose::StepArgs { tool: t, v: &v })
-            }
+            t if crate::media::propose::is_media_tool(t) => self.media.step(
+                a,
+                i,
+                &crate::media::propose::StepArgs {
+                    tool: t,
+                    v: &v,
+                    base: &self.base,
+                },
+            ),
+            t if crate::bt::propose::is_bt_tool(t) => crate::bt::propose::step(
+                &mut self.media,
+                a,
+                i,
+                &crate::media::propose::StepArgs {
+                    tool: t,
+                    v: &v,
+                    base: &self.base,
+                },
+            ),
             other => Err(format!("{other} is not a propose tool")),
         }
     }

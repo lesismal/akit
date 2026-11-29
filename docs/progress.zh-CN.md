@@ -20,7 +20,7 @@
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
 | 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）和 I171（内置转换）已完成；连接器按 fit 的顺序随后到来 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
-| BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288；I158（页面）待做 |
+| BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
 
 ## 日志
 
@@ -50,6 +50,33 @@
   `cast` 为时间时限制在 akit 能写出的日历范围内；测试从 `CARGO_PKG_NAME` 取 HMAC 密钥，因为在 Rust 2024 中设置
   环境变量是 `unsafe` 的。决定行 131–133。
 - 留给基准任务（规则 30）：每条记录经过转换链的开销，已加入开发计划中数据同步的那一行。
+
+### 2026-11-29：I158，BitTorrent 页面
+
+- 同 fit 的 I204。页面本身（`console/web/bittorrent/`：种子、单个种子的概览、文件、peer 和 tracker、
+  备用速率、Tracker、发布、RSS，中英文）随控制台的页面（I91）而来；页面调用的是 I157 的 Admin API，
+  控制台在其会话之后于 `/api/m/admin/bittorrent/...` 进程内调用它，用的是控制台自己的连接：客户端的
+  事件在那里以流的方式发送，与 fit 的控制台路由一样（fit 的 `admin/btconsole.go` 无需对应物），已
+  发布种子的 `.torrent` 文件也在那里下载。
+- 助手的 BitTorrent 工具（`akit_assistant::bt`，fit 的 `assistant/tools_bittorrent.go` 和
+  `proposals_bt.go`）：只读工具 `bt_torrents`（带分享率、剩余时间和备用速率）、`bt_torrent`（文件和
+  peer 有上限，不含 magnet 链接，tracker 的 URL 只保留协议、主机和最后一段，web seed 的 URL 去掉用户和
+  查询，其错误中的这些部分被遮蔽，不含 peer ID）、`bt_tracker_stats` 和 `bt_rss`（feed 的 URL 同样
+  处理，不含条目的链接）；提议工具 `bt_add_propose`（magnet 链接由 akio-bittorrent 的 `Magnet`
+  读取，或 http(s) URL；分类按运行中的配置检查；客户端已有的种子被拒绝，`bt_stream` 临时添加的种子
+  保留并给出警告）、`bt_pause_propose` 和 `bt_resume_propose`（已处于该状态的种子被略去并注明），
+  其步骤加入提议的媒体步骤，在提议的配置之后以确认者的身份应用；系统提示也这样说明。Functions 页面的
+  分组和提议的文字已在页面中。
+- Admin API 的进程内调用现在也能到达 `Options::endpoints` 中角色的端点（`akit_admin` 的
+  `Endpoints`，基于 akio A306 的 `serve_local_with`，使用 API 自己有上限的线程池）：没有本地端点的
+  角色（如 BitTorrent 角色）回答助手的读取和操作，与回答控制台一样，请求体按端点的要求以流的方式读入，
+  并带上控制台的用户。
+- 测试：`bt::tests`（fit 的 `bt_test.go`：读取、带配置修改的提议在失败和种子消失时的应用、每项检查、
+  按级别和分组的工具、遮蔽）、`assistant_propose` 的 `role_endpoints_in_process`，以及
+  `akit/tests/console.rs` 的 `bittorrent_pages_under_akit_run`（文件、无会话时的 401、列表、事件流上
+  看到的添加、下载已发布的 `.torrent`），以及 akit-admin 的 `bittorrent_pages`
+  （fit 的 `app/workbench/bittorrent_test.go`：每个文字都有中英文且被使用，每种状态、暂缓原因、事件和
+  优先级都有文字，页面调用的端点；助手的工具都有文字）。
 
 ### 2026-11-29：I159，tracker 的共享存储
 

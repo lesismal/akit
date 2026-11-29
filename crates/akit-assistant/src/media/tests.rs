@@ -1022,11 +1022,13 @@ fn media_push_url_is_a_secret() {
 /// fit's `TestMediaHelpers`: an apply's media step without the Admin API.
 #[test]
 fn media_without_api() {
-    let mut m = super::propose::MediaAction::default();
-    m.step = 1;
-    m.tool = SCAN_PROPOSE;
-    m.op = "scan";
-    m.library = "films".into();
+    let m = super::propose::MediaAction {
+        step: 1,
+        tool: SCAN_PROPOSE,
+        op: "scan",
+        library: "films".into(),
+        ..Default::default()
+    };
     let r = super::propose::result(&m, &[]);
     assert_eq!(r.error, crate::NO_API);
     // The default of the trait answers 501.

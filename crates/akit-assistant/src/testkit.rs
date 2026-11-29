@@ -75,6 +75,8 @@ pub(crate) struct Cfgs {
     pub(crate) status: Option<Status>,
     /// The media endpoints (I168), when the test has them.
     pub(crate) media: Option<Arc<crate::media::fixture::FakeMedia>>,
+    /// The BitTorrent endpoints (I158), when the test has them.
+    pub(crate) bt: Option<Arc<crate::bt::fixture::FakeBt>>,
 }
 
 /// The answer of `POST /config/validate` to a config.
@@ -158,6 +160,12 @@ impl Api for Fake {
         let body = String::from_utf8(body).unwrap();
         let media = self.with(|c| c.media.clone());
         if let Some(m) = media {
+            if let Some(a) = m.answer(method, path, query, &body, "") {
+                return a;
+            }
+        }
+        let bt = self.with(|c| c.bt.clone());
+        if let Some(m) = bt {
             if let Some(a) = m.answer(method, path, query, &body, "") {
                 return a;
             }
@@ -269,6 +277,10 @@ impl Api for Fake {
         let ans = self
             .with(|c| c.media.clone())
             .and_then(|m| m.answer(method, path, query, &body, user))
+            .or_else(|| {
+                self.with(|c| c.bt.clone())
+                    .and_then(|m| m.answer(method, path, query, &body, user))
+            })
             .unwrap_or_else(|| answer(404, r#"{"error":"no such action"}"#));
         // Answered elsewhere, as the media pool answers one.
         std::thread::spawn(move || done(ans));

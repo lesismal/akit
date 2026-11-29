@@ -79,7 +79,7 @@ pub const COOKIE: &str = "akit_console";
 
 /// The header fields the console sets on what it passes to the Admin API (I149):
 /// `akit_media::workbench`'s.
-const MEDIA_CONSOLE_USER: &str = "Akit-Console-User";
+pub(crate) const MEDIA_CONSOLE_USER: &str = "Akit-Console-User";
 const MEDIA_CONSOLE_HOST: &str = "Akit-Console-Host";
 
 /// The pages' Content-Security-Policy: their own files and origin only, fit's `csp`.

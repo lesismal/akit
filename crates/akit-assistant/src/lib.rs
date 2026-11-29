@@ -51,6 +51,7 @@
 
 mod apply;
 pub mod audit;
+pub mod bt;
 pub mod chat;
 pub mod cluster;
 pub mod conv;
@@ -406,6 +407,7 @@ impl Assistant {
         tools.push(skills::load_tool());
         tools.extend(proposal::tools());
         tools.extend(media::tools());
+        tools.extend(bt::tools());
         tools.extend(pagetools::tools());
         tools.extend(extra);
         // On a manager, the read tools take member, and the cluster tools join them (I169).

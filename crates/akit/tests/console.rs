@@ -431,3 +431,136 @@ fn node_and_proxy_pages_under_akit_run() {
     drop(held);
     drop(akit);
 }
+
+/// The BitTorrent pages (I158) under `akit run`: their files served; the client's torrents
+/// listed and added through the console's call of the Admin API, behind a session; the client's
+/// events streamed on the console's own connection, an add seen at once; a published torrent's
+/// .torrent file downloaded; nothing without a session.
+#[test]
+fn bittorrent_pages_under_akit_run() {
+    let d = Dir::new("e2e-console-bt");
+    let hash = akio_crypto::bcrypt::hash(b"pw", 4).unwrap();
+    let share = d.0.join("share");
+    std::fs::create_dir_all(&share).unwrap();
+    std::fs::write(share.join("p.bin"), vec![7u8; 50_000]).unwrap();
+    let bt = format!(
+        r#", "bittorrent": {{"client": {{"listen": "{ANY}", "data_dir": {:?}, "dht": false,
+            "publish": [{{"name": "share", "dir": {:?}, "check_interval": "100ms"}}]}}}}"#,
+        d.0.join("data").to_str().unwrap(),
+        share.to_str().unwrap()
+    );
+    let path = d.0.join("akit.json");
+    std::fs::write(&path, config(&hash, &bt, "")).unwrap();
+    let akit = Akit::run(&path, &[]);
+    let console = akit.console;
+
+    for f in ["/bittorrent/bittorrent.js", "/bittorrent/bittorrent.css"] {
+        let (status, _, body) = call(console, "GET", f, "", "");
+        assert!(status == 200 && !body.is_empty(), "{f}: {status}");
+    }
+    let (status, _, _) = call(console, "GET", "/api/m/admin/bittorrent/torrents", "", "");
+    assert_eq!(status, 401, "the torrents without a session");
+
+    let (status, cookie, body) = call(
+        console,
+        "POST",
+        "/api/login",
+        "",
+        r#"{"username": "ada", "password": "pw"}"#,
+    );
+    assert_eq!(status, 200, "{body}");
+    let session = cookie.split(';').next().unwrap().to_owned();
+    let csrf = body
+        .split("\"csrf\":\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap()
+        .to_owned();
+    let auth = format!("Cookie: {session}\r\nX-Akit-Csrf: {csrf}\r\n");
+
+    let (status, _, body) = call(
+        console,
+        "GET",
+        "/api/m/admin/bittorrent/torrents",
+        &auth,
+        "",
+    );
+    assert_eq!(
+        (status, body.as_str()),
+        (200, "{\"torrents\":[],\"total\":0,\"offset\":0}\n")
+    );
+
+    // The events, on the console's own connection.
+    let mut events = TcpStream::connect(console).unwrap();
+    events
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
+    write!(
+        events,
+        "GET /api/m/admin/bittorrent/events HTTP/1.1\r\nHost: {console}\r\nAccept: text/event-stream\r\n{auth}\r\n"
+    )
+    .unwrap();
+    let mut seen = String::new();
+    let mut until = |want: &str, seen: &mut String| {
+        let start = Instant::now();
+        let mut buf = [0u8; 4096];
+        while !seen.contains(want) {
+            assert!(
+                start.elapsed() < Duration::from_secs(10),
+                "no {want:?} in {seen}"
+            );
+            match events.read(&mut buf) {
+                Ok(0) => panic!("the stream ended: {seen}"),
+                Ok(n) => seen.push_str(&String::from_utf8_lossy(&buf[..n])),
+                Err(e) => panic!("{e}: {seen}"),
+            }
+        }
+    };
+    until("\r\n\r\n", &mut seen);
+    assert!(
+        seen.starts_with("HTTP/1.1 200") && seen.contains("text/event-stream"),
+        "{seen}"
+    );
+
+    let hash_hex = "0123456789abcdef0123456789abcdef01234567";
+    let (status, _, body) = call(
+        console,
+        "POST",
+        "/api/m/admin/bittorrent/torrents",
+        &auth,
+        &format!(r#"{{"magnet": "magnet:?xt=urn:btih:{hash_hex}&dn=new", "paused": true}}"#),
+    );
+    assert_eq!(status, 201, "{body}");
+    until("event: added", &mut seen);
+    assert!(seen.contains(hash_hex), "{seen}");
+    akit.until("console: \"ada\": POST /bittorrent/torrents: 201");
+
+    // The published file's .torrent, once its two walks agree.
+    let published = || {
+        let (_, _, body) = call(console, "GET", "/api/m/admin/bittorrent/publish", &auth, "");
+        body.split("\"info_hash\":\"")
+            .nth(1)
+            .map(|rest| rest.split('"').next().unwrap_or("").to_owned())
+    };
+    eventually("the file published", || published().is_some());
+    let id = published().unwrap();
+    let mut s = TcpStream::connect(console).unwrap();
+    s.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+    write!(
+        s,
+        "GET /api/m/admin/bittorrent/publish/share/torrents/{id} HTTP/1.1\r\nHost: {console}\r\nConnection: close\r\n{auth}\r\n"
+    )
+    .unwrap();
+    let mut raw = Vec::new();
+    s.read_to_end(&mut raw).unwrap();
+    let text = String::from_utf8_lossy(&raw);
+    assert!(
+        text.starts_with("HTTP/1.1 200")
+            && text.contains("application/x-bittorrent")
+            && text.contains("p.bin.torrent")
+            && text.contains("4:info"),
+        "{text}"
+    );
+}

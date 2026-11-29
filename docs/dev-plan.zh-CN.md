@@ -261,7 +261,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | I155 | BitTorrent VI：`bt_stream`，边下载边播放文件 | I152 | done |
 | I156 | BitTorrent VII：把目录发布为种子，`bt_publish` | I152 | done |
 | I157 | BitTorrent VIII：Admin API 的 `/bittorrent/...`、事件、`akit bt`、指标 | I153 | done |
-| I158 | BitTorrent IX：客户端和 tracker 的页面 | I157, I109 | todo |
+| I158 | BitTorrent IX：客户端和 tracker 的页面 | I157, I109 | done |
 | I159 | BitTorrent X：RSS 自动下载、实例共享的 tracker 存储、私有 tracker 的 passkey | I153, I151 | done |
 | **1.0 之后：集群管理** | | | |
 | I130 | 集群 I：配置中的 `admin.node_id`、`admin.cluster` 和 `admin.cluster_member` | I93c | done |
@@ -2073,6 +2073,8 @@ fit 的 I196–I210（其 [BitTorrent 指南](https://github.com/lesismal/fit/bl
   的 API。
 - **涉及**：`akit-bittorrent`、`akit-admin`。
 - **fit**：workbench 的 BitTorrent 页面；I204。
+- **状态**：done（2026-11-29）。见进度日志。页面随控制台的页面（I91）而来；本迭代在控制台后面提供页面调用的
+  端点，并给助手加上 fit 的 BitTorrent 工具。
 
 ### I159 BitTorrent X：RSS 与实例共享的 tracker 存储
 

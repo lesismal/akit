@@ -615,6 +615,16 @@ struct LocalApiCalls {
 const LOCAL_POOL_THREADS: usize = 2;
 const LOCAL_POOL_QUEUE: usize = 64;
 
+/// A pool of [`LOCAL_POOL_THREADS`] threads and [`LOCAL_POOL_QUEUE`] jobs waiting, for the
+/// handlers of requests made in process that detach to one.
+fn local_pool() -> Arc<akio::Pool> {
+    let mut pc = akio::PoolConfig::default();
+    pc.min_threads = 0;
+    pc.max_threads = LOCAL_POOL_THREADS;
+    pc.queue_capacity = LOCAL_POOL_QUEUE;
+    akio::Pool::new(pc)
+}
+
 /// What answers a request made in process as the Admin API's listener would: see
 /// [`Server::local_call`].
 pub type LocalCall = Arc<dyn Fn(Request, Box<dyn FnOnce(Response) + Send>) + Send + Sync>;
@@ -727,7 +737,7 @@ impl Server {
                     limits: akit_assistant::model::Limits::default(),
                     proxy_addr: opts.assistant_proxy_addr.clone(),
                     // The read tools read the Admin API in process (I162).
-                    api: Some(Arc::new(LocalApi(shared.clone()))),
+                    api: Some(Arc::new(LocalApi(shared.clone(), local_pool()))),
                     // On a manager, the cluster tools and the roles' bound (I169).
                     cluster: opts.assistant_cluster.clone(),
                     level_cap: opts.assistant_level_cap.clone(),
@@ -768,13 +778,9 @@ impl Server {
         let api = Api(Arc::clone(&shared));
         // The same API, for the requests made in process (I139b's link, akio A306), with a pool
         // of its own for the handlers that detach to one: a link's calls have no connection's.
-        let mut pc = akio::PoolConfig::default();
-        pc.min_threads = 0;
-        pc.max_threads = LOCAL_POOL_THREADS;
-        pc.queue_capacity = LOCAL_POOL_QUEUE;
         let local = LocalApiCalls {
             api: Arc::new(Api(shared)),
-            pool: akio::Pool::new(pc),
+            pool: local_pool(),
         };
         let mut http = HttpConfig::default();
         // HTTP/1.1 alone: one request at a time on each of the connections max_conns counts.
@@ -1453,8 +1459,34 @@ fn local_validate(configs: &Configs, body: &[u8]) -> Response {
     json(200, b)
 }
 
-/// The Admin API's reads, in process, for the assistant's tools (I162).
-struct LocalApi(Shared);
+/// The Admin API's reads, in process, for the assistant's tools (I162), and the pool of the
+/// roles' endpoints it calls through [`Endpoints`].
+struct LocalApi(Shared, Arc<akio::Pool>);
+
+/// The roles' endpoints alone ([`Options::endpoints`]), past the API's guard: what the
+/// assistant's calls reach in process of a role that serves no [`LocalEndpoint`] (I158: the
+/// BitTorrent roles'), as the console's calls reach them.
+struct Endpoints(Shared);
+
+impl akio_http::Service for Endpoints {
+    fn call(&self, ctx: &mut Context) {
+        let path = ctx.path().to_owned();
+        for (prefix, serve) in &self.0.endpoints {
+            if under(&path, prefix) && serve(ctx) {
+                return;
+            }
+        }
+        ctx.respond(error(404, "there is no such endpoint"));
+    }
+
+    fn body_mode(&self, req: &Request) -> BodyMode {
+        if self.0.endpoint_streams(&req.method, req.path()) {
+            BodyMode::Stream
+        } else {
+            BodyMode::Buffered
+        }
+    }
+}
 
 impl LocalApi {
     /// The role's endpoint `path` is under, when one is.
@@ -1464,6 +1496,45 @@ impl LocalApi {
             .iter()
             .find(|(prefix, _)| under(path, prefix))
             .map(|(_, e)| Arc::clone(e))
+    }
+
+    /// Whether `path` is under a role's endpoints of [`Options::endpoints`].
+    fn under_endpoints(&self, path: &str) -> bool {
+        self.0
+            .endpoints
+            .iter()
+            .any(|(prefix, _)| under(path, prefix))
+    }
+
+    /// `method` on `target` of the roles' endpoints, made in process as the console's user `user`
+    /// (none for a read) with a JSON body, as the console makes it: `reply` is called once, on
+    /// whichever thread the answer is made. The handlers that detach to a pool run on this API's
+    /// own, bounded; a full one answers 503.
+    fn serve_endpoint(
+        &self,
+        method: &str,
+        target: &str,
+        user: &str,
+        body: Vec<u8>,
+        reply: Box<dyn FnOnce(Response) + Send>,
+    ) {
+        let mut req = Request::new(Method::parse(method), target.to_owned());
+        req.headers.set("Host", "127.0.0.1");
+        if !body.is_empty() || !matches!(method, "GET" | "HEAD") {
+            req.headers.set("Content-Type", "application/json");
+            req.headers.set("Content-Length", body.len().to_string());
+        }
+        if !user.is_empty() {
+            req.headers
+                .set(crate::console::server::MEDIA_CONSOLE_USER, user);
+        }
+        req.body = body;
+        req.peer = SocketAddr::from(([127, 0, 0, 1], 0));
+        req.local = req.peer;
+        let pool = Arc::clone(&self.1);
+        let run: akio_http::LocalPool =
+            Arc::new(move |job| pool.try_execute(job).map_err(|akio::Rejected(j)| j));
+        akio_http::serve_local_with(&Endpoints(self.0.clone()), req, Some(run), reply);
     }
 }
 
@@ -1482,6 +1553,23 @@ impl akit_assistant::Api for LocalApi {
                     user: String::new(),
                     body,
                 },
+                Box::new(move |r| {
+                    let _ = tx.send(r);
+                }),
+            );
+            return match rx.recv_timeout(LOCAL_TIMEOUT) {
+                Ok(r) => answer_of(r),
+                Err(_) => answer_of(error(504, "the role's endpoint did not answer in time")),
+            };
+        }
+        if self.under_endpoints(path) {
+            // As above: the endpoint answers on this API's pool, or at once.
+            let (tx, rx) = std::sync::mpsc::sync_channel(1);
+            self.serve_endpoint(
+                method,
+                target,
+                "",
+                body,
                 Box::new(move |r| {
                     let _ = tx.send(r);
                 }),
@@ -1514,6 +1602,15 @@ impl akit_assistant::Api for LocalApi {
                 },
                 Box::new(move |r| done(answer_of(r))),
             ),
+            None if self.under_endpoints(path) => {
+                self.serve_endpoint(
+                    method,
+                    target,
+                    user,
+                    body,
+                    Box::new(move |r| done(answer_of(r))),
+                );
+            }
             None => done(answer_of(error(
                 404,
                 "the assistant acts only on the roles' endpoints",

@@ -20,6 +20,8 @@ akio = { workspace = true }
 akio-crypto = { workspace = true }
 # The requests the console module answers.
 akio-http = { workspace = true }
+# Magnet links, read as the BitTorrent client reads them, for bt_add_propose (I158).
+akio-bittorrent = { workspace = true }
 akit-config = { workspace = true }
 # akit's own log's latest messages, for log_tail (I162b).
 akit-observe = { workspace = true }

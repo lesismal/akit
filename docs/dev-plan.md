@@ -273,7 +273,7 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | I155 | BitTorrent VI: `bt_stream`, a file played while it downloads | I152 | done |
 | I156 | BitTorrent VII: publishing a directory as torrents, `bt_publish` | I152 | done |
 | I157 | BitTorrent VIII: the Admin API's `/bittorrent/...`, events, `akit bt`, metrics | I153 | done |
-| I158 | BitTorrent IX: the client's and the tracker's pages | I157, I109 | todo |
+| I158 | BitTorrent IX: the client's and the tracker's pages | I157, I109 | done |
 | I159 | BitTorrent X: RSS auto-download, the tracker store instances share, private trackers' passkeys | I153, I151 | done |
 | **After 1.0: cluster management** | | | |
 | I130 | Cluster I: `admin.node_id`, `admin.cluster` and `admin.cluster_member` in the config | I93c | done |
@@ -2490,6 +2490,9 @@ waits for the Cluster management track.
   (`akit_roles::pages`), on I157's API.
 - **Touches**: `akit-bittorrent`, `akit-admin`.
 - **fit**: the workbench's BitTorrent pages; I204.
+- **Status**: done (2026-11-29). See the progress log. The pages came with the console's (I91);
+  this iteration serves what they call behind the console and gives the assistant fit's
+  BitTorrent tools.
 
 ### I159 BitTorrent X: RSS and the tracker store instances share
 

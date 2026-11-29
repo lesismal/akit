@@ -90,22 +90,30 @@ pub(crate) struct MediaAction {
     pub(crate) op: &'static str,
     pub(crate) library: String,
     pub(crate) item: String,
-    name: String,
-    dir: String,
+    pub(crate) name: String,
+    pub(crate) dir: String,
     /// The sidecar a sidecar step writes, compact, and its change from the one the item has, or
     /// from the draft of its files' names.
-    sidecar: String,
-    diff: String,
+    pub(crate) sidecar: String,
+    pub(crate) diff: String,
     pub(crate) policy: String,
-    key: String,
-    all: bool,
+    pub(crate) key: String,
+    pub(crate) all: bool,
     /// The sessions an `end_sessions` step ends, playing now.
     pub(crate) sessions: Vec<SessionView>,
     /// What uses a file step's item now, and the warning that says it.
     pub(crate) usage: Option<ItemUsage>,
     pub(crate) warning: String,
     /// The sidecar's time the change is made from, empty when the item has none.
-    modified: String,
+    pub(crate) modified: String,
+    /// A BitTorrent step's (I158): the torrents a pause or a resume names, or the one an add
+    /// names by its magnet link; the magnet link or URL an add gives, and its options.
+    pub(crate) torrents: Vec<crate::bt::propose::BtRef>,
+    pub(crate) magnet: String,
+    pub(crate) url: String,
+    pub(crate) category: String,
+    pub(crate) paused: bool,
+    pub(crate) sequential: bool,
 }
 
 impl MediaAction {
@@ -140,7 +148,22 @@ impl MediaAction {
         if let Some(u) = &self.usage {
             o = o.raw("usage", &u.json());
         }
-        o.str_omit("warning", &self.warning).end()
+        o = o.str_omit("warning", &self.warning);
+        if !self.torrents.is_empty() {
+            let ts: Vec<String> = self.torrents.iter().map(|t| t.json()).collect();
+            o = o.raw("torrents", &format!("[{}]", ts.join(",")));
+        }
+        o = o
+            .str_omit("magnet", &self.magnet)
+            .str_omit("url", &self.url)
+            .str_omit("category", &self.category);
+        if self.paused {
+            o = o.bool("paused", true);
+        }
+        if self.sequential {
+            o = o.bool("sequential", true);
+        }
+        o.end()
     }
 }
 
@@ -240,14 +263,16 @@ pub(crate) struct Media {
 pub(crate) struct StepArgs<'v> {
     pub(crate) tool: &'v str,
     pub(crate) v: &'v Value,
+    /// The running config, whose BitTorrent client's categories an add is checked against.
+    pub(crate) base: &'v Value,
 }
 
 impl StepArgs<'_> {
-    fn bad(&self, why: &str) -> String {
+    pub(crate) fn bad(&self, why: &str) -> String {
         format!("the arguments are not what {} takes: {why}", self.tool)
     }
 
-    fn str(&self, k: &str) -> Result<String, String> {
+    pub(crate) fn str(&self, k: &str) -> Result<String, String> {
         match self.v.get(k) {
             None | Some(Value::Null) => Ok(String::new()),
             Some(Value::String(s)) => Ok(s.clone()),
@@ -255,7 +280,7 @@ impl StepArgs<'_> {
         }
     }
 
-    fn flag(&self, k: &str) -> Result<bool, String> {
+    pub(crate) fn flag(&self, k: &str) -> Result<bool, String> {
         match self.v.get(k) {
             None | Some(Value::Null) => Ok(false),
             Some(Value::Bool(b)) => Ok(*b),
@@ -755,6 +780,9 @@ pub(crate) fn media_tag(media: &[MediaAction]) -> String {
 
 /// The Admin API calls that apply `m`, in order: method, target and body.
 pub(crate) fn calls(m: &MediaAction) -> Vec<(&'static str, String, String)> {
+    if let Some(c) = crate::bt::propose::calls(m) {
+        return c;
+    }
     let lib = format!("/media/library/{}", path_escape(&m.library));
     let force = m.usage.as_ref().is_some_and(|u| u.in_use);
     match m.op {
@@ -839,6 +867,9 @@ impl MediaResult {
 
 /// What the answers of `m`'s calls make of it.
 pub(crate) fn result(m: &MediaAction, answers: &[crate::ApiAnswer]) -> MediaResult {
+    if let Some(r) = crate::bt::propose::result(m, answers) {
+        return r;
+    }
     let mut res = MediaResult::failed(m, "");
     let ok = |a: &crate::ApiAnswer| (200..300).contains(&a.status);
     let json_of = |body: &str| {

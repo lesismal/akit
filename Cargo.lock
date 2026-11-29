@@ -425,6 +425,7 @@ name = "akit-assistant"
 version = "0.0.1"
 dependencies = [
  "akio",
+ "akio-bittorrent",
  "akio-crypto",
  "akio-http",
  "akio-regex",
