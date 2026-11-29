@@ -55,4 +55,4 @@ pub const TLS: &str = "akit.tls";
 pub const TRACEPARENT: &str = "akit.traceparent";
 
 /// The akio commit akit is built against (rule 22: akio is pinned by commit hash).
-pub const AKIO_REV: &str = "9b58364a37c8abf7da533297a0c3a2ad196f07cc";
+pub const AKIO_REV: &str = "2c1752388e56f7e0e4df030f1b956fddbe79fc99";
