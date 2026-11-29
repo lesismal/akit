@@ -60,6 +60,10 @@ fn request_and_reply() {
         let n = s.read(&mut buf).unwrap();
         s.write_all(&buf[..n]).unwrap();
         s.write_all(b"two\n").unwrap();
+        // Closes only once the client has said it is done, so that the connection is open
+        // while the client checks it.
+        let mut bye = [0u8; 1];
+        let _ = s.read(&mut bye);
     });
     let st = dial(&net, addr, Limits::default());
     st.send(b"one\n").unwrap();
@@ -67,6 +71,7 @@ fn request_and_reply() {
     assert_eq!(st.read(&ctx, soon(10), line).unwrap(), "one");
     assert_eq!(st.read(&ctx, soon(10), line).unwrap(), "two");
     assert!(st.broken().is_none());
+    st.send(b"!").unwrap();
     // The server closes: a read waiting for more says why.
     let e = st.read(&ctx, soon(10), line).unwrap_err();
     assert!(matches!(e, NetError::Broken(_)), "{e:?}");
