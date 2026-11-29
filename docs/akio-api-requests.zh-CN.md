@@ -139,7 +139,7 @@
 | A305 | 普通（plain）WebSocket 的迟到队列（其处理器的批次打开期间其他线程发送的内容）计入 `WsSender::queued_bytes` 并由 `on_drain` 等待，以连接的 `max_queued_bytes` 而不是固定的 4 MiB 为上限，并且在批次结束时绝不静默丢弃 | 已进入 akio 的 main 并锁定（自 `2575a253` 起）：akio 的 ADR-189；`large_transfers_both_ways` 在负载下通过；加密的 WebSocket 在发送被拒时仍会结束 | 8, 9 | I103b |
 | A306 | 由 `akio_http::Service` 回答在进程内构造的请求：用方法、路径、头字段和请求体构造请求来运行其处理器，其回答（或分离后的回答）交给回调 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-194；成员的链接使用它（akit-cluster 的 `linkmember::local_api`、akit-admin 的 `Server::local_call`）：Admin API 在进程内应答链接的调用，转交线程池的 handler 运行在它自己的有界线程池上；回环一跳已移除 | 93 | I139b |
 | A311 | akio-http 为 Go 的 `net/http` 命名的每个状态码给出原因短语：现在 412、428、422、410、416 等发出的是 `Unknown` | 已在 akio 主线并已固定（自 `659417fd` 起）：Go 的 `http.StatusText` 命名的每个状态码都有原因短语，如 `412 Precondition Failed` | — | I163 |
-| A312 | akio-socks 的中继像 `akio::relay::Peer` 一样半关闭（ADR-191 第三阶段）：HTTP/1 CONNECT 的原始隧道（`RawHandler` 增加 `on_eof`）和 SOCKS 会话把一侧的流结束在已中继的数据之后作为 FIN 传给另一侧，另一侧的回复仍会送回 | 已提出；没有功能等待它（隧道仍在第一个流结束时关闭两侧，与之前相同） | 9 | I55, I52 |
+| A312 | akio-socks 的中继像 `akio::relay::Peer` 一样半关闭（ADR-191 第三阶段）：HTTP/1 CONNECT 的原始隧道（`RawHandler` 增加 `on_eof`）和 SOCKS 会话把一侧的流结束在已中继的数据之后作为 FIN 传给另一侧，另一侧的回复仍会送回 | 已在 akio 的 main 并已固定（自 `ddeac74c` 起），akio 的 ADR-191（"隧道把半关闭传下去"）：`RawHandler::on_eof`，akio-socks 的 CONNECT 隧道、SOCKS 会话和上游在 `ProxyConfig::half_close` / `Socks::half_close`（默认 `true`）下调用 `Relay::eof`；forward_proxy 的 CONNECT 和 SOCKS 监听器直接使用，`half_closed_client_gets_the_reply` 不再忽略 | 9 | I55, I52 |
 | A320 | 种子的顺序下载，以及它已有的每个文件的字节数（fib 的 `SetSequential`、`File.BytesCompleted`） | 已提出（2026-11-29） | — | I157 |
 | A313 | 媒体中心告知流的名额已空出：流离开流表后调用的钩子，这样在没有发布者的路径上等待的播放者放弃时，被已满的媒体中心拒绝的发布可以再试 | 已在 akio 主线并已固定（自 `575ab8fe` 起，akio 的 ADR-198）：`HubConfig::on_stream_removed` | 1, 4 | I145 |
 

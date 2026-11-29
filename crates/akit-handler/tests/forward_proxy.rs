@@ -402,9 +402,8 @@ fn slow_peers_and_cut() {
 /// A client that sends its request and half-closes the tunnel gets the backend's reply whole: the
 /// end of its stream reaches the backend as a FIN after what was relayed, and the backend's
 /// answer, made only once it saw that FIN, comes back before both sides close (akio's ADR-191
-/// phase 3, once akio-socks's CONNECT tunnel takes it: akio API request A312).
+/// phase 3 in akio-socks's CONNECT tunnel: akio API request A312).
 #[test]
-#[ignore = "waits for akio API request A312: akio-socks's CONNECT tunnel does not half-close yet"]
 fn half_closed_client_gets_the_reply() {
     const REPLY: usize = 4 << 20;
     let target = backend(|mut s| {

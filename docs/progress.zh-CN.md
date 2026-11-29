@@ -162,6 +162,15 @@
   列表并检查一次变更，由此发现请求需要 `Content-Length` 才能带上 body。
 - akio 需求 A312：akio-socks 的中继像 `akio::relay::Peer` 一样半关闭；在此之前 forward_proxy 对此的测试被忽略。
 
+### 2026-11-29：akio 固定到 `ddeac74c`：A312，隧道半关闭
+
+- akio：akio main 上的 `ddeac74c`（原为 `575ab8fe`），只有 A312。akit 的 `rev` 和 `akit_runtime::AKIO_REV` 随之
+  更新；akit 无需改动即可构建。
+- A312：forward_proxy 的 CONNECT 和 SOCKS 监听器把客户端的 EOF 在已中继的数据之后传给上游，上游的回复仍会送回
+  （akio-socks 的 `ProxyConfig::half_close`，默认开启）；`half_closed_client_gets_the_reply` 不再忽略（客户端 FIN 之后
+  收到 4 MiB，之前为 0）。客户端关闭而不是半关闭时，上游会保留到它发送数据、关闭或隧道空闲超时。l4 的 TCP 中继和隧道
+  仍在第一个 EOF 处关闭两侧。
+
 ### 2026-11-29：akio 固定到 `14866da8`：ADR-191 至 195
 
 - akio：akio main 上的 `14866da8`（原为 `659417fd`）。akit 的 `rev` 和 `akit_runtime::AKIO_REV` 随之更新；akit 无需

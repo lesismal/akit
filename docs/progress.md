@@ -217,6 +217,17 @@ done and where the work differs from the plan.
 - akio request A312: akio-socks's relays half-close as `akio::relay::Peer` does; the
   forward_proxy test of it is ignored until then.
 
+### 2026-11-29: akio pinned at `ddeac74c`: A312, half-closed tunnels
+
+- akio: `ddeac74c` on akio's main (from `575ab8fe`), A312 alone. akit's `rev` and
+  `akit_runtime::AKIO_REV` move with it; akit builds unchanged.
+- A312: forward_proxy's CONNECT and the SOCKS listeners pass a client's end of stream on to the
+  upstream after what was relayed, and the upstream's reply still comes back (akio-socks's
+  `ProxyConfig::half_close`, on by default); `half_closed_client_gets_the_reply` runs (4 MiB
+  back after the client's FIN; 0 before). A client that closes rather than half-closes keeps
+  its upstream until the upstream sends, closes or the tunnel's idle timeout. l4's TCP relay and
+  the tunnel still close both sides at the first end of stream.
+
 ### 2026-11-29: akio pinned at `14866da8`: ADR-191 to 195
 
 - akio: `14866da8` on akio's main (from `659417fd`). akit's `rev` and `akit_runtime::AKIO_REV` move
