@@ -446,7 +446,7 @@ fn named(name: &str, payload: &[u8]) -> MetaInfo {
 }
 
 /// fit's `TestCategories` (I153): a torrent added in a category downloads into its directory,
-/// a magnet link's too once its metadata came (the stopgap for akio's A286); an unknown one is
+/// a magnet link's too, its storage made there once its info came (akio's A286); an unknown one is
 /// refused; the category is kept across a restart.
 #[test]
 fn categories_and_a_magnet_links_directory() {

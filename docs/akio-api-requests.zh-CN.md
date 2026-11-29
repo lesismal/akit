@@ -125,7 +125,7 @@
 | A283 | 运行在调用者引擎上的 BitTorrent 客户端（fit 向 fib 提出的 A79） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：其客户端运行在监听器的引擎上（`ClientConfig::engine` 设为 `Host::engine`）：它自己的引擎已移除 | 16 | I152 |
 | A284 | BitTorrent 客户端按地址拒绝 peer、限制其连接数和同时拨号数、在运行时修改其限制（fib 的 A77、A78） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：重载原地设置 `max_conns_per_torrent` 和 `upload_slots`（`Client::set_limits`），保留 peer：此类变化所建立的新客户端已移除；客户端的 `access`、其连接限制以及种子的 `max_conns` 和 `upload_slots` 属于 I154b | 11 | I152, I154 |
 | A285 | tracker 服务器的存储：所有 peer 的上限、原地修改上限和 TTL、列出并计数其种子（fib 的 A85） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；tracker 角色（akit-bittorrent）使用它：读取 `max_peers`（`max_total_peers`），重载原地设置上限（`set_config`），统计和指标中有 `peers`，列出公开 tracker 的种子（`range`）：上限变化时新建存储和对 `max_peers` 的拒绝已移除；其 HTTP 和 UDP 仍为 akit 自己的实现（决定第 110 行） | 11 | I151 |
-| A286 | 磁力链接的种子在其 info 到达后使用自己的存储目录（fib 的 `StorageOpener`） | 已进入 akio 的 main，尚未锁定（akio `7c3e8c43`，ADR-196）：`AddOptions::dir`、`storage_opener` | — | I153 |
+| A286 | 磁力链接的种子在其 info 到达后使用自己的存储目录（fib 的 `StorageOpener`） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：每个种子以 `AddOptions::dir`（其目录或其分类的目录）添加，磁力链接的存储在其 info 到达后在那里建立：元数据到达后移除并重新添加磁力链接种子的做法已移除 | — | I153 |
 | A287 | 等待分片并优先请求它们的种子字节读取器，以及文件优先级 | 已进入 akio 的 main，尚未锁定（akio `906253d3`，ADR-196）：`Torrent::reader`、`Reader::read_at`、`set_file_priorities` | 1 | I155 |
 | A288 | 种子的 tracker 及其 announce、peer 来源和 web seed 的状态，以及原地重新校验（fib 的 A87、A88）；构建选定文件、可停止的构建器 | 已进入 akio 的 main，尚未锁定（akio `8f165a95`，ADR-196）：`Torrent::trackers`、`web_seeds`、`recheck`、`PeerInfo::source`；`Builder::build_path_files`、`stop_flag` | — | I157, I156 |
 | A277 | 客户端响应所在连接的对端证书链，以及能把被拒绝的证书留给调用方查看的客户端 TLS 校验 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-193；集群管理端的传输（akit-cluster）使用它：每次调用保留其连接验证过的证书链，被拒绝的证书来自 `ClientError::Tls`；探测已移除 | 1, 15 | I132–I139c |
@@ -2399,9 +2399,7 @@ hash 和授权请求的钩子（`TrackerConfig::allow_fn`、`authorize`），其
 
 **完成。** 已进入 akio 的 main，尚未锁定（akio `7c3e8c43`，ADR-196），两种建议都实现了：`AddOptions::dir`（info 确定后在该目录下创建种子的 `FileStorage`，磁力链接同样适用）和 `AddOptions::storage_opener`（`StorageOpener`，以 `Info` 调用一次）。
 
-**状态。** 由 I150 为 I153 提出（2026-11-27）。临时做法（I153，记录在[进度](progress.zh-CN.md)中）：以某个分类添加的磁力
-链接在其元数据到达之前下载到建立客户端时的目录；客户端的事件唤醒角色的管理线程，它把种子从客户端中移除、删除其在那里写下的内容，
-再以其 .torrent 把它添加到分类的目录中，重新拨号其 peer。
+**状态。** 由 I150 为 I153 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色使用它（2026-11-29）：种子以 `AddOptions::dir` 添加，分类中的磁力链接从第一个分片起就下载到其目录：元数据到达后将其移除、删除其写在 `download_dir` 下的内容并以其 .torrent 重新添加的临时做法已移除。
 
 **问题。** fit 把种子下载到其分类的目录中，磁力链接的种子也一样（fib 的 `StorageOpener`，在 info 到达时调用）。akio-bittorrent 的
 `AddOptions::storage` 接受由种子的 `Info` 建立的存储（`FileStorage::new(dir, &info)`），而磁力链接此时还没有 info；不设置时文件放在

@@ -246,9 +246,6 @@ struct Rec {
     held: manage::Hold,
     /// What the disk check said.
     hold_msg: String,
-    /// A magnet link's torrent was added again into its own directory once its metadata came
-    /// (the stopgap for akio's A286), or did not need to be.
-    placed: bool,
     /// Its state when the events last looked (I157): `""` before the first look.
     last_state: String,
     /// What its torrent counted when the metrics last looked: downloaded, uploaded, hash
@@ -291,8 +288,6 @@ struct Run {
     client: Client,
     data_dir: PathBuf,
     downloads: PathBuf,
-    /// Where the client puts a magnet link's files: `download_dir` when it was made.
-    client_dir: PathBuf,
     recs: Vec<Rec>,
     other: Vec<(String, akit_config::value::Value)>,
     /// `watch_dir`'s looks.
@@ -500,9 +495,8 @@ fn make_client(cfg: &BitTorrentClient, shared: &Arc<Shared>) -> Result<Client, S
             }
             drop(n);
             // The manager looks now, not at its next tick: a completion, a seed limit or a
-            // check moves the queue at once, and a magnet link's torrent is placed into its own
-            // directory before it writes much below the client's (akio's A286). A wake already
-            // waiting covers this one.
+            // check moves the queue at once, and a magnet link's .torrent is saved. A wake
+            // already waiting covers this one.
             if let Some(tx) = lock(&s.wake).as_ref() {
                 let _ = tx.try_send(SaverMsg::Wake);
             }
@@ -528,8 +522,8 @@ fn make_client(cfg: &BitTorrentClient, shared: &Arc<Shared>) -> Result<Client, S
     Ok(client)
 }
 
-/// Starts `rec` in `client`: from its .torrent into its own directory, or from its magnet link
-/// into the client's (akio's A286).
+/// Starts `rec` in `client`, from its .torrent or its magnet link, into its own directory: a
+/// magnet link's storage is made there once its info comes (akio's A286, `AddOptions::dir`).
 fn start(client: &Client, rec: &mut Rec, seed: SeedLimits) {
     let mut o = AddOptions::default();
     // Every torrent is added paused: the manager's schedule starts it, so that the queue and
@@ -542,11 +536,9 @@ fn start(client: &Client, rec: &mut Rec, seed: SeedLimits) {
         .filter_map(|p| p.parse().ok())
         .collect();
     o.seed_limits = Some(seed);
+    o.dir = Some(PathBuf::from(&rec.entry.dir));
     let added = match &rec.mi {
-        Some(mi) => {
-            o.storage = Some(Arc::new(FileStorage::new(&rec.entry.dir, &mi.info)));
-            client.add_torrent(mi.clone(), o)
-        }
+        Some(mi) => client.add_torrent(mi.clone(), o),
         None if !rec.entry.magnet.is_empty() => client.add_magnet(&rec.entry.magnet, o),
         None => {
             rec.err = "neither its .torrent file nor a magnet link is kept".to_owned();
@@ -578,7 +570,6 @@ fn records(doc: &Doc, data_dir: &Path) -> Vec<Rec> {
             };
             Rec {
                 mi_saved: mi.is_some(),
-                placed: mi.is_some(),
                 mi,
                 entry: e.clone(),
                 torrent: None,
@@ -664,9 +655,6 @@ impl Run {
                 })?;
                 absolute(&run.cfg.category_dir(c))
             };
-            // A magnet link downloads where the client was made to until its metadata comes,
-            // then into its own directory (the stopgap for akio's A286).
-            let placed = mi.is_some() || dir == run.client_dir;
             let dir = dir.to_string_lossy().into_owned();
             let mut rec = Rec {
                 entry: Entry {
@@ -694,7 +682,6 @@ impl Run {
                 err: String::new(),
                 held: manage::Hold::None,
                 hold_msg: String::new(),
-                placed,
                 last_state: String::new(),
                 counted: metrics::Counted::default(),
             };
@@ -823,10 +810,7 @@ impl Run {
         }
         s.pieces = st.pieces_total;
         s.pieces_have = st.pieces_have;
-        // A magnet link's torrent not yet placed into its own directory (akio's A286) downloads
-        // anew once it is: what it has below the client's directory is not complete.
-        s.complete =
-            r.placed && (s.complete || (st.pieces_total > 0 && st.pieces_have == st.pieces_total));
+        s.complete = s.complete || (st.pieces_total > 0 && st.pieces_have == st.pieces_total);
         s.downloaded = st.total_downloaded;
         s.uploaded = st.total_uploaded;
         s.peers = st.peers;
@@ -854,10 +838,7 @@ impl Run {
                 .filter(|(h, _)| *h == ih)
                 .map(|(_, n)| n.clone())
                 .collect();
-            // A magnet link's torrent not yet placed into its own directory (akio's A286) is
-            // added again there, to download anew: it is not complete before.
-            let complete = r.placed && t.is_complete();
-            if (all || noted.contains(&Note::Completed)) && complete && !r.entry.completed {
+            if (all || noted.contains(&Note::Completed)) && t.is_complete() && !r.entry.completed {
                 r.entry.completed = true;
                 changed = true;
                 hub.emit(r.event(events::COMPLETED));
@@ -959,7 +940,6 @@ impl ClientRole {
             cfg: cfg.clone(),
             client,
             downloads: absolute(&cfg.downloads()),
-            client_dir: absolute(&cfg.downloads()),
             recs: records(&doc, &data_dir),
             other: doc.other,
             data_dir,

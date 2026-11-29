@@ -2419,8 +2419,8 @@ waits for the Cluster management track.
   client found through fit's tracker, and fit's client from akit's.
 - **Touches**: `akit-bittorrent`, `akit`.
 - **fit**: `bittorrent/{role,state,api}.go`; I197.
-- **Status**: done (2026-11-27). See the progress log. Stopgaps until akio's A283, A284 and
-  A286: decision row 75.
+- **Status**: done (2026-11-27). See the progress log. The stopgaps for akio's A283, A284 and
+  A286 (decision row 75) are gone since akio `4e6ee715` (2026-11-29).
 
 ### I153 BitTorrent IV: adding torrents, categories, the queue
 
@@ -2432,7 +2432,8 @@ waits for the Cluster management track.
 - **Touches**: `akit-bittorrent`, `akit-config`.
 - **fit**: `bittorrent/{manage,fetch,watch}.go`; I198.
 - **Status**: done (2026-11-27). See the progress log. A category's `limits` are I154's, its
-  `media_library` the media library track's; a magnet link is placed by the stopgap for A286.
+  `media_library` the media library track's; a magnet link downloads into its directory on
+  akio's A286 since 2026-11-29.
 
 ### I154 BitTorrent V: schedules, per-torrent limits, the client's access
 

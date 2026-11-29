@@ -2014,7 +2014,7 @@ fit 的 I196–I210（其 [BitTorrent 指南](https://github.com/lesismal/fit/bl
   fit 的客户端也从 akit 的下载。
 - **涉及**：`akit-bittorrent`、`akit`。
 - **fit**：`bittorrent/{role,state,api}.go`；I197。
-- **状态**：done（2026-11-27）。见进度日志。在 akio 的 A283、A284 和 A286 之前的临时做法：决定第 75 行。
+- **状态**：done（2026-11-27）。见进度日志。akio 的 A283、A284 和 A286 的临时做法（决定第 75 行）自 akio `4e6ee715` 起已移除（2026-11-29）。
 
 ### I153 BitTorrent IV：添加种子、分类、队列
 
@@ -2025,7 +2025,7 @@ fit 的 I196–I210（其 [BitTorrent 指南](https://github.com/lesismal/fit/bl
   （A286）。
 - **涉及**：`akit-bittorrent`、`akit-config`。
 - **fit**：`bittorrent/{manage,fetch,watch}.go`；I198。
-- **状态**：done（2026-11-27）。见进度日志。分类的 `limits` 属于 I154，其 `media_library` 属于媒体库路线；磁力链接由 A286 的临时做法放置。
+- **状态**：done（2026-11-27）。见进度日志。分类的 `limits` 属于 I154，其 `media_library` 属于媒体库路线；自 2026-11-29 起磁力链接基于 akio 的 A286 下载到其目录。
 
 ### I154 BitTorrent V：时间表、单个种子的限制、客户端的访问控制
 

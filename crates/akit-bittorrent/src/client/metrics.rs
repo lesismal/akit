@@ -89,7 +89,7 @@ pub(crate) fn account_one(r: &mut Rec, m: &mut Meters) {
     };
     let st = t.stats();
     let c = &mut r.counted;
-    // Another torrent in akio-bittorrent (a magnet link placed, a recheck): its counts start
+    // Another torrent in akio-bittorrent (a recheck): its counts start
     // again from zero.
     if st.downloaded < c.down || st.uploaded < c.up || st.hash_fails < c.fails {
         *c = Counted::default();

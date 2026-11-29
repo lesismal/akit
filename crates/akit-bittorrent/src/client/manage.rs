@@ -23,7 +23,7 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
-use akio_bittorrent::client::{AddOptions, FileStorage, Torrent, TorrentStatus};
+use akio_bittorrent::client::{Torrent, TorrentStatus};
 
 use super::{Run, SaverMsg, Shared, lock};
 
@@ -151,66 +151,10 @@ impl Run {
         }
         changed
     }
-
-    /// A magnet link's torrent whose metadata came, added again into its own directory: the
-    /// stopgap for akio's A286, whose client puts a magnet link's files where the client was
-    /// made to. What it wrote there meanwhile is removed. Whether the list changed.
-    pub(crate) fn place_magnets(&mut self) -> bool {
-        let mut changed = false;
-        let seed = self.seed();
-        let client_dir = self.client_dir.clone();
-        let dirs: Vec<(String, String)> = self
-            .recs
-            .iter()
-            .map(|r| (r.entry.dir.clone(), r.entry.name.clone()))
-            .collect();
-        for r in &mut self.recs {
-            if r.placed {
-                continue;
-            }
-            let Some(t) = r.torrent.clone() else { continue };
-            let Some(mi) = t.metainfo() else { continue };
-            t.pause();
-            self.client.remove(&t.info_hash());
-            // What it may have written below the client's directory, unless another torrent
-            // there has its name.
-            let shared = dirs
-                .iter()
-                .filter(|(d, n)| Path::new(d) == client_dir && *n == mi.info.name)
-                .count();
-            if shared == 0 {
-                super::delete_data(&client_dir, &mi);
-            }
-            let mut o = AddOptions::default();
-            o.paused = true;
-            o.seed_limits = Some(seed);
-            o.peers = r
-                .entry
-                .peers
-                .iter()
-                .filter_map(|p| p.parse().ok())
-                .collect();
-            o.storage = Some(Arc::new(FileStorage::new(&r.entry.dir, &mi.info)));
-            match self.client.add_torrent(mi.clone(), o) {
-                Ok(t) => {
-                    r.torrent = Some(t);
-                    r.err.clear();
-                }
-                Err(e) => r.err = e.to_string(),
-            }
-            r.entry.name.clone_from(&mi.info.name);
-            // Its pieces are downloaded again where they belong.
-            r.entry.completed = false;
-            r.mi = Some(mi);
-            r.placed = true;
-            changed = true;
-        }
-        changed
-    }
 }
 
 impl Shared {
-    /// The manager's look: what the events noted, the magnets placed, the queue and the disk,
+    /// The manager's look: what the events noted, the queue and the disk,
     /// `watch_dir` when its interval came (or `force`), and the state saved when it changed.
     pub(crate) fn look(&self, force: bool) {
         let notes = std::mem::take(&mut *lock(&self.notes));
@@ -218,10 +162,6 @@ impl Shared {
         let mut g = lock(&self.run);
         let Some(run) = g.as_mut() else { return };
         let mut changed = run.take_notes(notes, all || force);
-        if run.place_magnets() {
-            changed = true;
-            run.apply_limits();
-        }
         run.apply_alt();
         run.schedule();
         let now = Instant::now();
