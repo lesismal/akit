@@ -346,16 +346,43 @@ fn an_answer_before_a_close_is_read_after_a_write() {
 
 #[test]
 fn io_errors() {
-    assert_eq!(
-        io_error(NetError::Timeout).kind(),
-        std::io::ErrorKind::TimedOut
-    );
-    assert_eq!(
-        io_error(NetError::Stopped).kind(),
-        std::io::ErrorKind::Interrupted
-    );
-    assert_eq!(
-        io_error(NetError::Broken("x".into())).kind(),
-        std::io::ErrorKind::BrokenPipe
-    );
+    for (e, kind) in [
+        (NetError::Timeout, std::io::ErrorKind::TimedOut),
+        (NetError::Stopped, std::io::ErrorKind::ConnectionAborted),
+        (NetError::Broken("x".into()), std::io::ErrorKind::BrokenPipe),
+    ] {
+        let io = io_error(e.clone());
+        assert_eq!(io.kind(), kind);
+        assert_eq!(super::net_error(&io), Some(&e));
+    }
+    assert_eq!(super::net_error(&std::io::Error::other("x")), None);
+}
+
+/// A pipeline that stops ends a `read_exact` and a `write_all` at once: they retry an
+/// `Interrupted`, never the error a stop gives.
+#[test]
+fn a_stop_ends_read_exact_and_write_all() {
+    let net = Net::own().unwrap();
+    let (tx, rx) = mpsc::channel::<()>();
+    let addr = server(move |s| {
+        let _ = rx.recv_timeout(Duration::from_secs(30));
+        drop(s);
+    });
+    let st = dial(&net, addr, Limits::default());
+    let ctx = Ctx::new();
+    let mut io = st.into_io(&ctx, Duration::from_secs(30));
+    let c2 = ctx.clone();
+    let stopper = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(50));
+        c2.cancel();
+    });
+    let t = Instant::now();
+    let mut b = [0u8; 4];
+    let e = io.read_exact(&mut b).unwrap_err();
+    assert_eq!(super::net_error(&e), Some(&NetError::Stopped));
+    let e = io.write_all(b"x").unwrap_err();
+    assert_eq!(super::net_error(&e), Some(&NetError::Stopped));
+    assert!(t.elapsed() < Duration::from_secs(10));
+    stopper.join().unwrap();
+    drop(tx);
 }

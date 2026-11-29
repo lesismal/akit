@@ -704,16 +704,25 @@ impl Io {
     }
 }
 
-/// A [`NetError`] as an I/O error: `TimedOut`, `Interrupted` for a pipeline that stops, else
-/// `BrokenPipe` with its reason.
+/// A [`NetError`] as an I/O error, carrying it ([`net_error`] gives it back): `TimedOut`,
+/// `ConnectionAborted` for a pipeline that stops, else `BrokenPipe`. Never `Interrupted`, which
+/// `read_exact`, `write_all` and akio's TLS retry: a stopped pipeline's call would spin.
 #[must_use]
 pub fn io_error(e: NetError) -> std::io::Error {
     use std::io::{Error, ErrorKind};
-    match e {
-        NetError::Timeout => Error::new(ErrorKind::TimedOut, "i/o timeout"),
-        NetError::Stopped => Error::new(ErrorKind::Interrupted, "the pipeline is stopping"),
-        NetError::Broken(why) => Error::new(ErrorKind::BrokenPipe, why),
-    }
+    let kind = match e {
+        NetError::Timeout => ErrorKind::TimedOut,
+        NetError::Stopped => ErrorKind::ConnectionAborted,
+        NetError::Broken(_) => ErrorKind::BrokenPipe,
+    };
+    Error::new(kind, e)
+}
+
+/// The [`NetError`] an I/O error of an [`Io`] carries, through any layer that passes the error
+/// on as it is (akio's `BlockingTls`).
+#[must_use]
+pub fn net_error(e: &std::io::Error) -> Option<&NetError> {
+    e.get_ref().and_then(|x| x.downcast_ref::<NetError>())
 }
 
 impl std::io::Read for Io {
