@@ -124,6 +124,9 @@ pub enum ApiError {
     NotSupported(String),
     /// As many event subscribers as allowed listen already (fit's `ErrTooManySubscribers`).
     TooManySubscribers,
+    /// The torrent's data cannot be checked now: a check runs, or it is not in the client
+    /// (fit's `ErrCannotCheck`).
+    CannotCheck,
 }
 
 impl fmt::Display for ApiError {
@@ -143,6 +146,9 @@ impl fmt::Display for ApiError {
             ApiError::TooManySubscribers => f.write_str(
                 "bittorrent: as many event subscribers as allowed are listening already",
             ),
+            ApiError::CannotCheck => {
+                f.write_str("bittorrent: the torrent's data cannot be checked now")
+            }
         }
     }
 }

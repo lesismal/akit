@@ -1050,22 +1050,32 @@ fn publishing() {
         i.contains(&ida) && i.matches("\"state\":\"seeding\"").count() == 2
     });
     assert_eq!(built(&index()), before, "a restart built a.bin again");
-    // whole_dir: a directory with files left out is reported, not published.
+    // whole_dir: the directory's files, its dotfiles and symbolic links left out (akio's
+    // A288, `Builder::build_path_files`).
     env.apply(
         ANY,
         &entry(r#", "mode": "whole_dir", "web_seed": "http://127.0.0.1:1/x/src""#),
     )
     .unwrap();
-    wait_for("reported", 20, || index().contains("files left out"));
-    std::fs::remove_file(src.join(".hidden")).unwrap();
-    #[cfg(unix)]
-    std::fs::remove_file(src.join("link.bin")).unwrap();
     wait_for("whole_dir published", 20, || {
         let i = index();
         i.contains("\"path\":\"\"")
             && i.contains("\"files\":2")
             && i.contains("\"state\":\"seeding\"")
     });
+    let i = index();
+    let idw = id_of(&i, "");
+    let (code, tb) = http_get(http, "GET", &format!("/rel/{idw}.torrent"));
+    assert_eq!(code, 200);
+    let names: Vec<String> = MetaInfo::parse(&tb)
+        .unwrap()
+        .info
+        .files
+        .iter()
+        .filter(|f| !f.padding)
+        .map(|f| f.path.join("/"))
+        .collect();
+    assert_eq!(names, ["a.bin", "sub/b.bin"]);
     // The entry removed: its state gone, its files kept.
     env.apply(ANY, "").unwrap();
     assert!(!dir.join("data/publish/rel").exists());
@@ -1298,10 +1308,10 @@ fn the_admin_api() {
     let (s, b) = get(&format!("/bittorrent/torrents/{id}/peers"));
     assert_eq!((s, compact(&b)), (200, r#"{"peers":[]}"#.into()));
     let (s, b) = get(&format!("/bittorrent/torrents/{id}/trackers"));
-    assert_eq!(
-        (s, compact(&b)),
-        (200, r#"{"trackers":[],"sources":[],"web_seeds":[]}"#.into())
-    );
+    let b = compact(&b);
+    assert_eq!(s, 200, "{b}");
+    assert!(b.starts_with(r#"{"trackers":[],"sources":[{"source":"tracker","enabled":false,"candidates":0,"connected":0},{"source":"dht","enabled":false"#), "{b}");
+    assert!(b.ends_with(r#"],"web_seeds":[]}"#), "{b}");
 
     // Paused and resumed, each an event.
     let path = format!("/bittorrent/torrents/{id}");
@@ -1375,12 +1385,14 @@ fn the_admin_api() {
     let (_, _, b) = send("PATCH", &path, json, br#"{"limits": null}"#);
     assert!(!b.contains(r#""limits""#), "{b}");
 
-    // A recheck reads every piece again.
+    // A recheck reads every piece again, in place (akio's A288): the pieces checked go up by
+    // every piece.
+    let checked = api.get(&id).unwrap().pieces_checked;
     let (s, _, b) = send("POST", &path, json, br#"{"action": "recheck"}"#);
     assert_eq!(s, 200, "{b}");
     wait_for("the recheck", 20, || {
         api.get(&id)
-            .is_ok_and(|s| s.state == "seeding" && s.pieces_checked == s.pieces as u64)
+            .is_ok_and(|s| s.state == "seeding" && s.pieces_checked == checked + s.pieces as u64)
     });
 
     // The alternative rates.
@@ -1683,4 +1695,94 @@ fn file_priorities() {
             .is_ok_and(|s| s.complete && s.pieces_have == s.pieces)
     });
     assert_eq!(std::fs::read(env.downloads().join("two/a.bin")).unwrap(), a);
+}
+
+/// fit's `TestTrackersAndRecheck` (I210, akio's A288): a torrent's tracker with the state of its
+/// announces (a tracker that does not answer: its failures and error), its peers by source, its
+/// web seed's state; a recheck in place reads every piece again and keeps the client and the
+/// torrent's peer.
+#[test]
+fn trackers_sources_web_seeds_and_a_recheck_in_place() {
+    let payload = data(300 << 10, 97);
+    let (seed, _mi, id) = seeder("insp-seed", &payload);
+    let sapi = seed.api();
+    let peer = sapi.listen_addr().unwrap();
+    // The same torrent, with a tracker and a web seed that do not answer.
+    let dead = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = dead.local_addr().unwrap().port();
+    drop(dead);
+    let mi = Builder::new("t.bin")
+        .piece_length(64 * 1024)
+        .tracker(format!("http://127.0.0.1:{port}/announce"))
+        .web_seed(format!("http://127.0.0.1:{port}/ws/"))
+        .build_bytes(&payload)
+        .unwrap();
+    let mi = MetaInfo::parse(&mi.to_bytes()).unwrap();
+    let dir = tmp("insp-leech");
+    let env = Env::start(&dir, ANY, "");
+    let api = env.api();
+    let s = api
+        .add(
+            Source::Torrent(mi.to_bytes()),
+            AddRequest {
+                peers: vec![peer],
+                ..AddRequest::default()
+            },
+        )
+        .unwrap();
+    assert_eq!(s.id, id);
+    wait_for("the download", 60, || {
+        api.get(&id).is_ok_and(|s| s.complete)
+    });
+    wait_for("the tracker's failure", 30, || {
+        api.trackers(&id).is_ok_and(|t| {
+            t.trackers
+                .first()
+                .is_some_and(|tr| tr.announces.fails > 0 && !tr.announces.error.is_empty())
+        })
+    });
+    let t = api.trackers(&id).unwrap();
+    assert_eq!(t.trackers.len(), 1);
+    let tr = &t.trackers[0];
+    assert_eq!(
+        (tr.url.as_str(), tr.tier),
+        (format!("http://127.0.0.1:{port}/announce").as_str(), 0)
+    );
+    assert!(tr.announces.last_announce.is_some() && tr.announces.next_announce.is_some());
+    let names: Vec<_> = t.sources.iter().map(|s| s.source).collect();
+    assert_eq!(names, ["tracker", "dht", "pex", "lsd", "manual", "other"]);
+    let src = |name: &str| t.sources.iter().find(|s| s.source == name).unwrap().clone();
+    assert!(src("tracker").enabled);
+    assert!(!src("dht").enabled, "the DHT is off");
+    assert_eq!(t.web_seeds.len(), 1);
+    assert_eq!(t.web_seeds[0].url, format!("http://127.0.0.1:{port}/ws/"));
+    // The seeder checks its data again, in place: the same client, every piece read.
+    let before = sapi.get(&id).unwrap();
+    let checked = before.pieces_checked;
+    let st = sapi.recheck(&id).unwrap();
+    assert!(
+        matches!(st.state.as_str(), "checking" | "seeding"),
+        "{st:?}"
+    );
+    wait_for("the recheck", 20, || {
+        sapi.get(&id).is_ok_and(|s| {
+            s.state == "seeding" && s.pieces_checked == checked + s.pieces as u64 && s.complete
+        })
+    });
+    assert_eq!(sapi.listen_addr(), Some(peer));
+    assert!(
+        sapi.get(&id).unwrap().uploaded >= before.uploaded,
+        "its counters kept"
+    );
+    // A magnet link with no info: nothing to check.
+    let m = sapi
+        .add(
+            Source::Magnet(format!("magnet:?xt=urn:btih:{}", "ef".repeat(20))),
+            AddRequest {
+                paused: true,
+                ..AddRequest::default()
+            },
+        )
+        .unwrap();
+    assert!(matches!(sapi.recheck(&m.id), Err(ApiError::BadRequest(_))));
 }

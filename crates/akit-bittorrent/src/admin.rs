@@ -37,9 +37,9 @@
 //! made on akio's logical pool, the request detached meanwhile, never on the API's I/O thread.
 //! What akio cannot do yet is refused by name, 501: a sequential download (akio's A320), a
 //! torrent's `max_conns` and `upload_slots` (A284). Files' priorities are fib's 0 to 7, set on
-//! akio's A287 (0 skips a file, 5 to 7 come first). A torrent's trackers are
-//! listed with their state unknown and a recheck adds the torrent again, until akio's A288
-//! ([`crate::client`]'s `inspect`).
+//! akio's A287 (0 skips a file, 5 to 7 come first). A torrent's trackers, peer sources and web
+//! seeds come with their state, and a recheck is in place (akio's A288, [`crate::client`]'s
+//! `inspect`).
 
 use std::fmt::Write as _;
 use std::net::SocketAddr;
@@ -145,7 +145,7 @@ fn not_allowed(methods: &[&str]) -> Response {
 fn api_error(e: &ApiError) -> Response {
     let status = match e {
         ApiError::NotFound => 404,
-        ApiError::Exists(_) => 409,
+        ApiError::Exists(_) | ApiError::CannotCheck => 409,
         ApiError::TooMany => 429,
         ApiError::Busy | ApiError::NotRunning | ApiError::TooManySubscribers => 503,
         ApiError::BadRequest(_) => 400,
@@ -426,8 +426,34 @@ fn peers_json(ps: &[PeerStatus]) -> String {
     b
 }
 
-/// fit's `Trackers`, every tracker's state unknown (fit's `unknownAnnounces`) and no sources,
-/// until akio's A288.
+/// A time of the API, RFC 3339, from seconds since 1970.
+fn time_json(b: &mut String, key: &str, secs: Option<i64>) {
+    if let Some(t) = secs {
+        let _ = write!(b, ",\"{key}\":");
+        write_string(b, &akit_roles::linktoken::rfc3339(t));
+    }
+}
+
+/// fit's `Announces`, its members in the object `b` is writing. What akio-bittorrent does not
+/// keep (a refusal told apart, a warning, `min interval`, a scrape) is left out or unknown.
+fn announces_json(b: &mut String, a: &crate::client::inspect::Announces) {
+    let _ = write!(b, "\"updating\":{}", a.updating);
+    time_json(b, "last_announce", a.last_announce);
+    if !a.error.is_empty() {
+        b.push_str(",\"error\":");
+        write_string(b, &a.error);
+    }
+    let _ = write!(b, ",\"fails\":{}", a.fails);
+    time_json(b, "next_announce", a.next_announce);
+    let _ = write!(
+        b,
+        ",\"interval\":{},\"min_interval\":0,\"peers\":{},\"seeders\":{},\"leechers\":{},\"downloaded\":-1",
+        a.interval, a.peers, a.seeders, a.leechers
+    );
+}
+
+/// fit's `Trackers`: each tracker's announces, the peers' sources and the web seeds' state
+/// (akio's A288).
 fn trackers_json(t: &Trackers) -> String {
     let mut b = String::from("{\"trackers\":[");
     for (i, tr) in t.trackers.iter().enumerate() {
@@ -436,20 +462,46 @@ fn trackers_json(t: &Trackers) -> String {
         }
         b.push_str("{\"url\":");
         write_string(&mut b, &tr.url);
+        let _ = write!(b, ",\"tier\":{},", tr.tier);
+        announces_json(&mut b, &tr.announces);
+        if let Some(v2) = &tr.v2 {
+            b.push_str(",\"v2\":{");
+            announces_json(&mut b, v2);
+            b.push('}');
+        }
+        b.push('}');
+    }
+    b.push_str("],\"sources\":[");
+    for (i, s) in t.sources.iter().enumerate() {
+        if i > 0 {
+            b.push(',');
+        }
+        b.push_str("{\"source\":");
+        write_string(&mut b, s.source);
         let _ = write!(
             b,
-            ",\"tier\":{},\"updating\":false,\"fails\":0,\"interval\":0,\"min_interval\":0,\"peers\":0,\"seeders\":-1,\"leechers\":-1,\"downloaded\":-1}}",
-            tr.tier
+            ",\"enabled\":{},\"candidates\":{},\"connected\":{}}}",
+            s.enabled, s.candidates, s.connected
         );
     }
-    b.push_str("],\"sources\":[],\"web_seeds\":[");
-    for (i, u) in t.web_seeds.iter().enumerate() {
+    b.push_str("],\"web_seeds\":[");
+    for (i, w) in t.web_seeds.iter().enumerate() {
         if i > 0 {
             b.push(',');
         }
         b.push_str("{\"url\":");
-        write_string(&mut b, u);
-        b.push_str(",\"active\":0,\"fails\":0,\"dropped\":false}");
+        write_string(&mut b, &w.url);
+        let _ = write!(
+            b,
+            ",\"active\":{},\"fails\":{},\"dropped\":false",
+            w.active, w.fails
+        );
+        if !w.error.is_empty() {
+            b.push_str(",\"error\":");
+            write_string(&mut b, &w.error);
+        }
+        time_json(&mut b, "next_try", w.next_try);
+        b.push('}');
     }
     b.push_str("]}\n");
     b

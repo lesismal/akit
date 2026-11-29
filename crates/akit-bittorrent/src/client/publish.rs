@@ -286,17 +286,9 @@ fn units(cfg: &BitTorrentPublish, w: Walk) -> (Vec<Unit>, Vec<String>) {
     let mut problems = w.problems;
     let (max_files, max_bytes) = (cfg.files_max(), cfg.total_bytes());
     if cfg.whole_dir {
+        // The files walked, what it left out (dotfiles, symbolic links, `files`, `exclude`)
+        // not among them: akio's `Builder::build_path_files` (A288) builds just those.
         let total: u64 = w.files.iter().map(|f| f.stamp.size).sum();
-        if w.left_out {
-            // akio's Builder takes a directory whole: one with files left out (dotfiles,
-            // symbolic links, files or exclude) cannot be built as fit builds it.
-            problems.push(
-                "whole_dir: the directory has files left out, which akio-bittorrent's builder of a \
-                 directory would put in: not published"
-                    .to_owned(),
-            );
-            return (Vec::new(), problems);
-        }
         if w.files.len() > max_files || total > max_bytes || w.files.is_empty() {
             problems.push(format!(
                 "whole_dir: {} files of {total} bytes, past max_files {max_files} or max_total_bytes {max_bytes}, or none: not published",
@@ -334,8 +326,14 @@ fn units(cfg: &BitTorrentPublish, w: Walk) -> (Vec<Unit>, Vec<String>) {
     (out, problems)
 }
 
-/// Builds the torrent of `u` in entry `cfg` whose directory is `dir`.
-fn build(cfg: &BitTorrentPublish, dir: &Path, u: &Unit) -> Result<MetaInfo, String> {
+/// Builds the torrent of `u` in entry `cfg` whose directory is `dir`; `stop` set stops it part
+/// way (akio's A288, `Builder::stop_flag`).
+fn build(
+    cfg: &BitTorrentPublish,
+    dir: &Path,
+    u: &Unit,
+    stop: &Arc<AtomicBool>,
+) -> Result<MetaInfo, String> {
     let size: u64 = u.files.iter().map(|f| f.stamp.size).sum();
     let pl = if cfg.piece_length > 0 {
         u32::try_from(cfg.piece_length).unwrap_or(16 << 20)
@@ -354,7 +352,8 @@ fn build(cfg: &BitTorrentPublish, dir: &Path, u: &Unit) -> Result<MetaInfo, Stri
     let mut b = Builder::new(name)
         .piece_length(pl)
         .version(TorrentVersion::Hybrid)
-        .private(cfg.private);
+        .private(cfg.private)
+        .stop_flag(Arc::clone(stop));
     for a in &cfg.announce {
         b = b.tracker(a.clone());
     }
@@ -373,7 +372,18 @@ fn build(cfg: &BitTorrentPublish, dir: &Path, u: &Unit) -> Result<MetaInfo, Stri
         };
         b = b.web_seed(ws);
     }
-    let mi = b.build_path(&path).map_err(|e| e.to_string())?;
+    let mi = if u.path.is_empty() {
+        // The directory's files walked, and only those (A288).
+        let files: Vec<Vec<String>> = u
+            .files
+            .iter()
+            .map(|f| f.rel.split('/').map(str::to_owned).collect())
+            .collect();
+        b.build_path_files(&path, &files)
+    } else {
+        b.build_path(&path)
+    }
+    .map_err(|e| e.to_string())?;
     // As a client reads it back.
     MetaInfo::parse(&mi.to_bytes()).map_err(|e| e.to_string())
 }
@@ -584,7 +594,7 @@ fn run_entry(
                     let results: Vec<(Unit, Result<MetaInfo, String>)> = std::thread::scope(|s| {
                         let hs: Vec<_> = batch
                             .iter()
-                            .map(|u| (u.clone(), s.spawn(|| build(&cfg, &dir, u))))
+                            .map(|u| (u.clone(), s.spawn(|| build(&cfg, &dir, u, &stop))))
                             .collect();
                         hs.into_iter()
                             .map(|(u, h)| {
@@ -733,8 +743,8 @@ impl Publisher {
                 Arc::clone(&stop),
                 root.join(&w.name),
             );
-            // A thread of the entry's own; never joined: a build under way (akio's Builder
-            // cannot be stopped) ends on its own, its result dropped.
+            // A thread of the entry's own; never joined: a build under way stops at its next
+            // read once `stop` is set (A288), its result dropped.
             let _ = std::thread::Builder::new()
                 .name(format!("akit-bt-publish-{}", w.name))
                 .spawn(move || run_entry(c, cl, state, st, sp, rx));

@@ -127,7 +127,7 @@
 | A285 | tracker 服务器的存储：所有 peer 的上限、原地修改上限和 TTL、列出并计数其种子（fib 的 A85） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；tracker 角色（akit-bittorrent）使用它：读取 `max_peers`（`max_total_peers`），重载原地设置上限（`set_config`），统计和指标中有 `peers`，列出公开 tracker 的种子（`range`）：上限变化时新建存储和对 `max_peers` 的拒绝已移除；其 HTTP 和 UDP 仍为 akit 自己的实现（决定第 110 行） | 11 | I151 |
 | A286 | 磁力链接的种子在其 info 到达后使用自己的存储目录（fib 的 `StorageOpener`） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：每个种子以 `AddOptions::dir`（其目录或其分类的目录）添加，磁力链接的存储在其 info 到达后在那里建立：元数据到达后移除并重新添加磁力链接种子的做法已移除 | — | I153 |
 | A287 | 等待分片并优先请求它们的种子字节读取器，以及文件优先级 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：添加时和 Admin API 的 PATCH 中的文件优先级（fib 的 0 到 7，保存在 `torrents.json` 中，以 `set_file_priorities` 设置），种子在有了想要的分片后即完成：其 501 已移除；`bt_stream` 基于 `Torrent::reader` 读取（I155）；顺序下载和文件已有的字节数属于 A320 | 1 | I155 |
-| A288 | 种子的 tracker 及其 announce、peer 来源和 web seed 的状态，以及原地重新校验（fib 的 A87、A88）；构建选定文件、可停止的构建器 | 已进入 akio 的 main，尚未锁定（akio `8f165a95`，ADR-196）：`Torrent::trackers`、`web_seeds`、`recheck`、`PeerInfo::source`；`Builder::build_path_files`、`stop_flag` | — | I157, I156 |
+| A288 | 种子的 tracker 及其 announce、peer 来源和 web seed 的状态，以及原地重新校验（fib 的 A87、A88）；构建选定文件、可停止的构建器 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：`/bittorrent/torrents/{id}/trackers` 给出每个 tracker 的 announce、按来源的 peer 和 web seed 的状态，原地重新校验（`Torrent::recheck`），`whole_dir` 以遍历到的文件构建（`build_path_files`），构建随其条目停止（`stop_flag`）：未知状态、以重新添加做的重新校验、对有排除文件的目录的拒绝和运行到结束的构建均已移除 | — | I157, I156 |
 | A277 | 客户端响应所在连接的对端证书链，以及能把被拒绝的证书留给调用方查看的客户端 TLS 校验 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-193；集群管理端的传输（akit-cluster）使用它：每次调用保留其连接验证过的证书链，被拒绝的证书来自 `ClientError::Tls`；探测已移除 | 1, 15 | I132–I139c |
 | A295 | akio-media 的 MP4 读取器：跳过样本表的探测，以及构建之前就知道表的大小 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；媒体库的扫描（akit-media）使用它：用 `mp4::Prober` 探测文件，每个文件读取若干 KB，轨道的表在读取前由 `index_bytes_estimate` 估算大小，电影缓存据此接纳电影；为探测而整个读取 `moov` 的做法已移除。媒体数据被截断的文件会被列出，在提供时被拒绝，与 fit 相同。 | 4 | I141 |
 | A296 | 处理器可在其引擎上设置的定时器 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-195；akit-media 使用它：`vod` 和 media_tokens 撤销的挂起请求使用 `Suspended::deadline`，频道的挂钟使用 `akio::timer::after_send`；截止时间线程已移除 | 1, 4 | I142, I145, I146 |
@@ -2430,9 +2430,9 @@ hash 和授权请求的钩子（`TrackerConfig::allow_fn`、`authorize`），其
 
 ## A288 种子的 tracker 和 web seed 的状态，以及原地重新校验
 
-**完成。** 已进入 akio 的 main，尚未锁定（akio `8f165a95`，ADR-196）。`Torrent::trackers() -> Vec<TrackerState>`（上一次和下一次 announce、间隔、是否进行中、成功次数、失败次数和最后的错误、peer、做种者、下载者），`Torrent::web_seeds() -> Vec<WebSeedState>`，`PeerInfo::source: PeerSource`（`Tracker`、`Dht`、`Pex`、`Lsd`、`Incoming`、`Manual`），`Torrent::reannounce`，以及在磁盘池上原地进行的 `Torrent::recheck()`（断开 peer，之后重新拨号）。为 I156：`metainfo::Builder::build_path_files(root, files)` 用根目录下列出的文件构建种子，`Builder::stop_flag(Arc<AtomicBool>)` 让构建中途以 `MetaError::Stopped` 停止。
+**完成。** 已进入 akio 的 main（akio `8f165a95`，ADR-196），自 `4e6ee715` 起已固定。`Torrent::trackers() -> Vec<TrackerState>`（上一次和下一次 announce、间隔、是否进行中、成功次数、失败次数和最后的错误、peer、做种者、下载者），`Torrent::web_seeds() -> Vec<WebSeedState>`，`PeerInfo::source: PeerSource`（`Tracker`、`Dht`、`Pex`、`Lsd`、`Incoming`、`Manual`），`Torrent::reannounce`，以及在磁盘池上原地进行的 `Torrent::recheck()`（断开 peer，之后重新拨号）。为 I156：`metainfo::Builder::build_path_files(root, files)` 用根目录下列出的文件构建种子，`Builder::stop_flag(Arc<AtomicBool>)` 让构建中途以 `MetaError::Stopped` 停止。
 
-**状态。** 由 I150 为 I157 提出（2026-11-27）。
+**状态。** 由 I150 为 I157 和 I156 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色使用它（2026-11-29）：种子的 tracker 带有其 announce 状态（上次和下次、间隔、失败次数和错误、peer 数、做种者、下载者；混合种子的 v2 哈希作为 `v2`），按来源的 peer 和 web seed 的状态，重新校验原地进行，保留种子的位置、计数和暂停状态；`whole_dir` 以 `build_path_files` 构建遍历保留的文件，停止的条目以 `stop_flag` 停止其构建。决定 042 的临时做法（未知状态、以重新添加种子做的重新校验、有排除文件时拒绝 `whole_dir`、运行到结束的构建）均已移除。akio 不保存的内容（区分出的拒绝、警告、`min interval`、scrape、按来源已知的地址）被省略或标为未知（决定第 112 行）。
 
 **问题。** fit 的 Admin API 和页面显示每个 tracker 的 announce（上次、下次、错误、得到的 peer）、peer 来源和 web seed 的状态
 （fib 的 A87），并原地重新校验种子的数据（fib 的 A88）。

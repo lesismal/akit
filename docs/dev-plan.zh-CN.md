@@ -2050,7 +2050,7 @@ fit 的 I196–I210（其 [BitTorrent 指南](https://github.com/lesismal/fit/bl
   池上构建为混合种子，原地做种，web seed 指向 akit 的静态文件，跟随磁盘变化。
 - **涉及**：`akit-bittorrent`、`akit-config`。
 - **fit**：`bittorrent/{publish,publish_walk}.go`、`handler/btpublish`；I202、I209。
-- **状态**：done（2026-11-28）。见进度日志。在 akio 的 A288 之前，`whole_dir` 只发布没有被排除内容的目录，构建运行到结束。
+- **状态**：done（2026-11-28）。见进度日志。自 akio 的 A288 起（2026-11-29），`whole_dir` 构建遍历保留的文件，构建随其条目停止。
 
 ### I157 BitTorrent VIII：Admin API、事件、`akit bt`、指标
 
@@ -2059,7 +2059,7 @@ fit 的 I196–I210（其 [BitTorrent 指南](https://github.com/lesismal/fit/bl
 - **涉及**：`akit-bittorrent`、`akit-admin`、`akit`、`akit-observe`。
 - **fit**：`admin/bittorrent.go`、`admin/btevents.go`、`cli/bt.go`、`bittorrent/{events,inspect,
   metrics}.go`；I203、I210。
-- **状态**：done（2026-11-28）。见进度日志。种子的 tracker 状态和原地重新校验等待 akio 的 A288（权宜做法见决策 042），顺序下载和文件优先级等待 A287；`akit bt rss` 随 I159 提供。
+- **状态**：done（2026-11-28）。见进度日志。自 akio 的 A287 和 A288 起（2026-11-29），种子的 tracker 带有其状态，重新校验原地进行，文件有优先级；顺序下载等待 akio 的 A320；`akit bt rss` 随 I159 提供。
 
 ### I158 BitTorrent IX：页面
 

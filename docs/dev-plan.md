@@ -2461,8 +2461,8 @@ waits for the Cluster management track.
   static files, following the disk.
 - **Touches**: `akit-bittorrent`, `akit-config`.
 - **fit**: `bittorrent/{publish,publish_walk}.go`, `handler/btpublish`; I202, I209.
-- **Status**: done (2026-11-28). See the progress log. `whole_dir` publishes a directory with
-  nothing left out, and a build runs to its end, until akio's A288.
+- **Status**: done (2026-11-28). See the progress log. Since akio's A288 (2026-11-29)
+  `whole_dir` builds the files the walk keeps, and a build stops with its entry.
 
 ### I157 BitTorrent VIII: the Admin API, events, `akit bt`, metrics
 
@@ -2472,9 +2472,9 @@ waits for the Cluster management track.
 - **Touches**: `akit-bittorrent`, `akit-admin`, `akit`, `akit-observe`.
 - **fit**: `admin/bittorrent.go`, `admin/btevents.go`, `cli/bt.go`, `bittorrent/{events,inspect,
   metrics}.go`; I203, I210.
-- **Status**: done (2026-11-28). See the progress log. A torrent's trackers' state and a recheck in
-  place wait for akio's A288 (stopgaps in decision 042), a sequential download and file
-  priorities for A287; `akit bt rss` comes with I159.
+- **Status**: done (2026-11-28). See the progress log. Since akio's A287 and A288 (2026-11-29) a
+  torrent's trackers come with their state, a recheck is in place and files have priorities; a
+  sequential download waits for akio's A320; `akit bt rss` comes with I159.
 
 ### I158 BitTorrent IX: the pages
 

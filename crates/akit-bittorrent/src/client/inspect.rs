@@ -3,12 +3,8 @@
 //! trackers and web seeds, a recheck, its category, the alternative rates' state, the publish
 //! entries, the event stream.
 //!
-//! Two of fit's need what akio-bittorrent does not give yet (akio's A288): the state of a
-//! torrent's announces to each tracker, its peer sources and its web seeds' state, which are
-//! listed as its .torrent file and magnet link name them, their state unknown, as fit lists them
-//! for a torrent its client does not run; and a recheck in place, which is done by adding the
-//! torrent again without its resume data: it checks every piece, but its peers are dialed again
-//! and its session's counters start from zero. A file's bytes had are known only where the
+//! A torrent's trackers with their announces, its peer sources and its web seeds' state, and a
+//! recheck in place, are akio-bittorrent's (akio's A288). A file's bytes had are known only where the
 //! torrent's are (one file, every piece, or none) until akio gives the pieces had (akio's A320).
 //! Files' priorities are fib's 0 to 7, kept in `torrents.json` as fit keeps them and set in
 //! akio-bittorrent's three (akio's A287): 0 skips a file, 1 to 4 are normal, 5 to 7 come first.
@@ -22,7 +18,7 @@ use akio_http::BodyStream;
 
 use super::events::{Hub, Refused};
 use super::publish::EntryStatus;
-use super::{ApiError, ClientApi, Status, lock, metrics, start, state};
+use super::{ApiError, ClientApi, Status, lock, state};
 
 /// fib's normal priority, which a file has unless one is set.
 pub const PRIORITY_NORMAL: u8 = 4;
@@ -73,22 +69,206 @@ pub struct PeerStatus {
     pub peer_choking: bool,
 }
 
-/// A tracker of a torrent, as its .torrent file or magnet link names it.
+/// The state of a torrent's announces to a tracker under one info hash, fit's `Announces` from
+/// akio-bittorrent's `TrackerState` (akio's A288). Times are seconds since 1970.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Announces {
+    /// An announce is under way.
+    pub updating: bool,
+    /// When the last announce ended; none before the first.
+    pub last_announce: Option<i64>,
+    /// Its error, `""` when the tracker answered.
+    pub error: String,
+    /// Announces failed since the last it answered.
+    pub fails: u32,
+    /// When the torrent announces next; none while it does not run.
+    pub next_announce: Option<i64>,
+    /// The interval of its last answer, in seconds.
+    pub interval: u64,
+    /// Peers its last answer listed.
+    pub peers: usize,
+    /// The counts of its last answer; -1 when not known.
+    pub seeders: i64,
+    /// Leechers.
+    pub leechers: i64,
+}
+
+impl Announces {
+    /// A tracker not announced to (fit's `unknownAnnounces`).
+    const UNKNOWN: Announces = Announces {
+        updating: false,
+        last_announce: None,
+        error: String::new(),
+        fails: 0,
+        next_announce: None,
+        interval: 0,
+        peers: 0,
+        seeders: -1,
+        leechers: -1,
+    };
+}
+
+/// A tracker of a torrent and the state of its announces, fit's `TrackerStatus`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrackerStatus {
     /// Its URL.
     pub url: String,
     /// Its tier (BEP 12), from 0.
     pub tier: usize,
+    /// The state under the torrent's v1 (or only) info hash.
+    pub announces: Announces,
+    /// The state under a hybrid torrent's truncated v2 hash.
+    pub v2: Option<Announces>,
 }
 
-/// A torrent's trackers and web seeds, fit's `Trackers` with their state unknown (akio's A288).
+/// A source of a torrent's peers, fit's `SourceStatus`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceStatus {
+    /// `tracker`, `dht`, `pex`, `lsd`, `manual` or `other`.
+    pub source: &'static str,
+    /// The source is used for the torrent.
+    pub enabled: bool,
+    /// The peers from it: those connected, as akio-bittorrent keeps no count of the addresses
+    /// it was given by source (decision row 112).
+    pub candidates: usize,
+    /// The peers from it connected.
+    pub connected: usize,
+}
+
+/// A web seed (BEP 19) of a torrent, fit's `WebSeedStatus`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WebSeedStatus {
+    /// Its URL.
+    pub url: String,
+    /// Pieces being fetched from it.
+    pub active: usize,
+    /// Its failures in a row.
+    pub fails: u32,
+    /// The last failure.
+    pub error: String,
+    /// When it is tried again after one, seconds since 1970.
+    pub next_try: Option<i64>,
+}
+
+/// A torrent's trackers, peer sources and web seeds, fit's `Trackers`.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Trackers {
     /// Its trackers, by tier.
     pub trackers: Vec<TrackerStatus>,
+    /// Its peers' sources, while it runs.
+    pub sources: Vec<SourceStatus>,
     /// Its web seeds (http and https).
-    pub web_seeds: Vec<String>,
+    pub web_seeds: Vec<WebSeedStatus>,
+}
+
+/// Seconds since 1970 of `at`, an `Instant` of this process.
+fn wall(at: std::time::Instant) -> i64 {
+    let now = std::time::Instant::now();
+    let sys = std::time::SystemTime::now();
+    let t = if at <= now {
+        sys.checked_sub(now.duration_since(at))
+    } else {
+        sys.checked_add(at.duration_since(now))
+    };
+    t.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
+}
+
+fn announces_of(s: &akio_bittorrent::client::TrackerState, running: bool) -> Announces {
+    let count = |v: Option<u32>| v.map_or(-1, i64::from);
+    Announces {
+        updating: s.updating,
+        last_announce: s.last.map(wall),
+        error: s.last_error.clone().unwrap_or_default(),
+        fails: s.fails,
+        next_announce: running.then(|| wall(s.next)),
+        interval: s.interval.as_secs(),
+        peers: s.peers,
+        seeders: count(s.seeders),
+        leechers: count(s.leechers),
+    }
+}
+
+/// What `t` reports of its trackers, sources and web seeds (akio's A288), the trackers in the
+/// tiers `listed` gives them; `cfg` says which sources are on.
+fn reported(
+    t: &Torrent,
+    listed: &[(String, usize)],
+    cfg: &akit_config::bittorrent::BitTorrentClient,
+) -> Trackers {
+    use akio_bittorrent::client::{PeerSource, TorrentStatus};
+    let running = !matches!(t.stats().status, TorrentStatus::Paused);
+    let v1 = t.info_hash();
+    let mut out = Trackers::default();
+    for s in t.trackers() {
+        let a = announces_of(&s, running);
+        if let Some(tr) = out.trackers.iter_mut().find(|x| x.url == s.url) {
+            if s.info_hash == v1 {
+                tr.v2 = Some(std::mem::replace(&mut tr.announces, a));
+            } else {
+                tr.v2 = Some(a);
+            }
+            continue;
+        }
+        let tier = listed
+            .iter()
+            .find(|(u, _)| *u == s.url)
+            .map_or(listed.len(), |(_, t)| *t);
+        out.trackers.push(TrackerStatus {
+            url: s.url,
+            tier,
+            announces: a,
+            v2: None,
+        });
+    }
+    out.trackers.sort_by_key(|t| t.tier);
+    let private = t.info().is_some_and(|i| i.private);
+    let peers = t.peers();
+    let mut by = |name: &'static str, enabled: bool, of: &dyn Fn(PeerSource) -> bool| {
+        let n = peers.iter().filter(|p| of(p.source)).count();
+        out.sources.push(SourceStatus {
+            source: name,
+            enabled,
+            candidates: n,
+            connected: n,
+        });
+    };
+    by(
+        "tracker",
+        !listed.is_empty() || !out.trackers.is_empty(),
+        &|s| s == PeerSource::Tracker,
+    );
+    by("dht", cfg.dht_on() && !private, &|s| s == PeerSource::Dht);
+    by("pex", cfg.pex_on() && !private, &|s| s == PeerSource::Pex);
+    by("lsd", cfg.lsd && !private, &|s| s == PeerSource::Lsd);
+    by("manual", true, &|s| s == PeerSource::Manual);
+    by("other", true, &|s| {
+        !matches!(
+            s,
+            PeerSource::Tracker
+                | PeerSource::Dht
+                | PeerSource::Pex
+                | PeerSource::Lsd
+                | PeerSource::Manual
+        )
+    });
+    for w in t.web_seeds() {
+        if !(w.url.starts_with("http://") || w.url.starts_with("https://")) {
+            continue;
+        }
+        out.web_seeds.push(WebSeedStatus {
+            active: usize::from(w.piece.is_some()),
+            fails: w.fails,
+            error: w.last_error.unwrap_or_default(),
+            next_try: w
+                .retry_in
+                .filter(|d| !d.is_zero())
+                .and_then(|d| std::time::Instant::now().checked_add(d))
+                .map(wall),
+            url: w.url,
+        });
+    }
+    out
 }
 
 /// The alternative rates, fit's `AltSpeedStatus`.
@@ -106,9 +286,10 @@ pub struct AltSpeedStatus {
     pub download_rate: u64,
 }
 
-/// The trackers and web seeds `mi` and `magnet` name, fit's `listed`.
-fn listed(mi: Option<&MetaInfo>, magnet: &str) -> Trackers {
-    let mut out = Trackers::default();
+/// The trackers, by tier, and the web seeds `mi` and `magnet` name, fit's `listed`.
+fn listed(mi: Option<&MetaInfo>, magnet: &str) -> (Vec<(String, usize)>, Vec<String>) {
+    let mut trackers: Vec<(String, usize)> = Vec::new();
+    let mut seeds = Vec::new();
     if let Some(mi) = mi {
         let tiers: Vec<Vec<String>> = if mi.announce_list.is_empty() {
             mi.announce.iter().map(|a| vec![a.clone()]).collect()
@@ -117,29 +298,28 @@ fn listed(mi: Option<&MetaInfo>, magnet: &str) -> Trackers {
         };
         for (tier, urls) in tiers.into_iter().enumerate() {
             for url in urls {
-                out.trackers.push(TrackerStatus { url, tier });
+                trackers.push((url, tier));
             }
         }
-        out.web_seeds.extend(mi.url_list.iter().cloned());
+        seeds.extend(mi.url_list.iter().cloned());
     }
     if !magnet.is_empty() {
         if let Ok(m) = Magnet::parse(magnet) {
             for u in m.trackers {
-                if !out.trackers.iter().any(|t| t.url == u) {
-                    let tier = out.trackers.len();
-                    out.trackers.push(TrackerStatus { url: u, tier });
+                if !trackers.iter().any(|(t, _)| *t == u) {
+                    let tier = trackers.len();
+                    trackers.push((u, tier));
                 }
             }
             for u in m.web_seeds {
-                if !out.web_seeds.contains(&u) {
-                    out.web_seeds.push(u);
+                if !seeds.contains(&u) {
+                    seeds.push(u);
                 }
             }
         }
     }
-    out.web_seeds
-        .retain(|u| u.starts_with("http://") || u.starts_with("https://"));
-    out
+    seeds.retain(|u| u.starts_with("http://") || u.starts_with("https://"));
+    (trackers, seeds)
 }
 
 /// The files of `r`'s info dictionary, once known.
@@ -311,8 +491,10 @@ impl ClientApi {
         })
     }
 
-    /// Torrent `id`'s trackers and web seeds as its .torrent file and magnet link name them,
-    /// their state unknown until akio's A288.
+    /// Torrent `id`'s trackers with the state of their announces, in tier order, the sources
+    /// of its peers and its web seeds with theirs (akio's A288), fit's `Trackers`. While the
+    /// torrent is not in the client (a broken one) the trackers and web seeds its .torrent file
+    /// or magnet link names are listed, their state unknown, and no sources.
     ///
     /// # Errors
     ///
@@ -324,45 +506,62 @@ impl ClientApi {
             let mi =
                 r.mi.clone()
                     .or_else(|| r.torrent.as_ref().and_then(Torrent::metainfo));
-            Ok(listed(mi.as_ref(), &r.entry.magnet))
+            let (trackers, seeds) = listed(mi.as_ref(), &r.entry.magnet);
+            if let Some(t) = &r.torrent {
+                return Ok(reported(t, &trackers, &run.cfg));
+            }
+            Ok(Trackers {
+                trackers: trackers
+                    .into_iter()
+                    .map(|(url, tier)| TrackerStatus {
+                        url,
+                        tier,
+                        announces: Announces::UNKNOWN,
+                        v2: None,
+                    })
+                    .collect(),
+                sources: Vec::new(),
+                web_seeds: seeds
+                    .into_iter()
+                    .map(|url| WebSeedStatus {
+                        url,
+                        active: 0,
+                        fails: 0,
+                        error: String::new(),
+                        next_try: None,
+                    })
+                    .collect(),
+            })
         })
     }
 
-    /// Checks torrent `id`'s data again, every piece: until akio's A288 gives a recheck in
-    /// place, the torrent is added again without its resume data, which checks it all; it dials
-    /// its peers again, and keeps its place, limits and pause. A magnet link whose info has not
-    /// come has nothing to check.
+    /// Checks torrent `id`'s data again, every piece, in place (akio's A288,
+    /// `Torrent::recheck`, fit's `Recheck`): it keeps its place, priorities, limits, pause and
+    /// counters, its peers dropped and dialed again after; its resume data is removed, so that
+    /// a restart in the middle checks it all again. A magnet link whose info has not come has
+    /// nothing to check.
     ///
     /// # Errors
     ///
-    /// Not running, no such torrent, its info not known, the state not written.
+    /// Not running, no such torrent, its info not known, a check running already
+    /// ([`ApiError::CannotCheck`]).
     pub fn recheck(&self, id: &str) -> Result<Status, ApiError> {
-        let meters = &self.0.meters;
         self.with(|run| {
             let i = run.find(id).ok_or(ApiError::NotFound)?;
-            let seed = run.seed();
-            let data_dir = run.data_dir.clone();
-            let client = run.client.clone();
             let r = run.recs.get_mut(i).ok_or(ApiError::NotFound)?;
-            let mi =
-                r.mi.clone()
-                    .or_else(|| r.torrent.as_ref().and_then(Torrent::metainfo))
-                    .ok_or_else(|| {
-                        ApiError::BadRequest("its info is not known yet: nothing to check".into())
-                    })?;
-            metrics::account_one(r, &mut lock(meters));
-            if let Some(t) = r.torrent.take() {
-                t.pause();
-                client.remove(&t.info_hash());
+            let Some(t) = r.torrent.clone() else {
+                return Err(ApiError::CannotCheck);
+            };
+            if t.info().is_none() {
+                return Err(ApiError::BadRequest(
+                    "its info is not known yet: nothing to check".into(),
+                ));
             }
-            let _ = std::fs::remove_file(state::resume_path(&data_dir, &r.entry.id));
-            r.mi = Some(mi);
+            if !t.recheck() {
+                return Err(ApiError::CannotCheck);
+            }
             r.err.clear();
-            r.entry.completed = false;
-            start(&client, r, seed);
-            run.apply_limits();
-            run.schedule();
-            run.save().map_err(ApiError::Io)?;
+            let _ = std::fs::remove_file(state::resume_path(&run.data_dir, &r.entry.id));
             run.recs
                 .get(i)
                 .map(|r| run.status(r))
