@@ -122,7 +122,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A265 | akio-media's SRT server: the query of an access control stream ID's resource (`#!::r=live/cam?token=T,m=publish`) split from the stream's path, as of a plain one | requested by I122 | 19 | I122 |
 | A266 | akio-media's `HttpFlv` and `Hls` under a path prefix, the request's path left as it came; one `Hls` serving both segment formats (`?format=`) | requested by I123 | 13, 19 | I123 |
 | A267 | akio-media's WHEP: an offer for a stream with no publisher held until one comes, within a wait (and a bound on those held), and a viewer whose publisher leaves kept for the next one within a wait | requested by I124 | 10, 11, 19 | I124 |
-| A268 | An `RtcServer` on a UDP listener bound to port 0: its host candidates taking the port the listener bound | requested by I124 | 19 | I124 |
+| A268 | An `RtcServer` on a UDP listener bound to port 0: its host candidates taking the port the listener bound | on akio's main (`932474df`, akio's ADR-192), not pinned yet | 19 | I124 |
 | A264 | akio-media's RTSP server: a hook on each request (its method, URL, `Authorization` and the connection's session) that may answer it; DESCRIBE asked of the hub's play hook; an idle deadline for a connection without a session | requested by I120 | 4, 19 | I122 |
 | A283 | The BitTorrent client on the caller's engine (fit's fib A79) | requested; stopgap: the client on an engine of its own | 16 | I152 |
 | A284 | The BitTorrent client's peers refused by address, its connections and dials bounded, its limits changed at run time (fib's A77, A78) | requested; until then the client's `access`, `max_conns`, `max_half_open` and `disk_queue_bytes` are refused as not supported yet | 11 | I152, I154 |
@@ -130,16 +130,16 @@ first; its status here records the branch, then the akio commit akit pins.
 | A286 | A torrent's own storage directory for a magnet link, once its info arrives (fib's `StorageOpener`) | requested | — | I153 |
 | A287 | A reader of a torrent's bytes that waits for their pieces and asks for them first, and file priorities | requested | 1 | I155 |
 | A288 | A torrent's trackers with their announces, its peer sources and web seeds' state, and a recheck in place (fib's A87, A88); a builder of chosen files that stops | requested | — | I157, I156 |
-| A277 | A client response's peer certificate chain, and a client TLS verifier that keeps a certificate it refused for the caller to see | requested by I132; a recorded stopgap (a probe of the member's certificate) | 1, 15 | I132–I139c |
+| A277 | A client response's peer certificate chain, and a client TLS verifier that keeps a certificate it refused for the caller to see | on akio's main (`d299b182`, akio's ADR-193), not pinned yet; stopgap until the pin moves: a probe of the member's certificate | 1, 15 | I132–I139c |
 | A295 | akio-media's MP4 reader: a probe that skips the sample tables, and a table's size before it is built | requested; nothing waits for it: a probe parses the whole `moov`, bounded by the library's bounds | 4 | I141 |
-| A296 | A timer a handler can set on its engine | requested; stopgap: akit-media's deadline thread (`vod`'s timeouts, channels' pace, push retries) | 1, 4 | I142, I145, I146 |
+| A296 | A timer a handler can set on its engine | on akio's main (`8dff4488`, akio's ADR-195), not pinned yet; stopgap until the pin moves: akit-media's deadline thread | 1, 4 | I142, I145, I146 |
 | A297 | akio-media's RTMP client over TLS (`rtmps://`) | requested; `rtmps://` push targets refused as not supported yet | — | I146 |
 | A298 | akio-media's RTMP and SRT clients tell their owner when a session goes live and ends, with what it sent | requested; stopgap: an RTMP push retried by its client's `Reconnect` and restarted by a watch of its stream; an SRT push dialed with a session handler of akit's own | 1 | I146 |
 | A301 | `H2Client` ends its connection at the engine's graceful shutdown (`GOAWAY`; closed now with no stream open, else after its last), as the HTTP/1 client closes its idle ones | on akio's main and pinned (since `db34bfd7`): `H2Acceptor::on_shutdown`; akit's stopgap (`EngineSlot::shutdown`) removed | 4, 10 | I18, I18b |
 | A302 | `Conn::close` on io_uring resets a TCP connection whose received data it did not deliver, as on epoll (or a `Conn::abort` that closes with a reset): today a receive in flight takes the data after the shutdown, so the peer, facing a zero window, is never reset | on akio's main and pinned (since `5893a0ed`): suggestion (a), akio's ADR-188 (`SO_LINGER` 0 when input was not delivered; `akio_sys::reset_on_close`); fastcgi.rs `cut_connections` passes on io_uring | — | I75 |
 | A303 | Linked backpressure that holds under work stealing (ADR-104): a held upstream read (akio-http's `ResponseBody::hold_reads`, under akit's `Download::hold_reads`) and a full downstream write (`BodyStream::queued_bytes`, `on_drain`) bound what a streamed relay holds, as on event loops | on akio's main and pinned (since `2575a253`): not backpressure but akio-buf's per-thread caches, now at most 256 KiB of a size class a thread (akio's ADR-190); akit's stopgap (`akit_runtime::scheduled`, decision 91) removed: akit's listeners take akio's default scheduling | 8, 11 | I16, I17, I18b |
 | A305 | A plain WebSocket's late queue (what other threads send while its handler's batch is open) counted in `WsSender::queued_bytes` and waited for by `on_drain`, bounded by the connection's `max_queued_bytes` rather than a fixed 4 MiB, and never dropped silently when the batch ends | on akio's main and pinned (since `2575a253`): akio's ADR-189; `large_transfers_both_ways` passes under load; a sealed WebSocket still ends on a refused send | 8, 9 | I103b |
-| A306 | A request made in process answered by an `akio_http::Service`: its handler run with a request built from a method, a path, header fields and a body, its answer (or its detached one) given to a callback | requested; stopgap: a member's Admin API answers its link's calls through a hop to its own listener on loopback | 93 | I139b |
+| A306 | A request made in process answered by an `akio_http::Service`: its handler run with a request built from a method, a path, header fields and a body, its answer (or its detached one) given to a callback | on akio's main (`e28f7d08`, akio's ADR-194), not pinned yet; stopgap until the pin moves: the loopback hop | 93 | I139b |
 | A311 | akio-http's reason phrases for every status Go's `net/http` names: today 412, 428, 422, 410, 416 and others go out as `Unknown` | requested; nothing waits for it (clients read the status code) | — | I163 |
 
 ## A1 TCP listeners on a running engine
@@ -2863,10 +2863,12 @@ warning dropped, and a republish wait of 10 seconds, as fit's.
 
 ## A268 An `RtcServer` on a listener bound to port 0
 
-**Status.** Requested by I124 (2026-11-27). Nothing waits for it: akit finds a free port with a
-socket of its own, closes it and binds the role's WebRTC listener to that port, as akio-media's
-own tests do; another process may take the port between the two (a stopgap recorded in
-[progress](progress.md)).
+**Status.** On akio's main (`932474df`, akio's ADR-192), not pinned yet, as suggested:
+`RtcServer::set_host_candidates(&self, addrs)` replaces the server's UDP host candidates (component
+1) for the peers made from then on, on any clone. Make the server with no addresses (port 0 ones are
+left out), bind its listener, read the port from `Engine::local_addrs` / `Engine::listeners` and
+give the addresses; TCP, RTCP, server-reflexive and relayed candidates are kept. The probe socket
+goes once akit's pin moves (requested by I124, 2026-11-27).
 
 **Problem.** An answer's host candidates name the port peers reach the server at, so
 `RtcServer::new` takes them before the listener it serves is bound; a listener on port 0, as fit's
@@ -3027,8 +3029,17 @@ only when nothing is left out, and lets a build it no longer wants end (decision
 
 ## A277 A client response's peer certificate chain, and a refused certificate kept for the caller
 
-**Status.** Requested by I132 (2026-11-27). Nothing waits for it: the cluster manager probes a
-member's certificate on a connection of its own (a stopgap recorded in [progress](progress.md)).
+**Status.** On akio's main (`d299b182`, akio's ADR-193), not pinned yet.
+`ClientResponse::peer_certificates` and `ResponseHead::peer_certificates` (`Option<Arc<[Vec<u8>]>>`,
+leaf first) carry the chain the answering connection's handshake verified, HTTP/1.1 and HTTP/2. A
+certificate the client refuses fails the request with `ClientError::Tls(Box<RefusedCertificate>)`
+(its `chain` as the server sent it, `reason`: `Refusal::{PinMismatch, Untrusted, Revocation}`, the
+alert and a message), told from `Io`/`Closed`; `H2Client::dial`/`connect` give an `io::Error` whose
+source is the `RefusedCertificate`; on a plain akio-tls connection
+`akio_tls::refused_certificate(c.inner())` reads it from `on_close`. The refused chain is unproven
+(the handshake stopped before the server showed it holds the key): to show and pin, as fit's
+`tls_untrusted`/`tls_pin_mismatch` do. The probe (`Transport::probe`) goes once akit's pin moves
+(requested by I132, 2026-11-27).
 
 **Problem.** fit's cluster manager (`cluster/transport.go`) checks a member's certificate itself in
 `VerifyConnection`, which every handshake runs, against a pin, the member's CAs or the system's,
@@ -3084,9 +3095,13 @@ cache admits a movie by the estimate before reading it, as fit's table cache doe
 
 ## A296 A timer a handler can set on its engine
 
-**Status.** Requested by I142 (2026-11-28). Nothing waits for it: akit's `vod` times the requests it
-suspends with a thread of akit-media's own (`deadline.rs`), a stopgap recorded in
-[progress](progress.md).
+**Status.** On akio's main (`8dff4488`, akio's ADR-195), not pinned yet. `Suspended::deadline(after,
+on_expiry) -> Deadline<Suspended>` (and `Detached::deadline`): whoever comes first gets the request,
+the work (`Deadline::take()`, which cancels the timer; `None` once the deadline passed) or
+`on_expiry` on akio-http's timer thread (`|s| s.resume(|ctx| ctx.text(503, ..))`). For the other
+timers (channels' pace, push retries) akio already had public ones: `akio::timer::after` on the
+calling I/O thread and `akio::timer::after_send` from any thread, cancellable (`SendTimer::cancel`);
+akit-media's deadline thread can go once the pin moves (requested by I142, 2026-11-28).
 
 **Problem.** A handler that suspends a request while work runs elsewhere (the media library's file
 pool) must answer it 503 past its `timeout` (fit's `vod` uses `time.AfterFunc`). akio-http's timers
@@ -3335,9 +3350,14 @@ fails for any other reason.
 
 ## A306 A request made in process, answered by a Service
 
-**Status.** Requested (2026-11-28, I139b). Stopgap: a member that links out to its manager
-answers the manager's calls with its Admin API through a hop to its own listener on loopback
-(`akit_cluster::linkmember::loopback_api`), so the API must listen on TCP (decision row 93).
+**Status.** On akio's main (`e28f7d08`, akio's ADR-194), not pinned yet.
+`akio_http::serve_local(&service, req: Request, reply)` (and `serve_local_with(.., Some(pool), ..)`
+for handlers that `detach_to_pool`: pass the link connection's `ConnInner::execute`; without one
+they are answered 503) runs the handler on the calling thread for a `Request` the caller builds
+(`Request::new`, its `headers`, `body`, `peer`); `reply` is called once, with the response given at
+once or from a `Detached`/`Suspended`, 500 when nothing answers, a streamed response gathered whole
+with its trailers, a file body read in. A streaming service gets the body as one chunk. The loopback
+hop (`linkmember::loopback_api`) goes once akit's pin moves (requested 2026-11-28, I139b).
 
 **Problem.** A member behind NAT dials its manager (fit's I149) and the manager's calls to its
 Admin API arrive over that WebSocket as messages: a method, a path, header fields and a body. fit
