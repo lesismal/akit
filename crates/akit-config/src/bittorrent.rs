@@ -8,7 +8,7 @@
 //! What fit reads and akit does not run yet is refused as not supported yet, each field by its
 //! iteration (the [plan](https://github.com/lesismal/akit/blob/main/docs/dev-plan.md#bittorrent)):
 //! the client's `categories`, `watch_dir`, `url_timeout` and `alt_speed` (I153, I154), its
-//! `access` and the limits akio-bittorrent does not set yet (akio's A284), `publish` (I156) and
+//! `access`, connection limits and `disk_queue_bytes` (I154b, akio's A284), `publish` (I156) and
 //! `rss` (I159); the tracker's `store` (I159).
 
 use std::time::Duration;
@@ -21,6 +21,12 @@ use crate::roles::{
     access_of, bool_opt, boolean, bytes, count, duration, list, role_console, text, text_at,
 };
 
+/// fit's `DefaultBTMaxConns`: the client's peer connections at once.
+pub const DEFAULT_BT_MAX_CONNS: usize = 200;
+/// fit's `DefaultBTMaxHalfOpen`: the dials to peers in flight at once.
+pub const DEFAULT_BT_MAX_HALF_OPEN: usize = 32;
+/// fit's `DefaultBTDiskQueueBytes`: the received blocks waiting for the disk.
+pub const DEFAULT_BT_DISK_QUEUE_BYTES: u64 = 64 << 20;
 /// fit's `DefaultBTMaxConnsPerTorrent`: a torrent's peer connections at once.
 pub const DEFAULT_BT_MAX_CONNS_PER_TORRENT: usize = 50;
 /// fit's `DefaultBTUploadSlots`: the peers a torrent uploads to at once, beside one optimistic
@@ -171,6 +177,10 @@ pub struct BitTorrentClient {
     pub alt_speed: Option<BitTorrentAltSpeed>,
     /// `publish` (I156): directories published as torrents.
     pub publish: Vec<BitTorrentPublish>,
+    /// `access` (I154b): the peer addresses talked to, before the global access.
+    pub access: Option<Access>,
+    /// `disk_queue_bytes` (I154b): [`DEFAULT_BT_DISK_QUEUE_BYTES`] when left out or 0.
+    pub disk_queue_bytes: u64,
 }
 
 /// `bittorrent.client.publish[]` (I156): a directory published as torrents.
@@ -359,15 +369,19 @@ fn glob(p: &[char], n: &[char]) -> bool {
     }
 }
 
-/// A torrent's own limits, or a category's (I154): fit's `BitTorrentTorrentLimits` but for
-/// `max_conns` and `upload_slots` (akio's A284). Zero takes the client's; a negative rate or seed
-/// ratio is no limit for the torrent.
+/// A torrent's own limits, or a category's (I154, I154b): fit's `BitTorrentTorrentLimits`. Zero
+/// takes the client's; a negative rate or seed ratio is no limit for the torrent.
 #[derive(Debug, Clone, Default)]
 pub struct BitTorrentTorrentLimits {
     /// `upload_rate`: bytes a second, under the client's.
     pub upload_rate: i64,
     /// `download_rate`: bytes a second, under the client's.
     pub download_rate: i64,
+    /// `max_conns` (I154b): the torrent's peer connections, in place of `max_conns_per_torrent`;
+    /// negative, the client's `max_conns` alone.
+    pub max_conns: i64,
+    /// `upload_slots` (I154b): in place of the client's; negative unchokes every interested peer.
+    pub upload_slots: i64,
     /// `seed_ratio`: in place of the client's; negative seeds for ever.
     pub seed_ratio: f64,
     /// `seed_time`: in place of the client's.
@@ -378,6 +392,8 @@ impl PartialEq for BitTorrentTorrentLimits {
     fn eq(&self, o: &Self) -> bool {
         self.upload_rate == o.upload_rate
             && self.download_rate == o.download_rate
+            && self.max_conns == o.max_conns
+            && self.upload_slots == o.upload_slots
             && self.seed_ratio.to_bits() == o.seed_ratio.to_bits()
             && self.seed_time == o.seed_time
     }
@@ -396,6 +412,12 @@ impl BitTorrentTorrentLimits {
         }
         if o.download_rate != 0 {
             l.download_rate = o.download_rate;
+        }
+        if o.max_conns != 0 {
+            l.max_conns = o.max_conns;
+        }
+        if o.upload_slots != 0 {
+            l.upload_slots = o.upload_slots;
         }
         if o.seed_ratio != 0.0 {
             l.seed_ratio = o.seed_ratio;
@@ -563,6 +585,31 @@ impl BitTorrentClient {
         std::thread::available_parallelism().map_or(1, |n| n.get().min(8))
     }
 
+    /// `disk_queue_bytes`, or its default.
+    #[must_use]
+    pub fn disk_queue(&self) -> u64 {
+        if self.disk_queue_bytes == 0 {
+            DEFAULT_BT_DISK_QUEUE_BYTES
+        } else {
+            self.disk_queue_bytes
+        }
+    }
+
+    /// The access's list files, which the role watches.
+    #[must_use]
+    pub fn access_files(&self) -> Vec<String> {
+        self.access
+            .as_ref()
+            .map(|a| {
+                a.allow_files
+                    .iter()
+                    .chain(a.deny_files.iter())
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
     /// `limits`, or the defaults.
     #[must_use]
     pub fn limits_or_default(&self) -> BitTorrentLimits {
@@ -583,8 +630,12 @@ pub struct BitTorrentLimits {
     pub upload_rate: u64,
     /// `download_rate`: bytes a second downloaded, all torrents together; 0, unlimited.
     pub download_rate: u64,
+    /// `max_conns` (I154b): [`DEFAULT_BT_MAX_CONNS`] when left out or 0.
+    pub max_conns: usize,
     /// `max_conns_per_torrent`: [`DEFAULT_BT_MAX_CONNS_PER_TORRENT`] when left out or 0.
     pub max_conns_per_torrent: usize,
+    /// `max_half_open` (I154b): [`DEFAULT_BT_MAX_HALF_OPEN`] when left out or 0.
+    pub max_half_open: usize,
     /// `upload_slots`: [`DEFAULT_BT_UPLOAD_SLOTS`] when left out or 0.
     pub upload_slots: usize,
     /// `seed_ratio`: pause a torrent once it uploaded this many times its size; 0, never.
@@ -605,7 +656,9 @@ impl PartialEq for BitTorrentLimits {
     fn eq(&self, o: &Self) -> bool {
         self.upload_rate == o.upload_rate
             && self.download_rate == o.download_rate
+            && self.max_conns == o.max_conns
             && self.max_conns_per_torrent == o.max_conns_per_torrent
+            && self.max_half_open == o.max_half_open
             && self.upload_slots == o.upload_slots
             && self.seed_ratio.to_bits() == o.seed_ratio.to_bits()
             && self.seed_time == o.seed_time
@@ -619,6 +672,18 @@ impl PartialEq for BitTorrentLimits {
 impl Eq for BitTorrentLimits {}
 
 impl BitTorrentLimits {
+    /// `max_conns`, or its default.
+    #[must_use]
+    pub fn conns(&self) -> usize {
+        or(self.max_conns, DEFAULT_BT_MAX_CONNS)
+    }
+
+    /// `max_half_open`, or its default.
+    #[must_use]
+    pub fn half_open(&self) -> usize {
+        or(self.max_half_open, DEFAULT_BT_MAX_HALF_OPEN)
+    }
+
     /// `max_conns_per_torrent`, or its default.
     #[must_use]
     pub fn conns_per_torrent(&self) -> usize {
@@ -797,11 +862,12 @@ const BT_CLIENT_FIELDS: &[&str] = &[
     "alt_speed",
     // I156.
     "publish",
+    // I154b.
+    "access",
+    "disk_queue_bytes",
 ];
-// I153: categories, watch_dir and its bounds, url_timeout; I154: alt_speed and access (akio's
-// A284); disk_queue_bytes, akio-bittorrent's bound of the blocks waiting for the disk (A284);
-// I156: publish; I159: rss.
-const BT_CLIENT_FIT_ONLY: &[&str] = &["disk_queue_bytes", "access", "rss"];
+// I159: rss.
+const BT_CLIENT_FIT_ONLY: &[&str] = &["rss"];
 const BT_LIMITS_FIELDS: &[&str] = &[
     "upload_rate",
     "download_rate",
@@ -810,14 +876,15 @@ const BT_LIMITS_FIELDS: &[&str] = &[
     "seed_ratio",
     "seed_time",
     "max_torrents",
+    // I154b.
+    "max_conns",
+    "max_half_open",
     // I153.
     "max_active_downloads",
     "max_active_seeds",
     "min_free_bytes",
 ];
-// The client's connections in all and dials at once (akio's A284); the queue and the disk's free
-// space (I153).
-const BT_LIMITS_FIT_ONLY: &[&str] = &["max_conns", "max_half_open"];
+const BT_LIMITS_FIT_ONLY: &[&str] = &[];
 const BT_CATEGORY_FIELDS: &[&str] = &["name", "dir", "limits"];
 // I154: a category's limits; a media library's rescan, once akit reads `media_library`.
 const BT_CATEGORY_FIT_ONLY: &[&str] = &["media_library"];
@@ -827,9 +894,11 @@ const BT_TORRENT_LIMITS_FIELDS: &[&str] = &[
     "download_rate",
     "seed_ratio",
     "seed_time",
+    // I154b.
+    "max_conns",
+    "upload_slots",
 ];
-// A torrent's connections and upload slots (akio's A284).
-const BT_TORRENT_LIMITS_FIT_ONLY: &[&str] = &["max_conns", "upload_slots"];
+const BT_TORRENT_LIMITS_FIT_ONLY: &[&str] = &[];
 const BT_ALT_SPEED_FIELDS: &[&str] = &["upload_rate", "download_rate", "schedules", "time_zone"];
 const BT_SCHEDULE_FIELDS: &[&str] = &["days", "from", "to"];
 const BT_PUBLISH_FIELDS: &[&str] = &[
@@ -978,6 +1047,8 @@ fn client(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<BitTorrentClient>
         }
     }
     c.publish = pubs.into_iter().map(|(e, _, _)| e).collect();
+    c.access = access_of(d, &mut o);
+    c.disk_queue_bytes = bytes(d, &mut o, "disk_queue_bytes");
     o.finish(d, BT_CLIENT_FIELDS, BT_CLIENT_FIT_ONLY);
     Some(c)
 }
@@ -987,7 +1058,9 @@ fn limits(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<BitTorrentLimits>
     let l = BitTorrentLimits {
         upload_rate: bytes(d, &mut o, "upload_rate"),
         download_rate: bytes(d, &mut o, "download_rate"),
+        max_conns: count(d, &mut o, "max_conns", i64::from(i32::MAX)),
         max_conns_per_torrent: count(d, &mut o, "max_conns_per_torrent", i64::from(i32::MAX)),
+        max_half_open: count(d, &mut o, "max_half_open", i64::from(i32::MAX)),
         upload_slots: count(d, &mut o, "upload_slots", i64::from(i32::MAX)),
         seed_ratio: o
             .take("seed_ratio")
@@ -1204,6 +1277,8 @@ pub(crate) fn torrent_limits(
     let l = BitTorrentTorrentLimits {
         upload_rate: signed(d, &mut o, "upload_rate"),
         download_rate: signed(d, &mut o, "download_rate"),
+        max_conns: signed(d, &mut o, "max_conns"),
+        upload_slots: signed(d, &mut o, "upload_slots"),
         seed_ratio: o
             .take("seed_ratio")
             .and_then(|v| d.number(v, &o.at("seed_ratio")))

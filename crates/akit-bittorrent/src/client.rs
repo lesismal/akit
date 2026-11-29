@@ -11,9 +11,13 @@
 //! The events themselves only note what happened, under a lock of their own: they may come on an
 //! I/O thread, or inside a call of the role's.
 //!
-//! A reload changes the rates, seed limits, `max_conns_per_torrent` and `upload_slots` in place
-//! (akio's A284, `Client::set_limits`), keeping the peers. A change of `listen`, `encryption`,
-//! `dht`, `pex`, `utp`, `lsd` or `disk_workers` or of `data_dir` makes a new client: the state is saved and the client
+//! A reload changes the rates, seed limits, the connection bounds (`max_conns`,
+//! `max_conns_per_torrent`, `max_half_open`), `upload_slots` and `disk_queue_bytes` in place
+//! (akio's A284, `Client::set_limits`), keeping the peers, and the access (the role's own, then
+//! the global one) with `Client::set_filter`, the peers it now refuses closed (`refilter`): a
+//! refused peer is closed as it connects over TCP, its uTP ignored, never dialed, and gets no
+//! DHT answers. A change of `listen`, `encryption`, `dht`, `pex`, `utp`, `lsd` or `disk_workers`
+//! or of `data_dir` makes a new client: the state is saved and the client
 //! closed (akio saves each torrent's resume data), and the new one starts from the state of its
 //! `data_dir`, resuming without a check. A new client that cannot be made brings the old one back.
 
@@ -341,6 +345,8 @@ struct Run {
     hub: Arc<events::Hub>,
     /// Whether the alternative rates held when the events last looked.
     last_alt: Option<bool>,
+    /// The access the client's filter asks (I154b), the role's own then the global one.
+    policy: Option<Arc<akit_access::Policy>>,
 }
 
 impl Rec {
@@ -420,6 +426,8 @@ pub struct ClientRole {
     saver: Option<(SyncSender<SaverMsg>, std::thread::JoinHandle<()>)>,
     pages: Arc<pages::Pages>,
     stopped: bool,
+    /// The access's list files and their SHA-256, which the host watches (I154b).
+    files: Vec<(String, [u8; 32])>,
 }
 
 impl fmt::Debug for ClientRole {
@@ -484,8 +492,22 @@ fn peer_id() -> [u8; 20] {
     id
 }
 
-/// The client `cfg` asks for, its events noted into `shared`.
-fn make_client(cfg: &BitTorrentClient, shared: &Arc<Shared>) -> Result<Client, String> {
+/// The client's peer filter of `policy` (I154b, akio's A284): a lookup, on I/O threads.
+fn filter_of(
+    policy: Option<&Arc<akit_access::Policy>>,
+) -> Option<akio_bittorrent::client::PeerFilter> {
+    policy.map(|p| {
+        let p = Arc::clone(p);
+        Arc::new(move |a: &SocketAddr| p.allows(a.ip())) as akio_bittorrent::client::PeerFilter
+    })
+}
+
+/// The client `cfg` asks for, its events noted into `shared`, its peers filtered by `policy`.
+fn make_client(
+    cfg: &BitTorrentClient,
+    shared: &Arc<Shared>,
+    policy: Option<&Arc<akit_access::Policy>>,
+) -> Result<Client, String> {
     let listen = listen_addr(&cfg.listen)
         .ok_or_else(|| format!("listen {}: not an address to bind", cfg.listen))?;
     let data_dir = absolute(Path::new(&cfg.data_dir));
@@ -511,6 +533,10 @@ fn make_client(cfg: &BitTorrentClient, shared: &Arc<Shared>) -> Result<Client, S
     c.lsd = cfg.lsd;
     c.upload_slots = l.slots();
     c.max_peers_per_torrent = l.conns_per_torrent();
+    c.max_conns = l.conns();
+    c.max_half_open = l.half_open();
+    c.disk_queue_bytes = cfg.disk_queue();
+    c.filter = filter_of(policy);
     c.disk_threads = cfg.disk_threads();
     c.rate_limits = rates(cfg);
     c.seed_limits = seed_limits(cfg);
@@ -985,12 +1011,19 @@ impl ClientRole {
             shared,
             saver: None,
             stopped: false,
+            files: Vec::new(),
         }
     }
 
-    /// A new client of `cfg` started from `data_dir`'s state; the run that holds it.
-    fn open(&self, cfg: &BitTorrentClient, doc: Doc) -> Result<Run, String> {
-        let client = make_client(cfg, &self.shared)?;
+    /// A new client of `cfg` started from `data_dir`'s state, its peers filtered by `policy`;
+    /// the run that holds it.
+    fn open(
+        &self,
+        cfg: &BitTorrentClient,
+        doc: Doc,
+        policy: Option<Arc<akit_access::Policy>>,
+    ) -> Result<Run, String> {
+        let client = make_client(cfg, &self.shared, policy.as_ref())?;
         let data_dir = absolute(Path::new(&cfg.data_dir));
         let mut run = Run {
             key: ClientKey::of(cfg),
@@ -1005,6 +1038,7 @@ impl ClientRole {
             publish: publish::Publisher::default(),
             hub: Arc::clone(&self.shared.events),
             last_alt: None,
+            policy,
         };
         run.alt.open(cfg, &mut run.other)?;
         let seed = run.seed();
@@ -1037,6 +1071,10 @@ impl Role for ClientRole {
         if self.stopped {
             return Err("the role was stopped".to_owned());
         }
+        // The access, its list files read here, on the control thread (I154b).
+        let mut files = std::collections::BTreeMap::new();
+        let policy =
+            crate::tracker::policy(cfg.access.as_ref(), config.access.as_ref(), &mut files)?;
         let key = ClientKey::of(cfg);
         let mut g = lock(&self.shared.run);
         let same = g.as_ref().is_some_and(|r| r.key == key);
@@ -1050,6 +1088,10 @@ impl Role for ClientRole {
                 run.alt.open(cfg, &mut run.other)?;
                 run.downloads = absolute(&cfg.downloads());
                 run.cfg = cfg.clone();
+                // The access in place; the peers it now refuses closed.
+                run.client.set_filter(filter_of(policy.as_ref()));
+                run.client.refilter();
+                run.policy = policy;
                 run.apply_limits();
                 run.schedule();
                 run.publish.apply(&cfg.publish, &run.client, &run.data_dir);
@@ -1073,7 +1115,7 @@ impl Role for ClientRole {
             if let Some(o) = old.as_mut() {
                 ClientRole::close(&self.shared, o);
             }
-            match self.open(cfg, doc) {
+            match self.open(cfg, doc, policy) {
                 Ok(run) => *g = Some(run),
                 Err(e) => {
                     // The old client back, on its config and torrents.
@@ -1082,7 +1124,7 @@ impl Role for ClientRole {
                             .map_err(|e2| {
                                 format!("{e}; the client before could not be read back: {e2}")
                             })
-                            .and_then(|doc| self.open(&o.cfg, doc));
+                            .and_then(|doc| self.open(&o.cfg, doc, o.policy.clone()));
                         match back {
                             Ok(run) => *g = Some(run),
                             Err(e2) => {
@@ -1097,6 +1139,7 @@ impl Role for ClientRole {
             }
         }
         drop(g);
+        self.files = files.into_iter().collect();
         match &self.saver {
             Some(_) => {}
             None => {
@@ -1135,6 +1178,10 @@ impl Role for ClientRole {
 
     fn api(&self) -> Option<akit_roles::host::Api> {
         Some(Arc::new(ClientApi(Arc::clone(&self.shared))) as akit_roles::host::Api)
+    }
+
+    fn files(&self) -> Vec<(String, [u8; 32])> {
+        self.files.clone()
     }
 
     fn module(&self) -> Option<akit_roles::pages::ModuleRef> {

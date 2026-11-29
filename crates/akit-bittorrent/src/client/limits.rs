@@ -83,13 +83,17 @@ impl Run {
         cat.over(&e.limits)
     }
 
-    /// Sets the client's bounds in place (akio's A284), keeping its peers.
+    /// Sets the client's bounds in place (akio's A284), keeping its peers: past a lowered bound
+    /// the peers that moved the fewest bytes go.
     fn apply_client_limits(&self) {
         let l = self.cfg.limits_or_default();
         let now = self.client.limits();
         let mut want = now;
+        want.max_conns = l.conns();
+        want.max_half_open = l.half_open();
         want.max_peers_per_torrent = l.conns_per_torrent();
         want.upload_slots = l.slots();
+        want.disk_queue_bytes = self.cfg.disk_queue();
         if want != now {
             self.client.set_limits(want);
         }
@@ -103,7 +107,22 @@ impl Run {
         for r in &self.recs {
             let Some(t) = &r.torrent else { continue };
             let l = self.effective(&r.entry);
-            t.set_rate_limits(RateLimits::new(rate(l.upload_rate), rate(l.download_rate)));
+            // Its connections and upload slots (I154b): its own over its category's; negative
+            // goes by the client's max_conns alone (connections) or unchokes every interested
+            // peer, as many as it may connect to.
+            let all = self.cfg.limits_or_default().conns();
+            let bound = |v: i64| match v {
+                0 => None,
+                v if v < 0 => Some(all),
+                v => Some(usize::try_from(v).unwrap_or(usize::MAX)),
+            };
+            let mut tl = t.limits();
+            tl.max_peers = bound(l.max_conns);
+            tl.upload_slots = bound(l.upload_slots);
+            tl.rate_limits = RateLimits::new(rate(l.upload_rate), rate(l.download_rate));
+            if t.limits() != tl {
+                t.set_limits(tl);
+            }
             let ratio = if l.seed_ratio > 0.0 {
                 Some(l.seed_ratio)
             } else if l.seed_ratio < 0.0 {
@@ -227,6 +246,17 @@ impl ClientApi {
             .as_ref()
             .map(|r| r.client.rate_limits())
             .map(|r| (r.upload, r.download))
+    }
+
+    /// Torrent `id`'s bounds in akio-bittorrent's client (I154b): its connections and upload
+    /// slots, `None` going by the client's.
+    #[must_use]
+    pub fn torrent_bounds(&self, id: &str) -> Option<(Option<usize>, Option<usize>)> {
+        let g = lock(&self.0.run);
+        let run = g.as_ref()?;
+        let r = run.recs.get(run.find(id)?)?;
+        let l = r.torrent.as_ref()?.limits();
+        Some((l.max_peers, l.upload_slots))
     }
 
     /// Torrent `id`'s own rates in akio-bittorrent's client (upload, download).

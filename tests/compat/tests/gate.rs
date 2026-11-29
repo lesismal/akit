@@ -3532,7 +3532,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 203] = [
+    let objects: [(&str, &str, Option<&str>); 204] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -3896,6 +3896,7 @@ fn akit_config_lists_match_the_inventory() {
             None,
         ),
         ("bittorrent.client.console.access", "ACCESS_FIELDS", None),
+        ("bittorrent.client.access", "ACCESS_FIELDS", None),
         (
             "bittorrent.tracker",
             "BT_TRACKER_FIELDS",

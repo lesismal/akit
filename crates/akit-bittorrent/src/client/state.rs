@@ -44,8 +44,8 @@ pub(crate) struct Entry {
     pub(crate) peers: Vec<String>,
     /// Its category (I153), `""` for none.
     pub(crate) category: String,
-    /// Its own limits (I154), and the members of them akit does not read (`max_conns`,
-    /// `upload_slots`), kept as read.
+    /// Its own limits (I154, I154b), and the members of them akit does not read, kept as
+    /// read.
     pub(crate) limits: BitTorrentTorrentLimits,
     pub(crate) limits_other: Vec<(String, Value)>,
     /// The members akit does not read, kept as read.
@@ -162,6 +162,8 @@ fn limits_of(v: Option<&Value>) -> (BitTorrentTorrentLimits, Vec<(String, Value)
     let l = BitTorrentTorrentLimits {
         upload_rate: number_i64(get("upload_rate")),
         download_rate: number_i64(get("download_rate")),
+        max_conns: number_i64(get("max_conns")),
+        upload_slots: number_i64(get("upload_slots")),
         seed_ratio: match get("seed_ratio") {
             Some(Value::Number(n)) => n.parse().unwrap_or(0.0),
             _ => 0.0,
@@ -171,7 +173,15 @@ fn limits_of(v: Option<&Value>) -> (BitTorrentTorrentLimits, Vec<(String, Value)
     let other = m
         .iter()
         .filter(|(k, _)| {
-            !["upload_rate", "download_rate", "seed_ratio", "seed_time"].contains(&k.as_str())
+            ![
+                "upload_rate",
+                "download_rate",
+                "max_conns",
+                "upload_slots",
+                "seed_ratio",
+                "seed_time",
+            ]
+            .contains(&k.as_str())
         })
         .cloned()
         .collect();
@@ -192,6 +202,11 @@ fn limits_value(l: &BitTorrentTorrentLimits, other: &[(String, Value)]) -> Optio
             "download_rate".to_owned(),
             Value::Number(l.download_rate.to_string()),
         ));
+    }
+    for (k, v) in [("max_conns", l.max_conns), ("upload_slots", l.upload_slots)] {
+        if v != 0 {
+            m.push((k.to_owned(), Value::Number(v.to_string())));
+        }
     }
     if l.seed_ratio != 0.0 {
         m.push((

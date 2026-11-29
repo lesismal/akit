@@ -271,8 +271,8 @@ fn listen_addr(a: &str) -> Option<SocketAddr> {
 }
 
 /// The policy of the role's own `access`, then the config's global one; the files they read,
-/// with their SHA-256, into `files`.
-fn policy(
+/// with their SHA-256, into `files`. The client's role's too (I154b).
+pub(crate) fn policy(
     own: Option<&akit_config::Access>,
     global: Option<&akit_config::Access>,
     files: &mut BTreeMap<String, akit_access::Sum>,

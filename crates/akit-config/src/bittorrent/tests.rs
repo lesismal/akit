@@ -124,31 +124,10 @@ fn not_supported_yet() {
         format!(r#"{{"bittorrent": {{"client": {{"listen": ":6881", "data_dir": "d", {m}}}}}}}"#)
     };
     for (m, field) in [
-        (r#""access": {}"#, "bittorrent.client.access"),
-        (
-            r#""disk_queue_bytes": 1"#,
-            "bittorrent.client.disk_queue_bytes",
-        ),
         (r#""rss": {}"#, "bittorrent.client.rss"),
-        (
-            r#""categories": [{"name": "a", "limits": {"max_conns": 1}}]"#,
-            "bittorrent.client.categories[0].limits.max_conns",
-        ),
-        (
-            r#""categories": [{"name": "a", "limits": {"upload_slots": 1}}]"#,
-            "bittorrent.client.categories[0].limits.upload_slots",
-        ),
         (
             r#""categories": [{"name": "a", "media_library": "m"}]"#,
             "bittorrent.client.categories[0].media_library",
-        ),
-        (
-            r#""limits": {"max_conns": 1}"#,
-            "bittorrent.client.limits.max_conns",
-        ),
-        (
-            r#""limits": {"max_half_open": 1}"#,
-            "bittorrent.client.limits.max_half_open",
         ),
     ] {
         refused(&client(m), &format!("{field}: not supported yet"));
@@ -508,4 +487,33 @@ fn tracker_auth() {
     );
     let c = from_json(r#"{"bittorrent": {"tracker": {"auth": ""}}}"#, None).unwrap();
     assert_eq!(c.bittorrent.unwrap().tracker.unwrap().auth, "");
+}
+
+/// I154b: the client's `access`, `disk_queue_bytes` and connection limits, and a category's
+/// `max_conns` and `upload_slots` (negative allowed), read as fit's, with their defaults.
+#[test]
+fn access_and_connection_limits() {
+    let c = loads(
+        r#"{"bittorrent": {"client": {"listen": ":6881", "data_dir": "d", "access": {"deny": ["10.0.0.0/8"], "deny_files": ["l.p2p"]}, "disk_queue_bytes": 8388608, "limits": {"max_conns": 9, "max_half_open": 3}, "categories": [{"name": "a", "limits": {"max_conns": -1, "upload_slots": 2}}]}}}"#,
+    );
+    let b = c.bittorrent.and_then(|b| b.client).unwrap();
+    assert_eq!(b.access_files(), vec!["l.p2p".to_owned()]);
+    assert_eq!(b.disk_queue(), 8 << 20);
+    let l = b.limits_or_default();
+    assert_eq!((l.conns(), l.half_open()), (9, 3));
+    let cat = b.category("a").unwrap();
+    assert_eq!((cat.limits.max_conns, cat.limits.upload_slots), (-1, 2));
+    let d = loads(r#"{"bittorrent": {"client": {"listen": ":6881", "data_dir": "d"}}}"#);
+    let b = d.bittorrent.and_then(|b| b.client).unwrap();
+    assert_eq!(b.disk_queue(), 64 << 20);
+    let l = b.limits_or_default();
+    assert_eq!((l.conns(), l.half_open()), (200, 32));
+    refused(
+        r#"{"bittorrent": {"client": {"listen": ":6881", "data_dir": "d", "access": {"allow": ["nope"]}}}}"#,
+        "nope",
+    );
+    refused(
+        r#"{"bittorrent": {"client": {"listen": ":6881", "data_dir": "d", "limits": {"max_conns": -1}}}}"#,
+        "max_conns",
+    );
 }

@@ -1338,9 +1338,16 @@ fn the_admin_api() {
     assert_eq!(s, 200, "{b}");
     assert!(b.contains(r#""limits":{"upload_rate":2048,"download_rate":0,"max_conns":0,"upload_slots":0,"seed_ratio":0,"seed_time":43200000000000}"#), "{b}");
     assert!(!b.contains(r#""category""#), "{b}");
-    let (s, _, b) = send("PATCH", &path, json, br#"{"limits": {"max_conns": 3}}"#);
-    assert_eq!(s, 501, "{b}");
-    assert!(b.contains("A284"), "{b}");
+    // Its connections and upload slots (I154b, akio's A284).
+    let (s, _, b) = send(
+        "PATCH",
+        &path,
+        json,
+        br#"{"limits": {"max_conns": 3, "upload_slots": -1}}"#,
+    );
+    assert_eq!(s, 200, "{b}");
+    assert!(b.contains(r#""max_conns":3,"upload_slots":-1"#), "{b}");
+    assert_eq!(api.torrent_bounds(&id), Some((Some(3), Some(200))));
     let (s, _, b) = send("PATCH", &path, json, br#"{"sequential": true}"#);
     assert_eq!(s, 501, "{b}");
     assert!(b.contains("A320"), "{b}");
@@ -1785,4 +1792,178 @@ fn trackers_sources_web_seeds_and_a_recheck_in_place() {
         )
         .unwrap();
     assert!(matches!(sapi.recheck(&m.id), Err(ApiError::BadRequest(_))));
+}
+
+/// fit's `TestAccessClosesPeers` and `TestP2PDenyFileClosesPeer` (I154b, akio's A284): a reload
+/// whose access refuses the seeder closes its connection without a new client; a PeerGuardian
+/// list file does too, and an `ipfilter.dat` line above level 127 refuses nothing, the download
+/// then finishing.
+#[test]
+fn access_closes_peers() {
+    let payload = data(2 << 20, 101);
+    let (seed, _mi, id) = seeder("acc-seed", &payload);
+    let peer = seed.api().listen_addr().unwrap();
+    let dir = tmp("acc-leech");
+    let slow = r#", "limits": {"download_rate": 65536}"#;
+    let mut env = Env::start(&dir, ANY, slow);
+    let api = env.api();
+    api.add(
+        Source::Torrent(torrent(&payload).to_bytes()),
+        AddRequest {
+            peers: vec![peer],
+            ..AddRequest::default()
+        },
+    )
+    .unwrap();
+    wait_for("a peer", 20, || api.peers(&id).is_ok_and(|p| !p.is_empty()));
+    let addr = api.listen_addr();
+    env.apply(
+        ANY,
+        r#", "limits": {"download_rate": 65536}, "access": {"deny": ["127.0.0.1"]}"#,
+    )
+    .unwrap();
+    assert_eq!(
+        api.listen_addr(),
+        addr,
+        "a change of access made a new client"
+    );
+    wait_for("the denied peer closed", 20, || {
+        api.peers(&id).is_ok_and(|p| p.is_empty())
+    });
+    // Let in again (a refused peer is not remembered: the torrent is added again with it),
+    // then refused by a list file's line.
+    env.apply(ANY, slow).unwrap();
+    let again = || {
+        api.remove(&id, false).unwrap();
+        api.add(
+            Source::Torrent(torrent(&payload).to_bytes()),
+            AddRequest {
+                peers: vec![peer],
+                ..AddRequest::default()
+            },
+        )
+        .unwrap();
+    };
+    again();
+    wait_for("the peer again", 20, || {
+        api.peers(&id).is_ok_and(|p| !p.is_empty())
+    });
+    let list = dir.join("level1.p2p");
+    std::fs::write(&list, "# list\nLoopback, Inc:127.0.0.1-127.0.0.1\n").unwrap();
+    env.apply(
+        ANY,
+        &format!(
+            r#", "limits": {{"download_rate": 65536}}, "access": {{"deny_files": [{:?}]}}"#,
+            list.to_str().unwrap()
+        ),
+    )
+    .unwrap();
+    wait_for("the listed peer closed", 20, || {
+        api.peers(&id).is_ok_and(|p| p.is_empty())
+    });
+    // An `ipfilter.dat` line of a level above 127 does not deny: the download finishes.
+    let dat = dir.join("ipfilter.dat");
+    std::fs::write(
+        &dat,
+        "127.000.000.001 - 127.000.000.001 , 200 , not blocked\n",
+    )
+    .unwrap();
+    env.apply(
+        ANY,
+        &format!(
+            r#", "access": {{"deny_files": [{:?}]}}"#,
+            dat.to_str().unwrap()
+        ),
+    )
+    .unwrap();
+    again();
+    wait_for("the download", 60, || {
+        api.get(&id).is_ok_and(|s| s.complete)
+    });
+}
+
+/// fit's `TestCategoriesAndLimits`' connections and upload slots, and the client's connection
+/// bounds (I154b, akio's A284): a torrent's `max_conns` over its category's; negative going by
+/// the client's `max_conns`; cleared, the client's; the client's `max_conns`, `max_half_open`
+/// and `disk_queue_bytes` set in place by a reload, keeping the client.
+#[test]
+fn connection_limits() {
+    let dir = tmp("conn-limits");
+    let cats = |films: &str| {
+        format!(
+            r#", "limits": {{"max_conns": 9, "max_half_open": 3}}, "disk_queue_bytes": 1048576, "categories": [{{"name": "films", "limits": {films}}}]"#
+        )
+    };
+    let mut env = Env::start(&dir, ANY, &cats(r#"{"upload_slots": 2}"#));
+    let api = env.api();
+    let l = api.client_limits().unwrap();
+    assert_eq!(
+        (l.max_conns, l.max_half_open, l.disk_queue_bytes),
+        (9, 3, 1 << 20)
+    );
+    let s = api
+        .add(
+            Source::Torrent(torrent(&data(64 << 10, 103)).to_bytes()),
+            AddRequest {
+                paused: true,
+                category: "films".into(),
+                limits: akit_config::bittorrent::BitTorrentTorrentLimits {
+                    max_conns: 7,
+                    ..Default::default()
+                },
+                ..AddRequest::default()
+            },
+        )
+        .unwrap();
+    assert_eq!(api.torrent_bounds(&s.id), Some((Some(7), Some(2))));
+    // A reload: the category's in place, the client's bounds too, the same client.
+    let addr = api.listen_addr();
+    env.apply(ANY, &cats(r#"{"upload_slots": -1, "max_conns": 5}"#))
+        .unwrap();
+    assert_eq!(api.listen_addr(), addr);
+    assert_eq!(api.torrent_bounds(&s.id), Some((Some(7), Some(9))));
+    api.set_torrent_limits(
+        &s.id,
+        akit_config::bittorrent::BitTorrentTorrentLimits {
+            max_conns: -1,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(api.torrent_bounds(&s.id), Some((Some(9), Some(9))));
+    api.set_torrent_limits(&s.id, Default::default()).unwrap();
+    assert_eq!(api.torrent_bounds(&s.id), Some((Some(5), Some(9))));
+    api.set_category(&s.id, "").unwrap();
+    assert_eq!(api.torrent_bounds(&s.id), Some((None, None)));
+    env.apply(
+        ANY,
+        r#", "limits": {"max_conns": 4, "max_conns_per_torrent": 3, "max_half_open": 2}"#,
+    )
+    .unwrap();
+    let l = api.client_limits().unwrap();
+    assert_eq!(
+        (
+            l.max_conns,
+            l.max_peers_per_torrent,
+            l.max_half_open,
+            l.disk_queue_bytes
+        ),
+        (4, 3, 2, 64 << 20)
+    );
+    assert_eq!(api.listen_addr(), addr);
+    // Kept in torrents.json as fit writes them.
+    api.set_torrent_limits(
+        &s.id,
+        akit_config::bittorrent::BitTorrentTorrentLimits {
+            max_conns: 6,
+            upload_slots: -1,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let doc = std::fs::read_to_string(dir.join("data/torrents.json")).unwrap();
+    assert!(
+        compact(&doc).contains(r#""limits":{"max_conns":6,"upload_slots":-1}"#),
+        "{doc}"
+    );
 }

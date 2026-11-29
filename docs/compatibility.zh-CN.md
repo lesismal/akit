@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1369 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1379 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -338,7 +338,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`acme`](#fields-acme) | 43 | 43 | 0 |
 | [`admin`](#fields-admin) | 105 | 103 | 2 |
 | [`auto_https`](#fields-auto-https) | 5 | 5 | 0 |
-| [`bittorrent`](#fields-bittorrent) | 160 | 107 | 53 |
+| [`bittorrent`](#fields-bittorrent) | 160 | 117 | 43 |
 | [`engine`](#fields-engine) | 11 | 8 | 3 |
 | [`http.handlers/bt_publish`](#fields-http-handlers-bt-publish) | 3 | 3 | 0 |
 | [`http.handlers/bt_stream`](#fields-http-handlers-bt-stream) | 14 | 0 | 14 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 1369 | 2452 |
+| **合计** | 3821 | 1379 | 2442 |
 
 <a id="fields-access"></a>
 
@@ -671,11 +671,11 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | --- | --- | --- |
 | `bittorrent` | `object` | 已支持 |
 | `bittorrent.client` | `object` | 已支持 |
-| `bittorrent.client.access` | `object` | 尚不支持（not supported yet） |
-| `bittorrent.client.access.allow` | `array<string>` | 尚不支持（not supported yet） |
-| `bittorrent.client.access.allow_files` | `array<string>` | 尚不支持（not supported yet） |
-| `bittorrent.client.access.deny` | `array<string>` | 尚不支持（not supported yet） |
-| `bittorrent.client.access.deny_files` | `array<string>` | 尚不支持（not supported yet） |
+| `bittorrent.client.access` | `object` | 已支持 |
+| `bittorrent.client.access.allow` | `array<string>` | 已支持 |
+| `bittorrent.client.access.allow_files` | `array<string>` | 已支持 |
+| `bittorrent.client.access.deny` | `array<string>` | 已支持 |
+| `bittorrent.client.access.deny_files` | `array<string>` | 已支持 |
 | `bittorrent.client.alt_speed` | `object` | 已支持 |
 | `bittorrent.client.alt_speed.download_rate` | `integer` | 已支持 |
 | `bittorrent.client.alt_speed.schedules` | `array<object>` | 已支持 |
@@ -688,11 +688,11 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `bittorrent.client.categories[].dir` | `string` | 已支持 |
 | `bittorrent.client.categories[].limits` | `object` | 已支持 |
 | `bittorrent.client.categories[].limits.download_rate` | `integer` | 已支持 |
-| `bittorrent.client.categories[].limits.max_conns` | `integer` | 尚不支持（not supported yet） |
+| `bittorrent.client.categories[].limits.max_conns` | `integer` | 已支持 |
 | `bittorrent.client.categories[].limits.seed_ratio` | `number` | 已支持 |
 | `bittorrent.client.categories[].limits.seed_time` | `duration` | 已支持 |
 | `bittorrent.client.categories[].limits.upload_rate` | `integer` | 已支持 |
-| `bittorrent.client.categories[].limits.upload_slots` | `integer` | 尚不支持（not supported yet） |
+| `bittorrent.client.categories[].limits.upload_slots` | `integer` | 已支持 |
 | `bittorrent.client.categories[].media_library` | `string` | 尚不支持（not supported yet） |
 | `bittorrent.client.categories[].name` | `string, required` | 已支持 |
 | `bittorrent.client.console` | `object` | 已支持 |
@@ -714,7 +714,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `bittorrent.client.console.users[].username` | `string, required` | 已支持 |
 | `bittorrent.client.data_dir` | `string, required` | 已支持 |
 | `bittorrent.client.dht` | `boolean` | 已支持 |
-| `bittorrent.client.disk_queue_bytes` | `integer` | 尚不支持（not supported yet） |
+| `bittorrent.client.disk_queue_bytes` | `integer` | 已支持 |
 | `bittorrent.client.disk_workers` | `integer` | 已支持 |
 | `bittorrent.client.download_dir` | `string` | 已支持 |
 | `bittorrent.client.encryption` | `enum(allow\|prefer\|require)` | 已支持 |
@@ -722,9 +722,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `bittorrent.client.limits.download_rate` | `integer` | 已支持 |
 | `bittorrent.client.limits.max_active_downloads` | `integer` | 已支持 |
 | `bittorrent.client.limits.max_active_seeds` | `integer` | 已支持 |
-| `bittorrent.client.limits.max_conns` | `integer` | 尚不支持（not supported yet） |
+| `bittorrent.client.limits.max_conns` | `integer` | 已支持 |
 | `bittorrent.client.limits.max_conns_per_torrent` | `integer` | 已支持 |
-| `bittorrent.client.limits.max_half_open` | `integer` | 尚不支持（not supported yet） |
+| `bittorrent.client.limits.max_half_open` | `integer` | 已支持 |
 | `bittorrent.client.limits.max_torrents` | `integer` | 已支持 |
 | `bittorrent.client.limits.min_free_bytes` | `integer` | 已支持 |
 | `bittorrent.client.limits.seed_ratio` | `number` | 已支持 |

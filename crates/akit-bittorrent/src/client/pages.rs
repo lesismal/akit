@@ -66,9 +66,11 @@ impl Pages {
 pub(crate) fn limits_json(b: &mut String, l: &BitTorrentTorrentLimits) {
     let _ = write!(
         b,
-        "{{\"upload_rate\":{},\"download_rate\":{},\"max_conns\":0,\"upload_slots\":0,\"seed_ratio\":{},\"seed_time\":{}}}",
+        "{{\"upload_rate\":{},\"download_rate\":{},\"max_conns\":{},\"upload_slots\":{},\"seed_ratio\":{},\"seed_time\":{}}}",
         l.upload_rate,
         l.download_rate,
+        l.max_conns,
+        l.upload_slots,
         l.seed_ratio,
         l.seed_time.as_nanos()
     );

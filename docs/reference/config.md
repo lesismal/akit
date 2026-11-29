@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1369** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 204 objects akit reads, each has its table below.
+akit reads **1379** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 205 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -3197,9 +3197,9 @@ a client (`bittorrent.client`) that downloads and seeds torrents on one port for
 is `bt_tracker`, and over UDP on its own `listen`. akit reads and checks the roles as fit does
 (I150); `akit run` runs the tracker from I151 and the client from I152, with categories,
 `watch_dir`, .torrent URLs, the queue and the disk check from I153. What later iterations run is
-refused as not supported yet: the client's `access`, `disk_queue_bytes`, `rss`, a
-category's `media_library`, and the limits akio-bittorrent does not set yet (`alt_speed` and a
-category's rates and seed limits run from I154); the tracker's `store`. A
+refused as not supported yet: the client's `rss` and a category's `media_library`; the tracker's
+`store`. The client's `access`, its connection limits and `disk_queue_bytes` and a torrent's or
+category's `max_conns` and `upload_slots` run from I154b, set in place by a reload. A
 private tracker (`auth`, I159) takes the passkeys of a `media_auth` policy: its users' passkeys
 are fit's, and a passkey over UDP rides in BEP 41's URL data.
 
@@ -3234,12 +3234,12 @@ bittorrent {
 | --- | --- | --- | --- |
 | `data_dir` | string | required | The directory the client's state is kept in: torrents.json, the list of torrents with their sources, directories, file priorities and whether they are paused; torrents/, their .torrent files; and resume/, their resume data, so that a restart resumes without hashing what is on disk again. Each file is written to a temporary file, synced and renamed into place. Made when missing. A state file that does not read, or is larger than its bound, keeps the role from starting, rather than being overwritten. A change makes a new client, which starts from the state in the new directory, as a restart would; the old directory is left as it was saved. |
 | `listen` | string | required | The host and port peers reach the client at, the same port for TCP and UDP (uTP, the DHT and UDP trackers share it), as in ":6881". Port 0 picks one free for both. A change makes a new client: the torrents are saved, the client closed, and the torrents added to the new one, resuming without a check. |
-| `access` | object |  | **Not supported yet**: refused by name. The peer addresses the client deals with, deciding before the global access: a peer it refuses is closed as soon as it connects over TCP, has its uTP connection ignored, is never dialed, and as a DHT node gets no answers. Trackers and web seeds are URLs, not peers, and are not asked about. A change applies at once, closing the connected peers it now refuses. Every address when left out, unless the global access says otherwise. |
+| `access` | [object](#cfg-bittorrent-client-access) |  | The peer addresses the client deals with, deciding before the global access: a peer it refuses is closed as soon as it connects over TCP, has its uTP connection ignored, is never dialed, and as a DHT node gets no answers. Trackers and web seeds are URLs, not peers, and are not asked about. A change applies at once, closing the connected peers it now refuses. Every address when left out, unless the global access says otherwise. |
 | `alt_speed` | [object](#cfg-bittorrent-client-alt-speed) |  | Alternative rates, in place of limits' upload_rate and download_rate while one of their schedules holds, or while the API turns them on. None when left out. |
 | `categories` | list of [object](#cfg-bittorrent-client-categories) |  | The categories a torrent may be added in: each downloads into a directory of its own, gives its torrents its own limits, and may name a media_library that is scanned again when a torrent of it completes. A torrent added with no category downloads into download_dir. A change applies in place: limits to the torrents of the category at once, a new directory to the torrents added from then on. A torrent whose category is removed keeps its directory and loses the category's limits. At most 1000. |
 | `console` | [object](#cfg-bittorrent-client-console) |  | The client's web pages; none when left out. |
 | `dht` | boolean | `true` | Find peers through the mainline DHT (BEP 5), bootstrapping from the public routers. On when left out. A change makes a new client. |
-| `disk_queue_bytes` | integer, 0 or more | `67108864` | **Not supported yet**: refused by name. The most bytes of received blocks waiting to be written: past it the client stops reading from the peers that sent them until half has been written, so that a slow disk slows the peers rather than growing memory. 64 MiB when left out or 0. A change makes a new client. |
+| `disk_queue_bytes` | integer, 0 or more | `67108864` | The most bytes of received blocks waiting to be written: past it the client stops reading from the peers that sent them until half has been written, so that a slow disk slows the peers rather than growing memory. 64 MiB when left out or 0. A change makes a new client. |
 | `disk_workers` | integer, 0 to 64 |  | How many threads read and write the torrents' files and hash their pieces, which never happens on a akio worker. The number of CPUs, at most 8, when left out or 0. A change makes a new client. |
 | `download_dir` | string |  | The directory torrents added from now on download into, each torrent's files below it, their names made safe for the system; no path of a torrent leads out of it. A torrent keeps the directory it was added with when this changes. <data_dir>/downloads when left out. |
 | `encryption` | string: `allow`, `prefer`, `require` | `"prefer"` | How peer connections use Message Stream Encryption: prefer dials with it and again in plaintext when a peer refuses, accepting both; allow dials in plaintext first, accepting both; require dials and accepts only encrypted connections. prefer when left out. A change makes a new client. |
@@ -3277,11 +3277,11 @@ bittorrent {
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `download_rate` | integer |  | The most bytes per second the torrent downloads, under the client's rate. The client's rate alone when left out, 0 or negative. |
-| `max_conns` | integer |  | **Not supported yet**: refused by name. The most peer connections of the torrent, in place of max_conns_per_torrent, above or below it; negative is the client's max_conns alone. max_conns_per_torrent when left out or 0. |
+| `max_conns` | integer |  | The most peer connections of the torrent, in place of max_conns_per_torrent, above or below it; negative is the client's max_conns alone. max_conns_per_torrent when left out or 0. |
 | `seed_ratio` | number |  | Pause the torrent once it has uploaded this many times its size, in place of the client's; negative seeds for ever. The client's when left out or 0. |
 | `seed_time` | duration |  | Pause the torrent once it has seeded this long, in place of the client's; negative seeds for ever. The client's when left out or 0. |
 | `upload_rate` | integer |  | The most bytes per second the torrent uploads, under the client's rate. The client's rate alone when left out, 0 or negative. |
-| `upload_slots` | integer |  | **Not supported yet**: refused by name. How many peers the torrent uploads to at once, beside one optimistic unchoke, in place of the client's; negative unchokes every interested peer. The client's when left out or 0. |
+| `upload_slots` | integer |  | How many peers the torrent uploads to at once, beside one optimistic unchoke, in place of the client's; negative unchokes every interested peer. The client's when left out or 0. |
 <!-- END GENERATED -->
 
 ### `bittorrent.client.alt_speed`
@@ -3341,15 +3341,28 @@ bittorrent {
 | `download_rate` | integer, 0 or more |  | The most bytes per second downloaded, payload of all torrents together. Unlimited when left out or 0. |
 | `max_active_downloads` | integer, 0 or more |  | The most torrents downloading at once: past it, torrents queue, paused by the client, in the order of the list (which the API's queue position changes), and the first of them starts when one finishes, is paused or removed. A torrent fetching a magnet link's metadata counts as downloading. No queue when left out or 0. |
 | `max_active_seeds` | integer, 0 or more |  | The most torrents seeding at once, queued as max_active_downloads queues downloads. No queue when left out or 0. |
-| `max_conns` | integer, 0 or more | `200` | **Not supported yet**: refused by name. The most peer connections of the client at once. 200 when left out or 0. |
+| `max_conns` | integer, 0 or more | `200` | The most peer connections of the client at once. 200 when left out or 0. |
 | `max_conns_per_torrent` | integer, 0 or more | `50` | The most peer connections of one torrent at once. 50 when left out or 0. |
-| `max_half_open` | integer, 0 or more | `32` | **Not supported yet**: refused by name. The most dials to peers in flight at once. 32 when left out or 0. |
+| `max_half_open` | integer, 0 or more | `32` | The most dials to peers in flight at once. 32 when left out or 0. |
 | `max_torrents` | integer, 0 to 100000 | `1000` | The most torrents the client holds, running or paused; one more is refused. Lowering it removes none. 1000 when left out or 0. |
 | `min_free_bytes` | integer, 0 or more | `1073741824` | The disk space a download leaves free: a torrent starts downloading only when its directory's disk has what it still has to download and this much more free, and one downloading pauses, with an error saying so, when less than this is left; it starts again by itself once the space is there. Where the free space cannot be told, it is not checked. 1 GiB when left out or 0. |
 | `seed_ratio` | number, 0 or more |  | Pause a torrent once it has uploaded this many times its size since it was added or akit started. Seeds for ever when left out or 0. |
 | `seed_time` | duration |  | Pause a torrent once it has seeded this long since it was added or akit started. Seeds for ever when left out. |
 | `upload_rate` | integer, 0 or more |  | The most bytes per second uploaded, payload of all torrents together. Unlimited when left out or 0. |
 | `upload_slots` | integer, 0 or more | `4` | How many peers a torrent uploads to at once, beside one optimistic unchoke. 4 when left out or 0. |
+<!-- END GENERATED -->
+
+### `bittorrent.client.access`
+
+<!-- BEGIN GENERATED: bittorrent.client.access -->
+<a id="cfg-bittorrent-client-access"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `allow` | list of string |  | IP addresses and CIDR prefixes served, as "10.0.0.0/8" or "2001:db8::/32": with any entry here or in allow_files, every address neither holds is refused, unless deny refuses it first. |
+| `allow_files` | list of string |  | Files of more allow entries, one on each line, each line told apart by its content: an address or prefix, with what follows # or ; left out, as the lists published for firewalls are written; a range, first-last; an eMule ipfilter.dat line, first - last , level , name, where a level above 127 is not listed; or a PeerGuardian .p2p line, name:first-last. IPv4 addresses of ranges may have leading zeros. Blank lines and lines that begin with #, ; or // are left out; any other line is an error. Read when the config is applied, and applied again when one changes; each at most 64 MiB. |
+| `deny` | list of string |  | IP addresses and CIDR prefixes refused, whatever allow holds. |
+| `deny_files` | list of string |  | Files of more deny entries, written as allow_files. |
 <!-- END GENERATED -->
 
 ### `bittorrent.client.console`

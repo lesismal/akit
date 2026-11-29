@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 1369 supported.
+3821 fields in 121 sections, at fit `7daee573`; 1379 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -408,7 +408,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`acme`](#fields-acme) | 43 | 43 | 0 |
 | [`admin`](#fields-admin) | 105 | 103 | 2 |
 | [`auto_https`](#fields-auto-https) | 5 | 5 | 0 |
-| [`bittorrent`](#fields-bittorrent) | 160 | 107 | 53 |
+| [`bittorrent`](#fields-bittorrent) | 160 | 117 | 43 |
 | [`engine`](#fields-engine) | 11 | 8 | 3 |
 | [`http.handlers/bt_publish`](#fields-http-handlers-bt-publish) | 3 | 3 | 0 |
 | [`http.handlers/bt_stream`](#fields-http-handlers-bt-stream) | 14 | 0 | 14 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 1369 | 2452 |
+| **Total** | 3821 | 1379 | 2442 |
 
 <a id="fields-access"></a>
 
@@ -741,11 +741,11 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | --- | --- | --- |
 | `bittorrent` | `object` | supported |
 | `bittorrent.client` | `object` | supported |
-| `bittorrent.client.access` | `object` | not supported yet |
-| `bittorrent.client.access.allow` | `array<string>` | not supported yet |
-| `bittorrent.client.access.allow_files` | `array<string>` | not supported yet |
-| `bittorrent.client.access.deny` | `array<string>` | not supported yet |
-| `bittorrent.client.access.deny_files` | `array<string>` | not supported yet |
+| `bittorrent.client.access` | `object` | supported |
+| `bittorrent.client.access.allow` | `array<string>` | supported |
+| `bittorrent.client.access.allow_files` | `array<string>` | supported |
+| `bittorrent.client.access.deny` | `array<string>` | supported |
+| `bittorrent.client.access.deny_files` | `array<string>` | supported |
 | `bittorrent.client.alt_speed` | `object` | supported |
 | `bittorrent.client.alt_speed.download_rate` | `integer` | supported |
 | `bittorrent.client.alt_speed.schedules` | `array<object>` | supported |
@@ -758,11 +758,11 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `bittorrent.client.categories[].dir` | `string` | supported |
 | `bittorrent.client.categories[].limits` | `object` | supported |
 | `bittorrent.client.categories[].limits.download_rate` | `integer` | supported |
-| `bittorrent.client.categories[].limits.max_conns` | `integer` | not supported yet |
+| `bittorrent.client.categories[].limits.max_conns` | `integer` | supported |
 | `bittorrent.client.categories[].limits.seed_ratio` | `number` | supported |
 | `bittorrent.client.categories[].limits.seed_time` | `duration` | supported |
 | `bittorrent.client.categories[].limits.upload_rate` | `integer` | supported |
-| `bittorrent.client.categories[].limits.upload_slots` | `integer` | not supported yet |
+| `bittorrent.client.categories[].limits.upload_slots` | `integer` | supported |
 | `bittorrent.client.categories[].media_library` | `string` | not supported yet |
 | `bittorrent.client.categories[].name` | `string, required` | supported |
 | `bittorrent.client.console` | `object` | supported |
@@ -784,7 +784,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `bittorrent.client.console.users[].username` | `string, required` | supported |
 | `bittorrent.client.data_dir` | `string, required` | supported |
 | `bittorrent.client.dht` | `boolean` | supported |
-| `bittorrent.client.disk_queue_bytes` | `integer` | not supported yet |
+| `bittorrent.client.disk_queue_bytes` | `integer` | supported |
 | `bittorrent.client.disk_workers` | `integer` | supported |
 | `bittorrent.client.download_dir` | `string` | supported |
 | `bittorrent.client.encryption` | `enum(allow\|prefer\|require)` | supported |
@@ -792,9 +792,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `bittorrent.client.limits.download_rate` | `integer` | supported |
 | `bittorrent.client.limits.max_active_downloads` | `integer` | supported |
 | `bittorrent.client.limits.max_active_seeds` | `integer` | supported |
-| `bittorrent.client.limits.max_conns` | `integer` | not supported yet |
+| `bittorrent.client.limits.max_conns` | `integer` | supported |
 | `bittorrent.client.limits.max_conns_per_torrent` | `integer` | supported |
-| `bittorrent.client.limits.max_half_open` | `integer` | not supported yet |
+| `bittorrent.client.limits.max_half_open` | `integer` | supported |
 | `bittorrent.client.limits.max_torrents` | `integer` | supported |
 | `bittorrent.client.limits.min_free_bytes` | `integer` | supported |
 | `bittorrent.client.limits.seed_ratio` | `number` | supported |

@@ -19,8 +19,29 @@
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
+| BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I156（发布）和 I157（Admin API、事件、`akit bt`、指标）已完成，自 `4e6ee715` 起基于 akio 的 A283–A288；I155（`bt_stream`）、I158（页面）和 I159（RSS、共享存储；passkey 已完成）待做 |
 
 ## 日志
+
+### 2026-11-29：I154b，客户端的访问控制和连接限制
+
+- 同 fit 的 I199（`bittorrent/manage.go`、`role.go`），基于 akio 的 A284：客户端的 `access`（角色自己的，
+  然后是全局的，在应用配置时连同其列表文件一起编译，角色报告这些文件以便监视）成为客户端的 peer 过滤器：
+  被拒绝的 peer 在 TCP 连接时即被关闭，其 uTP 被忽略，从不拨号，也得不到 DHT 应答；重载原地设置过滤器
+  并关闭它现在拒绝的 peer（`refilter`），客户端保留。`limits.max_conns`（200）、`max_half_open`（32）和
+  `disk_queue_bytes`（64 MiB）以 fit 的默认值读取，并与 `max_conns_per_torrent` 和 `upload_slots` 一起
+  原地设置（`Client::set_limits`）。种子或分类的 `max_conns` 和 `upload_slots`（种子自己的覆盖分类的，
+  像 fit 一样保存在 `torrents.json` 中，Admin API 的添加和 PATCH 接受它们）成为其 `TorrentLimits`：负的
+  `max_conns` 只受客户端的 `max_conns` 限制，负的 `upload_slots` 对每个感兴趣的 peer 解除阻塞（最多为
+  客户端可连接的数量）。
+- 与 fit 的不同：`disk_queue_bytes` 的变化原地设置，而 fit 会建立新客户端，因为 akio 可在运行时修改它；
+  超过它时 akio 停止请求块，而不是暂停 peer 的读取（akio 在 A284 中的说明）。被拒绝的 peer 不会被记住，
+  因此再次放行的 peer 要等 tracker、DHT 或 API 再次给出它才会回来，与 fib 相同。
+- 测试：`client::tests::access_closes_peers`（fit 的 `TestAccessClosesPeers` 和 `TestP2PDenyFileClosesPeer`）、
+  `connection_limits`（fit 的 `TestCategoriesAndLimits` 中的上限，重载保留客户端）、`the_admin_api` 中对
+  `max_conns` 和 `upload_slots` 的 PATCH；akit-config 的 `access_and_connection_limits`；兼容性门禁的样例、
+  参考文档和 v1 冻结的新增项。
+- 基准测试：本次修改无需（数据面、不在热路径上）；开发计划基准测试表中 BitTorrent 一行保持不变，未做基准测试。
 
 ### 2026-11-29：替换 A283–A288 的临时方案
 

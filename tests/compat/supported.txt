@@ -1658,3 +1658,15 @@ routes[].handler<bt_publish>.params.publish
 bittorrent.tracker.auth
 # akio's A285: the tracker's bound of every torrent's peers, set in place on a reload.
 bittorrent.tracker.max_peers
+# I154b: the client's access, disk_queue_bytes and connection limits, and a category's
+# max_conns and upload_slots, on akio's A284.
+bittorrent.client.access
+bittorrent.client.access.allow
+bittorrent.client.access.deny
+bittorrent.client.access.allow_files
+bittorrent.client.access.deny_files
+bittorrent.client.disk_queue_bytes
+bittorrent.client.limits.max_conns
+bittorrent.client.limits.max_half_open
+bittorrent.client.categories[].limits.max_conns
+bittorrent.client.categories[].limits.upload_slots

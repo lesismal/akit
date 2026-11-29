@@ -269,7 +269,7 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | I152 | BitTorrent III: the client role on akio-bittorrent's `Client`: the state in `data_dir`, restore without a check, reloads in place or by a new client, its API and console | I150, I151 | done |
 | I153 | BitTorrent IV: adding by URL and `watch_dir`, categories, the queue, disk checks | I152 | done |
 | I154 | BitTorrent V: `alt_speed` schedules, per-torrent limits, the client's `access` and connection limits (akio A284) | I152 | done |
-| I154b | BitTorrent V b: the client's `access`, its connection limits, a torrent's `max_conns` and `upload_slots`, on akio's A284 | I154 | todo |
+| I154b | BitTorrent V b: the client's `access`, its connection limits, a torrent's `max_conns` and `upload_slots`, on akio's A284 | I154 | done |
 | I155 | BitTorrent VI: `bt_stream`, a file played while it downloads | I152 | todo |
 | I156 | BitTorrent VII: publishing a directory as torrents, `bt_publish` | I152 | done |
 | I157 | BitTorrent VIII: the Admin API's `/bittorrent/...`, events, `akit bt`, metrics | I153 | done |
@@ -2444,7 +2444,8 @@ waits for the Cluster management track.
 - **Touches**: `akit-bittorrent`, `akit-config`.
 - **fit**: `bittorrent/manage.go`; I199.
 - **Status**: done (2026-11-27). See the progress log. The client's `access` and connection
-  limits, and a category's `max_conns` and `upload_slots`, wait for akio's A284: I154b.
+  limits, and a category's `max_conns` and `upload_slots`, came on akio's A284 with I154b: done
+  (2026-11-29).
 
 ### I155 BitTorrent VI: `bt_stream`
 

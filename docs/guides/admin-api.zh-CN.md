@@ -153,7 +153,7 @@ akit bt alt -c akit.json on
 akit bt rm -c akit.json -delete-data ubuntu
 ```
 
-akio 尚不能做的事按名称以 501 拒绝：顺序下载（akio 的 A320）、种子的 `max_conns` 和 `upload_slots`（A284）。文件优先级为 fib 的 0 到 7（akio 的 A287：0 跳过文件，1 到 4 为普通，5 到 7 优先）。种子的
+akio 尚不能做的事按名称以 501 拒绝：顺序下载（akio 的 A320）。种子的 `max_conns` 和 `upload_slots` 随其限制设置（akio 的 A284）。文件优先级为 fib 的 0 到 7（akio 的 A287：0 跳过文件，1 到 4 为普通，5 到 7 优先）。种子的
 tracker 带有其 announce 状态，并给出按来源的 peer 和 web seed 的状态；重新校验原地检查每个分片，种子保留其位置、计数和暂停状态（akio 的 A288）。
 fit 的 `fit bt rss` 随 RSS 一起提供。
 

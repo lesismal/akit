@@ -1084,6 +1084,8 @@ fn bittorrent(out: &mut Vec<(String, String, Read)>) {
             f("url_timeout", q("1s"), q("2s")),
             f("alt_speed", "{}", r#"{"upload_rate": 1}"#),
             f("publish", "[]", r#"[{"name": "a", "dir": "/srv/a"}]"#),
+            f("access", "{}", r#"{"allow": ["10.0.0.0/8"]}"#),
+            f("disk_queue_bytes", "1", "2"),
         ],
     );
     let pw = |m: &str| {
@@ -1158,6 +1160,8 @@ fn bittorrent(out: &mut Vec<(String, String, Read)>) {
         vec![
             f("upload_rate", "1", "2"),
             f("download_rate", "1", "2"),
+            f("max_conns", "1", "-1"),
+            f("upload_slots", "1", "-1"),
             f("seed_ratio", "1", "2"),
             f("seed_time", q("1h"), q("2h")),
         ],
@@ -1199,6 +1203,8 @@ fn bittorrent(out: &mut Vec<(String, String, Read)>) {
             f("max_active_downloads", "1", "2"),
             f("max_active_seeds", "1", "2"),
             f("min_free_bytes", "1", "2"),
+            f("max_conns", "1", "2"),
+            f("max_half_open", "1", "2"),
         ],
     );
     let cw = |m: &str| {
@@ -1206,7 +1212,7 @@ fn bittorrent(out: &mut Vec<(String, String, Read)>) {
             r#"{{"listen": "127.0.0.1:6881", "data_dir": "d", {m}}}"#
         ))
     };
-    console_and_access(out, "bittorrent.client", &cw, false);
+    console_and_access(out, "bittorrent.client", &cw, true);
     // The tracker.
     let tracker = |m: &str| format!(r#"{{"bittorrent": {{"tracker": {m}}}}}"#);
     out.push((

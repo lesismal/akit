@@ -35,8 +35,7 @@
 //! A torrent's `{id}` is its v1 info hash in hex, or its v2 hash, whose first 20 bytes are the
 //! ID. The client's API reads and writes its state files: every call but the event stream's is
 //! made on akio's logical pool, the request detached meanwhile, never on the API's I/O thread.
-//! What akio cannot do yet is refused by name, 501: a sequential download (akio's A320), a
-//! torrent's `max_conns` and `upload_slots` (A284). Files' priorities are fib's 0 to 7, set on
+//! What akio cannot do yet is refused by name, 501: a sequential download (akio's A320). Files' priorities are fib's 0 to 7, set on
 //! akio's A287 (0 skips a file, 5 to 7 come first). A torrent's trackers, peer sources and web
 //! seeds come with their state, and a recheck is in place (akio's A288, [`crate::client`]'s
 //! `inspect`).
@@ -673,13 +672,6 @@ fn limits_of(v: &Value) -> Result<BitTorrentTorrentLimits, ApiError> {
             Some(_) => Err(bad(format!("limits: {k} is a number"))),
         }
     };
-    for k in ["max_conns", "upload_slots"] {
-        if int(k)? != 0 {
-            return Err(not_supported(&format!(
-                "a torrent's {k} is not supported yet: it needs akio's A284"
-            )));
-        }
-    }
     let seed_ratio = match v.get("seed_ratio") {
         None | Some(Value::Null) => 0.0,
         Some(Value::Number(n)) => n
@@ -720,6 +712,8 @@ fn limits_of(v: &Value) -> Result<BitTorrentTorrentLimits, ApiError> {
     Ok(BitTorrentTorrentLimits {
         upload_rate: int("upload_rate")?,
         download_rate: int("download_rate")?,
+        max_conns: int("max_conns")?,
+        upload_slots: int("upload_slots")?,
         seed_ratio,
         seed_time,
     })
