@@ -14,7 +14,7 @@ akit 配置的每个字段：配置的每一部分是做什么的、一个示例
 akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1570** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 240 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1667** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 261 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -3916,6 +3916,106 @@ sync {
 | `timeout` | 时长 | `"30s"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<file>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params -->
+<a id="cfg-sync-pipelines-source-file-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-file-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `paths` | 字符串的列表 | 必填 | **akit：**每次扫描对一个路径或通配符最多查看 2 × max_files + 1024 个名字，到此为止时会有警告；不是 UTF-8 的文件名永远不会被匹配。 |
+| `close_after` | 时长 | `"1m"` |  |
+| `codec` | [对象](#cfg-sync-pipelines-source-file-params-codec) |  | **akit：**不是 UTF-8 的行：line 和 csv 把其中的坏字节换成 U+FFFD 来读，json 拒绝它（它成为一条带着该行和错误的记录）。 |
+| `fingerprint_bytes` | 整数，0 到 65536 | `1024` |  |
+| `max_files` | 整数，0 到 10000000 | `100000` |  |
+| `max_line_bytes` | 整数，0 到 67108864 | `1048576` |  |
+| `max_open_files` | 整数，0 到 65536 | `256` |  |
+| `multiline` | [对象](#cfg-sync-pipelines-source-file-params-multiline) |  |  |
+| `poll_interval` | 时长 | `"250ms"` |  |
+| `scan_interval` | 时长 | `"10s"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<file>.params.multiline`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.multiline -->
+<a id="cfg-sync-pipelines-source-file-params-multiline"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-file-params-multiline)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `start` | 字符串 | 必填 |  |
+| `max_lines` | 整数，0 到 100000 | `500` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<file>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec -->
+<a id="cfg-sync-pipelines-source-file-params-codec"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-file-params-codec)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`canal_json`、`csv`、`debezium`、`json`、`line`、`raw`、`ticdc_simple`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<file>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-source-file-params-codec-line-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-file-params-codec-line-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"line"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<file>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-source-file-params-codec-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-file-params-codec-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<file>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-source-file-params-codec-csv-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-file-params-codec-csv-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | 字符串的列表 |  |  |
+| `comma` | 字符串 | `","` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<file>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-source-file-params-codec-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-file-params-codec-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
+| `timeout` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].transforms[]`
 
 <!-- BEGIN GENERATED: sync.pipelines[].transforms[] -->
@@ -4146,6 +4246,105 @@ sync {
 | `timeout` | 时长 | `"30s"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<file>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-file-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 | **akit：**文件在第一次写入时经由进程的日志文件打开；同一路径上已有 akit 的日志、访问日志或另一个 file sink 时，在那时拒绝（“akit's log writes ...”），而不是在检查配置时。 |
+| `codec` | [对象](#cfg-sync-pipelines-sinks-sink-file-params-codec) |  |  |
+| `rotate` | [对象](#cfg-sync-pipelines-sinks-sink-file-params-rotate) |  |  |
+| `template` | 字符串 |  |  |
+| `time_zone` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<file>.params.rotate`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.rotate -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params-rotate"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-file-params-rotate)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `compress` | 布尔值 | `true` |  |
+| `interval` | 时长 |  |  |
+| `max_age` | 时长 | `"720h"` |  |
+| `max_bytes` | 整数，≥ 0 | `1073741824` |  |
+| `max_files` | 整数，≥ 0 |  |  |
+| `max_total_bytes` | 整数，≥ 0 | `1073741824` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<file>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params-codec"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-file-params-codec)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`canal_json`、`csv`、`debezium`、`json`、`line`、`raw`、`ticdc_simple`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<file>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params-codec-line-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-file-params-codec-line-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"line"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<file>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params-codec-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-file-params-codec-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<file>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params-codec-csv-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-file-params-codec-csv-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | 字符串的列表 |  |  |
+| `comma` | 字符串 | `","` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<file>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params-codec-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-file-params-codec-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
+| `timeout` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].batch`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].batch -->
@@ -4215,6 +4414,105 @@ sync {
 | `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
 | `max_response_bytes` | 整数，≥ 0 | `4194304` |  |
 | `timeout` | 时长 | `"30s"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-file-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 | **akit：**文件在第一次写入时经由进程的日志文件打开；同一路径上已有 akit 的日志、访问日志或另一个 file sink 时，在那时拒绝（“akit's log writes ...”），而不是在检查配置时。 |
+| `codec` | [对象](#cfg-sync-pipelines-dead-letter-sink-file-params-codec) |  |  |
+| `rotate` | [对象](#cfg-sync-pipelines-dead-letter-sink-file-params-rotate) |  |  |
+| `template` | 字符串 |  |  |
+| `time_zone` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params.rotate`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.rotate -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params-rotate"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-file-params-rotate)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `compress` | 布尔值 | `true` |  |
+| `interval` | 时长 |  |  |
+| `max_age` | 时长 | `"720h"` |  |
+| `max_bytes` | 整数，≥ 0 | `1073741824` |  |
+| `max_files` | 整数，≥ 0 |  |  |
+| `max_total_bytes` | 整数，≥ 0 | `1073741824` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.codec -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params-codec"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-file-params-codec)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`canal_json`、`csv`、`debezium`、`json`、`line`、`raw`、`ticdc_simple`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params-codec-line-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-file-params-codec-line-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"line"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params-codec-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-file-params-codec-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params-codec-csv-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-file-params-codec-csv-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | 字符串的列表 |  |  |
+| `comma` | 字符串 | `","` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params-codec-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-file-params-codec-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
+| `timeout` | 时长 | `"1s"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.batch`

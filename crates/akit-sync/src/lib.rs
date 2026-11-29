@@ -20,13 +20,18 @@
 //!   ([`wasm`]), on akio-wasm's instance pool, never an I/O thread, records crossing as canonical
 //!   JSON or in the binary form ([`binary`]); a [`BatchTransform`] takes the dispatcher's records
 //!   at once, and [`Codec`]s turn bytes into records and back.
-//! - [`SYNC`]: the role `akit run` runs.
+//! - The built-in codecs `line`, `json` and `csv` (I173, fit's I166), and
+//!   [`Registry::codec_of`], which makes the codec a connector's params name.
+//! - The connectors of crates of their own (`akit-sync-file` and those after it), each added to
+//!   the [`Registry`] by its crate's `register`, which `akit` calls (`akit::sync_registry`).
+//! - [`SYNC`]: the role `akit run` runs, and [`role`], the same with a registry of its caller's.
 //!
 //! Part of [akit](https://github.com/lesismal/akit); see `docs/dev-plan.md` for the iterations that
 //! fill this crate in.
 
 pub mod binary;
 mod checkpoint;
+mod codec;
 mod connector;
 pub mod json;
 mod pipeline;
@@ -40,15 +45,17 @@ mod value;
 pub mod wasm;
 
 pub use checkpoint::{CHECKPOINT_VERSION, Loaded};
+pub use codec::{CsvCodec, JsonCodec, LineCodec, parse_plain};
 pub use connector::{
-    BatchTransform, CODECS, Codec, Ctx, NewCodec, NewSink, NewSource, NewTransform, Registry, Run,
-    SINKS, SOURCES, Sink, Source, Stopped, TRANSFORMS, Transform, WriteError,
+    BatchTransform, CODECS, Codec, Ctx, NewCodec, NewSink, NewSinkOf, NewSource, NewSourceOf,
+    NewTransform, Registry, Run, SINKS, SOURCES, Sink, Source, Stopped, TRANSFORMS, Transform,
+    WriteError,
 };
 pub use pipeline::{Point, QueueStatus};
 pub use record::{Op, Record, Tx};
-pub use role::SYNC;
+pub use role::{SYNC, role};
 pub use runtime::{CrashHook, DEFAULT_STOP_TIMEOUT, LogFn, Options, Runtime, Status, check};
-pub use transform::append_plain;
+pub use transform::{append_plain, row_of, text_of};
 pub use value::{Date, Field, Kind, Time, Value};
 
 /// Reads the checkpoint file at `path`, as a pipeline does when it starts: its position, and

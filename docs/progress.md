@@ -19,12 +19,91 @@ done and where the work differs from the plan.
 | akio requests | A1–A24, A29, A30, A32, A33, A35–A38, A45, A48, A49, A51–A54, A57, A58, A63–A66, A75, A78, A79, A90–A94, A105, A108, A109, A111–A113, A117, A132–A135, A148, A165–A172, A180, A200, A214, A215, A220, A230–A238, A245 and A247–A249 on akio's main and pinned; A225 (an external review, L15) requested ([akio API requests](akio-api-requests.md)) |
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
-| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms) and I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's) done; the connectors come by fit's order |
+| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's) and I173 (files as a source and a sink, `akit-sync-file`, the first connector crate) done; the connectors come by fit's order |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
 | BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing), I157 (the Admin API, events, `akit bt`, metrics) and I159 (passkeys, RSS auto-download, the tracker's shared store in Redis) and I158 (the pages: their endpoints behind the console, the assistant's BitTorrent tools) done, on akio's A283–A288 since `575ab8fe` |
 
 ## Log
 
+### 2026-11-29: I173, Sync IV: files as a source and a sink
+
+- fit's I166 in a new crate, `akit-sync-file` (`source.rs`, `sink.rs`, `glob.rs`), the first of
+  the connector crates. The source `file` tails as fit's does: Go's `filepath.Glob` on the
+  paths each `scan_interval`; files known by device and inode (`MetadataExt`) and an FNV-1a
+  fingerprint of their head, so a rename is followed, a reused inode or a truncation starts the
+  file again, a copy found after a truncation goes on from its original's offset under its key
+  (ghosts kept `close_after`, at most 1024), a copy found before is held until its original is
+  truncated or `close_after` passes; a file deleted while open is read to its end; a closed file
+  missed by scans is forgotten once missing for `close_after`; reads checked against the head
+  after they are made (fit's decision 15, the Linux race). Lines up to `max_line_bytes`, the rest
+  skipped and counted (`lines_cut`), a partial last line read again each pass until it ends or
+  `close_after` passes (taken as it is in `once`), multiline events by `multiline.start` (akio's
+  regex, Go's ASCII classes); at most `max_open_files` open, an idle file closed for another, a
+  deleted one first; at most `max_files` known. The position is fit's checkpoint byte for byte
+  (every file's `dev`, `ino`, `fp`, `fp_len`, `path`, `off`, `skip`, `key`, `missing`, and the
+  `ghosts`), set between lines on the last record of each pass or every 1,000 records; records
+  keyed `{"file": "<dev>:<ino>:<hash of the first line>", "offset": ...}` (and `n` past a line's
+  first record); a line a codec refuses becomes a record of the line and the error. Everything runs
+  on the pipeline's source thread; files are opened `O_NONBLOCK`.
+- The sink `file` writes records as lines, by a codec or a template (`{field}`, `{$namespace}`,
+  `{$op}`, `{$key}`, `{$commit_time}`, `{$record}`, `{{`), through the process's log files:
+  `akit_observe::Files::process()` (fit's `logs.DefaultFiles`; `akit run`'s logs open there too)
+  and the new `LogFile::write_sync`, which writes whole-line chunks of about 64 KiB on the log
+  file's writer thread, rotating between them, and syncs the file before the batch is
+  acknowledged; rotation, retention and gzip are the logs' own (`rotate`, `time_zone`). One sink a
+  path; a path a log already writes is refused at the first write. The file opens at the first
+  write and closes when the pipeline lets the sink go.
+- The codecs `line`, `json` and `csv` (fit's decision 1) in `akit-sync` (`codec.rs`), with
+  `parse_plain` (fit's `ParsePlain`) and `Registry::codec_of`; akit-config reads a connector's
+  `codec` (`sync/codec.rs`: the three, `wasm` with I172's params, any other kept for the
+  registry; fit's `canal_json`, `debezium`, `raw` and `ticdc_simple` refused as not supported
+  yet), and the source's and sink's params (`sync/file.rs`) with fit's defaults and bounds.
+- The registry takes connectors whose params akit-config reads: `Registry::source_of` and
+  `sink_of`, made of the config's variant (`Source::File`, `SinkModule::File`) and the registry
+  (for the codec and the engine). `akit_sync::role` makes the role with a registry of the
+  caller's; `akit` builds it in `akit::sync_registry` and runs `akit::SYNC`, and `akit validate`,
+  `run` and reloads check `sync` against it.
+- **How a connector is added** (the pattern the later connectors follow): the connector is a crate
+  of its own, `crates/akit-sync-<name>` (package `akit-sync-<name>`, depending on `akit-sync`
+  and `akit-config`), which exports `pub fn register(r: akit_sync::Registry) -> Registry` adding
+  its modules with `Registry::source_of` / `sink_of` (or `codec`); its params are read in
+  `crates/akit-config/src/sync/<name>.rs`, a variant of `Source` / `SinkModule` whose `name()` is
+  the module's, the name removed from `FIT_SYNC_SOURCES` / `FIT_SYNC_SINKS`; the one registration
+  line goes into `sync_registry()` in `crates/akit/src/lib.rs` (`let r = akit_sync_<name>::register(r);`),
+  with the crate in the workspace's members and `[workspace.dependencies]` and in
+  `crates/akit/Cargo.toml`. Then the compatibility files: its fields in
+  `tests/compat/supported.txt`, its field lists and module names in `tests/compat/tests/gate.rs`
+  (`objects`, the config files read, the module lists of `akit_config_lists_match_the_inventory`),
+  samples in `tests/compat/tests/support/roles.rs`; its tables (`BEGIN GENERATED` markers) in
+  both `docs/reference/config*.md`, then `make reference` (`python3 -I tools/config-reference.py`),
+  `python3 -I tools/compat-inventory.py`, `python3 -I tools/v1-freeze.py --bless`, and
+  `make compat-bless` when the gate's report changes; `make docs-check compat-check` checks them.
+- The tests: fit's `sync/file` tests (`source_test.go`, `edges_test.go`, `tail_test.go`,
+  `sink_test.go`) and `sync/codec_test.go` ported (`crates/akit-sync-file/src/tests.rs`,
+  `crates/akit-sync/src/codec/tests.rs`): resume, truncation and a replaced inode; long lines and
+  multiline; codecs and their errors; ten thousand files with 64 open, forgotten once gone; a
+  partial line held until `close_after` and a file deleted while read; same-size new contents; the
+  crash test (numbered lines across rename and copy-and-truncate rotations, rotated files deleted,
+  the pipeline killed at random points: every line delivered, none under two saved keys); the
+  sink's rotation, formats and a failed record; file to file through two pipelines. Time the
+  source waits on is a fake clock the tests move (`FileSource::with_clock`), every wait on a
+  condition with a deadline. A new test checks the position against fit's bytes (FNV-1a fixed by
+  an independent implementation) and reads fit's form of it. akit-config's sync tests and the gate's
+  samples cover the new fields.
+- The compatibility gate: `sync-wasm-sink` is valid; `sync-files-to-elasticsearch`,
+  `sync-files-to-loki`, `sync-mysql-to-doris`, `sync-wasm-codec` and `sync-wasm-transform` are
+  refused no longer for `file` (26 fields refused, 28 before); 21 new tables in the config
+  reference (with **akit:** notes on `paths`, `codec` and the sink's `path`) and the v1 additions
+  follow.
+- Where it differs from fit: Unix only, as akit (no Windows file index, no path-hash fallback);
+  a scan looks at most at 2 × `max_files` + 1024 names a pattern, and never matches a name that is
+  not UTF-8; lines that are not UTF-8 are read by `line` and `csv` with U+FFFD, refused by `json`;
+  a checkpoint's `fp_len` past 65536 is refused as a bad fingerprint (fit's would index past its
+  buffer); fit's connection tests (`conntest.go`, fit's I188b) wait for akit's twin of I188b, which
+  brings the `Tester` interface; fit's "is not a codec" error has no twin (a codec is one by its
+  type). No akio request. Decision rows 138-143.
+- Left for a benchmark task (rule 30): the file source's lines a second against Filebeat and the
+  sink's lines a second written and synced, in the Sync row of the dev plan's benchmark table.
 ### 2026-11-30: akio's A320, a sequential download and each file's bytes had
 
 - akio pinned at `9b58364a` (its own commit). The Admin API's `sequential` on an add (JSON, a form, a

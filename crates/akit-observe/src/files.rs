@@ -183,6 +183,15 @@ impl Files {
         })
     }
 
+    /// The process's set (fit's `logs.DefaultFiles`): the one `akit run` opens its log, its
+    /// access log and the sync role's `file` sinks (I173) in, so that two of them on one path
+    /// share its sink, or are refused.
+    #[must_use]
+    pub fn process() -> &'static Files {
+        static PROCESS: OnceLock<Files> = OnceLock::new();
+        PROCESS.get_or_init(Files::new)
+    }
+
     /// The sink of `path`, when one is open.
     #[must_use]
     pub fn get(&self, path: &str) -> Option<LogFile> {
@@ -317,6 +326,20 @@ impl LogFile {
         self.sink.control(Ctl::Sync).map(|_| ())
     }
 
+    /// Writes `chunks`, in order, after what was queued before, rotating the file between them
+    /// as a write would, and syncs the file to the disk (fit's `File.WriteSync`): it returns
+    /// once they are there. It waits for the queue's room and for the disk: for the sync role's
+    /// threads (I173), never an I/O thread. A chunk is one write: a rotation falls between
+    /// chunks, never inside one.
+    ///
+    /// # Errors
+    ///
+    /// The first write's or the sync's failure (the chunks after a failed one are not
+    /// written), or the sink being closed.
+    pub fn write_sync(&self, chunks: Vec<Vec<u8>>) -> Result<(), String> {
+        self.sink.control(Ctl::WriteSync(chunks)).map(|_| ())
+    }
+
     /// What the sink holds now, its files listed from its directory. Reads the directory:
     /// control plane only.
     #[must_use]
@@ -339,11 +362,13 @@ enum Msg {
 }
 
 /// An operation the writer runs, in its turn after what was queued before.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug)]
 enum Ctl {
     Rotate,
     Cleanup(bool),
     Sync,
+    /// Chunks written, then the file synced (I173).
+    WriteSync(Vec<Vec<u8>>),
 }
 
 /// A rotated file a cleanup removed, or would remove.
@@ -629,7 +654,7 @@ impl Writer {
             match rx.recv_timeout(wait) {
                 Ok(Msg::Buf(b)) => {
                     self.sink.queued.fetch_sub(b.len(), Ordering::Relaxed);
-                    self.write_buffer(&b);
+                    let _ = self.write_buffer(&b);
                 }
                 Ok(Msg::Ctl(c, reply)) => {
                     let r = match c {
@@ -639,6 +664,7 @@ impl Writer {
                         }
                         Ctl::Cleanup(dry_run) => self.retention(dry_run),
                         Ctl::Sync => Ok(Vec::new()),
+                        Ctl::WriteSync(chunks) => self.write_sync(&chunks).map(|()| Vec::new()),
                     };
                     let _ = reply.send(r);
                 }
@@ -663,9 +689,24 @@ impl Writer {
         }
     }
 
+    /// Writes `chunks` and syncs the file, stopping at the first failure.
+    fn write_sync(&mut self, chunks: &[Vec<u8>]) -> Result<(), String> {
+        for c in chunks.iter().filter(|c| !c.is_empty()) {
+            self.write_buffer(c)?;
+        }
+        match self.file.as_ref() {
+            Some(f) => f.sync_data().map_err(|e| {
+                let msg = format!("sync: {e}");
+                self.sink.fail(msg.clone());
+                format!("log {}: {msg}", self.sink.path)
+            }),
+            None => Err(format!("log {}: the file is not open", self.sink.path)),
+        }
+    }
+
     /// Writes one buffer, rotating the file first when the write would pass its size or a period
     /// ended.
-    fn write_buffer(&mut self, b: &[u8]) {
+    fn write_buffer(&mut self, b: &[u8]) -> Result<(), String> {
         let now = self.now();
         if self.file.is_some() && self.need_rotate(b.len(), now) {
             let _ = self.rotate(now);
@@ -673,7 +714,7 @@ impl Writer {
         let Some(f) = self.file.as_mut() else {
             self.sink.dropped.fetch_add(1, Ordering::Relaxed);
             self.sink.fail("write: the file is not open".to_owned());
-            return;
+            return Err(format!("log {}: the file is not open", self.sink.path));
         };
         let r = f.write_all(b);
         self.size = self.size.saturating_add(b.len() as u64);
@@ -681,7 +722,9 @@ impl Writer {
         if let Err(e) = r {
             self.sink.dropped.fetch_add(1, Ordering::Relaxed);
             self.sink.fail(format!("write: {e}"));
+            return Err(format!("log {}: write: {e}", self.sink.path));
         }
+        Ok(())
     }
 
     /// Whether a write of `n` bytes at `now` rotates the file first.

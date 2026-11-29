@@ -29,6 +29,7 @@ members = [
     "crates/akit-assistant",
     "crates/akit-media",
     "crates/akit-sync",
+    "crates/akit-sync-file",
     "tests/compat",
 ]
 
@@ -113,6 +114,7 @@ akit-media = { path = "crates/akit-media" }
 akit-cluster = { path = "crates/akit-cluster" }
 akit-assistant = { path = "crates/akit-assistant" }
 akit-sync = { path = "crates/akit-sync" }
+akit-sync-file = { path = "crates/akit-sync-file" }
 
 [workspace.lints.rust]
 # No unsafe in akit (rules.md rule 14); every crate also says #![forbid(unsafe_code)].

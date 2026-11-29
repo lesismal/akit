@@ -75,12 +75,17 @@ fn load(p: &Pipeline, reg: &Registry, at: &str) -> Result<Modules, Vec<(String, 
             .map(|s| Arc::new(s) as Arc<dyn Source>)
             .map_err(|e| errs.push((format!("{at}.source.params.path"), e)))
             .ok(),
-        SourceRef::Module(m) => match reg.new_source(&m.name) {
+        // A module of the registry: one whose params the config keeps (`Module`), or one of a
+        // connector crate's, whose params it reads (`File`, I173).
+        other => match reg.new_source(other.name()) {
             None => {
-                errs.push((format!("{at}.source.module"), no_module(&m.name, SOURCES)));
+                errs.push((
+                    format!("{at}.source.module"),
+                    no_module(other.name(), SOURCES),
+                ));
                 None
             }
-            Some(f) => f(m.params.as_ref())
+            Some(f) => f(other, reg)
                 .map_err(|e| errs.push((format!("{at}.source.params"), e)))
                 .ok(),
         },
@@ -121,12 +126,12 @@ fn load(p: &Pipeline, reg: &Registry, at: &str) -> Result<Modules, Vec<(String, 
                 .map(|s| Arc::new(s) as Arc<dyn Sink>)
                 .map_err(|e| errs.push((format!("{path}.params.path"), e)))
                 .ok(),
-            SinkModule::Module(m) => match reg.new_sink(&m.name) {
+            other => match reg.new_sink(other.name()) {
                 None => {
-                    errs.push((format!("{path}.module"), no_module(&m.name, SINKS)));
+                    errs.push((format!("{path}.module"), no_module(other.name(), SINKS)));
                     None
                 }
-                Some(f) => f(m.params.as_ref())
+                Some(f) => f(other, reg)
                     .map_err(|e| errs.push((format!("{path}.params"), e)))
                     .ok(),
             },

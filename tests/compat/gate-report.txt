@@ -1,7 +1,7 @@
 # The compatibility gate's report (docs/compatibility.md), written by make compat-bless;
 # do not edit. The gate fails when a run's outcomes differ from these lines.
 # fit 7daee573, fit-examples 9659d7e4.
-# 80 fixtures: 63 valid, 16 refused only as not supported yet (fields refused: 28), 0 in a format not supported yet, 1 skipped, 0 failed.
+# 80 fixtures: 64 valid, 15 refused only as not supported yet (fields refused: 26), 0 in a format not supported yet, 1 skipped, 0 failed.
 examples/acme-on-demand: valid
 examples/acme-shared-storage: valid
 examples/admin: valid
@@ -52,10 +52,8 @@ examples/static: valid
 examples/streaming: valid
 examples/sync-files-to-elasticsearch: not supported yet: sync.pipelines[].dead_letter.sink<dead_letters>
 examples/sync-files-to-elasticsearch: not supported yet: sync.pipelines[].sinks[].sink<elasticsearch>
-examples/sync-files-to-elasticsearch: not supported yet: sync.pipelines[].source<file>
 examples/sync-files-to-loki: not supported yet: sync.pipelines[].sinks[].sink<loki>
 examples/sync-files-to-loki: not supported yet: sync.pipelines[].sinks[].sink<otlp_logs>
-examples/sync-files-to-loki: not supported yet: sync.pipelines[].source<file>
 examples/sync-mqtt-to-influxdb: not supported yet: sync.pipelines[].sinks[].sink<influxdb>
 examples/sync-mqtt-to-influxdb: not supported yet: sync.pipelines[].sinks[].sink<mqtt>
 examples/sync-mqtt-to-influxdb: not supported yet: sync.pipelines[].source<mqtt>
@@ -64,7 +62,6 @@ examples/sync-mqtt-to-tdengine: not supported yet: sync.pipelines[].source<mqtt>
 examples/sync-mssql-to-kafka: not supported yet: sync.pipelines[].sinks[].sink<kafka>
 examples/sync-mssql-to-kafka: not supported yet: sync.pipelines[].source<mssql>
 examples/sync-mysql-to-doris: not supported yet: sync.pipelines[].sinks[].sink<doris>
-examples/sync-mysql-to-doris: not supported yet: sync.pipelines[].sinks[].sink<file>
 examples/sync-mysql-to-doris: not supported yet: sync.pipelines[].source<doris>
 examples/sync-mysql-to-doris: not supported yet: sync.pipelines[].source<mysql>
 examples/sync-mysql-to-postgres: not supported yet: sync.pipelines[].sinks[].sink<postgres>
@@ -88,12 +85,9 @@ examples/sync-rabbitmq-to-kafka: not supported yet: sync.pipelines[].sinks[].sin
 examples/sync-rabbitmq-to-kafka: not supported yet: sync.pipelines[].source<kafka>
 examples/sync-rabbitmq-to-kafka: not supported yet: sync.pipelines[].source<rabbitmq>
 examples/sync-wasm-codec: not supported yet: sync.pipelines[].dead_letter.sink<dead_letters>
-examples/sync-wasm-codec: not supported yet: sync.pipelines[].sinks[].sink<file>
-examples/sync-wasm-codec: not supported yet: sync.pipelines[].source<file>
-examples/sync-wasm-sink: not supported yet: sync.pipelines[].source<file>
+examples/sync-wasm-sink: valid
 examples/sync-wasm-source: valid
 examples/sync-wasm-transform: not supported yet: sync.pipelines[].dead_letter.sink<dead_letters>
-examples/sync-wasm-transform: not supported yet: sync.pipelines[].source<file>
 examples/telemetry: valid
 examples/tunnel-hub: valid
 examples/tunnel-node: valid

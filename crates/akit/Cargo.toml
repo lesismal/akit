@@ -52,6 +52,8 @@ akit-bittorrent = { workspace = true }
 akit-media = { workspace = true }
 # fit's sync role (I170).
 akit-sync = { workspace = true }
+# The sync role's files (I173): the source and the sink `file`.
+akit-sync-file = { workspace = true }
 akit-tls = { workspace = true }
 
 [dev-dependencies]

@@ -84,6 +84,24 @@ pub const ROLES: &[akit_roles::host::Info] = &[
     // I151, I152: the BitTorrent tracker and client.
     akit_bittorrent::TRACKER,
     akit_bittorrent::CLIENT,
-    // I170: the sync role's pipelines.
-    akit_sync::SYNC,
+    // I170: the sync role's pipelines, with the connectors of their own crates (I173).
+    SYNC,
 ];
+
+/// The sync role's modules: akit-sync's own, and each connector crate's (I173). A connector
+/// crate (`akit-sync-<name>`) adds its line here, its `register`; `akit run` runs the role with
+/// these modules, and `akit validate`, `run` and its reloads check a config's `sync` against
+/// them.
+#[must_use]
+pub fn sync_registry() -> akit_sync::Registry {
+    let r = akit_sync::Registry::standard();
+    // I173: the source and the sink `file`.
+    akit_sync_file::register(r)
+}
+
+/// The role `sync` (I170) with [`sync_registry`]'s modules.
+pub const SYNC: akit_roles::host::Info = akit_roles::host::Info {
+    id: akit_sync::SYNC.id,
+    set: akit_sync::SYNC.set,
+    new: |h| Ok(akit_sync::role(&h, sync_registry())),
+};

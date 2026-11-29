@@ -1,0 +1,23 @@
+[package]
+name = "akit-sync-file"
+description = "The sync role's files: the source file, which tails files as Filebeat does, and the sink file, which writes records as lines through akit's log file sink."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# A file opened without waiting on a FIFO planted at its name (O_NONBLOCK).
+akio-sys = { workspace = true }
+# multiline.start, compiled as Go's regexp with ASCII classes.
+akio-regex = { workspace = true }
+akit-config = { workspace = true }
+# The sink's file: akit's log file sink (I81), rotated, kept and compressed as a log is; the sync
+# logger; the sink's time zone.
+akit-observe = { workspace = true }
+akit-sync = { workspace = true }
+
+[lints]
+workspace = true

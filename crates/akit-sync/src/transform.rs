@@ -55,7 +55,7 @@ pub(crate) fn build(t: &Conf) -> Option<Result<Box<dyn Transform>, (String, Stri
 
 /// The row a record's fields are read from: after, or before when after is null, as for a
 /// delete.
-pub(crate) fn row_of(r: &Record) -> &Value {
+pub fn row_of(r: &Record) -> &Value {
     if r.after.is_null() {
         &r.before
     } else {
@@ -76,7 +76,7 @@ fn index_field(fs: &[Field], name: &str) -> Option<usize> {
 /// decimal, a bool as true or false, a time in RFC 3339 with nanoseconds, a date as 2006-01-02,
 /// an array or a map as its canonical JSON, and null as "". Bytes, which need not be UTF-8, are
 /// why it is bytes.
-pub(crate) fn text_of(v: &Value) -> Cow<'_, [u8]> {
+pub fn text_of(v: &Value) -> Cow<'_, [u8]> {
     match v {
         Value::Decimal(s) | Value::String(s) | Value::Json(s) => Cow::Borrowed(s.as_bytes()),
         Value::Bytes(b) => Cow::Borrowed(b),

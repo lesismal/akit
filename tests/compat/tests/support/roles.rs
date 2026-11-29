@@ -2280,6 +2280,53 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
                 f("max_response_bytes", "1", "2"),
             ],
         );
+        // I173: the sink file.
+        let file = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "file", "params": {{"path": "a"{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<file>"),
+            file(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<file>.params"),
+            file(""),
+            Read::Differs(file(r#", "time_zone": "utc""#)),
+        ));
+        let fp = |m: &str| in_sink(&format!(r#"{{"module": "file", "params": {m}}}"#));
+        emit(
+            out,
+            &format!("{path}.sink<file>.params"),
+            &fp,
+            &[("path", q("a"))],
+            vec![
+                f("path", q("a"), q("b")),
+                f("codec", r#"{"module": "line"}"#, r#"{"module": "json"}"#),
+                f("template", q("{a}"), q("{b}")),
+                f("rotate", r#"{"max_bytes": 1}"#, r#"{"max_bytes": 2}"#),
+                f("time_zone", q("utc"), q("local")),
+            ],
+        );
+        let rw = |m: &str| file(&format!(r#", "rotate": {m}"#));
+        emit(
+            out,
+            &format!("{path}.sink<file>.params.rotate"),
+            &rw,
+            &[],
+            vec![
+                f("max_bytes", "1", "2"),
+                f("interval", q("1s"), q("2s")),
+                f("max_age", q("1s"), q("2s")),
+                f("max_files", "1", "2"),
+                f("max_total_bytes", "1", "2"),
+                f("compress", "true", "false"),
+            ],
+        );
+        let cw = |m: &str| file(&format!(r#", "codec": {m}"#));
+        codecs(out, &format!("{path}.sink<file>.params"), &cw);
     }
     let qw = |m: &str| with("queue", m);
     emit(
@@ -2358,6 +2405,51 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             f("max_response_bytes", "1", "2"),
         ],
     );
+    // I173: the source file.
+    let file = |params: &str| {
+        sw(&format!(
+            r#"{{"module": "file", "params": {{"paths": ["a"]{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].source<file>".into(),
+        file(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<file>.params".into(),
+        file(""),
+        Read::Differs(file(r#", "max_files": 2"#)),
+    ));
+    let fp = |m: &str| sw(&format!(r#"{{"module": "file", "params": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<file>.params",
+        &fp,
+        &[("paths", r#"["a"]"#.to_owned())],
+        vec![
+            f("paths", r#"["a"]"#, r#"["b"]"#),
+            f("scan_interval", q("1s"), q("2s")),
+            f("poll_interval", q("1s"), q("2s")),
+            f("close_after", q("1s"), q("2s")),
+            f("max_line_bytes", "1", "2"),
+            f("multiline", r#"{"start": "a"}"#, r#"{"start": "b"}"#),
+            f("max_open_files", "1", "2"),
+            f("max_files", "1", "2"),
+            f("fingerprint_bytes", "1", "2"),
+            f("codec", r#"{"module": "line"}"#, r#"{"module": "json"}"#),
+        ],
+    );
+    let mw = |m: &str| file(&format!(r#", "multiline": {m}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<file>.params.multiline",
+        &mw,
+        &[("start", q("a"))],
+        vec![f("start", q("a"), q("b")), f("max_lines", "1", "2")],
+    );
+    let cw = |m: &str| file(&format!(r#", "codec": {m}"#));
+    codecs(out, "sync.pipelines[].source<file>.params", &cw);
     transforms(out, &tw);
     // I172: the transform wasm.
     let wasm = |params: &str| {
@@ -2386,6 +2478,87 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             f("config", q("a"), q("b")),
             f("instances", "1", "2"),
             f("batch_records", "1", "2"),
+            f("timeout", q("1s"), q("2s")),
+            f("max_memory_bytes", "1", "2"),
+            f("max_output_bytes", "1", "2"),
+        ],
+    );
+}
+
+/// A connector's `codec` at `<at>.codec` (I173): the module reference, and the codecs `line`,
+/// `json`, `csv` and `wasm` with their params, `cw` putting a codec into the connector's params.
+fn codecs(out: &mut Vec<(String, String, Read)>, at: &str, cw: Wrap<'_>) {
+    let c = format!("{at}.codec");
+    emit(
+        out,
+        &c,
+        cw,
+        &[("module", q("line"))],
+        vec![
+            f("module", q("line"), q("json")),
+            f("params", r#"{"field": "a"}"#, r#"{"field": "b"}"#),
+        ],
+    );
+    let codec = |m: &str, params: &str| cw(&format!(r#"{{"module": "{m}", "params": {params}}}"#));
+    let line = cw(r#"{"module": "line"}"#);
+    for (m, need, other) in [
+        ("line", "{}", r#"{"field": "a"}"#),
+        ("json", "{}", r#"{"form": "record"}"#),
+        ("csv", "{}", r#"{"comma": ";"}"#),
+        (
+            "wasm",
+            r#"{"path": "a.wasm"}"#,
+            r#"{"path": "a.wasm", "config": "b"}"#,
+        ),
+    ] {
+        let differs = if m == "line" {
+            cw(r#"{"module": "json"}"#)
+        } else {
+            line.clone()
+        };
+        out.push((format!("{c}<{m}>"), codec(m, need), Read::Differs(differs)));
+        out.push((
+            format!("{c}<{m}>.params"),
+            codec(m, need),
+            Read::Differs(codec(m, other)),
+        ));
+    }
+    let lp = |p: &str| codec("line", p);
+    emit(
+        out,
+        &format!("{c}<line>.params"),
+        &lp,
+        &[],
+        vec![f("field", q("a"), q("b"))],
+    );
+    let jp = |p: &str| codec("json", p);
+    emit(
+        out,
+        &format!("{c}<json>.params"),
+        &jp,
+        &[],
+        vec![f("form", q("plain"), q("record"))],
+    );
+    let cp = |p: &str| codec("csv", p);
+    emit(
+        out,
+        &format!("{c}<csv>.params"),
+        &cp,
+        &[],
+        vec![
+            f("columns", r#"["a"]"#, r#"["b"]"#),
+            f("comma", q(";"), q("|")),
+        ],
+    );
+    let wp = |p: &str| codec("wasm", p);
+    emit(
+        out,
+        &format!("{c}<wasm>.params"),
+        &wp,
+        &[("path", q("a.wasm"))],
+        vec![
+            f("path", q("a.wasm"), q("b.wasm")),
+            f("config", q("a"), q("b")),
             f("timeout", q("1s"), q("2s")),
             f("max_memory_bytes", "1", "2"),
             f("max_output_bytes", "1", "2"),

@@ -383,6 +383,7 @@ dependencies = [
  "akit-roles",
  "akit-runtime",
  "akit-sync",
+ "akit-sync-file",
  "akit-tls",
  "akit-tunnel",
  "akit-webrtc",
@@ -723,6 +724,17 @@ dependencies = [
  "akit-observe",
  "akit-plugin",
  "akit-roles",
+]
+
+[[package]]
+name = "akit-sync-file"
+version = "0.0.1"
+dependencies = [
+ "akio-regex",
+ "akio-sys",
+ "akit-config",
+ "akit-observe",
+ "akit-sync",
 ]
 
 [[package]]

@@ -365,6 +365,22 @@
     "sync.pipelines[].dead_letter.sink<wasm>.params.allow_hosts": {
       "en": "akit's client follows no redirect, which could lead past these hosts, and refuses a URL with user information; a request's JSON, its body included, is at most 16 MiB.",
       "zh": "akit 的客户端不跟随重定向（重定向可能越过这些主机），并拒绝带用户信息的 URL；一个请求的 JSON（含请求体）最多 16 MiB。"
+    },
+    "sync.pipelines[].source<file>.params.paths": {
+      "en": "A scan looks at most at 2 × max_files + 1024 names a path or glob matches, and a warning says when it stops there; a name that is not UTF-8 is never matched.",
+      "zh": "每次扫描对一个路径或通配符最多查看 2 × max_files + 1024 个名字，到此为止时会有警告；不是 UTF-8 的文件名永远不会被匹配。"
+    },
+    "sync.pipelines[].source<file>.params.codec": {
+      "en": "A line that is not UTF-8 is read by line and csv with its bad bytes replaced by U+FFFD, and refused by json (it becomes a record holding the line and the error).",
+      "zh": "不是 UTF-8 的行：line 和 csv 把其中的坏字节换成 U+FFFD 来读，json 拒绝它（它成为一条带着该行和错误的记录）。"
+    },
+    "sync.pipelines[].sinks[].sink<file>.params.path": {
+      "en": "The file is opened through the process's log files at the first write; akit's log or access log, or another file sink, on the same path is refused there (\"akit's log writes ...\"), not when the config is checked.",
+      "zh": "文件在第一次写入时经由进程的日志文件打开；同一路径上已有 akit 的日志、访问日志或另一个 file sink 时，在那时拒绝（“akit's log writes ...”），而不是在检查配置时。"
+    },
+    "sync.pipelines[].dead_letter.sink<file>.params.path": {
+      "en": "The file is opened through the process's log files at the first write; akit's log or access log, or another file sink, on the same path is refused there (\"akit's log writes ...\"), not when the config is checked.",
+      "zh": "文件在第一次写入时经由进程的日志文件打开；同一路径上已有 akit 的日志、访问日志或另一个 file sink 时，在那时拒绝（“akit's log writes ...”），而不是在检查配置时。"
     }
   }
 }

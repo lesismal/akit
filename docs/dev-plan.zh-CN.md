@@ -291,6 +291,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | I171 | 数据同步 II：内置转换（fit 的 I164） | I170 | done |
 | I172 | 数据同步 III：同步的 WASM 插件（fit 的 I165，以及 I165b 中除基准外的部分） | I170、I171 | done |
 | I172b | 数据同步 III b：WASM 转换的基准（fit 的 I165b 的基准） | I172 | todo |
+| I173 | 数据同步 IV：文件作为源和目标（fit 的 I166） | I170、I172 | done |
 
 状态：`todo`、`doing` 或 `done`。下一个可用的迭代编号是 I127（为日志路线和访问控制列表路线预留的 I84 和 I88 未使用；I95 和 I96 为控制台路线预留；I97 改名了 fit 的对外名字；I98–I109、I102b、I102c、I102d、I103b、I109b、I109c 和 I109d 是隧道与 LLM 路线；I110–I114 是 WebRTC 路线，I115–I119 为它预留；I120–I126 是流媒体与媒体认证路线）。
 ## 基准与优化状态
@@ -352,7 +353,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | 访问控制列表 | I85–I87 | 否 | 否（已实现，未测量） | 同 fit 的 `BenchmarkAllows`：一个策略的查找（一个含 10、10,000 和 1,000,000 个前缀、从文件读入的列表，以及串联的三个列表），IPv4 和 IPv6 地址，1 和 16 个线程，不分配内存。与不带 `access` 的同一配置做同一轮 A/B、交替轮次：带大型拒绝列表时，监听器在 accept 时拒绝或接受的每秒连接数（akio 的过滤器，A3：每次 accept 一次 `Arc` 读取加一次查找）；路由带自己的列表（逐请求检查：一次图读取加一次查找）与不带时，fixed 和 proxy 场景在 HTTP/1.1、h2c 和 h3 上的表现；由 akit-l4 的入口决定的 `tcp` 服务每秒连接数；被拒绝的 `udp` 数据报洪泛（在 akio 的过滤器处丢弃，A220）对正常会话延迟的影响。 |
 | 控制台与加密的 store | I89–I93c | 否 | 否（控制面） | 控制台属于控制面（规则 24：自身无需基准），但与数据面共用主机。同一轮 A/B、交替轮次：fixed 和 proxy 场景在控制台遭受大量失败登录（成本 10 的 bcrypt 在其单线程登录池上，16 个等待，其余 503）时和没有时，并有一个已登录客户端每秒轮询 `GET /api/m/admin/status`：数据面的每秒请求数和 p99 不应变化。控制台自身的数字仅作记录：成本 10 和 12 时每秒登录数；工作台首次加载（其 2.5 MB 文件，从内存提供）在 HTTP/1.1 和 TLS 上的耗时。I93：启动时 store 的密钥派生（fit 的 Argon2id 参数 3、64 MiB、4 线程：耗时和峰值内存），以及 4 MiB 配置一次写入（密封、同步、重命名）的延迟。 |
 | 集群管理：管理端的轮询器和对成员的调用 | I132–I139c | 否 | 否（控制面） | 控制面（规则 24），但与数据面共用主机。同轮 A/B、交替进行：在每秒轮询 256 个替身成员（`max_concurrency` 8，各读 `/node` 和 `/status`）的管理端上跑 fixed 和 proxy 场景，与不轮询相比；在每秒被轮询的成员上跑，与未被轮询相比：每秒请求数和 p99 不应变化。记录：256 个成员一轮轮询的耗时；50 个成员、每批 10 个、门槛 5 s 的滚动发布从头到尾的耗时；有 256 个成员及其状态时管理端的内存。 |
-| 数据同步：流水线的吞吐 | I170 | 否 | 否（已构建，未测量） | 热路径之外的数据面（规则 24）：`akit-sync` 的微基准。`generate` 流水线写入一个和两个 `memory` 汇以及 `stdout`（写到空写入器）：批大小 1、50 和 500、事务大小 1 和 10 时每秒的记录数和每条记录的 CPU；一条记录的规范 JSON（写和读，每条记录的分配次数）；汇停滞时队列的上限（持有的记录数和字节数，RSS 保持平稳）；检查点的写入（临时文件、fsync、rename、目录 sync）在 `checkpoint_interval` 为 1 ms 与 5 s 时的对比。在同一台主机上对照 fit 的 `BenchmarkPipeline`（`sync/pipeline_bench_test.go`）。I171：每条记录经过转换链的开销（fit 的七个转换串成一条链，处理一条包含各种值类型的 update：每条记录的耗时和分配次数，对照 fit 的 `BenchmarkChain`，`sync/transform_test.go`），以及有链和无链的流水线对比。 |
+| 数据同步：流水线的吞吐 | I170、I171、I173 | 否 | 否（已构建，未测量） | 热路径之外的数据面（规则 24）：`akit-sync` 的微基准。`generate` 流水线写入一个和两个 `memory` 汇以及 `stdout`（写到空写入器）：批大小 1、50 和 500、事务大小 1 和 10 时每秒的记录数和每条记录的 CPU；一条记录的规范 JSON（写和读，每条记录的分配次数）；汇停滞时队列的上限（持有的记录数和字节数，RSS 保持平稳）；检查点的写入（临时文件、fsync、rename、目录 sync）在 `checkpoint_interval` 为 1 ms 与 5 s 时的对比。在同一台主机上对照 fit 的 `BenchmarkPipeline`（`sync/pipeline_bench_test.go`）。I171：每条记录经过转换链的开销（fit 的七个转换串成一条链，处理一条包含各种值类型的 update：每条记录的耗时和分配次数，对照 fit 的 `BenchmarkChain`，`sync/transform_test.go`），以及有链和无链的流水线对比。I173：文件源每秒读的行数，对照 Filebeat（一个文件和一千个文件，100 字节和 1 KiB 的行，`line` 和 `json` 编解码器；每行的 CPU、同时打开的文件数、检查点的大小），以及文件目标每秒写入并 sync 的行数（含轮转），对照 fit 的 `syncfile` 基准（`sync/file/bench_test.go`）。 |
 | 数据同步：WASM 转换对照内置转换，按每条记录 | I172、I172b | 否 | 否（已构建，未测量） | 热路径之外的数据面（规则 24）：`akit-sync` 的微基准，对应 fit 的 `BenchmarkSyncTransform`。改写命名空间的 `wasm` 转换（fit 的测试插件，模式 `route`）对照做同样事的内置 `route`，按每条记录计：耗时和宿主的分配次数，批大小 64 和 256，一个和四个实例，二进制形式和 JSON（fit 在基准主机上：内置 109 ns；Go 的二进制形式在一个/四个实例上 3.38 / 1.15 µs，0.18 到 0.21 次分配；JSON 55.6 / 16.3 µs，209 次分配）。经过 `wasm` 转换的 `generate` 管道对照不经过的，每秒记录数。插件的启动（Go 运行时在 akio-wasm 解释器中）和每个实例的内存。 |
 | 助手：模型调用和对话的流 | I160–I169 | 否 | 否（控制面） | 控制面（规则 24），但其模型调用和对话与监听器共用 engine。同轮 A/B、交替进行：在 4 个对话以模型替身所能的最快速度流式输出（其中一个浏览器读得慢）时跑 fixed 和 proxy 场景，与没有对话相比：每秒请求数和 p99 不应变化。记录：浏览器停止读取时一个对话的内存（受水位约束，待定决定第 102 行）；替身立即应答时对话首个事件的耗时；一个令牌在 `max_concurrent_calls` 下每秒的 MCP 调用数。 |
 | akio 请求替换掉的权宜实现（A12、A79、A45、A117、A30、A54、A29、A75、A78、A22、A170、A24、A49、A35、A148） | —（akio 请求） | 否 | 否（已实现，未测量） | 对照这些提交之前的 main，同一轮 A/B 测 fixed 和 proxy 场景，HTTP/1.1、h2c 和 h3：访问日志和指标走监听器的响应观察者（`set_observed`，不分配）对比装箱的过滤器，以及每个请求都调用 `limit_body`；代理在 HTTP/1.1 上按长度成帧的下载对比 chunked；第 4 层转发由 akio 的每连接空闲超时关闭对比 akit 的扫描（大量空闲连接）；sockmap 转发经 `akio::ebpf::Tunnel`（以 root 测 TCP 吞吐，同 I51b 一行）；健康检查探测负载走 `akio::timer::after_send` 对比 akit 原来的定时线程。 |
@@ -2505,3 +2506,27 @@ akio 的异步客户端）；线协议用 Rust 自己实现，不用驱动（需
 - **涉及**：`akit-sync`（一个基准）、`bench/`。
 - **fit**：`plugin/wasm/sync_test.go`（`BenchmarkSyncTransform`）；I165b。
 - **状态**：todo（维护者的基准任务）。
+
+### I173 同步 IV：文件作为源和目标
+
+- **做什么**：fit 的 I166，放在新的 crate `akit-sync-file` 里，这是第一个连接器 crate：源 `file` 跟踪路径和
+  通配符，每个 `scan_interval` 扫描一次；每个文件由其设备号、inode 和前 `fingerprint_bytes` 字节的指纹
+  （FNV-1a）识别，因此重命名会被跟随，复用的 inode 视为新文件；截断让文件从头读起，截断前做的副本从原文件读到
+  的位置接着读（原文件的头部、偏移和键保留一段时间），读取中被删除的文件先读完；行最长 `max_line_bytes`，超过
+  的截断并计数；不完整的最后一行保留到它结束或 `close_after` 过去；按起始模式合并多行事件；同时最多打开
+  `max_open_files` 个、知道 `max_files` 个文件；检查点是每个文件的标识、指纹、偏移和键，与 fit 的逐字节相同；
+  记录的键是文件的设备号、inode、首行的哈希和该行的偏移。目标 `file` 把记录写成行（编解码器或模板），经由进程
+  的日志文件（akit-observe 的文件汇，I81：轮转、保留、gzip），一批写入并 sync 之后才确认
+  （`LogFile::write_sync`）。编解码器 `line`、`json` 和 `csv` 放在 `akit-sync` 里，供每个接收编解码器的连接器
+  使用；连接器的 `codec`（这些、`wasm` 或注册表中的一个）由 akit-config 读取（`sync/codec.rs`），连接器的
+  参数在 `sync/file.rs`。连接器 crate 通过各自的 `register` 加入角色的模块，由 `akit::sync_registry` 调用；
+  `akit run` 用它们运行这个角色。
+- **完成标准**：fit 的 `sync/file` 测试和 `sync/codec_test.go` 移植后通过：跨重命名轮转、复制再截断和删除的
+  跟踪，在随机位置崩溃，不丢行也不重复行；一万个文件在最多 64 个同时打开时读完；超长的行被截断并计数；目标像日志
+  一样轮转；文件目标写出的记录能被文件源读回。fit-examples 中使用文件的同步配置通过 `akit validate`，或只因其他
+  字段失败。
+- **涉及**：`akit-sync-file`（新）、`akit-sync`（`codec.rs`、`Registry::source_of`、`sink_of`、
+  `codec_of`、`role`）、`akit-config`（`sync/file.rs`、`sync/codec.rs`）、`akit-observe`
+  （`Files::process`、`LogFile::write_sync`）、`akit`、`tests/compat`、`docs/reference`。
+- **fit**：`sync/file`、`sync/codec.go`；I166。
+- **状态**：done（2026-11-29）；见进展日志。

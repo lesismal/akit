@@ -1,7 +1,6 @@
 //! The `wasm` sync modules' params (I172, fit's I165: `plugin/wasm/syncmodules.go`): the
 //! transform, source and sink `wasm`, read with fit's fields, defaults and bounds, and the codec
-//! `wasm`'s (no source or sink takes a codec until fit's I166, akit's I173, which reads it where
-//! a connector names one).
+//! `wasm`'s, read where a connector names it (I173, `sync/codec.rs`).
 //!
 //! What is left out is kept zero; the methods give fit's defaults for it. The plugin itself is
 //! read and started by `akit-sync`, when the pipeline loads.
@@ -42,6 +41,13 @@ pub(crate) const SYNC_WASM_TRANSFORM_FIELDS: &[&str] = &[
     "config",
     "instances",
     "batch_records",
+    "timeout",
+    "max_memory_bytes",
+    "max_output_bytes",
+];
+pub(crate) const SYNC_WASM_CODEC_FIELDS: &[&str] = &[
+    "path",
+    "config",
     "timeout",
     "max_memory_bytes",
     "max_output_bytes",
@@ -263,7 +269,7 @@ impl WasmSink {
 }
 
 /// An empty params object, for a module whose params are left out: `path` is then missing.
-fn empty(off: usize) -> Node {
+pub(super) fn empty(off: usize) -> Node {
     Node {
         off,
         kind: Kind::Object(Vec::new()),
@@ -271,7 +277,7 @@ fn empty(off: usize) -> Node {
 }
 
 /// `params`, or `empty` for none.
-fn params_of<'n>(params: Option<&'n Node>, empty: &'n Node) -> &'n Node {
+pub(super) fn params_of<'n>(params: Option<&'n Node>, empty: &'n Node) -> &'n Node {
     match params {
         Some(n) if !matches!(n.kind, Kind::Null) => n,
         _ => empty,
@@ -404,4 +410,21 @@ pub(super) fn sink(d: &mut Decoder<'_>, params: Option<&Node>, off: usize, pp: &
     };
     o.finish(d, SYNC_WASM_SINK_FIELDS, &[]);
     s
+}
+
+/// The codec `wasm`'s params (I173: read where a connector names it).
+pub(super) fn codec(d: &mut Decoder<'_>, params: Option<&Node>, off: usize, pp: &str) -> WasmCodec {
+    let none = empty(off);
+    let Some(mut o) = d.object(params_of(params, &none), pp) else {
+        return WasmCodec::default();
+    };
+    let c = WasmCodec {
+        path: path(d, &mut o),
+        config: config(d, &mut o),
+        timeout: duration(d, &mut o, "timeout"),
+        max_memory_bytes: byte_bound(d, &mut o, "max_memory_bytes"),
+        max_output_bytes: byte_bound(d, &mut o, "max_output_bytes"),
+    };
+    o.finish(d, SYNC_WASM_CODEC_FIELDS, &[]);
+    c
 }

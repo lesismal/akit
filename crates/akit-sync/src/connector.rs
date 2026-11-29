@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use akit_config::sync::{SinkModule, Source as SourceConf};
 use akit_config::value::Value as Params;
 
 use crate::record::Record;
@@ -182,7 +183,24 @@ impl fmt::Debug for Run<'_> {
     }
 }
 
-impl Run<'_> {
+impl<'a> Run<'a> {
+    /// A run handing the records to `emit`: for a connector's tests, which run a source alone
+    /// (I173); a pipeline makes its own.
+    #[must_use]
+    pub fn new(
+        from: Option<String>,
+        once: bool,
+        pipeline: &'a str,
+        emit: &'a (dyn Fn(Record) -> Result<(), Stopped> + Sync),
+    ) -> Run<'a> {
+        Run {
+            from,
+            once,
+            pipeline,
+            emit,
+        }
+    }
+
     /// Hands a record on, once the queue has room for it: a full queue holds the source here.
     /// Records of one transaction are emitted one after the other, the first with `tx.first`
     /// and the last with `tx.last`, and `position` is set on those the source can resume after.
@@ -335,6 +353,13 @@ pub type NewTransform =
     Arc<dyn Fn(Option<&Params>) -> Result<Box<dyn Transform>, String> + Send + Sync>;
 /// Makes a codec of its params.
 pub type NewCodec = Arc<dyn Fn(Option<&Params>) -> Result<Arc<dyn Codec>, String> + Send + Sync>;
+/// Makes a source of its config, params read by akit-config (`Source::File` and the like), with
+/// the registry for the codec and the engine it may need (I173).
+pub type NewSourceOf =
+    Arc<dyn Fn(&SourceConf, &Registry) -> Result<Arc<dyn Source>, String> + Send + Sync>;
+/// Makes a sink of its config, as [`NewSourceOf`] a source.
+pub type NewSinkOf =
+    Arc<dyn Fn(&SinkModule, &Registry) -> Result<Arc<dyn Sink>, String> + Send + Sync>;
 
 /// The modules of `sync.sources`, `sync.sinks`, `sync.transforms` and `sync.codecs` beyond
 /// those the config reads itself (`generate`, `memory`, `stdout`, the built-in transforms and
@@ -342,8 +367,8 @@ pub type NewCodec = Arc<dyn Fn(Option<&Params>) -> Result<Arc<dyn Codec>, String
 /// modules that reach the network run their clients on.
 #[derive(Clone, Default)]
 pub struct Registry {
-    sources: BTreeMap<String, NewSource>,
-    sinks: BTreeMap<String, NewSink>,
+    sources: BTreeMap<String, NewSourceOf>,
+    sinks: BTreeMap<String, NewSinkOf>,
     transforms: BTreeMap<String, NewTransform>,
     codecs: BTreeMap<String, NewCodec>,
     engine: Option<Arc<akio::Engine>>,
@@ -362,29 +387,64 @@ impl fmt::Debug for Registry {
 }
 
 impl Registry {
-    /// akit's: none beyond the config's own yet.
+    /// akit-sync's: none beyond the config's own. The connectors of crates of their own
+    /// (`akit-sync-file` and those after it) are added by their `register`, which `akit`
+    /// calls in `sync_registry`.
     #[must_use]
     pub fn standard() -> Registry {
         Registry::default()
     }
 
-    /// Adds the source `name`.
+    /// Adds the source `name`, of a module whose params the config keeps as written
+    /// (`Source::Module`).
     #[must_use]
     pub fn source(
-        mut self,
+        self,
         name: &str,
         f: impl Fn(Option<&Params>) -> Result<Arc<dyn Source>, String> + Send + Sync + 'static,
+    ) -> Registry {
+        self.source_of(name, move |s, _| match s {
+            SourceConf::Module(m) => f(m.params.as_ref()),
+            other => Err(format!(
+                "the source {:?} has params of its own",
+                other.name()
+            )),
+        })
+    }
+
+    /// Adds the source `name`, made of its config as akit-config reads it (I173): the variant
+    /// of `akit_config::sync::Source` whose `name()` is `name`.
+    #[must_use]
+    pub fn source_of(
+        mut self,
+        name: &str,
+        f: impl Fn(&SourceConf, &Registry) -> Result<Arc<dyn Source>, String> + Send + Sync + 'static,
     ) -> Registry {
         self.sources.insert(name.to_owned(), Arc::new(f));
         self
     }
 
-    /// Adds the sink `name`.
+    /// Adds the sink `name`, of a module whose params the config keeps as written
+    /// (`SinkModule::Module`).
     #[must_use]
     pub fn sink(
-        mut self,
+        self,
         name: &str,
         f: impl Fn(Option<&Params>) -> Result<Arc<dyn Sink>, String> + Send + Sync + 'static,
+    ) -> Registry {
+        self.sink_of(name, move |s, _| match s {
+            SinkModule::Module(m) => f(m.params.as_ref()),
+            other => Err(format!("the sink {:?} has params of its own", other.name())),
+        })
+    }
+
+    /// Adds the sink `name`, made of its config as akit-config reads it (I173), as
+    /// [`source_of`](Registry::source_of) a source.
+    #[must_use]
+    pub fn sink_of(
+        mut self,
+        name: &str,
+        f: impl Fn(&SinkModule, &Registry) -> Result<Arc<dyn Sink>, String> + Send + Sync + 'static,
     ) -> Registry {
         self.sinks.insert(name.to_owned(), Arc::new(f));
         self
@@ -436,12 +496,18 @@ impl Registry {
         self
     }
 
-    pub(crate) fn new_source(&self, name: &str) -> Option<&NewSource> {
+    pub(crate) fn new_source(&self, name: &str) -> Option<&NewSourceOf> {
         self.sources.get(name)
     }
 
-    pub(crate) fn new_sink(&self, name: &str) -> Option<&NewSink> {
+    pub(crate) fn new_sink(&self, name: &str) -> Option<&NewSinkOf> {
         self.sinks.get(name)
+    }
+
+    /// The engine the modules' clients run on, when the role gave one.
+    #[must_use]
+    pub fn engine_ref(&self) -> Option<&Arc<akio::Engine>> {
+        self.engine.as_ref()
     }
 
     pub(crate) fn new_transform(&self, name: &str) -> Option<&NewTransform> {

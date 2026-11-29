@@ -328,6 +328,8 @@ fn finding(e: &akit_config::Error) -> Finding {
             .or_else(|| r.strip_suffix("\" source"))
             .or_else(|| r.strip_suffix("\" sink"))
             .or_else(|| r.strip_suffix("\" transform"))
+            // I173: a connector's codec, `the "raw" codec`.
+            .or_else(|| r.strip_suffix("\" codec"))
     });
     // A field of a module's params: the path with the module's tag.
     if let Some((m, _)) = quoted.and_then(|r| {
@@ -3532,6 +3534,9 @@ fn akit_config_lists_match_the_inventory() {
         "sync/transform.rs",
         // I172: the wasm transform, source and sink.
         "sync/wasm.rs",
+        // I173: the file source and sink, and the codecs.
+        "sync/codec.rs",
+        "sync/file.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3547,7 +3552,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 239] = [
+    let objects: [(&str, &str, Option<&str>); 260] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4134,6 +4139,112 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_WASM_SINK_FIELDS",
             None,
         ),
+        // I173: the file source and sink, and their codecs (crate::sync::file, crate::sync::codec).
+        (
+            "sync.pipelines[].source<file>.params",
+            "SYNC_FILE_SOURCE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<file>.params.multiline",
+            "SYNC_FILE_MULTILINE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<file>.params",
+            "SYNC_FILE_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<file>.params.rotate",
+            "ROTATE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<file>.params",
+            "SYNC_FILE_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<file>.params.rotate",
+            "ROTATE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<file>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<file>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<file>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<file>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<file>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<file>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<file>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<file>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<file>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<file>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<file>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<file>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<file>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<file>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<file>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
     ];
     let mapped: BTreeSet<&str> = objects
         .iter()
@@ -4155,6 +4266,8 @@ fn akit_config_lists_match_the_inventory() {
             "FIT_SYNC_SOURCES",
             "FIT_SYNC_SINKS",
             "FIT_SYNC_TRANSFORMS",
+            // I173: fit's codecs akit has not yet, module names.
+            "FIT_SYNC_CODECS",
         ])
         .chain(AKIT_ONLY.iter().map(|(_, l)| *l))
         .collect();
@@ -4287,12 +4400,12 @@ fn akit_config_lists_match_the_inventory() {
         (
             "sync.pipelines[].source",
             "FIT_SYNC_SOURCES",
-            &["generate", "wasm"][..],
+            &["generate", "wasm", "file"][..],
         ),
         (
             "sync.pipelines[].sinks[].sink",
             "FIT_SYNC_SINKS",
-            &["memory", "stdout", "wasm"][..],
+            &["memory", "stdout", "wasm", "file"][..],
         ),
         (
             "sync.pipelines[].transforms[]",
@@ -4300,6 +4413,22 @@ fn akit_config_lists_match_the_inventory() {
             &[
                 "filter", "route", "fields", "key", "cast", "mask", "envelope", "wasm",
             ][..],
+        ),
+        // I173: a file source's or sink's codec.
+        (
+            "sync.pipelines[].source<file>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm"][..],
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<file>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm"][..],
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<file>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm"][..],
         ),
     ] {
         let mut modules: BTreeSet<String> = list(list_name).iter().cloned().collect();

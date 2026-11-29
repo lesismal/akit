@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1570** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 240 objects akit reads, each has its table below.
+akit reads **1667** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 261 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -3701,6 +3701,92 @@ sync {
 | `timeout` | duration | `"30s"` | How long a poll may run, its HTTP requests and sleeps included; past it the poll fails, and the pipeline starts again from its checkpoint. 30s when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<file>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params -->
+<a id="cfg-sync-pipelines-source-file-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `paths` | list of string | required | The files to read: paths or globs (*, ? and [...] within one path element), matched again each scan_interval, so new files are found. **akit:** A scan looks at most at 2 × max_files + 1024 names a path or glob matches, and a warning says when it stops there; a name that is not UTF-8 is never matched. |
+| `close_after` | duration | `"1m"` | How long a file may go without growing before its partial last line (or multiline event) is taken as it is, and the file closed; a closed file is opened again when a scan finds it grown. 1m when left out. |
+| `codec` | [object](#cfg-sync-pipelines-source-file-params-codec) |  | What makes records of a line or an event: line when left out, a message record holding it as after's line. **akit:** A line that is not UTF-8 is read by line and csv with its bad bytes replaced by U+FFFD, and refused by json (it becomes a record holding the line and the error). |
+| `fingerprint_bytes` | integer, 0 to 65536 | `1024` | How many bytes of a file's head its fingerprint covers: a file whose device and inode are known but whose head differs is a new one, and a new file whose head matches a file just truncated is its copy, read on from where the original was. 1024 when left out or 0. |
+| `max_files` | integer, 0 to 10000000 | `100000` | The most files known at once, each in the checkpoint; files found past it are not read, and a warning says so. 100000 when left out or 0. |
+| `max_line_bytes` | integer, 0 to 67108864 | `1048576` | The longest line, or multiline event, in bytes: a longer one is cut there, its rest skipped, and counted. 1 MiB when left out or 0. |
+| `max_open_files` | integer, 0 to 65536 | `256` | The most files open at once: past it, a file read to its end is closed to open another. 256 when left out or 0. |
+| `multiline` | [object](#cfg-sync-pipelines-source-file-params-multiline) |  | Joins lines into events: a line matching start begins an event, and the lines after it, up to the next, belong to it, as a stack trace does. Each line is a record of its own when left out. |
+| `poll_interval` | duration | `"250ms"` | How long the source waits, once every open file is read to its end, before reading them again. 250ms when left out. |
+| `scan_interval` | duration | `"10s"` | How often the globs are matched again, to find new, renamed, truncated and deleted files. 10s when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<file>.params.multiline`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.multiline -->
+<a id="cfg-sync-pipelines-source-file-params-multiline"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `start` | string | required | A regular expression (RE2) a line beginning an event matches. |
+| `max_lines` | integer, 0 to 100000 | `500` | The most lines of an event: the line past it begins another. 500 when left out or 0. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<file>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec -->
+<a id="cfg-sync-pipelines-source-file-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<file>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-source-file-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<file>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-source-file-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<file>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-source-file-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<file>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-source-file-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].transforms[]`
 
 <!-- BEGIN GENERATED: sync.pipelines[].transforms[] -->
@@ -3899,6 +3985,91 @@ sync {
 | `timeout` | duration | `"30s"` | How long a write may run, its HTTP requests and sleeps included; past it the write fails, and is tried again as retry says. 30s when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<file>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The file the lines are written to, appended to when it is there. One sink writes a path: neither another file sink nor akit's log or access log may write it. **akit:** The file is opened through the process's log files at the first write; akit's log or access log, or another file sink, on the same path is refused there ("akit's log writes ..."), not when the config is checked. |
+| `codec` | [object](#cfg-sync-pipelines-sinks-sink-file-params-codec) |  | What makes a line of a record: line when left out, which writes after's line field, or the record's canonical JSON when it has none; json writes it as JSON, csv as comma-separated values. |
+| `rotate` | [object](#cfg-sync-pipelines-sinks-sink-file-params-rotate) |  | Rotates and keeps the file as a log file is: by size and time, removing old files by age, count and total size, and compressing them. The file grows without bound when left out. |
+| `template` | string |  | A line made of text and placeholders, in place of codec: {name} is the row's field name (after, or before when after is null) as text, and {$namespace}, {$op}, {$key}, {$commit_time} and {$record} (its canonical JSON) are the record's; {{ is a brace. A newline ends each line. |
+| `time_zone` | string |  | The zone rotate's interval turns in: local (left out), utc, or an IANA name such as Asia/Shanghai. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<file>.params.rotate`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.rotate -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params-rotate"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `compress` | boolean | `true` | Gzip a file when it is rotated. On when left out. |
+| `interval` | duration |  | How long a file is written before it is rotated, at the next period boundary of the log's time_zone: 24h turns at midnight, 1h on the hour; a fraction of a second, or a period over 24h that is not a whole number of days, is refused. Off when left out. |
+| `max_age` | duration | `"720h"` | How long a rotated file is kept after it was last written: 720h (30 days) when left out; 0 keeps it until a count or size limit removes it. |
+| `max_bytes` | integer, 0 or more | `1073741824` | How large a file may grow before it is rotated: a write that would take it past this starts a new file. 1 GiB when left out; 0 does not rotate by size. |
+| `max_files` | integer, 0 or more |  | The most rotated files kept, newest first; 0 or left out has no count limit. |
+| `max_total_bytes` | integer, 0 or more | `1073741824` | The most the rotated files may total, the oldest removed until they fit. 1 GiB when left out; 0 does not limit the total. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<file>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<file>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<file>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<file>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<file>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].batch`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].batch -->
@@ -3958,6 +4129,91 @@ sync {
 | `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
 | `max_response_bytes` | integer, 0 or more | `4194304` | The largest HTTP response body the plugin may be given; a larger one fails its request. 4 MiB when left out or 0. |
 | `timeout` | duration | `"30s"` | How long a write may run, its HTTP requests and sleeps included; past it the write fails, and is tried again as retry says. 30s when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The file the lines are written to, appended to when it is there. One sink writes a path: neither another file sink nor akit's log or access log may write it. **akit:** The file is opened through the process's log files at the first write; akit's log or access log, or another file sink, on the same path is refused there ("akit's log writes ..."), not when the config is checked. |
+| `codec` | [object](#cfg-sync-pipelines-dead-letter-sink-file-params-codec) |  | What makes a line of a record: line when left out, which writes after's line field, or the record's canonical JSON when it has none; json writes it as JSON, csv as comma-separated values. |
+| `rotate` | [object](#cfg-sync-pipelines-dead-letter-sink-file-params-rotate) |  | Rotates and keeps the file as a log file is: by size and time, removing old files by age, count and total size, and compressing them. The file grows without bound when left out. |
+| `template` | string |  | A line made of text and placeholders, in place of codec: {name} is the row's field name (after, or before when after is null) as text, and {$namespace}, {$op}, {$key}, {$commit_time} and {$record} (its canonical JSON) are the record's; {{ is a brace. A newline ends each line. |
+| `time_zone` | string |  | The zone rotate's interval turns in: local (left out), utc, or an IANA name such as Asia/Shanghai. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params.rotate`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.rotate -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params-rotate"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `compress` | boolean | `true` | Gzip a file when it is rotated. On when left out. |
+| `interval` | duration |  | How long a file is written before it is rotated, at the next period boundary of the log's time_zone: 24h turns at midnight, 1h on the hour; a fraction of a second, or a period over 24h that is not a whole number of days, is refused. Off when left out. |
+| `max_age` | duration | `"720h"` | How long a rotated file is kept after it was last written: 720h (30 days) when left out; 0 keeps it until a count or size limit removes it. |
+| `max_bytes` | integer, 0 or more | `1073741824` | How large a file may grow before it is rotated: a write that would take it past this starts a new file. 1 GiB when left out; 0 does not rotate by size. |
+| `max_files` | integer, 0 or more |  | The most rotated files kept, newest first; 0 or left out has no count limit. |
+| `max_total_bytes` | integer, 0 or more | `1073741824` | The most the rotated files may total, the oldest removed until they fit. 1 GiB when left out; 0 does not limit the total. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.codec -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.batch`

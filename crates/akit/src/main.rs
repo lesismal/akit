@@ -328,8 +328,7 @@ fn roles_not_running(config: &Config) -> Result<(), Failure> {
 /// refuses (I170, fit's `fitsync.Check`): `akit validate` checks it, and so do `run` and its
 /// reloads, as fit's app check does, before anything is applied.
 fn sync_modules(config: &Config) -> Result<(), Failure> {
-    akit_sync::check(config.sync.as_ref(), &akit_sync::Registry::standard())
-        .map_err(Failure::Config)
+    akit_sync::check(config.sync.as_ref(), &crate::sync_registry()).map_err(Failure::Config)
 }
 
 /// The store, as the cluster manager keeps its members in it (I132), its section `cluster`,
@@ -1240,7 +1239,8 @@ fn run(args: &[String]) -> ExitCode {
     }
     // The log files the process writes, a sink a path (I81), and akit's own log (I82), which
     // akio's records go to as the engine logger's; the access log shares its files.
-    let log_files = Files::new();
+    // The process's set, which the sync role's `file` sinks write through too (I173).
+    let log_files = Files::process().clone();
     let root = match log_zone(&config)
         .map_err(|f| {
             f.print(&name);

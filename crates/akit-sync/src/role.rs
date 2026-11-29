@@ -11,22 +11,30 @@ use crate::connector::Registry;
 use crate::runtime::{Options, Runtime};
 
 /// The role `sync`, for `akit run`'s host: its runtime is its [`Role::api`], an
-/// `Arc<Runtime>`.
+/// `Arc<Runtime>`. Its modules are [`Registry::standard`]'s; `akit` runs the role through
+/// [`role`] instead, with the connectors of the crates of their own added (I173).
 pub const SYNC: Info = Info {
     id: "sync",
     set: |c| c.sync.is_some(),
-    new: |h| Ok(Box::new(SyncRole::new(&h))),
+    new: |h| Ok(role(&h, Registry::standard())),
 };
+
+/// The role `sync` on `h`, its modules `registry`'s, the role's engine added to it: what
+/// [`SYNC`] makes, with the registry of its caller's (`akit::sync_registry`, I173).
+#[must_use]
+pub fn role(h: &Host, registry: Registry) -> Box<dyn Role> {
+    Box::new(SyncRole::new(h, registry))
+}
 
 struct SyncRole {
     rt: Arc<Runtime>,
 }
 
 impl SyncRole {
-    fn new(h: &Host) -> SyncRole {
+    fn new(h: &Host, registry: Registry) -> SyncRole {
         SyncRole {
             rt: Arc::new(Runtime::new(Options {
-                registry: Registry::standard().engine(Arc::clone(&h.engine)),
+                registry: registry.engine(Arc::clone(&h.engine)),
                 stop_timeout: h.drain,
                 ..Options::default()
             })),

@@ -18,12 +18,72 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
-| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）和 I172（同步的 WASM 插件；其基准 I172b 属于维护者）已完成；连接器按 fit 的顺序随后到来 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）和 I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）已完成；连接器按 fit 的顺序随后到来 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
 
 ## 日志
 
+### 2026-11-29：I173，数据同步 IV：文件作为源和目标
+
+- fit 的 I166，放在新的 crate `akit-sync-file`（`source.rs`、`sink.rs`、`glob.rs`）中，这是第一个连接器
+  crate。源 `file` 像 fit 的那样跟踪文件：每个 `scan_interval` 对路径做 Go 的 `filepath.Glob`；文件由设备号和
+  inode（`MetadataExt`）以及头部的 FNV-1a 指纹识别，因此重命名会被跟随，复用的 inode 或截断让文件从头读起，
+  截断后发现的副本在原文件的偏移处、以原文件的键接着读（这些“幽灵”保留 `close_after`，最多 1024 个），截断前
+  发现的副本暂缓，直到原文件被截断或 `close_after` 过去；打开中被删除的文件读到结尾；扫描找不到的已关闭文件
+  在缺失 `close_after` 之后被遗忘；每次读取之后再对照头部检查（fit 的决定 15，Linux 上的竞态）。行最长
+  `max_line_bytes`，其余部分跳过并计数（`lines_cut`）；不完整的最后一行每一轮重新读，直到它结束或
+  `close_after` 过去（`once` 模式下按原样取）；按 `multiline.start`（akio 的正则，Go 的 ASCII 类）合并多行事件；
+  同时最多打开 `max_open_files` 个，为了打开另一个而关闭一个空闲的，先关已删除的；最多知道 `max_files` 个。
+  位置与 fit 的检查点逐字节相同（每个文件的 `dev`、`ino`、`fp`、`fp_len`、`path`、`off`、`skip`、`key`、
+  `missing`，以及 `ghosts`），只在行之间、每一轮的最后一条记录或每 1000 条记录上设置；记录的键是
+  `{"file": "<dev>:<ino>:<首行的哈希>", "offset": ...}`（一行的第二条记录起还有 `n`）；编解码器拒绝的行成为
+  一条带着该行和错误的记录。一切都在流水线的源线程上运行；文件以 `O_NONBLOCK` 打开。
+- 目标 `file` 把记录写成行，用编解码器或模板（`{field}`、`{$namespace}`、`{$op}`、`{$key}`、
+  `{$commit_time}`、`{$record}`、`{{`），经由进程的日志文件：`akit_observe::Files::process()`（fit 的
+  `logs.DefaultFiles`；`akit run` 的日志也在这里打开）和新的 `LogFile::write_sync`：它在日志文件的写入线程上
+  写约 64 KiB、由整行组成的块，在块之间轮转，并在确认这一批之前 sync 文件；轮转、保留和 gzip 都是日志自己的
+  （`rotate`、`time_zone`）。一个路径一个目标；日志已在写的路径在第一次写入时被拒绝。文件在第一次写入时打开，
+  在流水线放开目标时关闭。
+- 编解码器 `line`、`json` 和 `csv`（fit 的决定 1）放在 `akit-sync` 中（`codec.rs`），还有 `parse_plain`
+  （fit 的 `ParsePlain`）和 `Registry::codec_of`；akit-config 读取连接器的 `codec`（`sync/codec.rs`：这三个、
+  带 I172 参数的 `wasm`、其他的留给注册表；fit 的 `canal_json`、`debezium`、`raw` 和 `ticdc_simple` 以“尚不
+  支持”拒绝），以及源和目标的参数（`sync/file.rs`），带 fit 的默认值和上下限。
+- 注册表接受参数由 akit-config 读取的连接器：`Registry::source_of` 和 `sink_of`，由配置的变体
+  （`Source::File`、`SinkModule::File`）和注册表（用于编解码器和引擎）构造。`akit_sync::role` 用调用者的注册表
+  构造角色；`akit` 在 `akit::sync_registry` 中构建注册表并运行 `akit::SYNC`，`akit validate`、`run` 和重载都
+  以它检查 `sync`。
+- **如何添加一个连接器**（之后的连接器都照此做）：连接器是一个独立的 crate，`crates/akit-sync-<name>`
+  （包名 `akit-sync-<name>`，依赖 `akit-sync` 和 `akit-config`），导出
+  `pub fn register(r: akit_sync::Registry) -> Registry`，用 `Registry::source_of` / `sink_of`（或 `codec`）
+  加入它的模块；它的参数在 `crates/akit-config/src/sync/<name>.rs` 中读取，是 `Source` / `SinkModule` 的一个
+  变体，其 `name()` 就是模块名，并把该名字从 `FIT_SYNC_SOURCES` / `FIT_SYNC_SINKS` 中去掉；那一行注册放在
+  `crates/akit/src/lib.rs` 的 `sync_registry()` 中（`let r = akit_sync_<name>::register(r);`），crate 加入工作区的
+  members 和 `[workspace.dependencies]`，以及 `crates/akit/Cargo.toml`。然后是兼容性文件：它的字段写入
+  `tests/compat/supported.txt`，字段列表和模块名写入 `tests/compat/tests/gate.rs`（`objects`、读取的配置
+  文件、`akit_config_lists_match_the_inventory` 的模块列表），样例写入 `tests/compat/tests/support/roles.rs`；
+  它的表格（`BEGIN GENERATED` 标记）加入两个 `docs/reference/config*.md`，然后运行 `make reference`
+  （`python3 -I tools/config-reference.py`）、`python3 -I tools/compat-inventory.py`、
+  `python3 -I tools/v1-freeze.py --bless`，门禁报告变化时运行 `make compat-bless`；
+  `make docs-check compat-check` 检查它们。
+- 测试：移植了 fit 的 `sync/file` 测试（`source_test.go`、`edges_test.go`、`tail_test.go`、
+  `sink_test.go`）和 `sync/codec_test.go`（`crates/akit-sync-file/src/tests.rs`、
+  `crates/akit-sync/src/codec/tests.rs`）：恢复、截断和被替换的 inode；长行和多行；编解码器及其错误；一万个文件
+  在最多 64 个同时打开时读完，消失后被遗忘；不完整的行保留到 `close_after`，以及读取中被删除的文件；大小相同的
+  新内容；崩溃测试（编号的行，经过重命名和复制再截断的轮转，删除已轮转的文件，在随机位置杀掉流水线：每一行都
+  送达，没有一行在两个已保存的键下）；目标的轮转、格式和失败的记录；经两条流水线从文件到文件。源所等待的时间是
+  测试推进的假时钟（`FileSource::with_clock`），每次等待都是带期限的条件等待。一个新测试把位置对照 fit 的字节
+  （FNV-1a 由独立实现确定），并读取 fit 形式的位置。akit-config 的同步测试和门禁的样例覆盖新字段。
+- 兼容性门禁：`sync-wasm-sink` 有效；`sync-files-to-elasticsearch`、`sync-files-to-loki`、
+  `sync-mysql-to-doris`、`sync-wasm-codec` 和 `sync-wasm-transform` 不再因 `file` 被拒绝（被拒字段 26 个，之前
+  28 个）；配置参考新增 21 张表（`paths`、`codec` 和目标的 `path` 带 **akit：** 注释），v1 新增项随之更新。
+- 与 fit 的不同：只支持 Unix，与 akit 相同（没有 Windows 的文件索引，也没有按路径哈希的后备）；一次扫描对一个
+  模式最多查看 2 × `max_files` + 1024 个名字，且从不匹配不是 UTF-8 的名字；不是 UTF-8 的行由 `line` 和 `csv`
+  以 U+FFFD 读取，被 `json` 拒绝；检查点中 `fp_len` 超过 65536 的以“指纹错误”拒绝（fit 会越界索引）；fit 的
+  连接测试（`conntest.go`，fit 的 I188b）等 akit 对应 I188b 的迭代，它带来 `Tester` 接口；fit 的“is not a
+  codec”错误没有对应（编解码器由其类型决定）。没有 akio 请求。决定行 138-143。
+- 留给基准任务（规则 30）：文件源每秒读的行数对照 Filebeat，以及目标每秒写入并 sync 的行数，在开发计划基准表的
+  数据同步一行中。
 ### 2026-11-30：akio 的 A320，顺序下载与每个文件已有的字节数
 
 - akio 固定在 `9b58364a`（单独的提交）。Admin API 在添加（JSON、表单、.torrent 的查询参数）和 PATCH（在 `paused`

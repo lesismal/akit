@@ -421,3 +421,159 @@ fn wasm_modules() {
         }
     }
 }
+
+/// The `file` source and sink and their `codec` (I173, fit's `syncfile.Source`, `Sink` and the
+/// codecs of `sync/codec.go`): params read with fit's defaults and bounds, and fit's checks.
+#[test]
+fn file_modules() {
+    let c = load(
+        r#"[{"name": "a",
+		"source": {"module": "file", "params": {"paths": ["/var/log/*.log", "/x/a.log"], "scan_interval": "1s", "max_line_bytes": 16,
+		  "multiline": {"start": "^\\d"}, "codec": {"module": "csv", "params": {"columns": ["a"], "comma": ";"}}}},
+		"sinks": [{"name": "f", "sink": {"module": "file", "params": {"path": "/out.log", "template": "{$op} {a}{{", "rotate": {"max_bytes": 10}, "time_zone": "utc"}}},
+		          {"name": "g", "sink": {"module": "file", "params": {"path": "/g.log", "codec": {"module": "wasm", "params": {"path": "c.wasm", "timeout": "2s"}}}}},
+		          {"name": "h", "sink": {"module": "file", "params": {"path": "/h.log", "codec": {"module": "mine", "params": {"x": 1}}}}}]}]"#,
+    )
+    .unwrap();
+    let p = &c.sync.as_ref().unwrap().pipelines[0];
+    let Source::File(s) = &p.source else {
+        panic!("{:?}", p.source)
+    };
+    assert_eq!(p.source.name(), "file");
+    assert_eq!(s.paths, ["/var/log/*.log", "/x/a.log"]);
+    assert_eq!(s.scan_interval(), Duration::from_secs(1));
+    assert_eq!(s.poll_interval(), DEFAULT_FILE_POLL_INTERVAL);
+    assert_eq!(s.close_after(), DEFAULT_FILE_CLOSE_AFTER);
+    assert_eq!(s.max_line_bytes(), 16);
+    assert_eq!(
+        (s.max_open_files(), s.max_files(), s.fingerprint_bytes()),
+        (
+            DEFAULT_FILE_MAX_OPEN_FILES,
+            DEFAULT_FILE_MAX_FILES,
+            DEFAULT_FILE_FINGERPRINT_BYTES
+        )
+    );
+    let m = s.multiline.as_ref().unwrap();
+    assert_eq!((m.start.as_str(), m.max_lines()), ("^\\d", 500));
+    assert_eq!(
+        s.codec,
+        Some(Codec::Csv(CsvCodec {
+            columns: vec!["a".into()],
+            comma: ';'
+        }))
+    );
+    let SinkModule::File(f) = &p.sinks[0].sink else {
+        panic!("{:?}", p.sinks[0].sink)
+    };
+    assert_eq!(p.sinks[0].sink.name(), "file");
+    assert_eq!(
+        f.template,
+        [
+            FilePart::Op,
+            FilePart::Text(" ".into()),
+            FilePart::Field("a".into()),
+            FilePart::Text("{".into())
+        ]
+    );
+    assert_eq!(f.rotate.as_ref().unwrap().max_bytes, Some(10));
+    assert_eq!(f.time_zone, "utc");
+    let SinkModule::File(g) = &p.sinks[1].sink else {
+        panic!()
+    };
+    let Some(Codec::Wasm(w)) = &g.codec else {
+        panic!("{:?}", g.codec)
+    };
+    assert_eq!(
+        (w.path.as_str(), w.timeout()),
+        ("c.wasm", Duration::from_secs(2))
+    );
+    let SinkModule::File(h) = &p.sinks[2].sink else {
+        panic!()
+    };
+    assert_eq!(h.codec.as_ref().unwrap().name(), "mine");
+
+    let src = |params: &str| {
+        format!(
+            r#"[{{"name": "a", "source": {{"module": "file", "params": {params}}}, "sinks": [{{"name": "m", "sink": {{"module": "memory"}}}}]}}]"#
+        )
+    };
+    let sk = |params: &str| {
+        format!(
+            r#"[{{"name": "a", "source": {{"module": "generate"}}, "sinks": [{{"name": "f", "sink": {{"module": "file", "params": {params}}}}}]}}]"#
+        )
+    };
+    for (doc, want) in [
+        (src("{}"), "params.paths: missing required field"),
+        (src(r#"{"paths": []}"#), "paths names no file"),
+        (src(r#"{"paths": ["[x"]}"#), "is not a path or a glob"),
+        (
+            src(r#"{"paths": ["a"], "max_line_bytes": 67108865}"#),
+            "max_line_bytes",
+        ),
+        (
+            src(r#"{"paths": ["a"], "max_open_files": 65537}"#),
+            "max_open_files",
+        ),
+        (
+            src(r#"{"paths": ["a"], "max_files": 10000001}"#),
+            "max_files",
+        ),
+        (
+            src(r#"{"paths": ["a"], "fingerprint_bytes": 65537}"#),
+            "fingerprint_bytes",
+        ),
+        (
+            src(r#"{"paths": ["a"], "multiline": {}}"#),
+            "multiline.start: missing required field",
+        ),
+        (
+            src(r#"{"paths": ["a"], "multiline": {"start": "("}}"#),
+            "multiline.start",
+        ),
+        (
+            src(r#"{"paths": ["a"], "multiline": {"start": "a", "max_lines": 100001}}"#),
+            "max_lines",
+        ),
+        (src(r#"{"paths": ["a"], "nope": 1}"#), "nope: unknown field"),
+        (
+            src(r#"{"paths": ["a"], "codec": {"module": "raw"}}"#),
+            "not supported yet: the \"raw\" codec",
+        ),
+        (
+            src(r#"{"paths": ["a"], "codec": {"module": "json", "params": {"form": "x"}}}"#),
+            "\"x\" is not one of \"plain\", \"record\"",
+        ),
+        (
+            src(r#"{"paths": ["a"], "codec": {"module": "csv", "params": {"comma": "\""}}}"#),
+            "is not one character other than a quote or a line break",
+        ),
+        (
+            src(r#"{"paths": ["a"], "codec": {"module": "line", "params": {"form": "x"}}}"#),
+            "form: unknown field",
+        ),
+        (
+            src(r#"{"paths": ["a"], "codec": {"module": "wasm"}}"#),
+            "codec.params.path: missing required field",
+        ),
+        (sk("{}"), "params.path: missing required field"),
+        (sk(r#"{"path": " "}"#), "the path is empty"),
+        (sk(r#"{"path": "x", "template": "{"}"#), "is not closed"),
+        (
+            sk(r#"{"path": "x", "template": "{$nope}"}"#),
+            "names nothing",
+        ),
+        (
+            sk(r#"{"path": "x", "template": "{a}", "codec": {"module": "line"}}"#),
+            "a template and a codec cannot both make the lines",
+        ),
+        (
+            sk(r#"{"path": "x", "rotate": {"interval": "10ms"}}"#),
+            "too short",
+        ),
+    ] {
+        match load(&doc) {
+            Ok(_) => panic!("{doc}: loads, want {want:?}"),
+            Err(e) => assert!(e.contains(want), "{doc}: {e}, want {want:?}"),
+        }
+    }
+}

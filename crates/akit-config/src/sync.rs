@@ -4,8 +4,10 @@
 //!
 //! Connectors and transforms are modules of the namespaces `sync.sources`, `sync.sinks` and
 //! `sync.transforms`. The ones akit has (the source `generate`, the sinks `memory` and `stdout`,
-//! the built-in transforms of [`Transform`], I171, and the `wasm` transform, source and sink,
-//! I172) have their params read here, as strictly as a handler's; fit's other connectors and transforms are refused as not supported yet; any other
+//! the built-in transforms of [`Transform`], I171, the `wasm` transform, source and sink, I172,
+//! and the `file` source and sink with their `codec`, I173) have their params read here, as
+//! strictly as a handler's; fit's other connectors, transforms and codecs are refused as not
+//! supported yet; any other
 //! name is kept with its params for the sync runtime's registry to find (`akit-sync`), which
 //! reports one it has not.
 //!
@@ -20,9 +22,19 @@ use crate::json::{Kind, Node};
 use crate::roles::{bytes, count, duration, text_at};
 use crate::value::Value;
 
+mod codec;
+mod file;
 mod transform;
 mod wasm;
 
+pub use codec::{Codec, CsvCodec, JsonCodec, JsonForm, LineCodec};
+pub use file::{
+    DEFAULT_FILE_CLOSE_AFTER, DEFAULT_FILE_FINGERPRINT_BYTES, DEFAULT_FILE_MAX_FILES,
+    DEFAULT_FILE_MAX_LINE_BYTES, DEFAULT_FILE_MAX_OPEN_FILES, DEFAULT_FILE_MULTILINE_LINES,
+    DEFAULT_FILE_POLL_INTERVAL, DEFAULT_FILE_SCAN_INTERVAL, FilePart, FileSink, FileSource,
+    MAX_FILE_FILES, MAX_FILE_FINGERPRINT_BYTES, MAX_FILE_LINE_BYTES, MAX_FILE_MULTILINE_LINES,
+    MAX_FILE_OPEN_FILES, Multiline, parse_file_template,
+};
 pub use transform::{
     CAST_TYPES, Cast, Condition, Deletes, Envelope, Fields, Filter, Key, KeyFormat, META_NAMES,
     Mask, MaskWith, Nest, OP_NAMES, Route, RouteRule, Shape, Test, TplPart, Transform,
@@ -181,6 +193,8 @@ pub enum Source {
     Generate(Generate),
     /// `wasm` (I172), with its params.
     Wasm(WasmSource),
+    /// `file` (I173), with its params; the module is `akit-sync-file`'s.
+    File(FileSource),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -198,6 +212,7 @@ impl Source {
         match self {
             Source::Generate(_) => "generate",
             Source::Wasm(_) => "wasm",
+            Source::File(_) => "file",
             Source::Module(m) => &m.name,
         }
     }
@@ -271,6 +286,8 @@ pub enum SinkModule {
     Stdout,
     /// `wasm` (I172), with its params.
     Wasm(WasmSink),
+    /// `file` (I173), with its params; the module is `akit-sync-file`'s.
+    File(FileSink),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -283,6 +300,7 @@ impl SinkModule {
             SinkModule::Memory(_) => "memory",
             SinkModule::Stdout => "stdout",
             SinkModule::Wasm(_) => "wasm",
+            SinkModule::File(_) => "file",
             SinkModule::Module(m) => &m.name,
         }
     }
@@ -326,7 +344,6 @@ const FIT_SYNC_SOURCES: &[&str] = &[
     "clickhouse",
     "doris",
     "elasticsearch",
-    "file",
     "http",
     "kafka",
     "mongo",
@@ -347,7 +364,6 @@ const FIT_SYNC_SINKS: &[&str] = &[
     "dead_letters",
     "doris",
     "elasticsearch",
-    "file",
     "http",
     "influxdb",
     "kafka",
@@ -610,6 +626,9 @@ fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
     if name == "wasm" {
         return Some(Source::Wasm(wasm::source(d, p, off, &pp)));
     }
+    if name == "file" {
+        return Some(Source::File(file::source(d, p, off, &pp)));
+    }
     if name != "generate" {
         return Some(Source::Module(Module {
             name,
@@ -671,6 +690,7 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
     let (name, p, off, pp) = module_ref(d, n, path, "sink", FIT_SYNC_SINKS)?;
     match name.as_str() {
         "wasm" => Some(SinkModule::Wasm(wasm::sink(d, p, off, &pp))),
+        "file" => Some(SinkModule::File(file::sink(d, p, off, &pp))),
         "memory" => {
             let mut m = Memory::default();
             if let Some(mut o) = params(d, p, &pp) {
