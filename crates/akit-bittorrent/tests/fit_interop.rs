@@ -137,8 +137,11 @@ fn akits_client_and_fits_through_fits_tracker() {
     };
     let id_fit = hex(&mi_fit.info_hash.0);
     wait_for("fit's seeder", 30, || fit_complete(&id_fit));
-    // akit's client role, in this process.
-    let engine = akio::Engine::builder().build().unwrap();
+    // akit's client role, in this process, on an engine with UDP threads for its socket.
+    let engine = akio::Engine::builder()
+        .udp_client_threads(1)
+        .build()
+        .unwrap();
     engine.start().unwrap();
     let engine = Arc::new(engine);
     let mut roles = Manager::new(&[akit_bittorrent::CLIENT], Arc::clone(&engine), None);

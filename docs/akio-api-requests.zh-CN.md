@@ -122,7 +122,7 @@
 | A266 | akio-media 的 `HttpFlv` 和 `Hls` 在路径前缀下工作，请求路径保持原样；一个 `Hls` 同时提供两种分片格式（`?format=`） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；`httpflv` 和 `hls` 处理器（akit-media）使用它：akio-media 接收处理器的 `prefix`（`HttpFlvConfig::prefix`、`HlsConfig::prefix`），请求路径保持原样，一个 `Hls` 提供两种分段格式（`HlsConfig::formats`）；路径改写和第二个服务已移除。加密频道仍每种格式一个服务，因为密钥提供者不知道格式。 | 13, 19 | I123 |
 | A267 | akio-media 的 WHEP：对没有推流者的流的 offer 保持到推流者出现（在等待期限内，且对保持的数量设上限），推流者离开时观众在等待期限内等下一个推流者 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；流媒体角色的 WebRTC 端口（akit-media）使用它：WHEP 请求等待发布者 `streaming.webrtc.play_wait`（同时最多 1024 个），观众等待重新发布 10 秒，与 fib 相同；play_wait 不生效的警告已移除。 | 10, 11, 19 | I124 |
 | A268 | 绑定在端口 0 的 UDP 监听器上的 `RtcServer`：其 host 候选取监听器实际绑定的端口 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-192；streaming.webrtc（akit-media）和 webrtc.media（akit-webrtc）使用它，端口 0 的监听器把绑定到的端口给候选：探测套接字已移除 | 19 | I124 |
-| A283 | 运行在调用者引擎上的 BitTorrent 客户端（fit 向 fib 提出的 A79） | 已进入 akio 的 main，尚未锁定（akio `55a687f1`，ADR-196）：`ClientConfig::engine` | 16 | I152 |
+| A283 | 运行在调用者引擎上的 BitTorrent 客户端（fit 向 fib 提出的 A79） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：其客户端运行在监听器的引擎上（`ClientConfig::engine` 设为 `Host::engine`）：它自己的引擎已移除 | 16 | I152 |
 | A284 | BitTorrent 客户端按地址拒绝 peer、限制其连接数和同时拨号数、在运行时修改其限制（fib 的 A77、A78） | 已进入 akio 的 main，尚未锁定（akio `9772e107`，ADR-196）：`ClientConfig::filter`、`max_conns`、`max_half_open`、`disk_queue_bytes`；`Client::set_filter`、`refilter`、`set_limits`；`Torrent::set_limits` | 11 | I152, I154 |
 | A285 | tracker 服务器的存储：所有 peer 的上限、原地修改上限和 TTL、列出并计数其种子（fib 的 A85） | 已进入 akio 的 main，尚未锁定（akio `d6240cd6`，ADR-196）：`TrackerConfig::max_total_peers`（即 akit 的 `max_peers`）、`TrackerServer::set_config`、`peers`、`range`；与 fib 一致的应答及 `allow_fn`/`authorize` | 11 | I151 |
 | A286 | 磁力链接的种子在其 info 到达后使用自己的存储目录（fib 的 `StorageOpener`） | 已进入 akio 的 main，尚未锁定（akio `7c3e8c43`，ADR-196）：`AddOptions::dir`、`storage_opener` | — | I153 |
@@ -2335,10 +2335,9 @@ ADR-192），尚未固定，按建议实现：`RtcServer::set_host_candidates(&s
 **akit 如何使用。** 按配置绑定角色的 WebRTC 监听器，从它得到的端口取候选，不再探测；以同样方式找端口的 `webrtc.media`（I113）也一样。
 ## A283 运行在调用者引擎上的 BitTorrent 客户端
 
-**完成。** 已进入 akio 的 main，尚未锁定（akio `55a687f1`，ADR-196）。`ClientConfig::engine: Option<Arc<Engine>>`，一个已启动的引擎：客户端在同一端口号上添加 TCP 监听器（`Engine::add_listener`）并绑定 UDP socket（`Engine::bind_udp`，需要引擎有 `udp_client_threads` 或 UDP 监听器，否则 `InvalidInput`），在其上拨号并运行 tracker 和 web seed 客户端；`Client::close` 移除其监听器和 socket，引擎和其他客户端继续运行。akit 锁定该版本的 akio 后，角色即可传入 `Host::engine`。
+**完成。** 已进入 akio 的 main（akio `55a687f1`，ADR-196），自 `4e6ee715` 起已固定。`ClientConfig::engine: Option<Arc<Engine>>`，一个已启动的引擎：客户端在同一端口号上添加 TCP 监听器（`Engine::add_listener`）并绑定 UDP socket（`Engine::bind_udp`，需要引擎有 `udp_client_threads` 或 UDP 监听器，否则 `InvalidInput`），在其上拨号并运行 tracker 和 web seed 客户端；`Client::close` 移除其监听器和 socket，引擎和其他客户端继续运行。akit 锁定该版本的 akio 后，角色即可传入 `Host::engine`。
 
-**状态。** 由 I150 为 I152 提出（2026-11-27）。临时做法：客户端角色在 `Client::new` 为它建立的引擎上运行
-akio-bittorrent 的 `Client`（它自己的 I/O 线程，TCP 和 UDP 同一个端口），与监听器的引擎并列，记录在[进度](progress.zh-CN.md)中。
+**状态。** 由 I150 为 I152 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色使用它，其客户端运行在监听器的引擎上，端口加入该引擎、客户端关闭时移除：它自己的引擎已移除（2026-11-29）。
 
 **问题。** fit 的客户端角色在监听器的引擎上运行 fib 的客户端（fib 的 A79，`Config.SharedEngine`）：网关与其角色共用一个引擎、一组 I/O
 线程和限制，akit 的其他角色也是如此（`akit_roles::host::Host::engine`）。akio-bittorrent 的 `Client::new` 总是建立并启动它自己的

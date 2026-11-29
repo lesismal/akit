@@ -2402,7 +2402,7 @@ waits for the Cluster management track.
 
 ### I152 BitTorrent III: the client role
 
-- **Do**: `bittorrent.client` on akio-bittorrent's `Client` (its own engine until akio's A283):
+- **Do**: `bittorrent.client` on akio-bittorrent's `Client` (on the listeners' engine since akio's A283):
   the state in `data_dir` as fit's (`torrents.json`, `torrents/<id>.torrent`, resume data in
   `resume/`), written to a temporary file, synced and renamed, by the role's own thread at most
   every `save_interval`, at once for a change of the list, and at stop; restored at start without

@@ -47,7 +47,8 @@ fn tmp(name: &str) -> PathBuf {
 /// The client listening on port 0: where it listens is asked (`ClientApi::listen_addr`).
 const ANY: &str = "127.0.0.1:0";
 
-/// The role on an engine of the test's own (the client makes its own until akio's A283).
+/// The role on an engine of the test's own, which the client joins (akio's A283) as it joins the
+/// listeners' engine under `akit run`: UDP threads for its socket, client threads for URLs.
 struct Env {
     engine: Arc<akio::Engine>,
     roles: Manager,
@@ -69,12 +70,22 @@ fn member(dir: &Path, listen: &str, extra: &str) -> String {
     )
 }
 
+/// A started engine as `akit run`'s listeners' engine is without listeners: client threads and
+/// UDP threads.
+pub(crate) fn engine() -> Arc<akio::Engine> {
+    let engine = akio::Engine::builder()
+        .client_threads(1)
+        .udp_client_threads(1)
+        .build()
+        .unwrap();
+    engine.start().unwrap();
+    Arc::new(engine)
+}
+
 impl Env {
     fn start(dir: &Path, listen: &str, extra: &str) -> Env {
-        // Client threads for .torrent URLs.
-        let engine = akio::Engine::builder().client_threads(1).build().unwrap();
-        engine.start().unwrap();
-        let engine = Arc::new(engine);
+        // Client threads for .torrent URLs, UDP threads for the client's socket.
+        let engine = engine();
         let mut env = Env {
             roles: Manager::new(&[CLIENT], Arc::clone(&engine), None),
             engine,
@@ -295,9 +306,7 @@ fn a_bad_state_keeps_the_role_from_starting() {
         std::fs::create_dir_all(dir.join("data")).unwrap();
         std::fs::write(dir.join("data/torrents.json"), &doc).unwrap();
         std::fs::write(dir.join("data/.torrents.json.tmp-1"), "x").unwrap();
-        let engine = akio::Engine::builder().build().unwrap();
-        engine.start().unwrap();
-        let engine = Arc::new(engine);
+        let engine = engine();
         let mut roles = Manager::new(&[CLIENT], Arc::clone(&engine), None);
         let config = akit_config::from_json(&member(&dir, ANY, ""), None).unwrap();
         let errs = roles.apply(&config);
@@ -853,9 +862,7 @@ fn the_queue_moves_on_the_completion_not_the_tick() {
     });
     let peer = sapi.listen_addr().unwrap();
     let dir = tmp("evq-leech");
-    let engine = akio::Engine::builder().client_threads(1).build().unwrap();
-    engine.start().unwrap();
-    let engine = Arc::new(engine);
+    let engine = engine();
     let mut roles = Manager::new(&[super::CLIENT_NO_TICK], Arc::clone(&engine), None);
     let doc = member(
         &dir,

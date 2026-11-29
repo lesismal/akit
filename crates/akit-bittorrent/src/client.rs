@@ -1,8 +1,8 @@
 //! The `bittorrent.client` role (I152, fit's `bittorrent/role.go`, `state.go`, `api.go`):
 //! akio-bittorrent's `Client`, downloading and seeding the torrents kept in `data_dir`.
 //!
-//! The client runs on an engine of its own, which `Client::new` makes, until akio's A283 lets it
-//! join the listeners' engine. Its disk reads, writes and hash checks run on its disk pool, never
+//! The client runs on the listeners' engine (akio's A283, `ClientConfig::engine`): its TCP listener
+//! and UDP socket are added to it, on one port, and removed when the client closes. Its disk reads, writes and hash checks run on its disk pool, never
 //! on an I/O thread. The role's own work that touches files runs on the control thread (an
 //! apply, which reads the state and makes the client), on the caller's thread (the API: adding,
 //! removing, pausing, each change of the list saved at once, as fit's), and on the role's saver
@@ -345,7 +345,7 @@ const MAX_NOTES: usize = 4096;
 /// What the role, its API and its manager share.
 struct Shared {
     run: Mutex<Option<Run>>,
-    /// The listeners' engine, which .torrent URLs are fetched on.
+    /// The listeners' engine, which the client runs on (A283) and .torrent URLs are fetched on.
     engine: Arc<akio::Engine>,
     /// The fetches of .torrent URLs under way.
     fetches: std::sync::atomic::AtomicUsize,
@@ -465,6 +465,8 @@ fn make_client(cfg: &BitTorrentClient, shared: &Arc<Shared>) -> Result<Client, S
     let l = cfg.limits_or_default();
     let mut c = ClientConfig::default();
     c.listen = listen;
+    // The listeners' engine (A283): its I/O threads, its UDP threads for the client's socket.
+    c.engine = Some(Arc::clone(&shared.engine));
     c.data_dir = downloads;
     c.peer_id = Some(peer_id());
     c.encryption = match cfg.encryption {

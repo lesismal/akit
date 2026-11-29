@@ -2000,8 +2000,8 @@ fit 的 I196–I210（其 [BitTorrent 指南](https://github.com/lesismal/fit/bl
 
 ### I152 BitTorrent III：客户端角色
 
-- **做什么**：基于 akio-bittorrent 的 `Client` 的 `bittorrent.client`（在 akio 的 A283 之前使用
-  它自己的引擎）：状态以 fit 的格式保存在 `data_dir` 中（`torrents.json`、`torrents/<id>.torrent`，
+- **做什么**：基于 akio-bittorrent 的 `Client` 的 `bittorrent.client`（自 akio 的 A283 起运行在
+  监听器的引擎上）：状态以 fit 的格式保存在 `data_dir` 中（`torrents.json`、`torrents/<id>.torrent`，
   resume 数据在 `resume/` 中），先写临时文件、同步再改名，由角色自己的线程至多每 `save_interval`
   写一次，种子列表变化时立即写，停止时也写；启动时恢复而不重新校验；重载原地修改速率和做种限制，
   当 `listen`、`encryption`、`dht`、`pex`、`utp`、`lsd`、`disk_workers` 或 `disk_queue_bytes`
