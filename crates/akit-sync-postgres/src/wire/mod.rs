@@ -373,9 +373,15 @@ impl From<ServerError> for Error {
 /// An I/O error of the connection as an [`Error`].
 fn io_err(e: &std::io::Error) -> Error {
     use std::io::ErrorKind;
+    if let Some(n) = akit_sync_net::net_error(e) {
+        return match n {
+            akit_sync_net::NetError::Timeout => Error::Timeout,
+            akit_sync_net::NetError::Stopped => Error::Stopped,
+            akit_sync_net::NetError::Broken(why) => Error::Broken(why.clone()),
+        };
+    }
     match e.kind() {
         ErrorKind::TimedOut => Error::Timeout,
-        ErrorKind::Interrupted => Error::Stopped,
         ErrorKind::UnexpectedEof => Error::UnexpectedEof,
         ErrorKind::InvalidData => Error::Tls(e.to_string()),
         _ => Error::Broken(e.to_string()),
