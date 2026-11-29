@@ -504,6 +504,11 @@ fn host_candidate(ip: std::net::IpAddr) -> bool {
     !(ip.is_loopback() || link_local || ip.is_multicast() || ip.is_unspecified())
 }
 
+/// How long a WHEP viewer waits for its stream's next publisher (fib's `DefaultRepublishWait`).
+const RTC_REPUBLISH_WAIT: Duration = Duration::from_secs(10);
+/// The most WHEP offers waiting for a publisher at once (fib's `DefaultMaxPlayWaiters`).
+const RTC_MAX_PLAY_WAITERS: usize = 1024;
+
 /// The host candidates of a WebRTC port bound at `bound` (fib's `hostAddrs`): `public` at its
 /// port; for a wildcard address every interface's address that is up and may be one (IPv4 only
 /// for `0.0.0.0`); else the address itself.
@@ -797,13 +802,21 @@ impl Server {
         let server = RtcMedia::rtc_server(hosts)
             .connect_timeout(Some(c.connect()))
             .max_peers(c.sessions());
-        let media = RtcMedia::new(server.clone(), RtcMediaConfig::default());
+        // A viewer outlives its publisher this long, waiting for the next (fib's
+        // `DefaultRepublishWait`, akio A267).
+        let mut mc = RtcMediaConfig::default();
+        mc.republish_wait = RTC_REPUBLISH_WAIT;
+        let media = RtcMedia::new(server.clone(), mc);
         let mut wc = WhipConfig::default();
         wc.whip_prefix = RTC_WHIP.trim_end_matches('/').to_owned();
         wc.whep_prefix = RTC_WHEP.trim_end_matches('/').to_owned();
         wc.resource_prefix = RTC_RESOURCE.trim_end_matches('/').to_owned();
         wc.max_sessions = c.sessions();
         wc.cors_origin = None;
+        // A WHEP offer for a stream with no publisher waits play_wait for one, at most
+        // RTC_MAX_PLAY_WAITERS at once (fib's); 404 at once when 0, as fit's (akio A267).
+        wc.play_wait = c.play_wait;
+        wc.max_play_waiters = RTC_MAX_PLAY_WAITERS;
         wc.ice_links = ice_links(&c.ice_servers);
         let whip = WhipServer::new(hub.clone(), Arc::new(media), wc);
         let router = whip.routes(akio_http::Router::new());
@@ -826,12 +839,6 @@ impl Server {
             .map(|b| host_addrs(b, &c.public_ips))
         {
             server.set_host_candidates(h);
-        }
-        if !c.play_wait.is_zero() {
-            akit_observe::warn!(
-                Webrtc,
-                "streaming.webrtc.play_wait: a WHEP offer for a stream with no publisher is answered 404 at once (akio A267)"
-            );
         }
         akit_observe::info!(Webrtc, "streaming: webrtc on {}", show(bound, &c.listen));
         Ok(Bound {

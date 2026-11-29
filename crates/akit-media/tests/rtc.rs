@@ -525,3 +525,55 @@ fn without_webrtc() {
     let r = post_sdp(akit.http, "/whip/live/x", Some(PUBLISH), "v=0\r\n");
     assert_eq!(r.status, 503);
 }
+
+/// A WHEP offer for a stream with no publisher yet waits `play_wait` for one and is answered
+/// once an RTMP publisher comes (akio A267); without `play_wait` it is answered 404 at once, as
+/// fit's.
+#[test]
+fn whep_waits_for_a_publisher() {
+    let offer_of = |akit: &Akit| {
+        let (tx, _rx) = channel();
+        akit.endpoint()
+            .create_offer(Client(Mutex::new(tx)), |api| {
+                api.add_media(MediaKind::Video, Direction::RecvOnly, None, None);
+            })
+            .unwrap()
+    };
+    // Without play_wait: 404 at once.
+    let akit = start(&config(true));
+    let (v, offer) = offer_of(&akit);
+    assert_eq!(
+        post_sdp(akit.http, "/whep/live/cam", Some(VIEW), &offer).status,
+        404
+    );
+    v.close();
+    drop(akit);
+
+    let akit = start(&config(true).replace(
+        r#""webrtc": {"listen": "127.0.0.1:0"}"#,
+        r#""webrtc": {"listen": "127.0.0.1:0", "play_wait": "20s"}"#,
+    ));
+    let (v, offer) = offer_of(&akit);
+    let a = akit.http;
+    let waiting = std::thread::spawn(move || post_sdp(a, "/whep/live/cam", Some(VIEW), &offer));
+    let src = Hub::default();
+    let stop = Arc::new(AtomicBool::new(false));
+    let feeder = paced(&src, "src", Arc::clone(&stop));
+    let pusher = rtmp::push(
+        &akit.clients,
+        &format!(
+            "rtmp://127.0.0.1:{}/live/cam?token={PUBLISH}",
+            bound(&akit.roles, "rtmp")
+        ),
+        &src,
+        "src",
+        RtmpClientConfig::default(),
+    )
+    .unwrap();
+    let r = waiting.join().unwrap();
+    assert_eq!(r.status, 201, "{}", String::from_utf8_lossy(&r.body));
+    v.close();
+    pusher.close();
+    stop.store(true, Ordering::SeqCst);
+    feeder.join().unwrap();
+}
