@@ -585,3 +585,43 @@ fn addr_of_silent() -> SocketAddr {
         while matches!(s.read(&mut b), Ok(n) if n > 0) {}
     })
 }
+
+/// A server certificate the handshake refuses is a TLS error that says why, not a connection
+/// the server closed.
+#[test]
+fn an_untrusted_certificate_is_a_tls_error() {
+    use akio::tls::{Certificate, ClientConfig, PrivateKey, RootCerts, ServerConfig, stream};
+    let (cert, key) = akio_x509::generate_simple_self_signed(["127.0.0.1"]).unwrap();
+    let chain = Certificate::from_pem(cert.to_pem().as_bytes()).unwrap();
+    let k = PrivateKey::from_pem(key.to_pkcs8_pem().as_bytes()).unwrap();
+    let scfg = ServerConfig::builder(chain, k).build().unwrap();
+    let addr = server(move |s| {
+        let mut t = stream::Stream::server(&scfg, s);
+        let _ = t.handshake();
+    });
+    let net = Net::own().unwrap();
+    let d = Dial {
+        address: addr.to_string(),
+        tls: Some(
+            ClientConfig::builder()
+                .roots(RootCerts::empty())
+                .build()
+                .unwrap(),
+        ),
+        ..Dial::default()
+    };
+    let e = match Stream::dial(&net, &d, &Ctx::new(), soon(10)) {
+        Err(e) => e,
+        Ok(st) => st
+            .read(&Ctx::new(), soon(10), line)
+            .map(|_| ())
+            .unwrap_err(),
+    };
+    let NetError::Broken(why) = e else {
+        panic!("{e:?}")
+    };
+    assert!(
+        why.starts_with("TLS: server certificate not trusted"),
+        "{why}"
+    );
+}

@@ -768,6 +768,7 @@ name = "akit-sync-net"
 version = "0.0.1"
 dependencies = [
  "akio",
+ "akio-x509",
  "akit-observe",
  "akit-sync",
 ]

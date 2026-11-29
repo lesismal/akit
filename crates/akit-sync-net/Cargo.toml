@@ -16,5 +16,9 @@ akit-sync = { workspace = true }
 # A client engine stopped from any thread.
 akit-observe = { workspace = true }
 
+[dev-dependencies]
+# A certificate for the TLS server of the tests.
+akio-x509 = { workspace = true }
+
 [lints]
 workspace = true

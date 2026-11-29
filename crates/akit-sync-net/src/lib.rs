@@ -334,12 +334,16 @@ impl Handler for Handle {
         self.wire.cv.notify_all();
     }
 
-    fn on_close(&mut self, _c: &Conn<Self>, err: Option<akio::Error>) {
+    fn on_close(&mut self, c: &Conn<Self>, err: Option<akio::Error>) {
+        // A server certificate the handshake refused closes the connection as the server
+        // would: say why, as a TLS error.
+        let refused = akio::tls::refused_certificate(c.inner());
         let mut ib = self.wire.inbox();
         ib.conn = None;
-        ib.closed.get_or_insert_with(|| match err {
-            Some(e) => e.to_string(),
-            None => "the server closed the connection".to_owned(),
+        ib.closed.get_or_insert_with(|| match (refused, err) {
+            (Some(r), _) => format!("TLS: {r}"),
+            (None, Some(e)) => e.to_string(),
+            (None, None) => "the server closed the connection".to_owned(),
         });
         drop(ib);
         self.wire.cv.notify_all();
