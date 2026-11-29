@@ -3543,6 +3543,8 @@ fn akit_config_lists_match_the_inventory() {
         "sync/redis.rs",
         // I189-I190b: the mongo source and sink.
         "sync/mongo.rs",
+        // I192: the kafka source and sink.
+        "sync/kafka.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3558,7 +3560,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 270] = [
+    let objects: [(&str, &str, Option<&str>); 296] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4143,6 +4145,137 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_WASM_SINK_FIELDS",
             None,
         ),
+        // I191, I192: the kafka source and sink (crate::sync::kafka), and the codec raw.
+        (
+            "sync.pipelines[].source<file>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<file>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<file>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<kafka>.params",
+            "SYNC_KAFKA_SOURCE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<kafka>.params",
+            "SYNC_KAFKA_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<kafka>.params",
+            "SYNC_KAFKA_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<kafka>.params.create_topics",
+            "SYNC_KAFKA_CREATE_TOPICS_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<kafka>.params.create_topics",
+            "SYNC_KAFKA_CREATE_TOPICS_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<kafka>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<kafka>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<kafka>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<kafka>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<kafka>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<kafka>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<kafka>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<kafka>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<kafka>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<kafka>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<kafka>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<kafka>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<kafka>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<kafka>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<kafka>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<kafka>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
         // I193: the redis source and sink (crate::sync::redis).
         (
             "sync.pipelines[].source<redis>.params",
@@ -4460,6 +4593,7 @@ fn akit_config_lists_match_the_inventory() {
                 "redis",
                 "elasticsearch",
                 "mongo",
+                "kafka",
             ][..],
         ),
         (
@@ -4473,6 +4607,7 @@ fn akit_config_lists_match_the_inventory() {
                 "elasticsearch",
                 "redis",
                 "mongo",
+                "kafka",
             ][..],
         ),
         (
@@ -4482,21 +4617,36 @@ fn akit_config_lists_match_the_inventory() {
                 "filter", "route", "fields", "key", "cast", "mask", "envelope", "wasm",
             ][..],
         ),
-        // I173: a file source's or sink's codec.
+        // I173: a file source's or sink's codec; I192: raw, and a kafka source's or sink's.
         (
             "sync.pipelines[].source<file>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm"][..],
+            &["line", "json", "csv", "wasm", "raw"][..],
         ),
         (
             "sync.pipelines[].sinks[].sink<file>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm"][..],
+            &["line", "json", "csv", "wasm", "raw"][..],
         ),
         (
             "sync.pipelines[].dead_letter.sink<file>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm"][..],
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        (
+            "sync.pipelines[].source<kafka>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<kafka>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<kafka>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
         ),
     ] {
         let mut modules: BTreeSet<String> = list(list_name).iter().cloned().collect();
@@ -4623,7 +4773,11 @@ fn str_lists(src: &str) -> BTreeMap<String, Vec<String>> {
     let mut rest = src;
     while let Some(i) = rest.find("const ") {
         rest = rest.get(i..).unwrap().strip_prefix("const ").unwrap();
-        let Some((name, after)) = rest.split_once(": &[&str] = &[") else {
+        // `= &[` on the line of the name, or on the next when rustfmt wraps a short list.
+        let Some((name, after)) = rest
+            .split_once(": &[&str] =")
+            .and_then(|(n, a)| Some((n, a.trim_start().strip_prefix("&[")?)))
+        else {
             continue;
         };
         if !name.bytes().all(|b| b.is_ascii_uppercase() || b == b'_') {

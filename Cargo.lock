@@ -167,6 +167,11 @@ dependencies = [
 ]
 
 [[package]]
+name = "akio-lz4"
+version = "1.0.0-rc.1"
+source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+
+[[package]]
 name = "akio-media"
 version = "1.0.0-rc.1"
 source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
@@ -229,6 +234,11 @@ source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c577
 dependencies = [
  "akio-crypto",
 ]
+
+[[package]]
+name = "akio-snappy"
+version = "1.0.0-rc.1"
+source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
 
 [[package]]
 name = "akio-socks"
@@ -385,6 +395,7 @@ dependencies = [
  "akit-sync",
  "akit-sync-elasticsearch",
  "akit-sync-file",
+ "akit-sync-kafka",
  "akit-sync-mongo",
  "akit-sync-redis",
  "akit-tls",
@@ -751,6 +762,21 @@ dependencies = [
  "akit-config",
  "akit-observe",
  "akit-sync",
+]
+
+[[package]]
+name = "akit-sync-kafka"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-crypto",
+ "akio-deflate",
+ "akio-lz4",
+ "akio-snappy",
+ "akio-zstd",
+ "akit-config",
+ "akit-sync",
+ "akit-sync-net",
 ]
 
 [[package]]

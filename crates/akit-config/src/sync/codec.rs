@@ -15,8 +15,9 @@ use crate::value::Value;
 use super::wasm::{self, WasmCodec};
 
 /// fit's codecs (`sync.codecs`) akit does not have yet.
-pub(crate) const FIT_SYNC_CODECS: &[&str] = &["canal_json", "debezium", "raw", "ticdc_simple"];
+pub(crate) const FIT_SYNC_CODECS: &[&str] = &["canal_json", "debezium", "ticdc_simple"];
 pub(crate) const SYNC_LINE_CODEC_FIELDS: &[&str] = &["field"];
+pub(crate) const SYNC_RAW_CODEC_FIELDS: &[&str] = &["field"];
 pub(crate) const SYNC_JSON_CODEC_FIELDS: &[&str] = &["form"];
 pub(crate) const SYNC_CSV_CODEC_FIELDS: &[&str] = &["columns", "comma"];
 
@@ -29,6 +30,8 @@ pub enum Codec {
     Json(JsonCodec),
     /// `csv`.
     Csv(CsvCodec),
+    /// `raw` (I192): a message's value as it is.
+    Raw(RawCodec),
     /// `wasm` (I172).
     Wasm(WasmCodec),
     /// Another module, for the sync runtime's registry to find.
@@ -49,8 +52,29 @@ impl Codec {
             Codec::Line(_) => "line",
             Codec::Json(_) => "json",
             Codec::Csv(_) => "csv",
+            Codec::Raw(_) => "raw",
             Codec::Wasm(_) => "wasm",
             Codec::Module(m) => &m.name,
+        }
+    }
+}
+
+/// The codec `raw`'s params (fit's `synckafka.Raw`, I192): a message's value is a message record
+/// whose `after` holds it as bytes in `field`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RawCodec {
+    /// `field`: `value` when empty.
+    pub field: String,
+}
+
+impl RawCodec {
+    /// `field`, or `value`.
+    #[must_use]
+    pub fn field(&self) -> &str {
+        if self.field.is_empty() {
+            "value"
+        } else {
+            &self.field
         }
     }
 }
@@ -116,6 +140,16 @@ pub(crate) fn read(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Codec> {
     let (name, p, off, pp) = module_ref(d, n, path, "codec", FIT_SYNC_CODECS)?;
     match name.as_str() {
         "wasm" => Some(Codec::Wasm(wasm::codec(d, p, off, &pp))),
+        "raw" => {
+            let mut c = RawCodec::default();
+            if let Some(mut o) = params(d, p, &pp) {
+                if let Some((s, _)) = text_at(d, &mut o, "field") {
+                    c.field = s;
+                }
+                o.finish(d, SYNC_RAW_CODEC_FIELDS, &[]);
+            }
+            Some(Codec::Raw(c))
+        }
         "line" => {
             let mut c = LineCodec::default();
             if let Some(mut o) = params(d, p, &pp) {

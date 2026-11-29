@@ -2303,6 +2303,93 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
                 f("max_response_bytes", "1", "2"),
             ],
         );
+        // I192: the sink kafka.
+        let kafka = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "kafka", "params": {{"brokers": ["a:1"]{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<kafka>"),
+            kafka(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<kafka>.params"),
+            kafka(""),
+            Read::Differs(kafka(r#", "acks": "leader""#)),
+        ));
+        let kp = |m: &str| in_sink(&format!(r#"{{"module": "kafka", "params": {m}}}"#));
+        emit(
+            out,
+            &format!("{path}.sink<kafka>.params"),
+            &kp,
+            &[("brokers", r#"["a:1"]"#.to_owned())],
+            vec![
+                f("brokers", r#"["a:1"]"#, r#"["b:1"]"#),
+                f("client_id", q("a"), q("b")),
+                f("tls", "false", "true"),
+                fx("ca_file", q("a"), q("b"), &[("tls", "true")]),
+                fx(
+                    "cert_file",
+                    q("a"),
+                    q("b"),
+                    &[("tls", "true"), ("key_file", "\"k\"")],
+                ),
+                fx(
+                    "key_file",
+                    q("a"),
+                    q("b"),
+                    &[("tls", "true"), ("cert_file", "\"c\"")],
+                ),
+                fx("server_name", q("a"), q("b"), &[("tls", "true")]),
+                fx(
+                    "sasl",
+                    q("PLAIN"),
+                    q("SCRAM-SHA-256"),
+                    &[("username", "\"u\""), ("password_env", "\"P\"")],
+                ),
+                fx(
+                    "username",
+                    q("a"),
+                    q("b"),
+                    &[("sasl", "\"PLAIN\""), ("password_env", "\"P\"")],
+                ),
+                fx(
+                    "password_env",
+                    q("A"),
+                    q("B"),
+                    &[("sasl", "\"PLAIN\""), ("username", "\"u\"")],
+                ),
+                f("timeout", q("1s"), q("2s")),
+                f("topic", q("a"), q("b")),
+                f("codec", r#"{"module": "line"}"#, r#"{"module": "json"}"#),
+                f("deletes", q("tombstone"), q("encode")),
+                f("acks", q("all"), q("leader")),
+                f("compression", q("gzip"), q("zstd")),
+                f("compression_level", "1", "2"),
+                f("max_batch_bytes", "1", "2"),
+                f(
+                    "create_topics",
+                    r#"{"partitions": 1}"#,
+                    r#"{"partitions": 2}"#,
+                ),
+            ],
+        );
+        let kt = |m: &str| kafka(&format!(r#", "create_topics": {m}"#));
+        emit(
+            out,
+            &format!("{path}.sink<kafka>.params.create_topics"),
+            &kt,
+            &[],
+            vec![
+                f("partitions", "1", "2"),
+                f("replication_factor", "1", "2"),
+                f("configs", r#"{"a": "1"}"#, r#"{"a": "2"}"#),
+            ],
+        );
+        let kc = |m: &str| kafka(&format!(r#", "codec": {m}"#));
+        codecs(out, &format!("{path}.sink<kafka>.params"), &kc);
         // I193: the sink redis.
         let redis =
             |params: &str| in_sink(&format!(r#"{{"module": "redis", "params": {{{params}}}}}"#));
@@ -2582,6 +2669,81 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             f("max_response_bytes", "1", "2"),
         ],
     );
+    // I192: the source kafka.
+    let kafka = |params: &str| {
+        sw(&format!(
+            r#"{{"module": "kafka", "params": {{"brokers": ["a:1"], "topics": ["t"]{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].source<kafka>".into(),
+        kafka(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<kafka>.params".into(),
+        kafka(""),
+        Read::Differs(kafka(r#", "start": "latest""#)),
+    ));
+    let kp = |m: &str| sw(&format!(r#"{{"module": "kafka", "params": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<kafka>.params",
+        &kp,
+        &[
+            ("brokers", r#"["a:1"]"#.to_owned()),
+            ("topics", r#"["t"]"#.to_owned()),
+        ],
+        vec![
+            f("brokers", r#"["a:1"]"#, r#"["b:1"]"#),
+            f("client_id", q("a"), q("b")),
+            f("tls", "false", "true"),
+            fx("ca_file", q("a"), q("b"), &[("tls", "true")]),
+            fx(
+                "cert_file",
+                q("a"),
+                q("b"),
+                &[("tls", "true"), ("key_file", "\"k\"")],
+            ),
+            fx(
+                "key_file",
+                q("a"),
+                q("b"),
+                &[("tls", "true"), ("cert_file", "\"c\"")],
+            ),
+            fx("server_name", q("a"), q("b"), &[("tls", "true")]),
+            fx(
+                "sasl",
+                q("PLAIN"),
+                q("SCRAM-SHA-256"),
+                &[("username", "\"u\""), ("password_env", "\"P\"")],
+            ),
+            fx(
+                "username",
+                q("a"),
+                q("b"),
+                &[("sasl", "\"PLAIN\""), ("password_env", "\"P\"")],
+            ),
+            fx(
+                "password_env",
+                q("A"),
+                q("B"),
+                &[("sasl", "\"PLAIN\""), ("username", "\"u\"")],
+            ),
+            f("timeout", q("1s"), q("2s")),
+            f("topics", r#"["a"]"#, r#"["b"]"#),
+            f("codec", r#"{"module": "line"}"#, r#"{"module": "json"}"#),
+            f("namespace", q("a"), q("b")),
+            f("start", q("earliest"), q("latest")),
+            f("offset_reset", q("earliest"), q("latest")),
+            f("tombstones", q("delete"), q("skip")),
+            f("read_uncommitted", "false", "true"),
+            f("max_wait", q("1s"), q("2s")),
+            f("partition_max_bytes", "1", "2"),
+        ],
+    );
+    let kc = |m: &str| kafka(&format!(r#", "codec": {m}"#));
+    codecs(out, "sync.pipelines[].source<kafka>.params", &kc);
     // I193: the source redis.
     let redis = |params: &str| {
         sw(&format!(
@@ -2849,6 +3011,7 @@ fn codecs(out: &mut Vec<(String, String, Read)>, at: &str, cw: Wrap<'_>) {
         ("line", "{}", r#"{"field": "a"}"#),
         ("json", "{}", r#"{"form": "record"}"#),
         ("csv", "{}", r#"{"comma": ";"}"#),
+        ("raw", "{}", r#"{"field": "a"}"#),
         (
             "wasm",
             r#"{"path": "a.wasm"}"#,
@@ -2872,6 +3035,14 @@ fn codecs(out: &mut Vec<(String, String, Read)>, at: &str, cw: Wrap<'_>) {
         out,
         &format!("{c}<line>.params"),
         &lp,
+        &[],
+        vec![f("field", q("a"), q("b"))],
+    );
+    let rp = |p: &str| codec("raw", p);
+    emit(
+        out,
+        &format!("{c}<raw>.params"),
+        &rp,
         &[],
         vec![f("field", q("a"), q("b"))],
     );

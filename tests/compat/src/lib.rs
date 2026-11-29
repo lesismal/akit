@@ -301,14 +301,27 @@ fn field_path<'a>(inventory: &'a [Field], named: &str) -> Option<&'a str> {
             .collect()
     };
     let want = tags(named);
-    let mut matching = inventory.iter().filter(|f| path_matches(&f.path, named));
-    let first = matching.next()?;
-    if tags(&first.path) == want {
-        return Some(&first.path);
+    let matching: Vec<&Field> = inventory
+        .iter()
+        .filter(|f| path_matches(&f.path, named))
+        .collect();
+    let first = matching.first()?;
+    if let Some(f) = matching.iter().find(|f| tags(&f.path) == want) {
+        return Some(&f.path);
     }
+    // A path that names some tags only (a codec's, `sink.params.codec<debezium>`, whose sink's
+    // module akit-config's path does not say): the first field with every tag it names. Which
+    // module's field that is, when several have it, is the inventory's first.
+    let named_tags = |f: &&&Field| {
+        tags(&f.path)
+            .iter()
+            .zip(&want)
+            .all(|(have, w)| w.is_empty() || have == w)
+    };
     Some(
         matching
-            .find(|f| tags(&f.path) == want)
+            .iter()
+            .find(named_tags)
             .map_or(first.path.as_str(), |f| f.path.as_str()),
     )
 }

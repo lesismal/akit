@@ -1,7 +1,7 @@
 # The compatibility gate's report (docs/compatibility.md), written by make compat-bless;
 # do not edit. The gate fails when a run's outcomes differ from these lines.
 # fit 7daee573, fit-examples 9659d7e4.
-# 80 fixtures: 64 valid, 15 refused only as not supported yet (fields refused: 25), 0 in a format not supported yet, 1 skipped, 0 failed.
+# 80 fixtures: 64 valid, 15 refused only as not supported yet (fields refused: 24), 0 in a format not supported yet, 1 skipped, 0 failed.
 examples/acme-on-demand: valid
 examples/acme-shared-storage: valid
 examples/admin: valid
@@ -58,14 +58,14 @@ examples/sync-mqtt-to-influxdb: not supported yet: sync.pipelines[].sinks[].sink
 examples/sync-mqtt-to-influxdb: not supported yet: sync.pipelines[].source<mqtt>
 examples/sync-mqtt-to-tdengine: not supported yet: sync.pipelines[].sinks[].sink<tdengine>
 examples/sync-mqtt-to-tdengine: not supported yet: sync.pipelines[].source<mqtt>
-examples/sync-mssql-to-kafka: not supported yet: sync.pipelines[].sinks[].sink<kafka>
+examples/sync-mssql-to-kafka: not supported yet: sync.pipelines[].sinks[].sink<file>.params.codec<debezium>
 examples/sync-mssql-to-kafka: not supported yet: sync.pipelines[].source<mssql>
 examples/sync-mysql-to-doris: not supported yet: sync.pipelines[].sinks[].sink<doris>
 examples/sync-mysql-to-doris: not supported yet: sync.pipelines[].source<doris>
 examples/sync-mysql-to-doris: not supported yet: sync.pipelines[].source<mysql>
 examples/sync-mysql-to-postgres: not supported yet: sync.pipelines[].sinks[].sink<postgres>
 examples/sync-mysql-to-postgres: not supported yet: sync.pipelines[].source<mysql>
-examples/sync-postgres-to-kafka: not supported yet: sync.pipelines[].sinks[].sink<kafka>
+examples/sync-postgres-to-kafka: not supported yet: sync.pipelines[].sinks[].sink<file>.params.codec<debezium>
 examples/sync-postgres-to-kafka: not supported yet: sync.pipelines[].source<postgres>
 examples/sync-postgres-to-nats: not supported yet: sync.pipelines[].sinks[].sink<nats>
 examples/sync-postgres-to-nats: not supported yet: sync.pipelines[].source<nats>
@@ -77,9 +77,7 @@ examples/sync-postgres-to-vectors: not supported yet: sync.pipelines[].transform
 examples/sync-pulsar-to-elasticsearch: not supported yet: sync.pipelines[].sinks[].sink<pulsar>
 examples/sync-pulsar-to-elasticsearch: not supported yet: sync.pipelines[].source<mysql>
 examples/sync-pulsar-to-elasticsearch: not supported yet: sync.pipelines[].source<pulsar>
-examples/sync-rabbitmq-to-kafka: not supported yet: sync.pipelines[].sinks[].sink<kafka>
 examples/sync-rabbitmq-to-kafka: not supported yet: sync.pipelines[].sinks[].sink<rabbitmq>
-examples/sync-rabbitmq-to-kafka: not supported yet: sync.pipelines[].source<kafka>
 examples/sync-rabbitmq-to-kafka: not supported yet: sync.pipelines[].source<rabbitmq>
 examples/sync-wasm-codec: not supported yet: sync.pipelines[].dead_letter.sink<dead_letters>
 examples/sync-wasm-sink: valid

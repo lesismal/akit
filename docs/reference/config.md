@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1860** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 271 objects akit reads, each has its table below.
+akit reads **2005** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 297 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -3773,6 +3773,16 @@ sync {
 | `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<file>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-source-file-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<file>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec<wasm>.params -->
@@ -3842,6 +3852,101 @@ sync {
 | `timeout` | duration | `"10s"` | How long connecting, and each command but XREAD's wait, may take. 10s when left out or 0. |
 | `tls` | boolean |  | Connect over TLS, the server's certificate checked against the system's roots or ca_file's; the check cannot be turned off. |
 | `username` | string |  | The ACL user to authenticate as, with password_env; the default user when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<kafka>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<kafka>.params -->
+<a id="cfg-sync-pipelines-source-kafka-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `brokers` | list of string | required | The bootstrap brokers, host:port each; the others are found from them. |
+| `topics` | list of string | required | The topics read, every partition of each; partitions added to them are found within a minute and read from their start. |
+| `ca_file` | string |  | A PEM file of the certificates the brokers' are checked against, in place of the system's roots; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, for brokers that ask for one; needs tls and key_file. |
+| `client_id` | string | `"fit-sync"` | The client ID the brokers see, in their logs and quotas. fit-sync when left out. |
+| `codec` | [object](#cfg-sync-pipelines-source-kafka-params-codec) |  | What makes records of a message's value: raw when left out, a message record holding it as after's value. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_wait` | duration | `"500ms"` | How long a broker holds a fetch waiting for messages. 500ms when left out or 0. |
+| `namespace` | string |  | The records' namespace. The codec's (canal_json's db.table, say), or the topic, when left out. |
+| `offset_reset` | string: `error`, `earliest`, `latest` | `"error"` | What happens when the checkpoint's offset of a partition is no longer in its log, its messages deleted by retention before they were read: error, the pipeline fails and says so, for a person to decide; earliest or latest, it goes on from there, the messages between lost. error when left out. |
+| `partition_max_bytes` | integer, 0 or more | `1048576` | The most bytes a fetch reads of a partition, though a partition's first batch comes whole. 1048576 when left out or 0. |
+| `password_env` | string |  | The environment variable holding the SASL password, read when the pipeline loads. |
+| `read_uncommitted` | boolean |  | Read transactional producers' messages before they commit, and those of aborted transactions; otherwise only committed ones, up to the last stable offset. |
+| `sasl` | string: `PLAIN`, `SCRAM-SHA-256`, `SCRAM-SHA-512` |  | The SASL mechanism to authenticate with, with username and password_env: PLAIN (over TLS, or the password goes in clear), SCRAM-SHA-256 or SCRAM-SHA-512. None when left out. |
+| `server_name` | string |  | The name the brokers' certificates must have; each broker's host when left out. |
+| `start` | string: `earliest`, `latest` | `"earliest"` | Where a partition the checkpoint does not hold starts, when the pipeline has no checkpoint: earliest, the oldest message kept; latest, after the newest, reading only what comes after. A partition found later, or missing from a checkpoint, starts at its earliest. earliest when left out. |
+| `timeout` | duration | `"30s"` | How long connecting, each answer beyond the fetch's wait, and the retries of a leader that moved may take. 30s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the brokers' certificates checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `tombstones` | string: `delete`, `skip` | `"delete"` | What a message with a null value is: delete, a delete record of the message's key, as a compacted topic means it; skip, nothing, as after a Debezium delete event. delete when left out. |
+| `username` | string |  | The SASL user. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<kafka>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<kafka>.params.codec -->
+<a id="cfg-sync-pipelines-source-kafka-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<kafka>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<kafka>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-source-kafka-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<kafka>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<kafka>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-source-kafka-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<kafka>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<kafka>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-source-kafka-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<kafka>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<kafka>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-source-kafka-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<kafka>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<kafka>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-source-kafka-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].source<elasticsearch>.params`
@@ -4141,6 +4246,16 @@ sync {
 | `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<file>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<file>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec<wasm>.params -->
@@ -4236,6 +4351,112 @@ sync {
 | `ttl` | duration |  | With mode keys, how long a key written lives (SET PX, PEXPIRE). For ever when left out or 0. |
 | `username` | string |  | The ACL user to authenticate as, with password_env; the default user when left out. |
 | `value` | string: `json`, `record`, `hash` | `"json"` | With mode keys, what a key holds: json, the row as a plain JSON object (SET); record, the whole record in its canonical JSON (SET); hash, the row's fields as a hash (HSET), each value as text, maps and arrays as JSON, nulls left out, the key deleted and set in one MULTI so that no field of an earlier row stays. A delete deletes the key (DEL). json when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<kafka>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<kafka>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-kafka-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `brokers` | list of string | required | The bootstrap brokers, host:port each; the others are found from them. |
+| `acks` | string: `all`, `leader`, `none` | `"all"` | Who acknowledges a batch: all, every in-sync replica (min.insync.replicas of them at least); leader, the partition's leader alone, so a leader lost before its followers copy the batch loses it; none, no one, the batch counted as written once sent. all when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the brokers' are checked against, in place of the system's roots; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, for brokers that ask for one; needs tls and key_file. |
+| `client_id` | string | `"fit-sync"` | The client ID the brokers see, in their logs and quotas. fit-sync when left out. |
+| `codec` | [object](#cfg-sync-pipelines-sinks-sink-kafka-params-codec) |  | What makes a message's value of a record: raw when left out, after's value field as it is, or the record's canonical JSON when it has none; json for the row as plain JSON (form plain) or the whole record (form record); canal_json or debezium for those formats. |
+| `compression` | string: `none`, `gzip`, `snappy`, `lz4`, `zstd` | `"lz4"` | How record batches are compressed. zstd needs Kafka 2.1 or later. lz4 when left out. |
+| `compression_level` | integer, 0 to 22 |  | The codec's level: gzip 1 to 9, zstd 1 to 22; the codec's default when left out or 0. |
+| `create_topics` | [object](#cfg-sync-pipelines-sinks-sink-kafka-params-create-topics) |  | Create a topic that does not exist when a record first goes to it, with these settings; a record for a missing topic fails when left out. |
+| `deletes` | string: `tombstone`, `encode` | `"tombstone"` | What a delete with a key is: tombstone, a message of the key with a null value, which a compacted topic takes as the key gone and the source kafka reads back as a delete; encode, a message of what the codec makes of it. tombstone when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_batch_bytes` | integer, 0 or more | `1048576` | The most bytes, keys and values before compression, of one record batch to a partition; a sink batch with more for a partition sends several, in order. Keep it below the topic's max.message.bytes. 1048576 when left out or 0. |
+| `password_env` | string |  | The environment variable holding the SASL password, read when the pipeline loads. |
+| `sasl` | string: `PLAIN`, `SCRAM-SHA-256`, `SCRAM-SHA-512` |  | The SASL mechanism to authenticate with, with username and password_env: PLAIN (over TLS, or the password goes in clear), SCRAM-SHA-256 or SCRAM-SHA-512. None when left out. |
+| `server_name` | string |  | The name the brokers' certificates must have; each broker's host when left out. |
+| `timeout` | duration | `"30s"` | How long connecting, each answer, and the retries of a leader that moved may take. 30s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the brokers' certificates checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `topic` | string | `"{namespace}"` | The topic a record goes to: text with {namespace}, the record's namespace (a route transform can map namespaces to topics first). A record whose topic is not a name Kafka takes fails. {namespace} when left out. |
+| `username` | string |  | The SASL user. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<kafka>.params.create_topics`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<kafka>.params.create_topics -->
+<a id="cfg-sync-pipelines-sinks-sink-kafka-params-create-topics"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `configs` | map of string |  | The topic's configs, as cleanup.policy compact or retention.ms. |
+| `partitions` | integer, 0 or more |  | The topic's partitions; the brokers' num.partitions when left out or 0. |
+| `replication_factor` | integer, 0 or more |  | The copies of each partition; the brokers' default.replication.factor when left out or 0. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<kafka>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<kafka>.params.codec -->
+<a id="cfg-sync-pipelines-sinks-sink-kafka-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<kafka>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<kafka>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-kafka-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<kafka>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<kafka>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-kafka-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<kafka>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<kafka>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-kafka-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<kafka>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<kafka>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-kafka-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-kafka-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].sinks[].batch`
@@ -4370,6 +4591,16 @@ sync {
 | `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].dead_letter.sink<file>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].dead_letter.sink<file>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.codec<wasm>.params -->
@@ -4465,6 +4696,112 @@ sync {
 | `ttl` | duration |  | With mode keys, how long a key written lives (SET PX, PEXPIRE). For ever when left out or 0. |
 | `username` | string |  | The ACL user to authenticate as, with password_env; the default user when left out. |
 | `value` | string: `json`, `record`, `hash` | `"json"` | With mode keys, what a key holds: json, the row as a plain JSON object (SET); record, the whole record in its canonical JSON (SET); hash, the row's fields as a hash (HSET), each value as text, maps and arrays as JSON, nulls left out, the key deleted and set in one MULTI so that no field of an earlier row stays. A delete deletes the key (DEL). json when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<kafka>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<kafka>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-kafka-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `brokers` | list of string | required | The bootstrap brokers, host:port each; the others are found from them. |
+| `acks` | string: `all`, `leader`, `none` | `"all"` | Who acknowledges a batch: all, every in-sync replica (min.insync.replicas of them at least); leader, the partition's leader alone, so a leader lost before its followers copy the batch loses it; none, no one, the batch counted as written once sent. all when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the brokers' are checked against, in place of the system's roots; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, for brokers that ask for one; needs tls and key_file. |
+| `client_id` | string | `"fit-sync"` | The client ID the brokers see, in their logs and quotas. fit-sync when left out. |
+| `codec` | [object](#cfg-sync-pipelines-dead-letter-sink-kafka-params-codec) |  | What makes a message's value of a record: raw when left out, after's value field as it is, or the record's canonical JSON when it has none; json for the row as plain JSON (form plain) or the whole record (form record); canal_json or debezium for those formats. |
+| `compression` | string: `none`, `gzip`, `snappy`, `lz4`, `zstd` | `"lz4"` | How record batches are compressed. zstd needs Kafka 2.1 or later. lz4 when left out. |
+| `compression_level` | integer, 0 to 22 |  | The codec's level: gzip 1 to 9, zstd 1 to 22; the codec's default when left out or 0. |
+| `create_topics` | [object](#cfg-sync-pipelines-dead-letter-sink-kafka-params-create-topics) |  | Create a topic that does not exist when a record first goes to it, with these settings; a record for a missing topic fails when left out. |
+| `deletes` | string: `tombstone`, `encode` | `"tombstone"` | What a delete with a key is: tombstone, a message of the key with a null value, which a compacted topic takes as the key gone and the source kafka reads back as a delete; encode, a message of what the codec makes of it. tombstone when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_batch_bytes` | integer, 0 or more | `1048576` | The most bytes, keys and values before compression, of one record batch to a partition; a sink batch with more for a partition sends several, in order. Keep it below the topic's max.message.bytes. 1048576 when left out or 0. |
+| `password_env` | string |  | The environment variable holding the SASL password, read when the pipeline loads. |
+| `sasl` | string: `PLAIN`, `SCRAM-SHA-256`, `SCRAM-SHA-512` |  | The SASL mechanism to authenticate with, with username and password_env: PLAIN (over TLS, or the password goes in clear), SCRAM-SHA-256 or SCRAM-SHA-512. None when left out. |
+| `server_name` | string |  | The name the brokers' certificates must have; each broker's host when left out. |
+| `timeout` | duration | `"30s"` | How long connecting, each answer, and the retries of a leader that moved may take. 30s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the brokers' certificates checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `topic` | string | `"{namespace}"` | The topic a record goes to: text with {namespace}, the record's namespace (a route transform can map namespaces to topics first). A record whose topic is not a name Kafka takes fails. {namespace} when left out. |
+| `username` | string |  | The SASL user. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<kafka>.params.create_topics`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<kafka>.params.create_topics -->
+<a id="cfg-sync-pipelines-dead-letter-sink-kafka-params-create-topics"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `configs` | map of string |  | The topic's configs, as cleanup.policy compact or retention.ms. |
+| `partitions` | integer, 0 or more |  | The topic's partitions; the brokers' num.partitions when left out or 0. |
+| `replication_factor` | integer, 0 or more |  | The copies of each partition; the brokers' default.replication.factor when left out or 0. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<kafka>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<kafka>.params.codec -->
+<a id="cfg-sync-pipelines-dead-letter-sink-kafka-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<kafka>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<kafka>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-kafka-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<kafka>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<kafka>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-kafka-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<kafka>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<kafka>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-kafka-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<kafka>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<kafka>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-kafka-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-kafka-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.batch`

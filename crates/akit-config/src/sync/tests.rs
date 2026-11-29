@@ -223,8 +223,8 @@ fn sync() {
             r#"sync.pipelines[0].source.module: not supported yet: the "mysql" source"#,
         ),
         (
-            r#"[{"name": "a", "source": {"module": "g"}, "sinks": [{"name": "m", "sink": {"module": "kafka"}}]}]"#.into(),
-            r#"sync.pipelines[0].sinks[0].sink.module: not supported yet: the "kafka" sink"#,
+            r#"[{"name": "a", "source": {"module": "g"}, "sinks": [{"name": "m", "sink": {"module": "pulsar"}}]}]"#.into(),
+            r#"sync.pipelines[0].sinks[0].sink.module: not supported yet: the "pulsar" sink"#,
         ),
         (
             format!(
@@ -584,8 +584,8 @@ fn file_modules() {
         ),
         (src(r#"{"paths": ["a"], "nope": 1}"#), "nope: unknown field"),
         (
-            src(r#"{"paths": ["a"], "codec": {"module": "raw"}}"#),
-            "not supported yet: the \"raw\" codec",
+            src(r#"{"paths": ["a"], "codec": {"module": "debezium"}}"#),
+            "not supported yet: the \"debezium\" codec",
         ),
         (
             src(r#"{"paths": ["a"], "codec": {"module": "json", "params": {"form": "x"}}}"#),

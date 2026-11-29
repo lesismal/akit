@@ -146,7 +146,7 @@
 | A327 | 在 `InstancePool` 的单个任务运行时停止它：`submit` 返回的句柄（或任务的预算在池的中断之外再接受一个中断），只中断这一次调用，就像关闭池会中断所有调用一样 | 已请求（2026-11-29） | 1, 10 | I172 |
 | A328 | 在已建立的连接上开始 TLS 握手（STARTTLS），客户端一侧，服务端一侧若顺带可得也要：握手前明文交换的字节仍归调用方，握手后连接的处理器像在 `Tls::client` 下一样收发明文 | 已在 akio 的 main 上并已固定（自 `1174dbf2` 起，akio 的 ADR-201）：`akio_tls::BlockingTls` 是基于调用方阻塞传输的 TLS 客户端，以其备选方案满足本请求；`akit-sync-net` 的 `Io` 就是这一传输 | 1, 15, 21 | I179, I184, I190, I191, I203, I206 |
 | A329 | 用 OAEP（SHA-1 和 SHA-256，MGF1 用同一散列）以从 SPKI DER 或 PEM 读出的公钥做 RSA 加密 | 已在 akio 的 main（自 `476a6c28` 起），akio 的 ADR-203：`rsa::PublicKey::encrypt_oaep(hash, msg, label)` 和 `max_oaep_len`、`rsa::PublicKey::from_pem`（`PUBLIC KEY` 或 `RSA PUBLIC KEY`）和 `from_spki_der`、`rsa::PrivateKey::decrypt_oaep`；已固定（自 `476a6c28` 起），由 akit-sync-mysql 的 `caching_sha2_password` 和 `sha256_password` 在无 TLS 时的完整认证使用 | 15, 21 | I179 |
-| A330 | LZ4（帧格式和块格式、xxHash32）与 Snappy（原始格式和 xerial 的分帧）编解码：压缩，以及有界的解压 | 已在 akio 的 main（自 `0ef477b1` 起），akio 的 ADR-204：`akio_lz4::{compress_frame, decompress_frame, compress_block, decompress_block, compress_block_bound, xxh32}` 和 `akio_snappy::{compress, decompress, decompressed_len, compress_xerial, decompress_any}`，每个解码器在分配前按上限检查；akit 的固定版本尚未移动 | 7, 21 | I191, I204 |
+| A330 | LZ4（帧格式和块格式、xxHash32）与 Snappy（原始格式和 xerial 的分帧）编解码：压缩，以及有界的解压 | 已在 akio 的 main 上并已固定（自 `0ef477b1` 起，固定在 `34b664c4`），akio 的 ADR-204：`akio_lz4::{compress_frame, decompress_frame, compress_block, decompress_block, compress_block_bound, xxh32}` 和 `akio_snappy::{compress, decompress, decompressed_len, compress_xerial, decompress_any}`，每个解码器在分配前按上限检查；Kafka 批次两者皆用（I191） | 7, 21 | I191, I204 |
 | A331 | akio-crypto 中的 MD4（RFC 1320），用于 NTLM 的 NT 散列 | 已在 akio 的 main（自 `b59aedfa` 起），akio 的 ADR-202；已固定（自 `476a6c28` 起，与 A329 一起）；由 I206b 使用 | 21 | I206b |
 | A314 | 设置和读取套接字的缓冲区大小（akio-sys）：安全地设置 `SO_SNDBUF` 和 `SO_RCVBUF`，让 akit 中对端停止读取的测试固定自己的套接字，而不依赖主机的 TCP 自动调整 | 已在 akio 主线并已固定（自 `a7ef6314` 起）：`akio_sys::set_buffer_sizes` 和 `akio_sys::buffer_sizes`；对端停滞的测试把自己的套接字固定为 64 KiB（`crates/akit-listener/tests/support/stall.rs`） | 14, 18 | — |
 
@@ -2911,9 +2911,8 @@ FnOnce(Result<TlsInfo, Error>))`，用在其处理器已消费完明文字节的
 `decompress_frame` 读取 `lz4(1)` 的任何帧：64 KiB 到 4 MiB 的块、链接块、内容大小、块与内容校验、可跳过帧；
 `compress_block`、`decompress_block`、`compress_block_bound`、`xxh32`）和 `akio-snappy`（`compress`、`decompress`、
 `decompressed_len`、按 snappy-java 的 32 KiB 分块的 `compress_xerial`、读原始或分帧的 `decompress_any`），与
-lz4 1.11.1 和 klauspost/compress 的输出对照，并以 `lz4_flex` 和 `snap` 做差分模糊测试。在 akit 移动固定版本之前，用 `lz4` 或 `snappy`
-压缩的 Kafka 批次会被拒绝（`compression` 可取 `none`、`gzip` 和 `zstd`），错误中写明本请求；gzip 和 zstd 来自
-akio-deflate 和 akio-zstd。
+lz4 1.11.1 和 klauspost/compress 的输出对照，并以 `lz4_flex` 和 `snap` 做差分模糊测试。**已固定**在 `34b664c4`：
+Kafka 的批次以 `lz4`（目标的默认值，与 fit 相同）和 `snappy` 写入和读取（I191），已对 Kafka 3.9 和 Redpanda 验证。
 
 **问题。** Kafka 的记录批次（magic 2）在属性中写明编解码器：gzip、snappy、lz4 或 zstd，客户端无论生产者选了哪种
 都要能读出这四种；`lz4` 是 fit 目标的默认值。Kafka 的 LZ4 是 LZ4 帧格式（带 xxHash32 头校验，块可独立或相连，块

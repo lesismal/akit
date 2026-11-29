@@ -2418,7 +2418,7 @@ akio 的异步客户端）；线协议用 Rust 自己实现，不用驱动（需
 | I189 | I182 | MongoDB 作为源 |
 | I190、I190b | I183、I183b | MongoDB 作为目标；统一的 MongoDB 连接参数 |
 | I191 | I184 | Kafka 客户端 |
-| I192 | I185 | Kafka 作为源和目标；经 TiCDC 接入 TiDB |
+| I192, I192b | I185 | Kafka 作为源和目标；其变更事件编解码器和经 TiCDC 接入 TiDB |
 | I193 | I186 | Redis 作为源和目标 |
 | I194 | I187 | S3 及兼容存储作为源和目标 |
 | I195、I195b | I188、I188b | Admin API 和 `akit sync`；连接测试 |
@@ -2814,22 +2814,30 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
   （三个 KRaft broker）和 Redpanda 互通：每种压缩双向可用，SASL 和 TLS，拉取和生产途中停掉 leader 不丢数据。
 - **涉及**：`akit-sync-kafka`（新）、`akit-sync-net`（新）。
 - **fit**：`sync/kafka/wire`；I184。
-- **状态**：进行中（2026-11-30）。
+- **状态**：已完成（2026-11-30）。
 
-### I192 同步 VII：Kafka 作为源和目标；经 TiCDC 的 TiDB
+### I192 同步 VII：Kafka 作为源和目标
 
 - **做什么**：fit 的 I185：源 `kafka`（从检查点的偏移量读取主题和分区，`{"offsets": {topic: {partition: next}}}`
   放在每条消息的最后一条记录上，一条消息的记录是一个事务；`start`、`offset_reset`，默认只读已提交消息，每分钟
-  发现新增分区，报告延迟；作业在每个分区开始时的末尾停止），目标 `kafka`（记录的键作为消息键，murmur2 的分区，
-  一批中无键的记录写到同一分区，`max_batch_bytes` 的批次，`acks: "all"`，`compression: "lz4"`，带键的删除写成
-  墓碑，`MESSAGE_TOO_LARGE` 先拆分再永久失败），以及编解码器 `raw`、`canal_json`、`debezium` 和 `ticdc_simple`，
-  与 fit 的逐字节相同；MySQL 客户端（I179）进入 main 后再加源 `tidb`（TiCDC 到 Kafka 的 changefeed，以及按某个
-  TS 经 MySQL 协议读取的快照）。
-- **完成标准**：fit 的 `sync/kafka` 测试移植后针对模拟集群通过；fit 的 TiCDC 测试数据解码结果与 fit 的相同；
-  在基准主机上互通：带键消息的 Kafka 到 Kafka 复制在多次杀进程后保持每个键的顺序且不丢数据，在 Kafka 和
-  Redpanda 上；记录经目标写出再经源读回，每种编解码器各一遍。
+  发现新增分区；作业在每个分区开始时的末尾停止），目标 `kafka`（记录的键作为消息键，murmur2 的分区，一批中
+  无键的记录写到同一分区，`max_batch_bytes` 的批次，`acks: "all"`，`compression: "lz4"`，带键的删除写成墓碑，
+  `MESSAGE_TOO_LARGE` 先拆分再永久失败），以及编解码器 `raw`。其余编解码器和源 `tidb` 属于 I192b。
+- **完成标准**：fit 的 `sync/kafka` 测试移植后针对模拟集群通过；在基准主机上互通：带键消息的 Kafka 到 Kafka
+  复制在多次杀进程后保持每个键的顺序且不丢数据，在 Kafka 和 Redpanda 上。
 - **涉及**：`akit-sync-kafka`、`akit-config`（`sync/kafka.rs`）、`akit`、`tests/compat`、`docs/reference`。
-- **fit**：`sync/kafka`、`sync/tidb`；I185。
+- **fit**：`sync/kafka`；I185。
+- **状态**：已完成（2026-11-30）。
+
+### I192b 同步 VII b：Kafka 的变更事件编解码器；经 TiCDC 的 TiDB
+
+- **做什么**：fit 的 I185 的其余部分：编解码器 `canal_json`、`debezium` 和 `ticdc_simple`，与 fit 的逐字节相同，
+  可用于任何接受编解码器的源和目标；MySQL 客户端（I179）进入 main 后再加源 `tidb`（TiCDC 到 Kafka 的
+  changefeed，以及按某个 TS 经 MySQL 协议读取的快照）。
+- **完成标准**：fit 的编解码器测试和 TiCDC 测试数据解码结果与 fit 的相同；在基准主机上互通：记录经 kafka 目标
+  写出再经 kafka 源读回，每种编解码器各一遍；TiDB 的 changefeed 在其快照之后被跟随。
+- **涉及**：`akit-sync`（编解码器）、`akit-sync-kafka`、`akit-config`、`tests/compat`、`docs/reference`。
+- **fit**：`sync/kafka`（编解码器）、`sync/tidb`；I185。
 - **状态**：计划中。
 
 ### I193 同步 VIII：Redis 作为源和目标

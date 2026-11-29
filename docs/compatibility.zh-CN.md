@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1860 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2005 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -389,13 +389,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`streaming`](#fields-streaming) | 76 | 74 | 2 |
 | [`sync`](#fields-sync) | 42 | 42 | 0 |
 | [`sync.codecs/canal_json`](#fields-sync-codecs-canal-json) | 87 | 0 | 87 |
-| [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 12 | 104 |
+| [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 24 | 92 |
 | [`sync.codecs/debezium`](#fields-sync-codecs-debezium) | 58 | 0 | 58 |
-| [`sync.codecs/json`](#fields-sync-codecs-json) | 87 | 9 | 78 |
-| [`sync.codecs/line`](#fields-sync-codecs-line) | 87 | 9 | 78 |
-| [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 0 | 87 |
+| [`sync.codecs/json`](#fields-sync-codecs-json) | 87 | 18 | 69 |
+| [`sync.codecs/line`](#fields-sync-codecs-line) | 87 | 18 | 69 |
+| [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 18 | 69 |
 | [`sync.codecs/ticdc_simple`](#fields-sync-codecs-ticdc-simple) | 87 | 0 | 87 |
-| [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 21 | 182 |
+| [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 42 | 161 |
 | [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 0 | 38 |
 | [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 0 | 12 |
 | [`sync.sinks/doris`](#fields-sync-sinks-doris) | 40 | 0 | 40 |
@@ -403,7 +403,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/file`](#fields-sync-sinks-file) | 30 | 30 | 0 |
 | [`sync.sinks/http`](#fields-sync-sinks-http) | 42 | 0 | 42 |
 | [`sync.sinks/influxdb`](#fields-sync-sinks-influxdb) | 48 | 0 | 48 |
-| [`sync.sinks/kafka`](#fields-sync-sinks-kafka) | 52 | 0 | 52 |
+| [`sync.sinks/kafka`](#fields-sync-sinks-kafka) | 52 | 52 | 0 |
 | [`sync.sinks/loki`](#fields-sync-sinks-loki) | 42 | 0 | 42 |
 | [`sync.sinks/memory`](#fields-sync-sinks-memory) | 8 | 8 | 0 |
 | [`sync.sinks/milvus`](#fields-sync-sinks-milvus) | 32 | 0 | 32 |
@@ -428,7 +428,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sources/file`](#fields-sync-sources-file) | 16 | 16 | 0 |
 | [`sync.sources/generate`](#fields-sync-sources-generate) | 7 | 7 | 0 |
 | [`sync.sources/http`](#fields-sync-sources-http) | 10 | 0 | 10 |
-| [`sync.sources/kafka`](#fields-sync-sources-kafka) | 24 | 0 | 24 |
+| [`sync.sources/kafka`](#fields-sync-sources-kafka) | 24 | 24 | 0 |
 | [`sync.sources/mongo`](#fields-sync-sources-mongo) | 24 | 24 | 0 |
 | [`sync.sources/mqtt`](#fields-sync-sources-mqtt) | 34 | 0 | 34 |
 | [`sync.sources/mssql`](#fields-sync-sources-mssql) | 34 | 0 | 34 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 1860 | 1961 |
+| **合计** | 3821 | 2005 | 1816 |
 
 <a id="fields-access"></a>
 
@@ -2175,10 +2175,10 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<http>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<http>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<http>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<csv>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<csv>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<csv>.params.comma` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
@@ -2215,10 +2215,10 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<http>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<http>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<http>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<csv>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<csv>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<csv>.params.comma` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
@@ -2255,10 +2255,10 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].source<http>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<http>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<http>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<kafka>.params.codec<csv>` | `module` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<csv>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<csv>.params.comma` | `string` | 已支持 |
 | `sync.pipelines[].source<mqtt>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
@@ -2361,9 +2361,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<http>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<http>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<http>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<json>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<json>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
@@ -2391,9 +2391,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<http>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<http>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<http>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<json>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<json>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
@@ -2421,9 +2421,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].source<http>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<http>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<http>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<kafka>.params.codec<json>` | `module` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<json>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
 | `sync.pipelines[].source<mqtt>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
@@ -2455,9 +2455,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<http>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<http>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<http>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<line>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<line>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<line>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
@@ -2485,9 +2485,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<http>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<http>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<http>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<line>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<line>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<line>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
@@ -2515,9 +2515,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].source<http>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<http>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<http>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<kafka>.params.codec<line>` | `module` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<line>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<line>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].source<mqtt>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
@@ -2543,15 +2543,15 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<raw>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<raw>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<raw>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<http>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<http>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<http>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<raw>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<raw>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<raw>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
@@ -2573,15 +2573,15 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<raw>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<raw>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<raw>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<http>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<http>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<http>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<raw>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<raw>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<raw>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
@@ -2603,15 +2603,15 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<file>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<file>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<file>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<file>.params.codec<raw>` | `module` | 已支持 |
+| `sync.pipelines[].source<file>.params.codec<raw>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<file>.params.codec<raw>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].source<http>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<http>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<http>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<kafka>.params.codec<raw>` | `module` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<raw>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<raw>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].source<mqtt>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
@@ -2745,13 +2745,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params.config` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
@@ -2815,13 +2815,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params.config` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
@@ -2885,13 +2885,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].source<http>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<http>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<http>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<kafka>.params.codec<wasm>` | `module` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<wasm>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<wasm>.params.config` | `string` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
 | `sync.pipelines[].source<mqtt>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
@@ -3234,58 +3234,58 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<kafka>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.acks` | `enum(all\|leader\|none)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.brokers` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.client_id` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.compression` | `enum(none\|gzip\|snappy\|lz4\|zstd)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.compression_level` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.create_topics` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.create_topics.configs` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.create_topics.partitions` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.create_topics.replication_factor` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.deletes` | `enum(tombstone\|encode)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.max_batch_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.sasl` | `enum(PLAIN\|SCRAM-SHA-256\|SCRAM-SHA-512)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.topic` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.acks` | `enum(all\|leader\|none)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.brokers` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.client_id` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.compression` | `enum(none\|gzip\|snappy\|lz4\|zstd)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.compression_level` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.create_topics` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.create_topics.configs` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.create_topics.partitions` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.create_topics.replication_factor` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.deletes` | `enum(tombstone\|encode)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.max_batch_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.sasl` | `enum(PLAIN\|SCRAM-SHA-256\|SCRAM-SHA-512)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.topic` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.username` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<kafka>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.acks` | `enum(all\|leader\|none)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.brokers` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.client_id` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.compression` | `enum(none\|gzip\|snappy\|lz4\|zstd)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.compression_level` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.create_topics` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.create_topics.configs` | `map<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.create_topics.partitions` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.create_topics.replication_factor` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.deletes` | `enum(tombstone\|encode)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.max_batch_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.sasl` | `enum(PLAIN\|SCRAM-SHA-256\|SCRAM-SHA-512)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.topic` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.acks` | `enum(all\|leader\|none)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.brokers` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.client_id` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.compression` | `enum(none\|gzip\|snappy\|lz4\|zstd)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.compression_level` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.create_topics` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.create_topics.configs` | `map<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.create_topics.partitions` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.create_topics.replication_factor` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.deletes` | `enum(tombstone\|encode)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.max_batch_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.sasl` | `enum(PLAIN\|SCRAM-SHA-256\|SCRAM-SHA-512)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.topic` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.username` | `string` | 已支持 |
 
 <a id="fields-sync-sinks-loki"></a>
 
@@ -4254,30 +4254,30 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].source<kafka>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.brokers` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.client_id` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.max_wait` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.namespace` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.offset_reset` | `enum(error\|earliest\|latest)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.partition_max_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.read_uncommitted` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.sasl` | `enum(PLAIN\|SCRAM-SHA-256\|SCRAM-SHA-512)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.start` | `enum(earliest\|latest)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.tombstones` | `enum(delete\|skip)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.topics` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.username` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<kafka>` | `module` | 已支持 |
+| `sync.pipelines[].source<kafka>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.brokers` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.client_id` | `string` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec` | `object` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec.params` | `object` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.max_wait` | `duration` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.namespace` | `string` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.offset_reset` | `enum(error\|earliest\|latest)` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.partition_max_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.read_uncommitted` | `boolean` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.sasl` | `enum(PLAIN\|SCRAM-SHA-256\|SCRAM-SHA-512)` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.start` | `enum(earliest\|latest)` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.tombstones` | `enum(delete\|skip)` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.topics` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.username` | `string` | 已支持 |
 
 <a id="fields-sync-sources-mongo"></a>
 

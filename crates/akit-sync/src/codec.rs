@@ -54,6 +54,62 @@ impl LineCodec {
     }
 }
 
+/// The codec `raw` (fit's `synckafka.Raw`, I192): a message's value as it is, a message record
+/// whose `after` holds it, as bytes, in `field` (`value`). Encoded, a record is that field's bytes
+/// or text, or its canonical JSON when its row has none, one after the other with nothing
+/// between: a sink encodes one record a message, so a Kafka topic copied through `raw` is copied
+/// byte for byte.
+#[derive(Debug, Clone, Default)]
+pub struct RawCodec {
+    field: String,
+}
+
+impl RawCodec {
+    /// The codec its params `c` set.
+    #[must_use]
+    pub fn new(c: &akit_config::sync::RawCodec) -> RawCodec {
+        RawCodec {
+            field: c.field().to_owned(),
+        }
+    }
+
+    fn field(&self) -> &str {
+        if self.field.is_empty() {
+            "value"
+        } else {
+            &self.field
+        }
+    }
+}
+
+impl Codec for RawCodec {
+    fn decode(&self, data: &[u8], emit: &mut dyn FnMut(Record)) -> Result<(), String> {
+        emit(Record {
+            op: Some(Op::Message),
+            after: Value::Map(vec![Field::new(self.field(), Value::Bytes(data.to_vec()))]),
+            ..Record::default()
+        });
+        Ok(())
+    }
+
+    fn encode(&self, b: &mut Vec<u8>, recs: &[Arc<Record>]) -> Result<(), String> {
+        let start = b.len();
+        for r in recs {
+            if let Some(v) = row_of(r).get(self.field()) {
+                b.extend_from_slice(&text_of(v));
+            } else {
+                let mut s = String::new();
+                if let Err(e) = r.append_json(&mut s) {
+                    b.truncate(start);
+                    return Err(e);
+                }
+                b.extend_from_slice(s.as_bytes());
+            }
+        }
+        Ok(())
+    }
+}
+
 impl Codec for LineCodec {
     fn decode(&self, data: &[u8], emit: &mut dyn FnMut(Record)) -> Result<(), String> {
         emit(self.record(data));
@@ -371,6 +427,7 @@ impl Registry {
             Some(Conf::Line(l)) => Arc::new(LineCodec::new(l)),
             Some(Conf::Json(j)) => Arc::new(JsonCodec::new(j.form)),
             Some(Conf::Csv(c)) => Arc::new(CsvCodec::new(c)),
+            Some(Conf::Raw(r)) => Arc::new(RawCodec::new(r)),
             Some(Conf::Wasm(w)) => Arc::new(crate::wasm::WasmCodec::new(w)?),
             Some(Conf::Module(m)) => return self.new_codec(&m.name, m.params.as_ref()),
         })

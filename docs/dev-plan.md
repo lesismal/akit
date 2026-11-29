@@ -2910,7 +2910,7 @@ iterations port the harness and leave the runs to those tasks.
 | I189 | I182 | MongoDB as a source |
 | I190, I190b | I183, I183b | MongoDB as a sink; one set of MongoDB connection params |
 | I191 | I184 | a Kafka client |
-| I192 | I185 | Kafka as a source and a sink; TiDB through TiCDC |
+| I192, I192b | I185 | Kafka as a source and a sink; its change-event codecs and TiDB through TiCDC |
 | I193 | I186 | Redis as a source and a sink |
 | I194 | I187 | S3 and compatibles as a source and a sink |
 | I195, I195b | I188, I188b | the Admin API and `akit sync`; connection tests |
@@ -3419,27 +3419,38 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
   compression both ways, SASL and TLS, a leader stopped mid-fetch and mid-produce losing nothing.
 - **Touches**: `akit-sync-kafka` (new), `akit-sync-net` (new).
 - **fit**: `sync/kafka/wire`; I184.
-- **Status**: in progress (2026-11-30).
+- **Status**: done (2026-11-30).
 
-### I192 Sync VII: Kafka as a source and a sink; TiDB through TiCDC
+### I192 Sync VII: Kafka as a source and a sink
 
 - **Do**: fit's I185: the source `kafka` (topics and partitions from the checkpoint's offsets,
   `{"offsets": {topic: {partition: next}}}` on the last record of each message, a message's records
   a transaction; `start`, `offset_reset`, committed messages only by default, partitions added found
-  each minute, lag reported; a job stops at each partition's end as it was when it started), the sink
-  `kafka` (the record's key as the message key, murmur2's partition, keyless records of a batch to
-  one partition, batches of `max_batch_bytes`, `acks: "all"`, `compression: "lz4"`, tombstones for
-  keyed deletes, `MESSAGE_TOO_LARGE` split then failed for good), and the codecs `raw`,
-  `canal_json`, `debezium` and `ticdc_simple`, fit's byte for byte; the source `tidb` (TiCDC's
-  changefeed to Kafka, and the snapshot over the MySQL protocol at a TS) once the MySQL client
-  (I179) is on main.
-- **Done when**: fit's `sync/kafka` tests pass ported, against the fake cluster; fit's TiCDC
-  testdata decodes as fit's does; interop on the benchmark host: a Kafka-to-Kafka copy of keyed
-  messages across kills keeps each key's order and loses nothing, on Kafka and Redpanda; records
-  through the sink and back through the source in each codec.
+  each minute; a job stops at each partition's end as it was when it started), the sink `kafka` (the
+  record's key as the message key, murmur2's partition, keyless records of a batch to one partition,
+  batches of `max_batch_bytes`, `acks: "all"`, `compression: "lz4"`, tombstones for keyed deletes,
+  `MESSAGE_TOO_LARGE` split then failed for good), and the codec `raw`. The other codecs and the
+  source `tidb` are I192b's.
+- **Done when**: fit's `sync/kafka` tests pass ported, against the fake cluster; interop on the
+  benchmark host: a Kafka-to-Kafka copy of keyed messages across kills keeps each key's order and
+  loses nothing, on Kafka and Redpanda.
 - **Touches**: `akit-sync-kafka`, `akit-config` (`sync/kafka.rs`), `akit`, `tests/compat`,
   `docs/reference`.
-- **fit**: `sync/kafka`, `sync/tidb`; I185.
+- **fit**: `sync/kafka`; I185.
+- **Status**: done (2026-11-30).
+
+### I192b Sync VII b: Kafka's change-event codecs; TiDB through TiCDC
+
+- **Do**: the rest of fit's I185: the codecs `canal_json`, `debezium` and `ticdc_simple`, fit's
+  byte for byte, under any source and sink that takes a codec; the source `tidb` (TiCDC's
+  changefeed to Kafka, and the snapshot over the MySQL protocol at a TS) once the MySQL client
+  (I179) is on main.
+- **Done when**: fit's codec tests and TiCDC testdata decode as fit's do; interop on the benchmark
+  host: records through the kafka sink and back through the kafka source in each codec; a TiDB
+  changefeed followed after its snapshot.
+- **Touches**: `akit-sync` (codecs), `akit-sync-kafka`, `akit-config`, `tests/compat`,
+  `docs/reference`.
+- **fit**: `sync/kafka` (codecs), `sync/tidb`; I185.
 - **Status**: planned.
 
 ### I193 Sync VIII: Redis as a source and a sink

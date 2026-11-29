@@ -28,12 +28,13 @@ mod codec;
 pub mod cron;
 mod elasticsearch;
 mod file;
+mod kafka;
 mod mongo;
 mod redis;
 mod transform;
 mod wasm;
 
-pub use codec::{Codec, CsvCodec, JsonCodec, JsonForm, LineCodec};
+pub use codec::{Codec, CsvCodec, JsonCodec, JsonForm, LineCodec, RawCodec};
 pub use elasticsearch::{
     DEFAULT_ES_CHUNK_DOCUMENTS, DEFAULT_ES_DELAY, DEFAULT_ES_KEEP_ALIVE, DEFAULT_ES_MAX_PAGE_BYTES,
     DEFAULT_ES_MAX_REQUEST_BYTES, DEFAULT_ES_PAGE_SIZE, DEFAULT_ES_POLL_INTERVAL,
@@ -46,6 +47,11 @@ pub use file::{
     DEFAULT_FILE_POLL_INTERVAL, DEFAULT_FILE_SCAN_INTERVAL, FilePart, FileSink, FileSource,
     MAX_FILE_FILES, MAX_FILE_FINGERPRINT_BYTES, MAX_FILE_LINE_BYTES, MAX_FILE_MULTILINE_LINES,
     MAX_FILE_OPEN_FILES, Multiline, parse_file_template,
+};
+pub use kafka::{
+    DEFAULT_KAFKA_MAX_BATCH_BYTES, DEFAULT_KAFKA_MAX_WAIT, DEFAULT_KAFKA_PARTITION_MAX_BYTES,
+    DEFAULT_KAFKA_TIMEOUT, KAFKA_CLIENT_ID, KafkaConn, KafkaSink, KafkaSource, KafkaTopicCreate,
+    valid_kafka_topic,
 };
 pub use mongo::{
     DEFAULT_MONGO_BATCH_SIZE, DEFAULT_MONGO_CHUNK_DOCUMENTS, DEFAULT_MONGO_CONNECT_TIMEOUT,
@@ -270,6 +276,8 @@ pub enum Source {
     Elasticsearch(ElasticsearchSource),
     /// `mongo` (I189), with its params; the module is `akit-sync-mongo`'s.
     Mongo(Box<MongoSource>),
+    /// `kafka` (I192), with its params; the module is `akit-sync-kafka`'s.
+    Kafka(KafkaSource),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -291,6 +299,7 @@ impl Source {
             Source::Redis(_) => "redis",
             Source::Elasticsearch(_) => "elasticsearch",
             Source::Mongo(_) => "mongo",
+            Source::Kafka(_) => "kafka",
             Source::Module(m) => &m.name,
         }
     }
@@ -375,6 +384,8 @@ pub enum SinkModule {
     Redis(RedisSink),
     /// `mongo` (I190), with its params; the module is `akit-sync-mongo`'s.
     Mongo(Box<MongoSink>),
+    /// `kafka` (I192), with its params; the module is `akit-sync-kafka`'s.
+    Kafka(KafkaSink),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -391,6 +402,7 @@ impl SinkModule {
             SinkModule::Elasticsearch(_) => "elasticsearch",
             SinkModule::Redis(_) => "redis",
             SinkModule::Mongo(_) => "mongo",
+            SinkModule::Kafka(_) => "kafka",
             SinkModule::Module(m) => &m.name,
         }
     }
@@ -438,7 +450,6 @@ const FIT_SYNC_SOURCES: &[&str] = &[
     "clickhouse",
     "doris",
     "http",
-    "kafka",
     "mqtt",
     "mssql",
     "mysql",
@@ -456,7 +467,6 @@ const FIT_SYNC_SINKS: &[&str] = &[
     "doris",
     "http",
     "influxdb",
-    "kafka",
     "loki",
     "milvus",
     "mqtt",
@@ -765,6 +775,9 @@ fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
     if name == "mongo" {
         return Some(Source::Mongo(Box::new(mongo::source(d, p, off, &pp))));
     }
+    if name == "kafka" {
+        return Some(Source::Kafka(kafka::source(d, p, off, &pp)));
+    }
     if name != "generate" {
         return Some(Source::Module(Module {
             name,
@@ -830,6 +843,7 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
             d, p, off, &pp,
         ))),
         "redis" => Some(SinkModule::Redis(redis::sink(d, p, off, &pp))),
+        "kafka" => Some(SinkModule::Kafka(kafka::sink(d, p, off, &pp))),
         "memory" => {
             let mut m = Memory::default();
             if let Some(mut o) = params(d, p, &pp) {

@@ -142,3 +142,8 @@
 | 165 | 2026-11-30 | akit，I188-I190b，超时 | `connect_timeout`、`timeout`、`max_await` 和 `write_timeout` 是 `Duration`，零表示默认值；没有“负数表示不限”，每次等待都有界（规则 10） | fit 的负数 `Timeout`，往返不限时 |
 | 166 | 2026-11-30 | akit，I188-I190b，小的差异 | 连接字符串的选项按首次出现的顺序应用（Go 的 map 顺序是随机的）；不是 UTF-8 的 BSON 字符串和键有损地读取，解码出非 UTF-8 字节的 URI 转义被拒绝；code-with-scope 的 scope 在它所在的深度读取（fit 从 1 重新开始）；`appName` 默认 `akit-sync`（fit 的是 `fit-sync`） | 各处照 fit 的行为 |
 | 167 | 2026-11-30 | akit，I188-I190b，互操作测试 | fit 的互操作测试移植为独立的测试，逐个运行（一个测试中让主节点降级会打断另一个测试的写入），对着 `tests/mongo.sh` 在基准主机上启动的副本集；没有它们时测试立即通过，除非设置 `AKIT_SYNC_INTEROP=required`；每次重启新建一个源，如同流水线所做的 | 测试并行运行，各用自己的副本集；重启同一个源 |
+| 168 | 2026-11-30 | akit，I191，Kafka 客户端的连接 | 每个 broker 一条连接用于生产、元数据和偏移量，一条用于拉取，各有一把锁；路由到多个 leader 的调用按地址顺序锁住它们的连接，先写出所有请求，再读所有应答（两个阶段，各 leader 并行），而 fit 的客户端在一条连接上同时保持多个请求 | fit 的每连接多请求流水线 |
+| 169 | 2026-11-30 | akit，I191，客户端名称 | `client_id` 为 `akit-sync`（fit 的是 `fit-sync`），与 Redis 连接名一致（决定 156） | `fit-sync` |
+| 170 | 2026-11-30 | akit，I192，kafka 源不做的事 | 不设记录的 `Origin`，不报告延迟：akit-sync 两者都没有（fit 的 `Record.Origin` 和 `Run.ReportLag`）；记录的位置带有主题、分区和偏移量 | 随 I192 给 akit-sync 加上两者 |
+| 171 | 2026-11-30 | akit，I192，目标的部分失败 | 无法生成的消息（编解码器失败，或单独就超过 `max_batch_bytes`）在其下标处失败；它之前的记录先被生产，流水线的重试从它开始 | 整批失败，如同 fit 在生产之前就返回 |
+| 172 | 2026-11-30 | akit，I192，编解码器 `raw` 及其余 | `raw`（消息的字节放在字段 `value`，原样写回）放在 akit-sync，任何源和目标都可用；`canal_json`、`debezium`、`ticdc_simple` 和源 `tidb` 拆到 I192b（该源等待 MySQL 客户端 I179），在此之前作为尚不支持而拒绝 | I192 一次做完，Kafka 等到 I179 |

@@ -1,0 +1,28 @@
+[package]
+name = "akit-sync-kafka"
+description = "The sync role's Kafka: a Kafka client of akit's own on akio (metadata, produce, fetch, list offsets, record batches with every codec, SASL and TLS), and the source and sink kafka with Kafka's change formats as codecs."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# The client TLS configuration's type.
+akio = { workspace = true }
+# gzip batches.
+akio-deflate = { workspace = true }
+# zstd batches.
+akio-zstd = { workspace = true }
+akio-lz4 = { workspace = true }
+akio-snappy = { workspace = true }
+# SCRAM's HMAC, PBKDF2 and SHA-2; the client's nonce.
+akio-crypto = { workspace = true }
+akit-config = { workspace = true }
+akit-sync = { workspace = true }
+# The connections: akio's, on the role's engine, over TCP or TLS.
+akit-sync-net = { workspace = true }
+
+[lints]
+workspace = true

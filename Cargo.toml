@@ -32,6 +32,7 @@ members = [
     "crates/akit-sync-file",
     "crates/akit-sync-mongo",
     "crates/akit-sync-mysql",
+    "crates/akit-sync-kafka",
     "crates/akit-sync-net",
     "crates/akit-sync-postgres",
     "crates/akit-sync-elasticsearch",
@@ -78,6 +79,9 @@ akio-regex = { git = "https://github.com/lesismal/akio", rev = "34b664c48b9e4230
 akio-deflate = { git = "https://github.com/lesismal/akio", rev = "34b664c48b9e42303a88df437c5776a01b74f9c7" }
 akio-brotli = { git = "https://github.com/lesismal/akio", rev = "34b664c48b9e42303a88df437c5776a01b74f9c7" }
 akio-zstd = { git = "https://github.com/lesismal/akio", rev = "34b664c48b9e42303a88df437c5776a01b74f9c7" }
+# LZ4 and Snappy, for Kafka's record batches (I191, A330).
+akio-lz4 = { git = "https://github.com/lesismal/akio", rev = "34b664c48b9e42303a88df437c5776a01b74f9c7" }
+akio-snappy = { git = "https://github.com/lesismal/akio", rev = "34b664c48b9e42303a88df437c5776a01b74f9c7" }
 # gRPC's client and server, for akit-proxy's gRPC tests (I50).
 akio-grpc = { git = "https://github.com/lesismal/akio", rev = "34b664c48b9e42303a88df437c5776a01b74f9c7" }
 
@@ -123,6 +127,7 @@ akit-sync = { path = "crates/akit-sync" }
 akit-sync-file = { path = "crates/akit-sync-file" }
 akit-sync-mongo = { path = "crates/akit-sync-mongo" }
 akit-sync-mysql = { path = "crates/akit-sync-mysql" }
+akit-sync-kafka = { path = "crates/akit-sync-kafka" }
 akit-sync-net = { path = "crates/akit-sync-net" }
 akit-sync-postgres = { path = "crates/akit-sync-postgres" }
 akit-sync-elasticsearch = { path = "crates/akit-sync-elasticsearch" }
