@@ -145,7 +145,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A313 | The hub tells when a stream's slot is free: a hook called once a stream leaves the hub's table, so that a publish the full hub refused can go ahead when players that waited on a path no publisher came to give up | on akio's main and pinned (since `575ab8fe`, akio's ADR-198): `HubConfig::on_stream_removed` | 1, 4 | I145 |
 | A326 | akio-regex reads what Go's RE2 syntax has beyond it: Unicode classes (`\p{Han}`, `\pL`, `\P{...}`), POSIX classes in brackets (`[[:alpha:]]`), `\Q...\E` and octal escapes | on akio's main and pinned (since `2c175238`), akio's ADR-200: Go's Unicode classes (Unicode 16.0), POSIX classes, `\Q...\E` and octal escapes; an RSS rule's `re:` pattern with them loads | 19 | I159 |
 | A327 | One job of an `InstancePool` stopped while it runs: a handle `submit` returns (or an interrupt the job's budget takes besides the pool's) that interrupts that call alone, as closing the pool interrupts them all | requested (2026-11-29) | 1, 10 | I172 |
-| A328 | A TLS handshake begun on an established connection (STARTTLS), client side, and server side if it falls out: the bytes exchanged in clear before it stay the caller's, and after it the connection's handler sends and receives plaintext as under `Tls::client` | requested (2026-11-30) | 1, 15, 21 | I179, I184, I190, I191, I203, I206 |
+| A328 | A TLS handshake begun on an established connection (STARTTLS), client side, and server side if it falls out: the bytes exchanged in clear before it stay the caller's, and after it the connection's handler sends and receives plaintext as under `Tls::client` | on akio's main and pinned (since `1174dbf2`, akio's ADR-201): `akio_tls::BlockingTls`, a TLS client over the caller's blocking transport, answers it as its alternative; `akit-sync-net`'s `Io` is that transport | 1, 15, 21 | I179, I184, I190, I191, I203, I206 |
 | A329 | RSA encryption with OAEP (SHA-1 and SHA-256, MGF1 of the same hash) of a public key read from SPKI DER or PEM | requested (2026-11-30) | 15, 21 | I179 |
 | A330 | LZ4 (frame and block formats, xxHash32) and Snappy (raw and xerial's framing) codecs, compression and bounded decompression | requested (2026-11-30) | 7, 21 | I191, I204 |
 | A314 | A socket's buffer sizes set and read (akio-sys): `SO_SNDBUF` and `SO_RCVBUF`, safely, so that akit's tests of a peer that stops reading pin their own sockets instead of depending on the host's TCP autotuning | on akio's main and pinned (since `a7ef6314`): `akio_sys::set_buffer_sizes` and `akio_sys::buffer_sizes`; the stalled-peer tests pin their sockets to 64 KiB (`crates/akit-listener/tests/support/stall.rs`) | 14, 18 | — |
@@ -3559,6 +3559,11 @@ interrupts, so that a job adds its own to the pool's.
 guest does.
 
 ## A328 A TLS handshake begun on an established connection (STARTTLS)
+
+**Done.** On akio's main and pinned since `1174dbf2` (akio's ADR-201): `akio_tls::BlockingTls<S:
+Read + Write>` (`client`, `handshake`, `info`, `close`, `get_ref`, `get_mut`, `Read`, `Write`) runs
+a TLS client over a blocking transport on the caller's thread, the suggestion's alternative; the
+connectors wrap `akit-sync-net`'s `Io` in it after their clear exchange.
 
 **Status.** Requested by akit (2026-11-30) for the Sync connectors of databases and message
 systems (I179 MySQL, I184 PostgreSQL, I190 MongoDB's, I191 Kafka, I203 NATS, I206 SQL Server's
