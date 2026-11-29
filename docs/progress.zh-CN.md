@@ -22,6 +22,27 @@
 
 ## 日志
 
+### 2026-11-29：替换 A283–A288 的临时方案
+
+- A283：客户端角色的客户端运行在监听器的引擎上（`ClientConfig::engine`），其 TCP 监听器和 UDP socket
+  加入该引擎、关闭时移除；它自己的引擎已移除。
+- A284：重载原地设置 `max_conns_per_torrent` 和 `upload_slots`（`Client::set_limits`），保留 peer，
+  不再建立新客户端。客户端的 `access`、其连接限制以及种子的 `max_conns` 和 `upload_slots` 属于 I154b。
+- A285：tracker 读取 `max_peers`（fit 的上限，即 akio 的 `max_total_peers`），重载时原地设置存储的上限
+  （`set_config`）并保留 swarm，在统计和指标中计数存储的 peer，并从存储列出公开 tracker 的种子（`range`，
+  与 fit 的 `ListTorrents` 相同：按 info hash 排序，以 `offset` 或 `after` 与 `next` 分页，在 I/O 线程之外）。
+  它在存储之上继续使用自己的 HTTP 和 UDP 应答（决定第 110 行）。兼容性表格随 I154b 重新生成。
+- A286：每个种子以 `AddOptions::dir` 添加：分类中的磁力链接从第一个分片起就下载到其目录；元数据
+  到达后重新添加的做法已移除。
+- A287：文件优先级（fib 的 0 到 7，保存在 `torrents.json` 中）在添加时和 Admin API 的 PATCH 中设置，
+  映射到 akio 的三级（决定第 111 行）；跳过了文件的种子在有了想要的分片后即完成。顺序下载和文件已有的
+  字节数另以 A320 提出（已提出）；顺序下载的 501 指明它。
+- A288：种子的 tracker 带有其 announce 状态，并给出按来源的 peer 和 web seed 的状态，格式与 fit 相同
+  （akio 不保存的内容省略或为未知，决定第 112 行）；重新校验原地进行（进行中时为 409）；`whole_dir`
+  构建遍历保留的文件（`build_path_files`），停止的条目停止其构建（`stop_flag`）。
+- 测试：客户端、tracker 和 Admin API 的测试随之修改；新增 `max_peers_bounds_every_torrent_together`、
+  `a_public_trackers_torrents_listed`、`file_priorities`、`trackers_sources_web_seeds_and_a_recheck_in_place`。
+
 ### 2026-11-29：替换 akio-media 的临时方案：A263–A267、A295、A297、A298
 
 - A263：读取并传递 `streaming.rtmp.max_message_bytes`（8 MiB，与 fit 相同），`handshake_timeout` 同时作为 akio-media 的

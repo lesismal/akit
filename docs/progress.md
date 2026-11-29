@@ -23,6 +23,33 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-29: the stopgaps of A283–A288 replaced
+
+- A283: the client role's client runs on the listeners' engine (`ClientConfig::engine`), its TCP
+  listener and UDP socket added to it and removed when it closes; its engine of its own is gone.
+- A284: a reload sets `max_conns_per_torrent` and `upload_slots` in place (`Client::set_limits`),
+  keeping the peers, where it made a new client. The client's `access`, its connection limits and
+  a torrent's `max_conns` and `upload_slots` are I154b's.
+- A285: the tracker reads `max_peers` (fit's bounds, akio's `max_total_peers`), sets its store's
+  bounds in place on a reload (`set_config`), keeping the swarms, counts the store's peers in its
+  statistics and metrics, and lists a public tracker's torrents from its store (`range`, fit's
+  `ListTorrents`: by info hash, paged by `offset` or `after` with `next`, off the I/O thread). It
+  keeps its own HTTP and UDP answering on the store (decision row 110). The compatibility tables
+  were regenerated for it with I154b.
+- A286: every torrent is added with `AddOptions::dir`: a magnet link in a category downloads
+  into its directory from its first piece; the re-adding once its metadata came is gone.
+- A287: files' priorities, fib's 0 to 7 kept in `torrents.json`, on an add and the Admin API's
+  PATCH, set in akio's three (decision row 111); a torrent with files skipped completes once it
+  has what it wants. A sequential download and a file's bytes had are asked as A320 (requested);
+  the 501 for a sequential download names it.
+- A288: a torrent's trackers come with their announces, its peers by source and its web seeds'
+  state, in fit's form (what akio keeps none of left out or unknown, decision row 112); a recheck
+  runs in place (409 while one runs); `whole_dir` builds the files the walk keeps
+  (`build_path_files`) and an entry stopped stops its builds (`stop_flag`).
+- Tests: the client's, the tracker's and the Admin API's tests changed with each; new
+  `max_peers_bounds_every_torrent_together`, `a_public_trackers_torrents_listed`,
+  `file_priorities`, `trackers_sources_web_seeds_and_a_recheck_in_place`.
+
 ### 2026-11-29: akio-media's stopgaps replaced: A263–A267, A295, A297, A298
 
 - A263: `streaming.rtmp.max_message_bytes` read and passed on (8 MiB, fit's), `handshake_timeout`
