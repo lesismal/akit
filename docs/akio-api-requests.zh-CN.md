@@ -123,7 +123,7 @@
 | A267 | akio-media 的 WHEP：对没有推流者的流的 offer 保持到推流者出现（在等待期限内，且对保持的数量设上限），推流者离开时观众在等待期限内等下一个推流者 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；流媒体角色的 WebRTC 端口（akit-media）使用它：WHEP 请求等待发布者 `streaming.webrtc.play_wait`（同时最多 1024 个），观众等待重新发布 10 秒，与 fib 相同；play_wait 不生效的警告已移除。 | 10, 11, 19 | I124 |
 | A268 | 绑定在端口 0 的 UDP 监听器上的 `RtcServer`：其 host 候选取监听器实际绑定的端口 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-192；streaming.webrtc（akit-media）和 webrtc.media（akit-webrtc）使用它，端口 0 的监听器把绑定到的端口给候选：探测套接字已移除 | 19 | I124 |
 | A283 | 运行在调用者引擎上的 BitTorrent 客户端（fit 向 fib 提出的 A79） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：其客户端运行在监听器的引擎上（`ClientConfig::engine` 设为 `Host::engine`）：它自己的引擎已移除 | 16 | I152 |
-| A284 | BitTorrent 客户端按地址拒绝 peer、限制其连接数和同时拨号数、在运行时修改其限制（fib 的 A77、A78） | 已进入 akio 的 main，尚未锁定（akio `9772e107`，ADR-196）：`ClientConfig::filter`、`max_conns`、`max_half_open`、`disk_queue_bytes`；`Client::set_filter`、`refilter`、`set_limits`；`Torrent::set_limits` | 11 | I152, I154 |
+| A284 | BitTorrent 客户端按地址拒绝 peer、限制其连接数和同时拨号数、在运行时修改其限制（fib 的 A77、A78） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：重载原地设置 `max_conns_per_torrent` 和 `upload_slots`（`Client::set_limits`），保留 peer：此类变化所建立的新客户端已移除；客户端的 `access`、其连接限制以及种子的 `max_conns` 和 `upload_slots` 属于 I154b | 11 | I152, I154 |
 | A285 | tracker 服务器的存储：所有 peer 的上限、原地修改上限和 TTL、列出并计数其种子（fib 的 A85） | 已进入 akio 的 main，尚未锁定（akio `d6240cd6`，ADR-196）：`TrackerConfig::max_total_peers`（即 akit 的 `max_peers`）、`TrackerServer::set_config`、`peers`、`range`；与 fib 一致的应答及 `allow_fn`/`authorize` | 11 | I151 |
 | A286 | 磁力链接的种子在其 info 到达后使用自己的存储目录（fib 的 `StorageOpener`） | 已进入 akio 的 main，尚未锁定（akio `7c3e8c43`，ADR-196）：`AddOptions::dir`、`storage_opener` | — | I153 |
 | A287 | 等待分片并优先请求它们的种子字节读取器，以及文件优先级 | 已进入 akio 的 main，尚未锁定（akio `906253d3`，ADR-196）：`Torrent::reader`、`Reader::read_at`、`set_file_priorities` | 1 | I155 |
@@ -2356,8 +2356,7 @@ ADR-192），尚未固定，按建议实现：`RtcServer::set_host_candidates(&s
 
 **完成。** 已进入 akio 的 main，尚未锁定（akio `9772e107` 和 `0c0f3409`，ADR-196），按建议实现。`ClientConfig::filter: Option<PeerFilter>`（`true` 为允许；被拒绝的 peer 在 TCP 连接打开时即关闭，其 uTP 连接被忽略，从不拨号也不记下，其 DHT 查询不应答），`Client::set_filter` 和 `refilter`；`ClientConfig::max_conns`（200）、`max_half_open`（32）、`disk_queue_bytes`（64 MiB）；`Client::limits`/`set_limits(Limits)` 和 `Torrent::limits`/`set_limits(TorrentLimits)` 原地修改上限、上传名额和速率并保留 peer（调低后断开传输字节最少的 peer）；`Client::connections`、`half_open`、`disk_queued`。与 fib 的一处不同：超过 `disk_queue_bytes` 时 akio 停止请求块，而不是暂停读 peer（uTP 没有暂停读）；字节数仍以上限加已请求的块为界。
 
-**状态。** 由 I150 为 I152 和 I154 提出（2026-11-27）。在此之前 akit 把客户端的 `access`、`limits.max_conns`、`limits.max_half_open`
-和 `disk_queue_bytes` 以"尚不支持"拒绝，`max_conns_per_torrent` 或 `upload_slots` 的变化会建立新客户端。
+**状态。** 由 I150 为 I152 和 I154 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色使用它：重载以 `Client::set_limits` 原地设置 `max_conns_per_torrent` 和 `upload_slots`，保留 peer：此类变化所建立的新客户端已移除（2026-11-29）。客户端的 `access`、`max_conns`、`max_half_open`、`disk_queue_bytes` 以及种子的 `max_conns` 和 `upload_slots` 随 I154b 到来。
 
 **问题。** fit 的客户端（fib 的 A77 和 A78）按地址拒绝 peer（角色的 `access`：被拒绝的 peer 一经 TCP 连接即被关闭，其 uTP 连接被忽略，
 从不被拨号，作为 DHT 节点得不到应答），限制客户端的总连接数（`max_conns`，200）和同时进行的拨号数（`max_half_open`，32），限制等待写盘的

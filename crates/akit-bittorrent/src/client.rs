@@ -11,9 +11,9 @@
 //! The events themselves only note what happened, under a lock of their own: they may come on an
 //! I/O thread, or inside a call of the role's.
 //!
-//! A reload changes the rates and seed limits in place. A change of `listen`, `encryption`,
-//! `dht`, `pex`, `utp`, `lsd`, `disk_workers`, `max_conns_per_torrent` or `upload_slots` (the last
-//! two until akio's A284) or of `data_dir` makes a new client: the state is saved and the client
+//! A reload changes the rates, seed limits, `max_conns_per_torrent` and `upload_slots` in place
+//! (akio's A284, `Client::set_limits`), keeping the peers. A change of `listen`, `encryption`,
+//! `dht`, `pex`, `utp`, `lsd` or `disk_workers` or of `data_dir` makes a new client: the state is saved and the client
 //! closed (akio saves each torrent's resume data), and the new one starts from the state of its
 //! `data_dir`, resuming without a check. A new client that cannot be made brings the old one back.
 
@@ -267,13 +267,10 @@ struct ClientKey {
     lsd: bool,
     disk_threads: usize,
     data_dir: String,
-    conns_per_torrent: usize,
-    slots: usize,
 }
 
 impl ClientKey {
     fn of(c: &BitTorrentClient) -> ClientKey {
-        let l = c.limits_or_default();
         ClientKey {
             listen: c.listen.clone(),
             encryption: c.encryption,
@@ -283,8 +280,6 @@ impl ClientKey {
             lsd: c.lsd,
             disk_threads: c.disk_threads(),
             data_dir: c.data_dir.clone(),
-            conns_per_torrent: l.conns_per_torrent(),
-            slots: l.slots(),
         }
     }
 }
@@ -1167,6 +1162,12 @@ impl ClientApi {
             }
             None => Err(ApiError::NotRunning),
         }
+    }
+
+    /// The client's limits in akio-bittorrent's client now.
+    #[must_use]
+    pub fn client_limits(&self) -> Option<akio_bittorrent::client::Limits> {
+        lock(&self.0.run).as_ref().map(|r| r.client.limits())
     }
 
     /// Where the client listens.

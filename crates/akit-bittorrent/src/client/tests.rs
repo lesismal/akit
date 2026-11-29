@@ -235,7 +235,8 @@ fn a_magnet_links_torrent_is_kept() {
     assert!(s.state != "error", "{s:?}");
 }
 
-/// fit's `TestReloadLimits` and `TestListenChange`: new rates keep the client; a port taken
+/// fit's `TestReloadLimits` and `TestListenChange`: new rates, connections per torrent and upload
+/// slots keep the client and change in place (akio's A284); a port taken
 /// brings the old client back; a new `listen` makes a new client that keeps the torrents.
 #[test]
 fn reloads_in_place_and_by_a_new_client() {
@@ -245,7 +246,7 @@ fn reloads_in_place_and_by_a_new_client() {
     let addr = api.listen_addr().unwrap();
     seed.apply(
         ANY,
-        r#", "limits": {"upload_rate": 1048576, "seed_ratio": 5}"#,
+        r#", "limits": {"upload_rate": 1048576, "seed_ratio": 5, "max_conns_per_torrent": 7, "upload_slots": 2}"#,
     )
     .unwrap();
     assert_eq!(
@@ -253,6 +254,9 @@ fn reloads_in_place_and_by_a_new_client() {
         Some(addr),
         "a reload of limits made a new client"
     );
+    let l = api.client_limits().unwrap();
+    assert_eq!((l.max_peers_per_torrent, l.upload_slots), (7, 2));
+    assert_eq!(l.rate_limits.upload, Some(1_048_576));
     assert_eq!(api.get(&id).unwrap().state, "seeding");
     // A port taken: the reload fails, the old client back.
     let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();

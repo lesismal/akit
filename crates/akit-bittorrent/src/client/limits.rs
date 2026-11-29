@@ -83,9 +83,22 @@ impl Run {
         cat.over(&e.limits)
     }
 
-    /// Sets each torrent's rates and seed limits from its limits, the client's seed limits
-    /// where they take them.
+    /// Sets the client's bounds in place (akio's A284), keeping its peers.
+    fn apply_client_limits(&self) {
+        let l = self.cfg.limits_or_default();
+        let now = self.client.limits();
+        let mut want = now;
+        want.max_peers_per_torrent = l.conns_per_torrent();
+        want.upload_slots = l.slots();
+        if want != now {
+            self.client.set_limits(want);
+        }
+    }
+
+    /// Sets the client's bounds, and each torrent's rates and seed limits from its limits, the
+    /// client's seed limits where they take them.
     pub(crate) fn apply_limits(&mut self) {
+        self.apply_client_limits();
         let client = self.seed();
         for r in &self.recs {
             let Some(t) = &r.torrent else { continue };
