@@ -145,6 +145,8 @@ first; its status here records the branch, then the akio commit akit pins.
 | A313 | The hub tells when a stream's slot is free: a hook called once a stream leaves the hub's table, so that a publish the full hub refused can go ahead when players that waited on a path no publisher came to give up | on akio's main and pinned (since `575ab8fe`, akio's ADR-198): `HubConfig::on_stream_removed` | 1, 4 | I145 |
 | A326 | akio-regex reads what Go's RE2 syntax has beyond it: Unicode classes (`\p{Han}`, `\pL`, `\P{...}`), POSIX classes in brackets (`[[:alpha:]]`), `\Q...\E` and octal escapes | on akio's main and pinned (since `2c175238`), akio's ADR-200: Go's Unicode classes (Unicode 16.0), POSIX classes, `\Q...\E` and octal escapes; an RSS rule's `re:` pattern with them loads | 19 | I159 |
 | A327 | One job of an `InstancePool` stopped while it runs: a handle `submit` returns (or an interrupt the job's budget takes besides the pool's) that interrupts that call alone, as closing the pool interrupts them all | requested (2026-11-29) | 1, 10 | I172 |
+| A328 | A TLS handshake begun on an established connection (STARTTLS), client side, and server side if it falls out: the bytes exchanged in clear before it stay the caller's, and after it the connection's handler sends and receives plaintext as under `Tls::client` | requested (2026-11-30) | 1, 15, 21 | I179, I184, I190, I191, I203, I206 |
+| A329 | RSA encryption with OAEP (SHA-1 and SHA-256, MGF1 of the same hash) of a public key read from SPKI DER or PEM | requested (2026-11-30) | 15, 21 | I179 |
 | A314 | A socket's buffer sizes set and read (akio-sys): `SO_SNDBUF` and `SO_RCVBUF`, safely, so that akit's tests of a peer that stops reading pin their own sockets instead of depending on the host's TCP autotuning | on akio's main and pinned (since `a7ef6314`): `akio_sys::set_buffer_sizes` and `akio_sys::buffer_sizes`; the stalled-peer tests pin their sockets to 64 KiB (`crates/akit-listener/tests/support/stall.rs`) | 14, 18 | — |
 
 ## A1 TCP listeners on a running engine
@@ -3554,3 +3556,59 @@ interrupts, so that a job adds its own to the pool's.
 **How akit would use it.** `SyncPool::run_many` interrupts the calls under way when the pipeline's
 `Ctx` is done, so that a stopping pipeline frees its plugin's instances at once, whatever the
 guest does.
+
+## A328 A TLS handshake begun on an established connection (STARTTLS)
+
+**Status.** Requested by akit (2026-11-30) for the Sync connectors of databases and message
+systems (I179 MySQL, I184 PostgreSQL, I190 MongoDB's, I191 Kafka, I203 NATS, I206 SQL Server's
+TDS). Until then `akit-sync-net` dials TLS only from a connection's first byte, and a connector
+whose protocol starts in clear refuses `tls` as not supported yet, naming this request.
+
+**Problem.** MySQL's and PostgreSQL's clients send a request in clear (MySQL's `SSLRequest` after
+the server's greeting; PostgreSQL's `SSLRequest` code, answered `S`), then run TLS on the same
+socket; NATS sends `INFO` in clear before TLS unless the server asks for TLS first; SQL Server
+carries its handshake inside PRELOGIN packets before switching. akio's TLS wraps an acceptor from
+the connection's start (`Tls::client`), so a client cannot begin TLS after reading and writing in
+clear.
+
+**Evidence.** At akio `2c175238`, `crates/akio-tls/src/lib.rs`: `Tls::client(config,
+server_name, inner)` wraps the acceptor, whose handlers see plaintext from `on_open`;
+`crates/akio-tls/src/stream.rs` is a blocking TLS stream over any `Read + Write` marked "Not a
+public API"; `akio_core::Conn` has no way to install a TLS transport on a live connection.
+
+**Suggested API.** `Conn::start_tls(&self, config: ClientConfig, server_name: &str, done: impl
+FnOnce(Result<TlsInfo, Error>))`, on a client connection whose handler has consumed the clear
+bytes: the bytes still unread are the handshake's, the handshake runs on the connection's I/O
+thread, and from `done(Ok)` on, `on_data` gets plaintext and `send` encrypts (and a server side's
+`start_tls_server` with a `ServerConfig`, if it falls out). Alternatively, a sans-io
+`akio_tls::ClientSession` (feed ciphertext, take plaintext and the records to send), public and
+reviewed, that a caller drives over a plain connection.
+
+**How akit would use it.** `akit-sync-net`'s `Stream::start_tls`: the MySQL and PostgreSQL
+clients send their `SSLRequest`, call it, and go on with the handshake's packets encrypted, with
+`verify-full` naming the server checked by akio-x509; the other connectors alike.
+
+## A329 RSA encryption with OAEP
+
+**Status.** Requested by akit (2026-11-30) for I179 (the MySQL client). Until then
+`caching_sha2_password`'s and `sha256_password`'s full authentication works over TLS (after
+A328) or a Unix socket only, and without them fails, naming this request; the fast path (a
+password the server has cached) and `mysql_native_password` work.
+
+**Problem.** Without TLS, MySQL's `caching_sha2_password` full authentication sends the password
+XORed with the scramble and encrypted with the server's RSA public key (`RSA_PKCS1_OAEP_PADDING`:
+OAEP with SHA-1 and MGF1-SHA-1; MySQL 8.0.5 on, a client may also use SHA-256's), the key given as
+PEM SPKI (`-----BEGIN PUBLIC KEY-----`) by the server or the config. akio-crypto's RSA verifies
+signatures only.
+
+**Evidence.** At akio `2c175238`, `crates/akio-crypto/src/rsa.rs`: `PublicKey` has
+`verify_pkcs1v15` and `verify_pss`, no encryption; `pkey.rs`'s `PublicKey::from_spki_der` reads
+SPKI. fit's `sync/mysql/wire/auth.go` uses Go's `rsa.EncryptOAEP(sha1.New(), ...)`.
+
+**Suggested API.** `akio_crypto::rsa::PublicKey::encrypt_oaep(&self, hash: HashAlg, msg: &[u8],
+label: &[u8]) -> Result<Vec<u8>, Error>`, with its randomness from akio's, and the RSA key out of
+`pkey::PublicKey` read from SPKI (PEM through `pem`).
+
+**How akit would use it.** `akit-sync-mysql`'s authentication encrypts the password with the key
+`server_public_key` names, or the one asked of the server when `allow_public_key_retrieval` is
+set, as fit's.

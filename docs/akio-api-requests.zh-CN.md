@@ -144,6 +144,8 @@
 | A313 | 媒体中心告知流的名额已空出：流离开流表后调用的钩子，这样在没有发布者的路径上等待的播放者放弃时，被已满的媒体中心拒绝的发布可以再试 | 已在 akio 主线并已固定（自 `575ab8fe` 起，akio 的 ADR-198）：`HubConfig::on_stream_removed` | 1, 4 | I145 |
 | A326 | akio-regex 读取 Go 的 RE2 语法中它尚不支持的部分：Unicode 类（`\p{Han}`、`\pL`、`\P{...}`）、方括号中的 POSIX 类（`[[:alpha:]]`）、`\Q...\E` 和八进制转义 | 已在 akio 的 main 并已固定（自 `2c175238` 起），akio 的 ADR-200：Go 的 Unicode 类（Unicode 16.0）、POSIX 类、`\Q...\E` 和八进制转义；含这些语法的 RSS 规则 `re:` 模式能够加载 | 19 | I159 |
 | A327 | 在 `InstancePool` 的单个任务运行时停止它：`submit` 返回的句柄（或任务的预算在池的中断之外再接受一个中断），只中断这一次调用，就像关闭池会中断所有调用一样 | 已请求（2026-11-29） | 1, 10 | I172 |
+| A328 | 在已建立的连接上开始 TLS 握手（STARTTLS），客户端一侧，服务端一侧若顺带可得也要：握手前明文交换的字节仍归调用方，握手后连接的处理器像在 `Tls::client` 下一样收发明文 | 已请求（2026-11-30） | 1, 15, 21 | I179, I184, I190, I191, I203, I206 |
+| A329 | 用 OAEP（SHA-1 和 SHA-256，MGF1 用同一散列）以从 SPKI DER 或 PEM 读出的公钥做 RSA 加密 | 已请求（2026-11-30） | 15, 21 | I179 |
 | A314 | 设置和读取套接字的缓冲区大小（akio-sys）：安全地设置 `SO_SNDBUF` 和 `SO_RCVBUF`，让 akit 中对端停止读取的测试固定自己的套接字，而不依赖主机的 TCP 自动调整 | 已在 akio 主线并已固定（自 `a7ef6314` 起）：`akio_sys::set_buffer_sizes` 和 `akio_sys::buffer_sizes`；对端停滞的测试把自己的套接字固定为 64 KiB（`crates/akit-listener/tests/support/stall.rs`） | 14, 18 | — |
 
 ## A1 运行中引擎上的 TCP 监听器
@@ -2844,3 +2846,48 @@ POSIX 类（`[[:alpha:]]`、`[[:^digit:]]`）、`\Q...\E` 字面文本和八进�
 
 **akit 如何使用。** 管道的 `Ctx` 结束时，`SyncPool::run_many` 中断正在运行的调用，使停止的管道无论客户端在做
 什么都能立即释放其插件的实例。
+
+## A328 在已建立的连接上开始 TLS 握手（STARTTLS）
+
+**状态。** akit 为数据库和消息系统的同步连接器请求（2026-11-30）（I179 MySQL、I184 PostgreSQL、I190
+MongoDB 的、I191 Kafka、I203 NATS、I206 SQL Server 的 TDS）。在此之前，`akit-sync-net` 只从连接的第一个字节
+起拨 TLS，协议以明文开始的连接器把 `tls` 作为暂不支持拒绝，并写明本请求。
+
+**问题。** MySQL 和 PostgreSQL 的客户端先以明文发送请求（MySQL 在服务端问候之后发 `SSLRequest`；PostgreSQL
+发 `SSLRequest` 代码，服务端答 `S`），然后在同一套接字上运行 TLS；NATS 在 TLS 之前以明文发送 `INFO`，除非
+服务端要求先做 TLS；SQL Server 在切换之前把握手放在 PRELOGIN 包里。akio 的 TLS 从连接开始就包装 acceptor
+（`Tls::client`），所以客户端无法在明文读写之后再开始 TLS。
+
+**证据。** akio `2c175238` 的 `crates/akio-tls/src/lib.rs`：`Tls::client(config, server_name, inner)`
+包装 acceptor，其处理器从 `on_open` 起看到明文；`crates/akio-tls/src/stream.rs` 是基于任意 `Read + Write` 的
+阻塞 TLS 流，标明“不是公开 API”；`akio_core::Conn` 无法在活动连接上安装 TLS 传输。
+
+**建议的 API。** `Conn::start_tls(&self, config: ClientConfig, server_name: &str, done: impl
+FnOnce(Result<TlsInfo, Error>))`，用在其处理器已消费完明文字节的客户端连接上：尚未读取的字节属于握手，握手
+在连接的 I/O 线程上运行，从 `done(Ok)` 起 `on_data` 收到明文、`send` 加密（若顺带可得，再加上带
+`ServerConfig` 的服务端 `start_tls_server`）。或者一个公开且经过审查的 sans-io `akio_tls::ClientSession`
+（输入密文，取出明文和要发送的记录），由调用方在明文连接上驱动。
+
+**akit 如何使用。** `akit-sync-net` 的 `Stream::start_tls`：MySQL 和 PostgreSQL 客户端发送 `SSLRequest`，
+调用它，然后以加密方式继续握手的包，`verify-full` 指名的服务端由 akio-x509 检查；其他连接器同理。
+
+## A329 用 OAEP 做 RSA 加密
+
+**状态。** akit 为 I179（MySQL 客户端）请求（2026-11-30）。在此之前，`caching_sha2_password` 和
+`sha256_password` 的完整认证只能在 TLS（A328 之后）或 Unix 套接字上进行，没有它们时失败并写明本请求；快速路径
+（服务端已缓存的密码）和 `mysql_native_password` 可用。
+
+**问题。** 没有 TLS 时，MySQL 的 `caching_sha2_password` 完整认证把密码与 scramble 异或后，用服务端的 RSA 公钥
+加密发送（`RSA_PKCS1_OAEP_PADDING`：OAEP 配 SHA-1 和 MGF1-SHA-1；从 MySQL 8.0.5 起客户端也可用 SHA-256 的），
+公钥由服务端或配置以 PEM SPKI（`-----BEGIN PUBLIC KEY-----`）给出。akio-crypto 的 RSA 只验证签名。
+
+**证据。** akio `2c175238` 的 `crates/akio-crypto/src/rsa.rs`：`PublicKey` 有 `verify_pkcs1v15` 和
+`verify_pss`，没有加密；`pkey.rs` 的 `PublicKey::from_spki_der` 读取 SPKI。fit 的
+`sync/mysql/wire/auth.go` 使用 Go 的 `rsa.EncryptOAEP(sha1.New(), ...)`。
+
+**建议的 API。** `akio_crypto::rsa::PublicKey::encrypt_oaep(&self, hash: HashAlg, msg: &[u8], label:
+&[u8]) -> Result<Vec<u8>, Error>`，随机数取自 akio 的，并能从读自 SPKI（PEM 经 `pem`）的 `pkey::PublicKey`
+取出 RSA 公钥。
+
+**akit 如何使用。** `akit-sync-mysql` 的认证用 `server_public_key` 指名的公钥，或在设置了
+`allow_public_key_retrieval` 时向服务端要来的公钥加密密码，与 fit 一样。
