@@ -651,7 +651,7 @@ fn job() {
     assert_eq!((g.records, g.chunk_records), (100, 10));
 }
 
-/// The sink `elasticsearch`'s params (I175, fit's I168); the source waits for I176.
+/// The sink `elasticsearch`'s params (I175, fit's I168).
 #[test]
 fn elasticsearch_sink() {
     let sk = |params: &str| {
@@ -773,12 +773,156 @@ fn elasticsearch_sink() {
             sk(r#"{"urls": ["http://x"], "insecure": true}"#),
             "insecure: unknown field",
         ),
-        // The source is I176's.
+    ] {
+        match load(&doc) {
+            Ok(_) => panic!("{doc}: loads, want {want:?}"),
+            Err(e) => assert!(e.contains(want), "{doc}: {e}, want {want:?}"),
+        }
+    }
+}
+
+/// The source `elasticsearch`'s params (I176, fit's I169: its `Provision`'s checks and the
+/// part of `TestSourceErrors` that loads params).
+#[test]
+fn elasticsearch_source() {
+    let src = |params: &str| {
+        format!(
+            r#"[{{"name": "a", "source": {{"module": "elasticsearch", "params": {params}}}, "sinks": [{SINK}]}}]"#
+        )
+    };
+    let get = |doc: &str| -> ElasticsearchSource {
+        let c = load(doc).unwrap();
+        let Source::Elasticsearch(e) = &c.sync.as_ref().unwrap().pipelines[0].source else {
+            panic!("not elasticsearch");
+        };
+        e.clone()
+    };
+    let e = get(&src(
+        r#"{"urls": ["https://es1:9200/"], "username": "elastic", "password_env": "ES_PW",
+        "ca_file": "ca.pem", "cert_file": "c.pem", "key_file": "c.key", "server_name": "es", "timeout": "5s",
+        "index": "logs-*,other", "cursor": "updated_at", "snapshot": "cursor", "deleted_field": "gone",
+        "poll_interval": "1s", "delay": "0s", "page_size": 10000, "max_page_bytes": 1024, "keep_alive": "1m",
+        "chunk_documents": 50}"#,
+    ));
+    assert_eq!(e.urls, ["https://es1:9200"]);
+    assert_eq!(
         (
-            format!(
-                r#"[{{"name": "a", "source": {{"module": "elasticsearch"}}, "sinks": [{SINK}]}}]"#
-            ),
-            r#"sync.pipelines[0].source.module: not supported yet: the "elasticsearch" source"#,
+            e.username.as_str(),
+            e.password_env.as_str(),
+            e.index.as_str(),
+            e.cursor.as_str(),
+            e.deleted_field.as_str()
+        ),
+        ("elastic", "ES_PW", "logs-*,other", "updated_at", "gone")
+    );
+    assert_eq!(e.snapshot, EsSnapshot::Cursor);
+    assert_eq!(
+        (
+            e.timeout(),
+            e.poll_interval(),
+            e.delay(),
+            e.keep_alive(),
+            e.page_size(),
+            e.max_page_bytes(),
+            e.chunk_documents()
+        ),
+        (
+            Duration::from_secs(5),
+            Duration::from_secs(1),
+            Duration::ZERO,
+            Duration::from_secs(60),
+            10_000,
+            1024,
+            50
+        )
+    );
+    assert_eq!(Source::Elasticsearch(e).name(), "elasticsearch");
+    let e = get(&src(r#"{"urls": ["http://x"], "index": "i"}"#));
+    assert_eq!(e.snapshot, EsSnapshot::Pit);
+    assert_eq!(
+        (
+            e.timeout(),
+            e.poll_interval(),
+            e.delay(),
+            e.keep_alive(),
+            e.page_size(),
+            e.max_page_bytes(),
+            e.chunk_documents()
+        ),
+        (
+            DEFAULT_ES_TIMEOUT,
+            DEFAULT_ES_POLL_INTERVAL,
+            DEFAULT_ES_DELAY,
+            DEFAULT_ES_KEEP_ALIVE,
+            DEFAULT_ES_PAGE_SIZE,
+            DEFAULT_ES_MAX_PAGE_BYTES,
+            DEFAULT_ES_CHUNK_DOCUMENTS
+        )
+    );
+    assert_eq!(
+        get(&src(
+            r#"{"urls": ["http://x"], "index": "i", "cursor": "n", "snapshot": "none"}"#
+        ))
+        .snapshot,
+        EsSnapshot::None
+    );
+    for (doc, want) in [
+        (src("{}"), "params.urls: missing required field"),
+        (
+            src(r#"{"urls": ["http://x"]}"#),
+            "params.index: missing required field",
+        ),
+        (
+            src(r#"{"urls": ["http://x"], "index": "a/b"}"#),
+            r#""a/b" is not an index name or pattern"#,
+        ),
+        (
+            src(r#"{"urls": ["http://x"], "index": "_all"}"#),
+            "is not an index name or pattern",
+        ),
+        (
+            src(r#"{"urls": ["http://x"], "index": ""}"#),
+            "is not an index name or pattern",
+        ),
+        (
+            src(r#"{"urls": ["http://x"], "index": "i", "snapshot": "cursor"}"#),
+            r#"snapshot "cursor" needs a cursor"#,
+        ),
+        (
+            src(r#"{"urls": ["http://x"], "index": "i", "snapshot": "none"}"#),
+            r#"snapshot "none" needs a cursor"#,
+        ),
+        (
+            src(r#"{"urls": ["http://x"], "index": "i", "snapshot": "scroll"}"#),
+            r#""scroll" is not one of"#,
+        ),
+        (
+            src(r#"{"urls": ["http://x"], "index": "i", "cursor": "_id"}"#),
+            r#""_id" is not a field of the documents"#,
+        ),
+        (
+            src(r#"{"urls": ["http://x"], "index": "i", "cursor": "a,b"}"#),
+            "is not a field of the documents",
+        ),
+        (
+            src(r#"{"urls": ["http://x"], "index": "i", "page_size": 10001}"#),
+            "page_size",
+        ),
+        (
+            src(r#"{"urls": ["http://x"], "index": "i", "max_page_bytes": -1}"#),
+            "max_page_bytes",
+        ),
+        (
+            src(r#"{"urls": ["http://x"], "index": "i", "delay": "-1s"}"#),
+            "is negative",
+        ),
+        (
+            src(r#"{"urls": ["http://x"], "index": "i", "username": "u"}"#),
+            "username and password_env go together",
+        ),
+        (
+            src(r#"{"urls": ["http://x"], "index": "i", "query": {}}"#),
+            "query: unknown field",
         ),
     ] {
         match load(&doc) {

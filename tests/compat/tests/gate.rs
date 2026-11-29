@@ -3537,7 +3537,7 @@ fn akit_config_lists_match_the_inventory() {
         // I173: the file source and sink, and the codecs.
         "sync/codec.rs",
         "sync/file.rs",
-        // I175: the elasticsearch sink.
+        // I175, I176: the elasticsearch sink and source.
         "sync/elasticsearch.rs",
         // I193: the redis source and sink.
         "sync/redis.rs",
@@ -3556,7 +3556,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 266] = [
+    let objects: [(&str, &str, Option<&str>); 267] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4269,6 +4269,12 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_ES_SINK_FIELDS",
             None,
         ),
+        // I176: the elasticsearch source (crate::sync::elasticsearch).
+        (
+            "sync.pipelines[].source<elasticsearch>.params",
+            "SYNC_ES_SOURCE_FIELDS",
+            None,
+        ),
         (
             "sync.pipelines[].dead_letter.sink<elasticsearch>.params",
             "SYNC_ES_SINK_FIELDS",
@@ -4429,7 +4435,7 @@ fn akit_config_lists_match_the_inventory() {
         (
             "sync.pipelines[].source",
             "FIT_SYNC_SOURCES",
-            &["generate", "wasm", "file", "redis"][..],
+            &["generate", "wasm", "file", "redis", "elasticsearch"][..],
         ),
         (
             "sync.pipelines[].sinks[].sink",

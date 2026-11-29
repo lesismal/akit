@@ -5,7 +5,8 @@
 //! Connectors and transforms are modules of the namespaces `sync.sources`, `sync.sinks` and
 //! `sync.transforms`. The ones akit has (the source `generate`, the sinks `memory` and `stdout`,
 //! the built-in transforms of [`Transform`], I171, the `wasm` transform, source and sink, I172,
-//! the `file` source and sink with their `codec`, I173, and the `elasticsearch` sink, I175) have their params read here, as
+//! the `file` source and sink with their `codec`, I173, the `elasticsearch` sink, I175, and
+//! source, I176) have their params read here, as
 //! strictly as a handler's; fit's other connectors, transforms and codecs are refused as not
 //! supported yet; any other
 //! name is kept with its params for the sync runtime's registry to find (`akit-sync`), which
@@ -33,8 +34,10 @@ mod wasm;
 
 pub use codec::{Codec, CsvCodec, JsonCodec, JsonForm, LineCodec};
 pub use elasticsearch::{
-    DEFAULT_ES_MAX_REQUEST_BYTES, DEFAULT_ES_TIMEOUT, ElasticsearchSink, EsAction, EsDate,
-    EsIndexPart, parse_es_index,
+    DEFAULT_ES_CHUNK_DOCUMENTS, DEFAULT_ES_DELAY, DEFAULT_ES_KEEP_ALIVE, DEFAULT_ES_MAX_PAGE_BYTES,
+    DEFAULT_ES_MAX_REQUEST_BYTES, DEFAULT_ES_PAGE_SIZE, DEFAULT_ES_POLL_INTERVAL,
+    DEFAULT_ES_TIMEOUT, ElasticsearchSink, ElasticsearchSource, EsAction, EsDate, EsIndexPart,
+    EsSnapshot, MAX_ES_PAGE_SIZE, MAX_ES_SLICES, parse_es_index,
 };
 pub use file::{
     DEFAULT_FILE_CLOSE_AFTER, DEFAULT_FILE_FINGERPRINT_BYTES, DEFAULT_FILE_MAX_FILES,
@@ -256,6 +259,8 @@ pub enum Source {
     File(FileSource),
     /// `redis` (I193), with its params; the module is `akit-sync-redis`'s.
     Redis(RedisSource),
+    /// `elasticsearch` (I176), with its params; the module is `akit-sync-elasticsearch`'s.
+    Elasticsearch(ElasticsearchSource),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -275,6 +280,7 @@ impl Source {
             Source::Wasm(_) => "wasm",
             Source::File(_) => "file",
             Source::Redis(_) => "redis",
+            Source::Elasticsearch(_) => "elasticsearch",
             Source::Module(m) => &m.name,
         }
     }
@@ -418,7 +424,6 @@ const MEMORY_SINK_FIELDS: &[&str] = &["store", "max_records"];
 const FIT_SYNC_SOURCES: &[&str] = &[
     "clickhouse",
     "doris",
-    "elasticsearch",
     "http",
     "kafka",
     "mongo",
@@ -742,6 +747,9 @@ fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
     }
     if name == "redis" {
         return Some(Source::Redis(redis::source(d, p, off, &pp)));
+    }
+    if name == "elasticsearch" {
+        return Some(Source::Elasticsearch(elasticsearch::source(d, p, off, &pp)));
     }
     if name != "generate" {
         return Some(Source::Module(Module {

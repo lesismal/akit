@@ -294,6 +294,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | I173 | 数据同步 IV：文件作为源和目标（fit 的 I166） | I170、I172 | done |
 | I174 | 数据同步 V：批处理作业，如 DataX 那样运行（fit 的 I167） | I170 | done |
 | I175 | 数据同步 VI：Elasticsearch 和 OpenSearch 作为目标（fit 的 I168） | I170、I174 | done |
+| I176 | 数据同步 VII：Elasticsearch 和 OpenSearch 作为源（fit 的 I169） | I174、I175 | done |
 
 状态：`todo`、`doing` 或 `done`。下一个可用的迭代编号是 I127（为日志路线和访问控制列表路线预留的 I84 和 I88 未使用；I95 和 I96 为控制台路线预留；I97 改名了 fit 的对外名字；I98–I109、I102b、I102c、I102d、I103b、I109b、I109c 和 I109d 是隧道与 LLM 路线；I110–I114 是 WebRTC 路线，I115–I119 为它预留；I120–I126 是流媒体与媒体认证路线）。
 ## 基准与优化状态
@@ -355,7 +356,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | 访问控制列表 | I85–I87 | 否 | 否（已实现，未测量） | 同 fit 的 `BenchmarkAllows`：一个策略的查找（一个含 10、10,000 和 1,000,000 个前缀、从文件读入的列表，以及串联的三个列表），IPv4 和 IPv6 地址，1 和 16 个线程，不分配内存。与不带 `access` 的同一配置做同一轮 A/B、交替轮次：带大型拒绝列表时，监听器在 accept 时拒绝或接受的每秒连接数（akio 的过滤器，A3：每次 accept 一次 `Arc` 读取加一次查找）；路由带自己的列表（逐请求检查：一次图读取加一次查找）与不带时，fixed 和 proxy 场景在 HTTP/1.1、h2c 和 h3 上的表现；由 akit-l4 的入口决定的 `tcp` 服务每秒连接数；被拒绝的 `udp` 数据报洪泛（在 akio 的过滤器处丢弃，A220）对正常会话延迟的影响。 |
 | 控制台与加密的 store | I89–I93c | 否 | 否（控制面） | 控制台属于控制面（规则 24：自身无需基准），但与数据面共用主机。同一轮 A/B、交替轮次：fixed 和 proxy 场景在控制台遭受大量失败登录（成本 10 的 bcrypt 在其单线程登录池上，16 个等待，其余 503）时和没有时，并有一个已登录客户端每秒轮询 `GET /api/m/admin/status`：数据面的每秒请求数和 p99 不应变化。控制台自身的数字仅作记录：成本 10 和 12 时每秒登录数；工作台首次加载（其 2.5 MB 文件，从内存提供）在 HTTP/1.1 和 TLS 上的耗时。I93：启动时 store 的密钥派生（fit 的 Argon2id 参数 3、64 MiB、4 线程：耗时和峰值内存），以及 4 MiB 配置一次写入（密封、同步、重命名）的延迟。 |
 | 集群管理：管理端的轮询器和对成员的调用 | I132–I139c | 否 | 否（控制面） | 控制面（规则 24），但与数据面共用主机。同轮 A/B、交替进行：在每秒轮询 256 个替身成员（`max_concurrency` 8，各读 `/node` 和 `/status`）的管理端上跑 fixed 和 proxy 场景，与不轮询相比；在每秒被轮询的成员上跑，与未被轮询相比：每秒请求数和 p99 不应变化。记录：256 个成员一轮轮询的耗时；50 个成员、每批 10 个、门槛 5 s 的滚动发布从头到尾的耗时；有 256 个成员及其状态时管理端的内存。 |
-| 数据同步：流水线的吞吐 | I170、I171、I173、I174、I175 | 否 | 否（已构建，未测量） | 热路径之外的数据面（规则 24）：`akit-sync` 的微基准。`generate` 流水线写入一个和两个 `memory` 汇以及 `stdout`（写到空写入器）：批大小 1、50 和 500、事务大小 1 和 10 时每秒的记录数和每条记录的 CPU；一条记录的规范 JSON（写和读，每条记录的分配次数）；汇停滞时队列的上限（持有的记录数和字节数，RSS 保持平稳）；检查点的写入（临时文件、fsync、rename、目录 sync）在 `checkpoint_interval` 为 1 ms 与 5 s 时的对比。在同一台主机上对照 fit 的 `BenchmarkPipeline`（`sync/pipeline_bench_test.go`）。I171：每条记录经过转换链的开销（fit 的七个转换串成一条链，处理一条包含各种值类型的 update：每条记录的耗时和分配次数，对照 fit 的 `BenchmarkChain`，`sync/transform_test.go`），以及有链和无链的流水线对比。I173：文件源每秒读的行数，对照 Filebeat（一个文件和一千个文件，100 字节和 1 KiB 的行，`line` 和 `json` 编解码器；每行的 CPU、同时打开的文件数、检查点的大小），以及文件目标每秒写入并 sync 的行数（含轮转），对照 fit 的 `syncfile` 基准（`sync/file/bench_test.go`）。I174：批量复制对照 DataX：一个分块的 `generate` 作业把一百万条记录写入 `memory` 目标（以及之后有了的数据库到数据库），`max_parallel` 为 1、4 和 16 时每秒的记录数和每条记录的 CPU，在同一台主机上对照 fit 的作业和 DataX；分块读取者和并行写入者的扩展性，以及规划 100,000 个分块时检查点的大小。I175：`elasticsearch` 目标每秒写入 Elasticsearch 8 和 OpenSearch 2 的文档数（每批 500 和 5,000 条记录，一个写入者和作业的八个），每个文档的 CPU 和字节数，在同一台主机上对照 fit 的目标；MySQL 到 Elasticsearch，对照 Canal 和 Debezium（与 I181 一起）。 |
+| 数据同步：流水线的吞吐 | I170、I171、I173、I174、I175、I176 | 否 | 否（已构建，未测量） | 热路径之外的数据面（规则 24）：`akit-sync` 的微基准。`generate` 流水线写入一个和两个 `memory` 汇以及 `stdout`（写到空写入器）：批大小 1、50 和 500、事务大小 1 和 10 时每秒的记录数和每条记录的 CPU；一条记录的规范 JSON（写和读，每条记录的分配次数）；汇停滞时队列的上限（持有的记录数和字节数，RSS 保持平稳）；检查点的写入（临时文件、fsync、rename、目录 sync）在 `checkpoint_interval` 为 1 ms 与 5 s 时的对比。在同一台主机上对照 fit 的 `BenchmarkPipeline`（`sync/pipeline_bench_test.go`）。I171：每条记录经过转换链的开销（fit 的七个转换串成一条链，处理一条包含各种值类型的 update：每条记录的耗时和分配次数，对照 fit 的 `BenchmarkChain`，`sync/transform_test.go`），以及有链和无链的流水线对比。I173：文件源每秒读的行数，对照 Filebeat（一个文件和一千个文件，100 字节和 1 KiB 的行，`line` 和 `json` 编解码器；每行的 CPU、同时打开的文件数、检查点的大小），以及文件目标每秒写入并 sync 的行数（含轮转），对照 fit 的 `syncfile` 基准（`sync/file/bench_test.go`）。I174：批量复制对照 DataX：一个分块的 `generate` 作业把一百万条记录写入 `memory` 目标（以及之后有了的数据库到数据库），`max_parallel` 为 1、4 和 16 时每秒的记录数和每条记录的 CPU，在同一台主机上对照 fit 的作业和 DataX；分块读取者和并行写入者的扩展性，以及规划 100,000 个分块时检查点的大小。I175：`elasticsearch` 目标每秒写入 Elasticsearch 8 和 OpenSearch 2 的文档数（每批 500 和 5,000 条记录，一个写入者和作业的八个），每个文档的 CPU 和字节数，在同一台主机上对照 fit 的目标；MySQL 到 Elasticsearch，对照 Canal 和 Debezium（与 I181 一起）。I176：`elasticsearch` 源每秒从 Elasticsearch 8 和 OpenSearch 2 读出的文档数（通过时间点读一百万个文档的快照，`page_size` 为 1,000 和 5,000；按游标轮询；作业的切片，`max_parallel` 为 1、4 和 16），每个文档的 CPU 和字节数，在同一台主机上对照 fit 的源；通过作业从 Elasticsearch 到 Elasticsearch，对照 Logstash 的 elasticsearch 输入。 |
 | 数据同步：WASM 转换对照内置转换，按每条记录 | I172、I172b | 否 | 否（已构建，未测量） | 热路径之外的数据面（规则 24）：`akit-sync` 的微基准，对应 fit 的 `BenchmarkSyncTransform`。改写命名空间的 `wasm` 转换（fit 的测试插件，模式 `route`）对照做同样事的内置 `route`，按每条记录计：耗时和宿主的分配次数，批大小 64 和 256，一个和四个实例，二进制形式和 JSON（fit 在基准主机上：内置 109 ns；Go 的二进制形式在一个/四个实例上 3.38 / 1.15 µs，0.18 到 0.21 次分配；JSON 55.6 / 16.3 µs，209 次分配）。经过 `wasm` 转换的 `generate` 管道对照不经过的，每秒记录数。插件的启动（Go 运行时在 akio-wasm 解释器中）和每个实例的内存。 |
 | 助手：模型调用和对话的流 | I160–I169 | 否 | 否（控制面） | 控制面（规则 24），但其模型调用和对话与监听器共用 engine。同轮 A/B、交替进行：在 4 个对话以模型替身所能的最快速度流式输出（其中一个浏览器读得慢）时跑 fixed 和 proxy 场景，与没有对话相比：每秒请求数和 p99 不应变化。记录：浏览器停止读取时一个对话的内存（受水位约束，待定决定第 102 行）；替身立即应答时对话首个事件的耗时；一个令牌在 `max_concurrent_calls` 下每秒的 MCP 调用数。 |
 | akio 请求替换掉的权宜实现（A12、A79、A45、A117、A30、A54、A29、A75、A78、A22、A170、A24、A49、A35、A148） | —（akio 请求） | 否 | 否（已实现，未测量） | 对照这些提交之前的 main，同一轮 A/B 测 fixed 和 proxy 场景，HTTP/1.1、h2c 和 h3：访问日志和指标走监听器的响应观察者（`set_observed`，不分配）对比装箱的过滤器，以及每个请求都调用 `limit_body`；代理在 HTTP/1.1 上按长度成帧的下载对比 chunked；第 4 层转发由 akio 的每连接空闲超时关闭对比 akit 的扫描（大量空闲连接）；sockmap 转发经 `akio::ebpf::Tunnel`（以 root 测 TCP 吞吐，同 I51b 一行）；健康检查探测负载走 `akio::timer::after_send` 对比 akit 原来的定时线程。 |
@@ -2577,7 +2578,7 @@ akio 的异步客户端）；线协议用 Rust 自己实现，不用驱动（需
   轮流使用（连接错误、超时、502、503、504 时故障转移）；基本认证或来自环境变量的 API key（OpenSearch 拒绝
   API key），TLS 支持 `ca_file`、`cert_file` 和 `key_file`、`server_name`，校验不能关闭；每个请求受 `timeout`
   限制（连接最多 10 s）。目标接受并行写入（I174）。参数在 akit-config 中读取（`sync/elasticsearch.rs`）；
-  源 `elasticsearch` 在 I176 之前仍以“尚不支持”拒绝。
+  源 `elasticsearch` 在 I176 之前仍以“尚不支持”拒绝（I176 已完成）。
 - **完成标准**：fit 的 `sync/elasticsearch` 目标测试移植后对着替身集群通过（插入、更新和删除重放后收敛；一个坏
   文档只让它自己的记录永久失败；重发的项保持文档最后一次写入在最后；持续的 5xx 让写入在其记录处失败；bulk 和
   项的 429 被等过去，持续时警告，由流水线停止结束；故障转移和按大小切分 bulk；OpenSearch 的 API key 被拒绝；
@@ -2586,6 +2587,38 @@ akio 的异步客户端）；线协议用 Rust 自己实现，不用驱动（需
 - **涉及**：`akit-sync-elasticsearch`（新）、`akit-config`（`sync/elasticsearch.rs`、`sync.rs`）、`akit`
   （`sync_registry`）、`tests/compat`、`docs/reference`。
 - **fit**：`sync/elasticsearch`（`client.go`、`sink.go` 及其测试）、`test/sync/elasticsearch_test.go`；I168。
+- **状态**：done（2026-11-30）；见进展日志。
+
+### I176 同步 VII：Elasticsearch 和 OpenSearch 作为源
+
+- **做什么**：fit 的 I169，放在 `akit-sync-elasticsearch` 里，与 I175 共用 `Conn`：源 `elasticsearch` 读取一个
+  索引模式（名字、别名、模式，或用逗号连接的多个）的文档。先通过时间点（point in time）用 `search_after` 读快照，
+  排序依据是 `_shard_doc`（Elasticsearch，7.12 及以后）或 `_id`（OpenSearch，2.4 及以后，它在
+  `/_search/point_in_time` 打开时间点并返回 `pit_id`；`_count` 表明没有匹配的索引时按空读取）；然后，如果
+  `cursor` 指定了字段（date、date_nanos、数字或 keyword，从 `_mapping/field` 得知，没有索引映射它时每次轮询再问），
+  每隔 `poll_interval` 按它轮询：`gte` 上次的值，排除在该值上已读的 `_id`（`must_not` `ids`），同一值上超过
+  `MAX_EQUAL_IDS`（1,000）个时，其余的通过一个时间点一次读完；日期游标的轮询落后集群的 `now` `delay`（2 s，按整秒）。
+  `snapshot` 为 `pit`（全部文档，然后从快照前询问的游标最大值开始轮询）、`cursor`（只读有游标的文档，按其顺序，
+  可续读）或 `none`。记录的命名空间是文档的 `_index`，键是 `{"_id": ...}`，after 是按 `json` 编解码器规则
+  （`parse_plain`，I173）读出的 `_source`；快照记录是插入，轮询到的是更新（`_version` 为 1 时为插入），日期游标的
+  值是它们的提交时间。删除看不到：`deleted_field` 把文档变成删除。检查点与 fit 的字节相同：没有游标时为
+  `{"done":true}`，有游标时为 `{"cursor":<最后的排序值>,"ids":[...],"past":true}`。在没有游标的作业（mode `once`）
+  中，源是 `Chunker`（I174）：按 `_count` 每 `chunk_documents`（100,000）个文档一个分块，最多 1,024 个，每个分块是
+  `_id` 哈希的一个切片，用自己的 scroll 读。每页 `page_size`（1,000，最多 10,000）个文档，应答超过
+  `max_page_bytes`（8 MiB）时减半，低于其四分之一时加倍回去；应答超过客户端的 64 MiB 时以一半重新请求；429 用目标的
+  退避等过去；搜索超时或某个分片失败则运行失败；时间点和 scroll 保持 `keep_alive`（5 m），结束或失败时关闭，
+  关闭有自己的 10 s 期限。参数在 akit-config 中读取（`sync/elasticsearch.rs`，`Source::Elasticsearch`），不再以
+  “尚不支持”拒绝。
+- **完成标准**：fit 的 `sync/elasticsearch` 源测试移植后对着替身集群通过（两种发行版上快照完整且有序；轮询读到快照
+  期间的变化，包括跨页的同一值上的多个；超过位置所存 `_id` 数的同值文档各读一次；从每个位置重启没有缺口；时间点
+  或 scroll 失效；分片失败、拒绝、集群繁忙、故障转移、连接断开；页大小随字节数和客户端上限调整；`deleted_field`；
+  游标的范围和映射；作业的切片通过流水线，每个文档一次），fit 的互操作测试（`test/sync/source_test.go`）移植并
+  `#[ignore]`，在 `AKIT_SYNC_ES_URL` 和 `AKIT_SYNC_OS_URL` 指定的集群上运行（`AKIT_SYNC_SOURCE_DOCS` 个文档，
+  默认 100,000）。
+- **涉及**：`akit-sync-elasticsearch`（`source.rs`、`conn.rs`）、`akit-config`（`sync/elasticsearch.rs`、
+  `sync.rs`）、`tests/compat`、`docs/reference`。
+- **fit**：`sync/elasticsearch/source.go` 及其测试（`source_test.go`、`edges_test.go`、`client_test.go`）、
+  `test/sync/source_test.go`；I169。
 - **状态**：done（2026-11-30）；见进展日志。
 
 ### 数据库协议的网络（I188 至 I190b、I206 至 I208）

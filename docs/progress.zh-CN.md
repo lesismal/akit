@@ -18,12 +18,58 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）和 I176（Elasticsearch 和 OpenSearch 作为源）已完成；连接器按 fit 的顺序随后到来 |
 | 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）和 I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）已完成；连接器按 fit 的顺序随后到来；I193（Redis，`akit-sync-redis`）已完成 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
 
 ## 日志
 
+### 2026-11-30：I176，数据同步 VII：Elasticsearch 和 OpenSearch 作为源
+
+- fit 的 I169，放在 `akit-sync-elasticsearch`（`source.rs`）里，与 I175 的目标并列并共用其 `Conn`：`register`
+  也加入源 `elasticsearch`（`Registry::source_of`），参数由 akit-config 读取（`sync/elasticsearch.rs`，
+  `Source::Elasticsearch`，连接参数由目标和源共用的一个函数读取），不再以“尚不支持”拒绝。`akit::sync_registry`
+  中没有新增一行。
+- 快照：通过时间点（`/_pit`，OpenSearch 是 `/_search/point_in_time`）用 `search_after` 读取，排序依据是
+  `_shard_doc`（Elasticsearch 7.12 及以后）或 `_id`（OpenSearch 2.4 及以后；更旧的集群按根端点的版本拒绝）；
+  `_count` 表明没有匹配的索引时按空读取；读完或失败时关闭时间点（用新的 `Ctx`，自己的 10 s 期限）。按 `cursor`
+  轮询：其类型来自 `_mapping/field`（date、date_nanos、各种数字、keyword 之一，各索引一致；没有索引映射它时每次
+  轮询再问，期间排序的 `unmapped_type` 为 `long`），`gte` 上次的值并排除在该值上已读的 `_id`，超过 1,000 个时
+  该值的其余部分通过时间点一次读完（`past`，然后 `gt`）；日期游标落后集群的 `now-Ns` `delay`，date_nanos 的范围
+  写成带六位小数的毫秒时间戳；轮询从快照前询问的游标最大值（`snapshot: pit`）、最小值（`cursor`）或现在
+  （`none`）开始。记录：文档的 `_index`、`{"_id": ...}`、按 `parse_plain` 规则读出的 `_source`（配置的 JSON
+  读取器，数字保持原样，每个再经 `parse_plain` 转换），快照中是插入，轮询到的是更新（`_version` 为 1 时为插入），
+  日期游标的值是提交时间；`deleted_field` 被设置（不是 null 或 false）时成为删除，文档作为 `before`。
+- 检查点与 fit 的字节相同（`Position::marshal`，即 Go 对 fit 结构体的 `json.Marshal`：字段按顺序，空的省略，
+  游标的排序值为紧凑 JSON，字符串中的 `<`、`>`、`&` 转义），并按 Go 的方式读回（名字不区分大小写，忽略其他成员）；
+  快照的记录除最后一条外不带位置，所以流的快照中断后从头开始，与 fit 相同（`snapshot: cursor` 可续读）。
+- 作业：只有没有游标时源才是 `Chunker`（I174）：`chunks` 按 `_count` 规划 `ceil(count / chunk_documents)` 个
+  切片（1 到 1,024），每个为 `{"slice":i,"of":k}`，行数为总数的相应份额；`read_chunk` 用自己的 scroll 读一个切片
+  （按 `_id` 切片，按 `_doc` 排序），从头读（分块内没有位置），结束或失败时清除 scroll。有游标的作业按流的方式读。
+- 上限：读取者共用的页大小（原子变量），应答超过 `max_page_bytes` 时减半，低于其四分之一时加倍回去；超过 64 MiB
+  的应答（`Conn` 的请求现在把 akio 的 `ClientError::TooLarge` 与其他失败区分开，`conn::Fail`）以一半重新请求，
+  scroll 的下一页则失败并让之后的搜索减半；429 用目标的退避（200 ms 翻倍到 30 s）等过去，等待随 `Ctx` 结束；
+  搜索超时或某个分片失败则运行失败，从检查点重新开始；路径中的索引和游标经过转义。
+- 测试：fit 的 `source_test.go`、`edges_test.go` 中源的部分以及 `client_test.go` 的 `TestConnTest` 已移植
+  （`crates/akit-sync-elasticsearch/src/tests/source.rs`），对着 127.0.0.1 端口上的替身集群（fit 的
+  `fakeSearch`：时间点打开时冻结，按 `_shard_doc` 或 `_id` 排序，scroll 按 `_id` 的 FNV-1a 切片，游标搜索中同值
+  文档有自己的顺序）：两种发行版上的快照、快照期间的轮询、同值文档的一次读完、从每个位置续读、时间点和 scroll 失效、
+  分片失败、旧版本、故障转移和 429、页的字节数、`deleted_field`、游标的范围、作业的切片通过 `run_pipeline`（每个
+  文档一次，每个 scroll 都被清除）、映射、每一步失败都不留下打开的时间点、空模式、轮询失败以及在两次轮询之间停止
+  的流、一次读完被拒绝、分块失败、连接断开、超过客户端上限的应答、`Test`。新增：检查点的字节及其读取。停止运行的
+  测试在替身看到请求或 emit 看到记录时取消 `Ctx`，从不按时间（fit 用 50 ms 的 context）；源的退避为 1 到 5 ms。
+  fit 的互操作测试（`test/sync/source_test.go`：`AKIT_SYNC_SOURCE_DOCS` 个文档（默认 100,000）的快照、快照期间的
+  轮询和重启、作业用七个切片复制 20,000 个文档）移植为 `tests/interop.rs` 中 `#[ignore]` 的测试，使用 I175 的变量
+  指定的集群。
+- 兼容性闸门：源的 21 个字段已支持（共 1727 个）；闸门的报告不变（没有夹具读取 `elasticsearch` 源）；配置参考中
+  它的表格和 v1 新增随之更新。
+- 与 fit 的不同：快照和轮询的请求体是 fit 的 JSON，键按 Go 写 map 的方式排序，以文本构造；搜索的应答由
+  akit-config 的 JSON 读取器读取（最多 128 层嵌套，重复的键被拒绝），而 fit 的 Go 解码器不限深度；游标的字符串值
+  按 Go 的转义方式写回，而不是保留集群写的转义；错误检查点的错误信息来自 akit 的解析器；`Test` 是源的 `test`
+  （I195b 之前没有 `Tester`）。没有 akio 请求，没有新依赖。决定行 157-162。
+- 留给基准任务（规则 30）：源每秒从 Elasticsearch 8 和 OpenSearch 2 读出的文档数，对照 fit 的源（通过时间点读一百万
+  个文档、轮询、作业的切片，`max_parallel` 为 1、4 和 16），记在开发计划基准表的数据同步行中。
 ### 2026-11-30：I193，同步 VIII：Redis 作为源和目标
 
 - `akit-sync-redis`（fit 的 `sync/redis`，I186）：RESP2 和 RESP3 客户端（`resp`、`client`）：

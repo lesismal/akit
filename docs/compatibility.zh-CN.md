@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1771 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1792 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -424,7 +424,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/wasm`](#fields-sync-sinks-wasm) | 16 | 16 | 0 |
 | [`sync.sources/clickhouse`](#fields-sync-sources-clickhouse) | 22 | 0 | 22 |
 | [`sync.sources/doris`](#fields-sync-sources-doris) | 21 | 0 | 21 |
-| [`sync.sources/elasticsearch`](#fields-sync-sources-elasticsearch) | 21 | 0 | 21 |
+| [`sync.sources/elasticsearch`](#fields-sync-sources-elasticsearch) | 21 | 21 | 0 |
 | [`sync.sources/file`](#fields-sync-sources-file) | 16 | 16 | 0 |
 | [`sync.sources/generate`](#fields-sync-sources-generate) | 7 | 7 | 0 |
 | [`sync.sources/http`](#fields-sync-sources-http) | 10 | 0 | 10 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 1771 | 2050 |
+| **合计** | 3821 | 1792 | 2029 |
 
 <a id="fields-access"></a>
 
@@ -4172,27 +4172,27 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].source<elasticsearch>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.api_key_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.chunk_documents` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.cursor` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.delay` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.deleted_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.index` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.keep_alive` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.max_page_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.page_size` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.poll_interval` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.snapshot` | `enum(pit\|cursor\|none)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.urls` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<elasticsearch>.params.username` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<elasticsearch>` | `module` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.api_key_env` | `string` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.chunk_documents` | `integer` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.cursor` | `string` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.delay` | `duration` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.deleted_field` | `string` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.index` | `string, required` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.keep_alive` | `duration` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.max_page_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.page_size` | `integer` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.poll_interval` | `duration` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.snapshot` | `enum(pit\|cursor\|none)` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.urls` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].source<elasticsearch>.params.username` | `string` | 已支持 |
 
 <a id="fields-sync-sources-file"></a>
 

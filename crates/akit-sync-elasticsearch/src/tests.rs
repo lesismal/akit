@@ -30,6 +30,7 @@ use super::{ElasticsearchSink, ITEM_ATTEMPTS, MAX_ID_BYTES, doc_id, register};
 use stand::{Reply, Stand, closed_url};
 
 mod interop;
+mod source;
 mod stand;
 mod tls;
 

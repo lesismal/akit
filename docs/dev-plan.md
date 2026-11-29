@@ -306,6 +306,7 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | I173 | Sync IV: files as a source and a sink (fit's I166) | I170, I172 | done |
 | I174 | Sync V: batch jobs, as DataX runs them (fit's I167) | I170 | done |
 | I175 | Sync VI: Elasticsearch and OpenSearch as a sink (fit's I168) | I170, I174 | done |
+| I176 | Sync VII: Elasticsearch and OpenSearch as a source (fit's I169) | I174, I175 | done |
 
 Status: `todo`, `doing` or `done`. The next free iteration number is I127 (I84 and I88, reserved for the
 ## Benchmark and optimization status
@@ -370,7 +371,7 @@ commit and result.
 | Access lists | I85–I87 | no | no (built, not measured) | As fit's `BenchmarkAllows`: a policy's lookup (one list of 10, 10,000 and 1,000,000 prefixes from a file, and three lists chained) for IPv4 and IPv6 addresses, 1 and 16 threads, no allocation. Same-run A/B, alternating rounds, against the same config without `access`: connections a second through a listener refused or served at accept (akio's filter, A3: an `Arc` read and the lookup per accept) with a large deny list; the fixed and proxy scenarios over HTTP/1.1, h2c and h3 with a route's own access (checked per request: a graph read and the lookup) and without; a `tcp` service's connections a second decided by akit-l4's entry; a flood of refused `udp` datagrams (dropped at akio's filter, A220) against the served sessions' latency. |
 | Console and encrypted store | I89–I93c | no | no (control plane) | The console is control plane (rule 24: no benchmark of its own), but it shares the host with the data plane. Same-run A/B, alternating rounds, of the fixed and proxy scenarios with and without a console being flooded with failed logins (bcrypt at cost 10 on its one-thread login pool, 16 waiting, the rest 503) and with a logged-in client polling `GET /api/m/admin/status` every second: the data plane's requests a second and p99 should not move. The console's own numbers, for the record: logins a second at costs 10 and 12; the workbench's first load (its 2.5 MB of files, from memory) over HTTP/1.1 and TLS. For I93: the store's key derivation at start (Argon2id at fit's 3, 64 MiB, 4 threads: time and peak memory), and a write's latency with a 4 MiB config (sealed, synced, renamed). |
 | Cluster management: the manager's poller and calls to members | I132–I139c | no | no (control plane) | Control plane (rule 24), sharing the host with the data plane. Same-run A/B, alternating rounds, of the fixed and proxy scenarios on a manager polling 256 stand-in members every second (`max_concurrency` 8, `/node` and `/status` each) against none, and on a member polled every second against one not polled: requests a second and p99 should not move. For the record: a poll round's time for 256 members; a rolling rollout over 50 members in batches of 10 with 5 s gates, end to end; the manager's memory with 256 members and their states. |
-| Sync: a pipeline's throughput | I170, I171, I173, I174, I175 | no | no (built, not measured) | The data plane off the hot path (rule 24): micro-benchmarks of `akit-sync`. A `generate` pipeline into one and two `memory` sinks and into `stdout` (to a null writer): records a second and CPU a record at batch sizes 1, 50 and 500 and transactions of 1 and 10; the canonical JSON of a record (write and read, allocations a record); the queue's bound under a stalled sink (records and bytes held, RSS flat); the checkpoint's write (temporary file, fsync, rename, directory sync) at `checkpoint_interval` 1 ms against 5 s. Against fit's `BenchmarkPipeline` (`sync/pipeline_bench_test.go`) on the same host. I171: the transforms' chain per record (fit's seven transforms in a chain on an update of every value kind: time and allocations a record, against fit's `BenchmarkChain`, `sync/transform_test.go`), and a pipeline with and without a chain. I173: the file source's lines a second against Filebeat (one file and a thousand, 100-byte and 1 KiB lines, with the `line` and `json` codecs; CPU a line, files held open, the checkpoint's size), and the file sink's lines a second written and synced, rotating, against fit's `syncfile` benchmarks (`sync/file/bench_test.go`). I174: a batch copy against DataX: a chunked `generate` job of a million records into a `memory` sink (and, once they come, a database to a database) at `max_parallel` 1, 4 and 16, records a second and CPU a record, against fit's job and DataX on the same host; the chunk readers' and parallel writers' scaling, and the checkpoint's size with 100,000 chunks planned. I175: the `elasticsearch` sink's documents a second into Elasticsearch 8 and OpenSearch 2 (bulks of 500 and 5,000 records, one writer and a job's eight), CPU and bytes a document, against fit's sink on the same host; MySQL to Elasticsearch against Canal and Debezium (with I181). |
+| Sync: a pipeline's throughput | I170, I171, I173, I174, I175, I176 | no | no (built, not measured) | The data plane off the hot path (rule 24): micro-benchmarks of `akit-sync`. A `generate` pipeline into one and two `memory` sinks and into `stdout` (to a null writer): records a second and CPU a record at batch sizes 1, 50 and 500 and transactions of 1 and 10; the canonical JSON of a record (write and read, allocations a record); the queue's bound under a stalled sink (records and bytes held, RSS flat); the checkpoint's write (temporary file, fsync, rename, directory sync) at `checkpoint_interval` 1 ms against 5 s. Against fit's `BenchmarkPipeline` (`sync/pipeline_bench_test.go`) on the same host. I171: the transforms' chain per record (fit's seven transforms in a chain on an update of every value kind: time and allocations a record, against fit's `BenchmarkChain`, `sync/transform_test.go`), and a pipeline with and without a chain. I173: the file source's lines a second against Filebeat (one file and a thousand, 100-byte and 1 KiB lines, with the `line` and `json` codecs; CPU a line, files held open, the checkpoint's size), and the file sink's lines a second written and synced, rotating, against fit's `syncfile` benchmarks (`sync/file/bench_test.go`). I174: a batch copy against DataX: a chunked `generate` job of a million records into a `memory` sink (and, once they come, a database to a database) at `max_parallel` 1, 4 and 16, records a second and CPU a record, against fit's job and DataX on the same host; the chunk readers' and parallel writers' scaling, and the checkpoint's size with 100,000 chunks planned. I175: the `elasticsearch` sink's documents a second into Elasticsearch 8 and OpenSearch 2 (bulks of 500 and 5,000 records, one writer and a job's eight), CPU and bytes a document, against fit's sink on the same host; MySQL to Elasticsearch against Canal and Debezium (with I181). I176: the `elasticsearch` source's documents a second from Elasticsearch 8 and OpenSearch 2 (a snapshot of a million documents through a point in time at `page_size` 1,000 and 5,000, polls of a cursor, a job's slices at `max_parallel` 1, 4 and 16), CPU and bytes a document, against fit's source on the same host; Elasticsearch to Elasticsearch through a job against Logstash's elasticsearch input. |
 | Sync: a WASM transform against the built-in, per record | I172, I172b | no | no (built, not measured) | The data plane off the hot path (rule 24): micro-benchmarks of `akit-sync`, fit's `BenchmarkSyncTransform`'s twin. A `wasm` transform renaming the namespace (fit's test plugin, mode `route`) against the built-in `route` doing the same, per record: time and the host's allocations, batches of 64 and 256, one instance and four, binary form and JSON (fit on the benchmark host: built-in 109 ns; binary form 3.38 / 1.15 µs on one / four instances for Go, 0.18 to 0.21 allocations; JSON 55.6 / 16.3 µs, 209 allocations). A `generate` pipeline through the `wasm` transform against one without, records a second. The plugin's start (Go's runtime in akio-wasm's interpreter) and its memory per instance. |
 | The assistant: model calls and the chat's stream | I160–I169 | no | no (control plane) | Control plane (rule 24), but its model calls and chats share the listeners' engine. Same-run A/B, alternating rounds, of the fixed and proxy scenarios while 4 chats stream from a stand-in model as fast as it can (one browser reading slowly) against none: requests a second and p99 should not move. For the record: a chat's memory while its browser stops reading (bounded by the watermark, decision row 102); the time to the first event of a chat with a stand-in that answers at once; MCP calls a second of one token at `max_concurrent_calls`. |
 | akio requests moved off their stopgaps (A12, A79, A45, A117, A30, A54, A29, A75, A78, A22, A170, A24, A49, A35, A148) | — (akio requests) | no | no (built, not measured) | Same-run A/B of the fixed and proxy scenarios, HTTP/1.1, h2c and h3, against main before these commits: the access log and metrics through the listener's response observer (`set_observed`, no allocation) against the boxed filter, and `limit_body` called on every request; the proxy's downloads framed by their length on HTTP/1.1 against chunked; layer 4 relays timed out by akio's per-connection idle timeout against akit's sweep (many idle connections); the sockmap relay through `akio::ebpf::Tunnel` (TCP throughput as root, as I51b's row); a health-check probe load on `akio::timer::after_send` against akit's old timer thread. |
@@ -3114,7 +3115,7 @@ iterations port the harness and leave the runs to those tasks.
   `server_name`, the check never off; every request bounded by `timeout` (connecting by 10 s at
   most). The sink takes parallel writes (I174). The params in akit-config
   (`sync/elasticsearch.rs`); the source `elasticsearch` stays refused as not supported yet until
-  I176.
+  I176 (done).
 - **Done when**: fit's `sync/elasticsearch` sink tests pass ported against a stand-in cluster
   (inserts, updates and deletes replayed converge; one bad document fails only its record,
   permanently; items sent again keep a document's last write last; a 5xx that lasts fails the
@@ -3127,6 +3128,48 @@ iterations port the harness and leave the runs to those tasks.
   `sync.rs`), `akit` (`sync_registry`), `tests/compat`, `docs/reference`.
 - **fit**: `sync/elasticsearch` (`client.go`, `sink.go` and their tests),
   `test/sync/elasticsearch_test.go`; I168.
+- **Status**: done (2026-11-30); see the progress log.
+
+### I176 Sync VII: Elasticsearch and OpenSearch as a source
+
+- **Do**: fit's I169 in `akit-sync-elasticsearch`, sharing I175's `Conn`: the source
+  `elasticsearch` reads the documents of an index pattern (a name, an alias, a pattern, several
+  joined by commas). A snapshot through a point in time with `search_after` on `_shard_doc`
+  (Elasticsearch, 7.12 and later) or `_id` (OpenSearch, 2.4 and later, which opens points in time
+  at `/_search/point_in_time` and answers `pit_id`; a pattern matching no index read as empty once
+  `_count` says so); then, when `cursor` names a field (date, date_nanos, a number or keyword,
+  learnt from `_mapping/field`, asked again while no index maps it), polling by it every
+  `poll_interval` with `gte` the last value and the `_id`s read at it excluded (`must_not` `ids`),
+  past `MAX_EQUAL_IDS` (1,000) at one value the rest of it read at once through a point in time;
+  a date cursor's polls stay `delay` (2 s, whole seconds) behind the cluster's `now`. `snapshot`
+  `pit` (every document, then polling from the cursor's highest value asked before the snapshot),
+  `cursor` (only the documents with the cursor, in its order, resumable) or `none`. A record's
+  namespace is the document's `_index`, its key `{"_id": ...}`, its after the `_source` read by
+  the `json` codec's rules (`parse_plain`, I173); snapshot records are inserts, polled ones
+  updates unless `_version` is 1, a date cursor's value their commit time. Deletes are not seen:
+  `deleted_field` turns a document into a delete. The checkpoint is fit's bytes: `{"done":true}`
+  without a cursor, `{"cursor":<the last sort value>,"ids":[...],"past":true}` with one. In a job
+  (mode `once`) without a cursor the source is a `Chunker` (I174): `chunk_documents` (100,000) a
+  chunk by `_count`, at most 1,024, each a slice of the `_id`'s hash read through a scroll of its
+  own. Pages of `page_size` (1,000, at most 10,000) halved while answers pass `max_page_bytes`
+  (8 MiB) and doubled back under a quarter of it, an answer past the client's 64 MiB asked again
+  for half; 429s waited out with the sink's backoff; a search timed out or failed on a shard fails
+  the run; points in time and scrolls kept `keep_alive` (5 m) and closed when they end or fail,
+  within 10 s of their own. The params in akit-config (`sync/elasticsearch.rs`,
+  `Source::Elasticsearch`), no longer refused as not supported yet.
+- **Done when**: fit's `sync/elasticsearch` source tests pass ported against a stand-in cluster (a
+  snapshot complete and in order on both distributions; polls picking up changes during it,
+  several at one value across pages; values shared past a position's `_id`s drained once; a
+  restart from each position without gaps; a point in time or scroll gone; shard failures,
+  refusals, busy clusters, failover, connections dropped; page sizes adapting to bytes and to the
+  client's bound; `deleted_field`; the cursor's bounds and mapping; a job's slices through a
+  pipeline, each document once), and fit's interop tests (`test/sync/source_test.go`) ported,
+  `#[ignore]`d, for the clusters `AKIT_SYNC_ES_URL` and `AKIT_SYNC_OS_URL` name
+  (`AKIT_SYNC_SOURCE_DOCS` documents, 100,000 by default).
+- **Touches**: `akit-sync-elasticsearch` (`source.rs`, `conn.rs`), `akit-config`
+  (`sync/elasticsearch.rs`, `sync.rs`), `tests/compat`, `docs/reference`.
+- **fit**: `sync/elasticsearch/source.go` and its tests (`source_test.go`, `edges_test.go`,
+  `client_test.go`), `test/sync/source_test.go`; I169.
 - **Status**: done (2026-11-30); see the progress log.
 
 ### The database wires' network (I188 to I190b, I206 to I208)

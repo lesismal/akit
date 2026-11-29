@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 1771 supported.
+3821 fields in 121 sections, at fit `7daee573`; 1792 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -494,7 +494,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/wasm`](#fields-sync-sinks-wasm) | 16 | 16 | 0 |
 | [`sync.sources/clickhouse`](#fields-sync-sources-clickhouse) | 22 | 0 | 22 |
 | [`sync.sources/doris`](#fields-sync-sources-doris) | 21 | 0 | 21 |
-| [`sync.sources/elasticsearch`](#fields-sync-sources-elasticsearch) | 21 | 0 | 21 |
+| [`sync.sources/elasticsearch`](#fields-sync-sources-elasticsearch) | 21 | 21 | 0 |
 | [`sync.sources/file`](#fields-sync-sources-file) | 16 | 16 | 0 |
 | [`sync.sources/generate`](#fields-sync-sources-generate) | 7 | 7 | 0 |
 | [`sync.sources/http`](#fields-sync-sources-http) | 10 | 0 | 10 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 1771 | 2050 |
+| **Total** | 3821 | 1792 | 2029 |
 
 <a id="fields-access"></a>
 
@@ -4242,27 +4242,27 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].source<elasticsearch>` | `module` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.api_key_env` | `string` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.chunk_documents` | `integer` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.cursor` | `string` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.delay` | `duration` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.deleted_field` | `string` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.index` | `string, required` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.keep_alive` | `duration` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.max_page_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.page_size` | `integer` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.poll_interval` | `duration` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.snapshot` | `enum(pit\|cursor\|none)` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.urls` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].source<elasticsearch>.params.username` | `string` | not supported yet |
+| `sync.pipelines[].source<elasticsearch>` | `module` | supported |
+| `sync.pipelines[].source<elasticsearch>.params` | `object` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.api_key_env` | `string` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.chunk_documents` | `integer` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.cursor` | `string` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.delay` | `duration` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.deleted_field` | `string` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.index` | `string, required` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.keep_alive` | `duration` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.key_file` | `string` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.max_page_bytes` | `integer` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.page_size` | `integer` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.password_env` | `string` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.poll_interval` | `duration` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.server_name` | `string` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.snapshot` | `enum(pit\|cursor\|none)` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.urls` | `array<string>, required` | supported |
+| `sync.pipelines[].source<elasticsearch>.params.username` | `string` | supported |
 
 <a id="fields-sync-sources-file"></a>
 

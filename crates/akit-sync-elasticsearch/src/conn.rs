@@ -10,8 +10,10 @@ use akio::Engine;
 use akio::tls::{Certificate, ClientConfig, PrivateKey, RootCerts};
 use akio_crypto::base64::STANDARD;
 use akio_http::Method;
-use akio_http::client::{CancelToken, Client, ClientOptions, ClientRequest, RedirectPolicy};
-use akit_config::sync::ElasticsearchSink as SinkConf;
+use akio_http::client::{
+    CancelToken, Client, ClientError, ClientOptions, ClientRequest, RedirectPolicy,
+};
+use akit_config::sync::{ElasticsearchSink as SinkConf, ElasticsearchSource as SourceConf};
 use akit_sync::{Ctx, Stopped};
 
 /// The most bytes of an answer read: past it the request fails (fit's
@@ -50,6 +52,22 @@ impl ConnParams {
     /// The sink's connection params.
     #[must_use]
     pub fn of_sink(c: &SinkConf) -> ConnParams {
+        ConnParams {
+            urls: c.urls.clone(),
+            username: c.username.clone(),
+            password_env: c.password_env.clone(),
+            api_key_env: c.api_key_env.clone(),
+            ca_file: c.ca_file.clone(),
+            cert_file: c.cert_file.clone(),
+            key_file: c.key_file.clone(),
+            server_name: c.server_name.clone(),
+            timeout: c.timeout(),
+        }
+    }
+
+    /// The source's connection params.
+    #[must_use]
+    pub fn of_source(c: &SourceConf) -> ConnParams {
         ConnParams {
             urls: c.urls.clone(),
             username: c.username.clone(),
@@ -136,6 +154,23 @@ pub(crate) fn clip(b: &[u8]) -> String {
     match b.get(..N) {
         Some(head) if b.len() > N => format!("{}...", String::from_utf8_lossy(head)),
         _ => String::from_utf8_lossy(b).into_owned(),
+    }
+}
+
+/// A request's failure: what went wrong, and whether it was an answer past
+/// [`DEFAULT_MAX_RESPONSE_BYTES`] (fit's `fibhttp.ErrResponseBodyTooLarge`).
+#[derive(Debug, Clone)]
+pub(crate) struct Fail {
+    pub(crate) msg: String,
+    pub(crate) too_large: bool,
+}
+
+impl Fail {
+    fn of(msg: String) -> Fail {
+        Fail {
+            msg,
+            too_large: false,
+        }
     }
 }
 
@@ -295,19 +330,38 @@ impl Conn {
         body: &[u8],
         content_type: &str,
     ) -> Result<Response, String> {
+        self.request(ctx, None, method, path, query, body, content_type)
+            .map_err(|f| f.msg)
+    }
+
+    /// [`send`](Conn::send), its error telling an answer past [`DEFAULT_MAX_RESPONSE_BYTES`]
+    /// from the others (the source's searches ask again for fewer documents).
+    /// `limit`, when given and shorter, bounds each try in place of `timeout`.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn request(
+        &self,
+        ctx: &Ctx,
+        limit: Option<Duration>,
+        method: Method,
+        path: &str,
+        query: &str,
+        body: &[u8],
+        content_type: &str,
+    ) -> Result<Response, Fail> {
         if ctx.is_done() {
-            return Err(Stopped.to_string());
+            return Err(Fail::of(Stopped.to_string()));
         }
-        let client = self.client()?;
+        let client = self.client().map_err(Fail::of)?;
         let n = self.urls.len();
         let start = self.cur.load(Ordering::Relaxed).checked_rem(n).unwrap_or(0);
         let mut last: Option<Response> = None;
-        let mut last_err = String::new();
+        let mut last_err = Fail::of(String::new());
         for i in 0..n {
             let k = start.saturating_add(i).checked_rem(n).unwrap_or(0);
             let Some(u) = self.urls.get(k) else { break };
             let res = self.one(
                 ctx,
+                limit,
                 &client,
                 u,
                 method.clone(),
@@ -317,7 +371,7 @@ impl Conn {
                 content_type,
             );
             if ctx.is_done() {
-                return Err(Stopped.to_string());
+                return Err(Fail::of(Stopped.to_string()));
             }
             match res {
                 Ok(r) if !unavailable(r.status) => {
@@ -327,7 +381,10 @@ impl Conn {
                 Ok(r) => last = Some(r),
                 Err(e) => {
                     last = None;
-                    last_err = format!("{}: {e}", u.host);
+                    last_err = Fail {
+                        msg: format!("{}: {}", u.host, e.msg),
+                        too_large: e.too_large,
+                    };
                 }
             }
         }
@@ -342,6 +399,7 @@ impl Conn {
     fn one(
         &self,
         ctx: &Ctx,
+        limit: Option<Duration>,
         client: &Client,
         u: &Url,
         method: Method,
@@ -349,7 +407,8 @@ impl Conn {
         query: &str,
         body: &[u8],
         content_type: &str,
-    ) -> Result<Response, String> {
+    ) -> Result<Response, Fail> {
+        let timeout = limit.map_or(self.timeout, |l| l.min(self.timeout));
         let mut url = format!("{}{path}", u.base);
         if !query.is_empty() {
             url.push('?');
@@ -357,7 +416,7 @@ impl Conn {
         }
         let token = CancelToken::new();
         let mut r = ClientRequest::new(method, &url)
-            .timeout(self.timeout)
+            .timeout(timeout)
             .cancel_with(&token)
             .header("Accept", "application/json");
         if !content_type.is_empty() {
@@ -381,27 +440,30 @@ impl Conn {
         client.request(r, move |res| {
             let _ = tx.try_send(Some(res));
         });
-        let got = rx.recv_timeout(self.timeout.saturating_add(GRACE));
+        let got = rx.recv_timeout(timeout.saturating_add(GRACE));
         if let Some(k) = hook {
             ctx.forget(k);
         }
         if ctx.is_done() {
             token.cancel();
-            return Err(Stopped.to_string());
+            return Err(Fail::of(Stopped.to_string()));
         }
         match got {
             Ok(Some(Ok(resp))) => Ok(Response {
                 status: resp.status,
                 body: resp.body,
             }),
-            Ok(Some(Err(e))) => Err(e.to_string()),
-            Ok(None) => Err(Stopped.to_string()),
+            Ok(Some(Err(e))) => Err(Fail {
+                msg: e.to_string(),
+                too_large: matches!(e, ClientError::TooLarge(_)),
+            }),
+            Ok(None) => Err(Fail::of(Stopped.to_string())),
             Err(RecvTimeoutError::Disconnected) => {
-                Err("the HTTP client dropped the request".into())
+                Err(Fail::of("the HTTP client dropped the request".into()))
             }
             Err(RecvTimeoutError::Timeout) => {
                 token.cancel();
-                Err("timeout".into())
+                Err(Fail::of("timeout".into()))
             }
         }
     }

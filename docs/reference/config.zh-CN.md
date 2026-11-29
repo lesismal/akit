@@ -14,7 +14,7 @@ akit 配置的每个字段：配置的每一部分是做什么的、一个示例
 akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1771** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 267 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1792** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 268 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -4041,6 +4041,36 @@ sync {
 | `snapshot` | 字符串：`initial`、`never` | `"initial"` |  |
 | `timeout` | 时长 | `"10s"` |  |
 | `tls` | 布尔值 |  |  |
+| `username` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<elasticsearch>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<elasticsearch>.params -->
+<a id="cfg-sync-pipelines-source-elasticsearch-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-elasticsearch-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `index` | 字符串 | 必填 |  |
+| `urls` | 字符串的列表 | 必填 |  |
+| `api_key_env` | 字符串 |  |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `chunk_documents` | 整数，≥ 0 | `100000` |  |
+| `cursor` | 字符串 |  |  |
+| `delay` | 时长 | `"2s"` |  |
+| `deleted_field` | 字符串 |  |  |
+| `keep_alive` | 时长 | `"5m"` |  |
+| `key_file` | 字符串 |  |  |
+| `max_page_bytes` | 整数，≥ 0 | `8388608` |  |
+| `page_size` | 整数，0 到 10000 | `1000` |  |
+| `password_env` | 字符串 |  |  |
+| `poll_interval` | 时长 | `"5s"` |  |
+| `server_name` | 字符串 |  |  |
+| `snapshot` | 字符串：`pit`、`cursor`、`none` | `"pit"` |  |
+| `timeout` | 时长 | `"60s"` |  |
 | `username` | 字符串 |  |  |
 <!-- END GENERATED -->
 

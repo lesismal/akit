@@ -19,12 +19,80 @@ done and where the work differs from the plan.
 | akio requests | A1–A24, A29, A30, A32, A33, A35–A38, A45, A48, A49, A51–A54, A57, A58, A63–A66, A75, A78, A79, A90–A94, A105, A108, A109, A111–A113, A117, A132–A135, A148, A165–A172, A180, A200, A214, A215, A220, A230–A238, A245 and A247–A249 on akio's main and pinned; A225 (an external review, L15) requested ([akio API requests](akio-api-requests.md)) |
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
+| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) and I176 (Elasticsearch and OpenSearch as a source) done; the connectors come by fit's order |
 | Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) and I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) done; the connectors come by fit's order, on `akit-sync-net`: I193 (Redis, `akit-sync-redis`) done |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
 | BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing), I157 (the Admin API, events, `akit bt`, metrics) and I159 (passkeys, RSS auto-download, the tracker's shared store in Redis) and I158 (the pages: their endpoints behind the console, the assistant's BitTorrent tools) done, on akio's A283–A288 since `575ab8fe` |
 
 ## Log
 
+### 2026-11-30: I176, Sync VII: Elasticsearch and OpenSearch as a source
+
+- fit's I169 in `akit-sync-elasticsearch` (`source.rs`), beside I175's sink and sharing its
+  `Conn`: `register` adds the source `elasticsearch` too (`Registry::source_of`), its params read
+  by akit-config (`sync/elasticsearch.rs`, `Source::Elasticsearch`, the connection's params read
+  by one function for the sink and the source), no longer refused as not supported yet. No new
+  line in `akit::sync_registry`.
+- The snapshot: a point in time (`/_pit`, OpenSearch's `/_search/point_in_time`) read with
+  `search_after` on `_shard_doc` (Elasticsearch 7.12 and later) or `_id` (OpenSearch 2.4 and
+  later; older clusters refused by the root's version); a pattern matching no index read as empty
+  once `_count` says so; the point in time closed when the read ends or fails (a fresh `Ctx`, 10 s
+  of its own). Polling by `cursor`: its type from `_mapping/field` (one of date, date_nanos, the
+  numbers, keyword, one across the indices; asked again at each poll while no index maps it, the
+  sort's `unmapped_type` `long` meanwhile), `gte` the last value with the `_id`s read at it
+  excluded, past 1,000 of them the rest of the value drained through a point in time (`past`,
+  then `gt`); a date cursor `delay` behind the cluster's `now-Ns`, date_nanos bounds as epoch
+  milliseconds with a six-digit fraction; polling starts at the cursor's highest value asked
+  before the snapshot (`snapshot: pit`), its lowest (`cursor`), or now (`none`). Records: the
+  document's `_index`, `{"_id": ...}`, the `_source` by `parse_plain`'s rules (the config's JSON
+  reader, numbers as written, each turned by `parse_plain`), inserts in a snapshot, updates
+  (inserts at `_version` 1) when polled, a date cursor's value their commit time;
+  `deleted_field` set (not null or false) makes a delete with the document as `before`.
+- The checkpoint byte for byte fit's (`Position::marshal`, Go's `json.Marshal` of fit's
+  struct: fields in order, empty ones left out, the cursor's sort value as compact JSON, strings
+  with `<`, `>`, `&` escaped) and read back as Go reads it (names in any case, other members
+  ignored); a snapshot's records carry no position but the last, so a stream's snapshot
+  interrupted starts over, as fit's (`snapshot: cursor` resumes).
+- Jobs: the source is a `Chunker` (I174) only without a cursor: `chunks` plans
+  `ceil(count / chunk_documents)` slices (1 to 1,024) from `_count`, each
+  `{"slice":i,"of":k}`, its rows the count's share; `read_chunk` reads one through a scroll of its
+  own (`slice` on `_id`, sorted by `_doc`), from its start (no position within a chunk), the scroll
+  cleared at the end or on a failure. A cursor's job reads as a stream does.
+- Bounds: the page size shared by the readers (an atomic), halved while answers pass
+  `max_page_bytes` and doubled back under a quarter of it; an answer past 64 MiB (`Conn`'s
+  requests now tell akio's `ClientError::TooLarge` from other failures, `conn::Fail`) asked again
+  for half, a scroll's next page failing and halving the searches after; 429s waited out with the
+  sink's backoff (200 ms doubling to 30 s), the wait ended by the `Ctx`; a search timed out or
+  failed on a shard fails the run, which restarts from the checkpoint; the index and the cursor
+  escaped in the paths.
+- The tests: fit's `source_test.go`, the source's part of `edges_test.go` and `client_test.go`'s
+  `TestConnTest` ported (`crates/akit-sync-elasticsearch/src/tests/source.rs`) against a
+  stand-in cluster on a port of 127.0.0.1 (fit's `fakeSearch`: points in time frozen when opened,
+  `_shard_doc` or `_id` order, scrolls sliced by FNV-1a of the `_id`, cursor searches with equal
+  values in an order of their own): snapshots on both distributions, polls during a snapshot,
+  equal values drained, resumes from every position, a point in time and a scroll gone, shard
+  failures, old versions, failover and 429s, page bytes, `deleted_field`, the cursor's bounds,
+  a job's slices through `run_pipeline` (each document once, every scroll cleared), the mapping,
+  failures at every step leaving no point in time open, empty patterns, polls failing and a
+  stream stopped between them, drains refused, chunks failing, dropped connections, the answer
+  past the client's bound, `Test`. New: the checkpoint's bytes and their reading. A test that
+  stops a run cancels its `Ctx` when the stand-in sees the request or the emit sees the record,
+  never after a time (fit's 50 ms context); the source's backoff is 1 to 5 ms. fit's interop
+  tests (`test/sync/source_test.go`: a snapshot of `AKIT_SYNC_SOURCE_DOCS` documents, 100,000 by
+  default, polls during a snapshot and a restart, a job copying 20,000 documents in seven slices)
+  ported as `#[ignore]`d tests in `tests/interop.rs`, for the clusters I175's variables name.
+- The compatibility gate: the source's 21 fields supported (1727 in all); the gate's report is
+  unchanged (no fixture reads an `elasticsearch` source); its table in the config reference and
+  the v1 additions follow.
+- Where it differs from fit: the snapshot's and polls' bodies are fit's JSON with keys sorted as
+  Go writes a map, built as text; a search's answer is read by akit-config's JSON reader (128
+  levels deep at most, a key twice refused) where fit's Go decoder takes any depth; a cursor's
+  string value written back as Go escapes it rather than as the cluster wrote its escapes; the
+  error of a bad checkpoint is akit's parser's; `Test` is the source's `test` (no `Tester` until
+  I195b). No akio request, no new dependency. Decision rows 157-162.
+- Left for a benchmark task (rule 30): the source's documents a second from Elasticsearch 8 and
+  OpenSearch 2 against fit's (a million through a point in time, polls, a job's slices at
+  `max_parallel` 1, 4 and 16), in the Sync row of the dev plan's benchmark table.
 ### 2026-11-30: I193, Sync VIII: Redis as a source and a sink
 
 - `akit-sync-redis` (fit's `sync/redis`, I186): a RESP2 and RESP3 client (`resp`, `client`):

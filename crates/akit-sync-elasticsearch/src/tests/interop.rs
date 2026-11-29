@@ -16,7 +16,9 @@ use std::sync::Arc;
 
 use akio_http::Method;
 use akit_config::value::Value as Json;
-use akit_sync::{Ctx, Field, Op, Options, Record, Registry, Sink, Value, run_pipeline};
+use akit_sync::{
+    Ctx, Field, Op, Options, Record, Registry, Sink, Source as _, Value, run_pipeline,
+};
 
 use super::{TempDir, conf};
 use crate::conn::{Conn, ConnParams};
@@ -359,5 +361,386 @@ fn interop_api_key() {
             c.docs(index).get("1").map(String::as_str),
             Some(r#"{"id":1,"v":"k"}"#)
         );
+    }
+}
+
+/// How many documents the source's snapshot test reads (fit's `FIT_SYNC_SOURCE_DOCS`):
+/// `AKIT_SYNC_SOURCE_DOCS`, 100,000 when unset; the plan's million is
+/// `AKIT_SYNC_SOURCE_DOCS=1000000`.
+fn source_docs() -> usize {
+    match std::env::var("AKIT_SYNC_SOURCE_DOCS") {
+        Ok(s) => match s.parse::<usize>() {
+            Ok(n) if n > 0 => n,
+            _ => panic!("AKIT_SYNC_SOURCE_DOCS={s:?}"),
+        },
+        Err(_) => 100_000,
+    }
+}
+
+impl Cluster {
+    /// Writes documents to `index` with `_bulk`, 5,000 at a time, sending again what the
+    /// cluster is too busy for (after fit's waits: a real cluster's backpressure), then
+    /// refreshes it.
+    fn bulk(&self, index: &str, ids: &[String], docs: &[String]) {
+        const N: usize = 5000;
+        for start in (0..ids.len()).step_by(N) {
+            let mut pending: Vec<usize> = (start..ids.len().min(start + N)).collect();
+            while !pending.is_empty() {
+                let mut b = String::new();
+                for &j in &pending {
+                    b.push_str(&format!(
+                        "{{\"index\":{{\"_index\":{index:?},\"_id\":{:?}}}}}\n{}\n",
+                        ids[j], docs[j]
+                    ));
+                }
+                let r = self
+                    .admin
+                    .send(
+                        &Ctx::new(),
+                        Method::Post,
+                        "/_bulk",
+                        "",
+                        b.as_bytes(),
+                        "application/x-ndjson",
+                    )
+                    .unwrap();
+                if r.status == 429 {
+                    let _ = Ctx::new().sleep(std::time::Duration::from_millis(100));
+                    continue;
+                }
+                let text = String::from_utf8_lossy(&r.body).into_owned();
+                assert_eq!(r.status, 200, "_bulk: {text}");
+                let v = akit_config::value::parse(&text).unwrap();
+                let Some(Json::Array(items)) = v.get("items") else {
+                    panic!("_bulk: {text}");
+                };
+                assert_eq!(items.len(), pending.len(), "_bulk's items");
+                let mut busy = Vec::new();
+                for (k, it) in items.iter().enumerate() {
+                    if let Json::Object(ms) = it {
+                        for (_, res) in ms {
+                            let st: i64 = match res.get("status") {
+                                Some(Json::Number(n)) => n.parse().unwrap_or(0),
+                                _ => 0,
+                            };
+                            if st == 429 {
+                                busy.push(pending[k]);
+                            } else {
+                                assert!(st <= 299, "_bulk item: {st} {}", res.to_json());
+                            }
+                        }
+                    }
+                }
+                pending = busy;
+                if !pending.is_empty() {
+                    // Only the items refused for being busy, again.
+                    let _ = Ctx::new().sleep(std::time::Duration::from_millis(50));
+                }
+            }
+        }
+        self.call(Method::Post, &format!("/{index}/_refresh"), "");
+    }
+
+    /// The source `elasticsearch` with the cluster's URL, CA and credentials and `params`'
+    /// members after them.
+    fn source(&self, params: &str) -> crate::ElasticsearchSource {
+        let p = format!(
+            r#"{{"urls": [{:?}], "ca_file": {:?}, "username": {:?}, "password_env": "PASSWORD", {params}}}"#,
+            self.url, self.ca, self.user
+        );
+        let c = super::source::conf(&p).unwrap();
+        let pw = self.password.clone();
+        crate::ElasticsearchSource::with_env(&c, &Registry::standard(), &move |_| Some(pw.clone()))
+            .unwrap()
+    }
+
+    /// The points in time and scrolls open.
+    fn open_pits(&self) -> i64 {
+        let r = self.call(Method::Get, "/_nodes/stats/indices/search", "");
+        let mut n = 0;
+        if let Some(Json::Object(nodes)) = r.get("nodes") {
+            for (_, node) in nodes {
+                let s = node.get("indices").and_then(|i| i.get("search"));
+                for k in ["point_in_time_current", "scroll_current"] {
+                    if let Some(Json::Number(x)) = s.and_then(|s| s.get(k)) {
+                        n += x.parse::<i64>().unwrap_or(0);
+                    }
+                }
+            }
+        }
+        n
+    }
+}
+
+fn id_of(r: &Record) -> String {
+    r.key.fields()[0].value.text().to_owned()
+}
+
+/// fit's `TestElasticsearchSourceSnapshot`: `AKIT_SYNC_SOURCE_DOCS` documents bulk loaded and
+/// read through a point in time: each once, OpenSearch's in the `_id` order it pages by, and the
+/// point in time closed at the end.
+#[test]
+#[ignore = "needs Elasticsearch or OpenSearch: AKIT_SYNC_ES_URL, AKIT_SYNC_OS_URL"]
+fn interop_source_snapshot() {
+    let n = source_docs();
+    for c in clusters() {
+        let index = "akit-sync-src-snapshot";
+        c.call(
+            Method::Delete,
+            &format!("/{index}?ignore_unavailable=true"),
+            "",
+        );
+        c.call(
+            Method::Put,
+            &format!("/{index}"),
+            r#"{"settings": {"number_of_shards": 2, "number_of_replicas": 0, "refresh_interval": "-1"}}"#,
+        );
+        let ids: Vec<String> = (0..n).map(|i| format!("doc-{i:07}")).collect();
+        let docs: Vec<String> = (0..n)
+            .map(|i| format!(r#"{{"seq":{i},"price":{i}.5,"name":"n{i}"}}"#))
+            .collect();
+        let start = std::time::Instant::now();
+        c.bulk(index, &ids, &docs);
+        eprintln!("{}: {n} documents loaded in {:?}", c.name, start.elapsed());
+        let s = c.source(&format!(r#""index": {index:?}, "page_size": 5000"#));
+        let seen = std::sync::Mutex::new((vec![false; n], 0usize, String::new()));
+        let name = c.name;
+        let emit = |r: Record| {
+            let mut g = seen.lock().unwrap();
+            let seq = r.after.get("seq").cloned().unwrap_or_default();
+            let i = usize::try_from(seq.as_int()).unwrap_or(usize::MAX);
+            assert!(
+                seq.kind() == akit_sync::Kind::Int && i < n && !g.0[i],
+                "document {}: seq {seq:?}",
+                id_of(&r)
+            );
+            assert_eq!(
+                r.after.get("price").map(Value::kind),
+                Some(akit_sync::Kind::Float)
+            );
+            let id = id_of(&r);
+            if name == "opensearch" {
+                assert!(id > g.2, "{id} after {}: not in the _id order", g.2);
+            }
+            g.0[i] = true;
+            g.1 += 1;
+            g.2 = id;
+            Ok(())
+        };
+        let start = std::time::Instant::now();
+        s.run(&Ctx::new(), &akit_sync::Run::new(None, true, "p", &emit))
+            .unwrap();
+        assert_eq!(seen.lock().unwrap().1, n, "{}", c.name);
+        eprintln!("{}: {n} documents read in {:?}", c.name, start.elapsed());
+        assert_eq!(c.open_pits(), 0, "{}: points in time left open", c.name);
+    }
+}
+
+/// `t` seconds after 2026-01-01T00:00:00Z, in RFC 3339.
+fn at(t: i64) -> String {
+    format!(
+        "2026-01-01T{:02}:{:02}:{:02}Z",
+        t / 3600,
+        t / 60 % 60,
+        t % 60
+    )
+}
+
+/// fit's `TestElasticsearchSourcePolls`: a snapshot during which documents are changed, many to
+/// one cursor value, then polls: the changes are read once each; a restart from the last
+/// checkpoint reads only what came after it.
+#[test]
+#[ignore = "needs Elasticsearch or OpenSearch: AKIT_SYNC_ES_URL, AKIT_SYNC_OS_URL"]
+fn interop_source_polls() {
+    use std::collections::{BTreeMap, BTreeSet};
+    use std::sync::mpsc;
+    use std::time::Duration;
+    for c in clusters() {
+        let index = "akit-sync-src-poll";
+        c.call(
+            Method::Delete,
+            &format!("/{index}?ignore_unavailable=true"),
+            "",
+        );
+        c.call(
+            Method::Put,
+            &format!("/{index}"),
+            r#"{"settings": {"number_of_shards": 2, "number_of_replicas": 0},
+            "mappings": {"properties": {"u": {"type": "date"}, "v": {"type": "keyword"}}}}"#,
+        );
+        let doc = |t: i64, v: &str| format!(r#"{{"u":"{}","v":"{v}"}}"#, at(t));
+        let ids: Vec<String> = (0..2000).map(|i| format!("d{i:04}")).collect();
+        let docs: Vec<String> = (0..2000).map(|i| doc(i / 10, "v1")).collect();
+        c.bulk(index, &ids, &docs);
+        // 125 documents changed, and 5 written, at one time, while the snapshot is read.
+        let t1 = 3600;
+        let mut changed: Vec<String> = (0..2000).step_by(16).map(|i| format!("d{i:04}")).collect();
+        changed.extend((0..5).map(|i| format!("new{i}")));
+        let changes: Vec<String> = changed.iter().map(|_| doc(t1, "v2")).collect();
+        let want: BTreeSet<String> = changed.iter().cloned().collect();
+        let s = c.source(&format!(
+            r#""index": {index:?}, "cursor": "u", "page_size": 50, "poll_interval": "100ms""#
+        ));
+        let ctx = Ctx::new();
+        let recs = std::sync::Mutex::new((Vec::<Record>::new(), None::<String>));
+        let (mid_tx, mid_rx) = mpsc::channel::<()>();
+        let (written_tx, written_rx) = mpsc::channel::<()>();
+        let (mid_tx, written_rx) = (
+            std::sync::Mutex::new(mid_tx),
+            std::sync::Mutex::new(written_rx),
+        );
+        let emit = |r: Record| {
+            let (n, got) = {
+                let mut g = recs.lock().unwrap();
+                if let Some(p) = &r.position {
+                    g.1 = Some(p.clone());
+                }
+                g.0.push(r);
+                let got = g
+                    .0
+                    .iter()
+                    .skip(2000)
+                    .filter(|x| {
+                        want.contains(&id_of(x)) && x.after.get("v").map(Value::text) == Some("v2")
+                    })
+                    .count();
+                (g.0.len(), got)
+            };
+            if n == 100 {
+                let _ = mid_tx.lock().unwrap().send(());
+                let _ = written_rx
+                    .lock()
+                    .unwrap()
+                    .recv_timeout(Duration::from_secs(300));
+            }
+            if got >= want.len() {
+                ctx.cancel();
+            }
+            Ok(())
+        };
+        let res = std::thread::scope(|sc| {
+            let h = sc.spawn(|| s.run(&ctx, &akit_sync::Run::new(None, false, "p", &emit)));
+            mid_rx
+                .recv_timeout(Duration::from_secs(300))
+                .expect("the source ended before the snapshot's 100th record");
+            c.bulk(index, &changed, &changes);
+            written_tx.send(()).unwrap();
+            h.join().unwrap()
+        });
+        assert_eq!(res, Err(akit_sync::Stopped.to_string()), "{}", c.name);
+        let (all, checkpoint) = recs.into_inner().unwrap();
+        let (snapshot, polled) = all.split_at(2000);
+        let snap_ids: BTreeSet<String> = snapshot.iter().map(id_of).collect();
+        assert_eq!(snap_ids.len(), 2000, "{}", c.name);
+        assert!(snapshot.iter().all(|r| r.op == Some(Op::Insert)));
+        let t1_time = akit_sync::Time::utc(
+            akit_observe::time::days_from_civil(2026, 1, 1) * 86_400 + t1,
+            0,
+        );
+        let mut polled_once: BTreeMap<String, usize> = BTreeMap::new();
+        for r in polled {
+            let id = id_of(r);
+            if !want.contains(&id) {
+                continue;
+            }
+            *polled_once.entry(id.clone()).or_insert(0) += 1;
+            let op = if id.starts_with("new") {
+                Op::Insert
+            } else {
+                Op::Update
+            };
+            assert_eq!(r.op, Some(op), "{}: {id}", c.name);
+            assert_eq!(r.commit_time, Some(t1_time), "{}: {id}", c.name);
+        }
+        for (id, k) in &polled_once {
+            assert_eq!(*k, 1, "{}: {id} polled {k} times", c.name);
+        }
+        // Written after the checkpoint: three more at t1, one later.
+        let late: Vec<String> = ["late0", "late1", "late2", "later"]
+            .iter()
+            .map(|s| (*s).to_owned())
+            .collect();
+        let late_docs = vec![
+            doc(t1, "v3"),
+            doc(t1, "v3"),
+            doc(t1, "v3"),
+            doc(t1 + 1, "v3"),
+        ];
+        c.bulk(index, &late, &late_docs);
+        let again = std::sync::Mutex::new(Vec::new());
+        let emit = |r: Record| {
+            again.lock().unwrap().push(id_of(&r));
+            Ok(())
+        };
+        s.run(
+            &Ctx::new(),
+            &akit_sync::Run::new(checkpoint, true, "p", &emit),
+        )
+        .unwrap();
+        let mut again = again.into_inner().unwrap();
+        again.sort();
+        assert_eq!(again, late, "{}: after the restart", c.name);
+    }
+}
+
+/// fit's `TestElasticsearchSourceJob`: an index copied to another by a job whose snapshot is
+/// read in slices, four at a time: every document is copied, with its `_id`.
+#[test]
+#[ignore = "needs Elasticsearch or OpenSearch: AKIT_SYNC_ES_URL, AKIT_SYNC_OS_URL"]
+fn interop_source_job() {
+    for c in clusters() {
+        let (from, to) = ("akit-sync-src-job", "akit-sync-src-job-copy");
+        for index in [from, to] {
+            c.call(
+                Method::Delete,
+                &format!("/{index}?ignore_unavailable=true"),
+                "",
+            );
+        }
+        const N: usize = 20_000;
+        let ids: Vec<String> = (0..N).map(|i| format!("j{i:05}")).collect();
+        let docs: Vec<String> = (0..N)
+            .map(|i| {
+                format!(
+                    r#"{{"seq":{i},"tags":["a","t{}"],"o":{{"x":1.5,"n":null}},"at":"2026-11-08T00:00:00Z"}}"#,
+                    i % 7
+                )
+            })
+            .collect();
+        c.bulk(from, &ids, &docs);
+        let conn = format!(
+            r#""urls": [{:?}], "ca_file": {:?}, "username": {:?}, "password_env": "AKIT_SYNC_{}_PASSWORD""#,
+            c.url, c.ca, c.user, c.env
+        );
+        let dir = TempDir::new();
+        let src = format!(
+            r#"{{"sync": {{"state_dir": {:?}, "pipelines": [{{"name": "copy", "mode": "once", "on_error": "stop", "job": {{"max_parallel": 4}},
+            "source": {{"module": "elasticsearch", "params": {{{conn}, "index": {from:?}, "chunk_documents": 3000}}}},
+            "sinks": [{{"name": "es", "batch": {{"max_records": 500, "max_wait": "10ms"}},
+              "sink": {{"module": "elasticsearch", "params": {{{conn}, "index": {to:?}}}}}}}]}}]}}}}"#,
+            dir.join("state")
+        );
+        let cfg = akit_config::from_json(&src, None).unwrap();
+        let opts = Options {
+            registry: register(Registry::standard()),
+            source_attempts: 3,
+            ..Options::default()
+        };
+        let st = run_pipeline(cfg.sync.as_ref().unwrap(), "copy", opts, &Ctx::new()).unwrap();
+        assert_eq!(st.state, "finished", "{}: {st:?}", c.name);
+        let job = st.job.as_ref().unwrap();
+        assert_eq!((job.failed, job.chunks_done), (0, 7), "{}: {st:?}", c.name);
+        assert_eq!(c.count(to), i64::try_from(N).unwrap(), "{}", c.name);
+        let d = c.call(Method::Get, &format!("/{to}/_doc/j01234"), "");
+        let got =
+            akit_sync::json::compact(&d.get("_source").map(Json::to_json).unwrap_or_default())
+                .unwrap();
+        assert_eq!(
+            got,
+            r#"{"seq":1234,"tags":["a","t2"],"o":{"x":1.5,"n":null},"at":"2026-11-08T00:00:00Z"}"#,
+            "{}",
+            c.name
+        );
+        assert_eq!(c.open_pits(), 0, "{}: points in time left open", c.name);
     }
 }

@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1771** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 267 objects akit reads, each has its table below.
+akit reads **1792** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 268 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -3811,6 +3811,34 @@ sync {
 | `timeout` | duration | `"10s"` | How long connecting, and each command but XREAD's wait, may take. 10s when left out or 0. |
 | `tls` | boolean |  | Connect over TLS, the server's certificate checked against the system's roots or ca_file's; the check cannot be turned off. |
 | `username` | string |  | The ACL user to authenticate as, with password_env; the default user when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<elasticsearch>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<elasticsearch>.params -->
+<a id="cfg-sync-pipelines-source-elasticsearch-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `index` | string | required | The indices read: a name, an alias, a pattern such as logs-*, or several joined by commas; a record's namespace is the index its document is in. |
+| `urls` | list of string | required | The cluster's HTTP endpoints, as https://es1:9200, each a node or a load balancer: the one that answered last is used, and the next in turn when it fails to (a connection's error, a timeout, a 502, 503 or 504). |
+| `api_key_env` | string |  | The environment variable holding an Elasticsearch API key as its create API key call returns it encoded (base64 of id:key), sent as Authorization: ApiKey, read when the pipeline loads. Not with username. OpenSearch has no API keys. |
+| `ca_file` | string |  | A PEM file of the certificates the cluster's is checked against, in place of the system's roots. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a cluster that asks for one; needs key_file. |
+| `chunk_documents` | integer, 0 or more | `100000` | In a job (mode once) without a cursor, the documents a chunk is reckoned to hold: the snapshot is split into as many slices of the _id as the count of documents needs, at most 1024, read job.max_parallel at a time, each through a scroll of its own. 100000 when left out or 0. |
+| `cursor` | string |  | A field every document written or changed gets a later value of (an update time, a sequence number), of type date, date_nanos, a number or keyword: after the snapshot, documents whose cursor reaches past the last value read are polled for, ordered by it. Documents without the field are read by the snapshot only. None when left out: the snapshot is read and the source ends. |
+| `delay` | duration | `"2s"` | For a date or date_nanos cursor, how far behind the cluster's clock polls stay: documents whose cursor is later than now less delay are read only once it has passed, so that a document written with a time but searchable only after the index refreshes (1s by default) is not passed over. Date math counts whole seconds: a fraction is rounded up. 0 reads up to now. 2s when left out. |
+| `deleted_field` | string |  | A top-level field marking a document deleted: a document with it set, to anything but null or false, is read as a delete of its _id, with the document as before. Deletes themselves are not seen by the source. None when left out. |
+| `keep_alive` | duration | `"5m"` | How long the cluster keeps a point in time, or a job's scroll, between two searches of it. A snapshot stalled longer than this (its sinks held by the queue) finds it gone and starts again. 5m when left out or 0. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_page_bytes` | integer, 0 or more | `8388608` | The most bytes a search's answer should hold: past them, the next searches ask for half as many documents, and twice as many again, up to page_size, once answers are under a quarter of it. An answer past 64 MiB is refused and asked again for half. 8 MiB when left out or 0. |
+| `page_size` | integer, 0 to 10000 | `1000` | The most documents one search returns. 1000 when left out or 0. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |
+| `poll_interval` | duration | `"5s"` | How long to wait to poll again once a poll has read everything there was. 5s when left out or 0. |
+| `server_name` | string |  | The name the cluster's certificate must have, and the TLS server name sent; each URL's host when left out. |
+| `snapshot` | string: `pit`, `cursor`, `none` | `"pit"` | How the documents there are at the start are read: pit, every document, through a point in time, then the cursor from its value then; cursor, only those with the cursor, in its order, from its lowest value, resumed where a restart left off; none, no snapshot, the cursor from its value now. cursor and none need cursor. pit when left out. |
+| `timeout` | duration | `"60s"` | How long one request may take, from connecting to the end of its answer. 60s when left out or 0. |
+| `username` | string |  | The user for basic authentication, with password_env. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].transforms[]`

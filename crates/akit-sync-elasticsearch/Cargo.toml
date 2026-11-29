@@ -1,6 +1,6 @@
 [package]
 name = "akit-sync-elasticsearch"
-description = "The sync role's Elasticsearch and OpenSearch: the sink elasticsearch, which writes records with the _bulk API through akio's asynchronous HTTP client."
+description = "The sync role's Elasticsearch and OpenSearch: the sink elasticsearch, which writes records with the _bulk API, and the source elasticsearch, which reads an index pattern through points in time, cursor polls and scroll slices, through akio's asynchronous HTTP client."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

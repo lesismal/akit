@@ -2629,6 +2629,64 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
     );
     let cw = |m: &str| file(&format!(r#", "codec": {m}"#));
     codecs(out, "sync.pipelines[].source<file>.params", &cw);
+    // I176: the source elasticsearch.
+    let es = |params: &str| {
+        sw(&format!(
+            r#"{{"module": "elasticsearch", "params": {{"urls": ["http://a:9200"], "index": "i"{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].source<elasticsearch>".into(),
+        es(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<elasticsearch>.params".into(),
+        es(""),
+        Read::Differs(es(r#", "cursor": "b""#)),
+    ));
+    let ep = |m: &str| sw(&format!(r#"{{"module": "elasticsearch", "params": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<elasticsearch>.params",
+        &ep,
+        &[
+            ("urls", r#"["http://a:9200"]"#.to_owned()),
+            ("index", q("i")),
+            ("cursor", q("u")),
+        ],
+        vec![
+            f("urls", r#"["http://a:9200"]"#, r#"["https://b:9200"]"#),
+            fx("username", q("a"), q("b"), &[("password_env", r#""P""#)]),
+            fx("password_env", q("A"), q("B"), &[("username", r#""u""#)]),
+            f("api_key_env", q("A"), q("B")),
+            f("ca_file", q("a.pem"), q("b.pem")),
+            fx(
+                "cert_file",
+                q("a.pem"),
+                q("b.pem"),
+                &[("key_file", r#""k""#)],
+            ),
+            fx(
+                "key_file",
+                q("a.key"),
+                q("b.key"),
+                &[("cert_file", r#""c""#)],
+            ),
+            f("server_name", q("a"), q("b")),
+            f("timeout", q("1s"), q("2s")),
+            f("index", q("a"), q("b-*")),
+            f("cursor", q("a"), q("b")),
+            f("snapshot", q("cursor"), q("none")),
+            f("deleted_field", q("a"), q("b")),
+            f("poll_interval", q("1s"), q("2s")),
+            f("delay", q("1s"), q("2s")),
+            f("page_size", "1", "2"),
+            f("max_page_bytes", "1", "2"),
+            f("keep_alive", q("1s"), q("2s")),
+            f("chunk_documents", "1", "2"),
+        ],
+    );
     transforms(out, &tw);
     // I172: the transform wasm.
     let wasm = |params: &str| {

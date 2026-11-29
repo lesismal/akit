@@ -2030,8 +2030,7 @@ sync.pipelines[].source<file>.params.poll_interval
 sync.pipelines[].source<file>.params.scan_interval
 
 # I175: Elasticsearch and OpenSearch as a sink (fit's I168): the elasticsearch sink
-# (akit-sync-elasticsearch), its params read strictly with fit's defaults and checks; the
-# elasticsearch source is I176's, refused as not supported yet until then.
+# (akit-sync-elasticsearch), its params read strictly with fit's defaults and checks.
 sync.pipelines[].dead_letter.sink<elasticsearch>
 sync.pipelines[].dead_letter.sink<elasticsearch>.params
 sync.pipelines[].dead_letter.sink<elasticsearch>.params.action
@@ -2086,3 +2085,26 @@ sync.pipelines[].source<redis>.params.streams
 sync.pipelines[].source<redis>.params.timeout
 sync.pipelines[].source<redis>.params.tls
 sync.pipelines[].source<redis>.params.username
+# I176: Elasticsearch and OpenSearch as a source (fit's I169): the elasticsearch source
+# (akit-sync-elasticsearch), its params read strictly with fit's defaults and checks.
+sync.pipelines[].source<elasticsearch>
+sync.pipelines[].source<elasticsearch>.params
+sync.pipelines[].source<elasticsearch>.params.api_key_env
+sync.pipelines[].source<elasticsearch>.params.ca_file
+sync.pipelines[].source<elasticsearch>.params.cert_file
+sync.pipelines[].source<elasticsearch>.params.chunk_documents
+sync.pipelines[].source<elasticsearch>.params.cursor
+sync.pipelines[].source<elasticsearch>.params.delay
+sync.pipelines[].source<elasticsearch>.params.deleted_field
+sync.pipelines[].source<elasticsearch>.params.index
+sync.pipelines[].source<elasticsearch>.params.keep_alive
+sync.pipelines[].source<elasticsearch>.params.key_file
+sync.pipelines[].source<elasticsearch>.params.max_page_bytes
+sync.pipelines[].source<elasticsearch>.params.page_size
+sync.pipelines[].source<elasticsearch>.params.password_env
+sync.pipelines[].source<elasticsearch>.params.poll_interval
+sync.pipelines[].source<elasticsearch>.params.server_name
+sync.pipelines[].source<elasticsearch>.params.snapshot
+sync.pipelines[].source<elasticsearch>.params.timeout
+sync.pipelines[].source<elasticsearch>.params.urls
+sync.pipelines[].source<elasticsearch>.params.username
