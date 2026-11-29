@@ -30,6 +30,7 @@ members = [
     "crates/akit-media",
     "crates/akit-sync",
     "crates/akit-sync-file",
+    "crates/akit-sync-mysql",
     "crates/akit-sync-net",
     "tests/compat",
 ]
@@ -116,6 +117,7 @@ akit-cluster = { path = "crates/akit-cluster" }
 akit-assistant = { path = "crates/akit-assistant" }
 akit-sync = { path = "crates/akit-sync" }
 akit-sync-file = { path = "crates/akit-sync-file" }
+akit-sync-mysql = { path = "crates/akit-sync-mysql" }
 akit-sync-net = { path = "crates/akit-sync-net" }
 
 [workspace.lints.rust]

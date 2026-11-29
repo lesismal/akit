@@ -1,0 +1,28 @@
+[package]
+name = "akit-sync-mysql"
+description = "The sync role's MySQL and MariaDB connectors: the binlog decoder (events, table maps and rows as the sync role's values)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# CRC32 (IEEE) of every event the format description says carries one.
+akio-crypto = { workspace = true }
+# MariaDB's compressed query and rows events (zlib), uncompressed within a bound.
+akio-deflate = { workspace = true }
+# MySQL's Transaction_payload (binlog_transaction_compression, ZSTD), uncompressed within a bound.
+akio-zstd = { workspace = true }
+# DATETIME values in the decoder's time zone; the date arithmetic.
+akit-observe = { workspace = true }
+# The record's typed values the rows decode to.
+akit-sync = { workspace = true }
+
+[dev-dependencies]
+# The captured binlogs' workload description (testdata/workload.json), parsed as JSON.
+akit-config = { workspace = true }
+
+[lints]
+workspace = true
