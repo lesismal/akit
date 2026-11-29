@@ -427,7 +427,7 @@ fn half_closed_client_gets_the_reply() {
     let (mut c, status) = connect(proxy.addr, &target.to_string());
     assert_eq!(status, 200);
     c.write_all(b"0123456789abcdef").unwrap();
-    c.shutdown(std::net::Shutdown::Write).unwrap();
+    c.shutdown(Shutdown::Write).unwrap();
     let mut got = Vec::new();
     c.read_to_end(&mut got).unwrap();
     assert_eq!(got.len(), REPLY, "the reply was cut after the client's FIN");
