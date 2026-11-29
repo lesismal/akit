@@ -6,12 +6,11 @@
 //! it into MPEG-TS as akio-media's own SRT push does, or waits its backoff on the manager's clock
 //! and dials again, `retry_min` doubling up to `retry_max` as fit's.
 //!
-//! An RTMP target is akio-media's RTMP push, which tells its owner nothing as a session ends:
-//! until it does (akio API request A298) the push hands its retries to the client's own
-//! [`Reconnect`](akio_media::rtmp::client::Reconnect), the same backoff, and watches its stream
-//! in the hub, starting a client again when a publisher comes back after the last one left. A
-//! target that refuses the push for its credentials ends it until then; its status is read from
-//! the client.
+//! An RTMP target is akio-media's RTMP push, which tells its owner each state it enters
+//! (`RtmpClientConfig::on_state`, akio A298): the push is connected once the client streams, and
+//! a client that ends (refused, dropped, or its stream without a publisher past its wait) is
+//! tried again on the push's own backoff, as an SRT target is and as fit's; its bytes are the
+//! client's (`RtmpClient::stats`).
 //!
 //! Dials resolve host names, which blocks: they run on akit-media's pool, never on an I/O thread
 //! or the clock's.
@@ -25,9 +24,7 @@ use akio::Engine;
 use akio_media::av::{Packet, Time, Tracks};
 use akio_media::hub::{HubError, PeerInfo, Sink, SubscribeOptions, Subscription, Timeline};
 use akio_media::mpegts::Muxer;
-use akio_media::rtmp::client::{
-    self as rtmp, ClientState, Reconnect, RtmpClient, RtmpClientConfig,
-};
+use akio_media::rtmp::client::{self as rtmp, ClientState, RtmpClient, RtmpClientConfig};
 use akio_media::srt::{self, SrtError, SrtHandler, SrtSession, TS_PAYLOAD_SIZE};
 use akit_config::channels::{PushTarget, PushUrl};
 use akit_config::value::Value;
@@ -49,8 +46,6 @@ pub const PUSH_STOPPED: &str = "stopped";
 /// How long a push keeps its connection while its stream has no publisher, as a channel stopped
 /// and started again or a publisher that reconnects.
 const PUSH_WAIT: Duration = Duration::from_secs(5);
-/// How long the watch of an RTMP push's stream waits for a publisher: as long as the push runs.
-const WATCH_WAIT: Duration = Duration::from_secs(100 * 365 * 86_400);
 
 const NOT_PUBLISHED: &str = "the stream is not published";
 const NO_ENGINE: &str = "no engine to dial from";
@@ -79,13 +74,9 @@ struct St {
     retry_at: i64,
     timer: Option<Box<dyn Timer>>,
     conn: Option<Conn>,
-    /// The RTMP push's watch of its stream.
-    watch: Option<Subscription>,
-    /// The bytes of the SRT sessions ended; the bytes when the connection began.
-    srt_sent: u64,
+    /// The bytes of the connections ended; the bytes when the connection began.
+    sent: u64,
     bytes0: u64,
-    /// The RTMP clients' sessions that streamed, of the clients ended.
-    rtmp_connects: u64,
 }
 
 /// A push target: a stream of the hub relayed to an outside RTMP or SRT server. Its methods
@@ -142,10 +133,8 @@ impl Push {
                 retry_at: 0,
                 timer: None,
                 conn: None,
-                watch: None,
-                srt_sent: 0,
+                sent: 0,
                 bytes0: 0,
-                rtmp_connects: 0,
             }),
             connects: AtomicU64::new(0),
             failures: AtomicU64::new(0),
@@ -210,7 +199,7 @@ impl Push {
     /// Stops the target: its connection is closed, and it is not tried again until
     /// [`start`](Self::start).
     pub fn stop(&self) {
-        let (conn, watch) = {
+        let conn = {
             let mut st = self.lock();
             if !st.running {
                 return;
@@ -220,7 +209,7 @@ impl Push {
             self.set(&mut st, PUSH_STOPPED, String::new());
             release(&mut st)
         };
-        close(conn, watch);
+        close(conn);
     }
 
     /// Connects the target again at once.
@@ -252,27 +241,20 @@ impl Push {
             }
             return self.retry(&mut st, PUSH_RETRYING, NO_ENGINE.into(), true);
         }
-        if self.url.protocol != "srt" {
-            // The watch of the stream starts a client whenever a publisher comes.
-            self.set(&mut st, PUSH_WAITING, NOT_PUBLISHED.into());
-            let me = self.me.clone();
-            drop(st);
-            submit(move || {
-                if let Some(p) = me.upgrade() {
-                    p.watch(epoch);
-                }
-            });
-            return;
-        }
         if !live {
             return self.retry(&mut st, PUSH_WAITING, NOT_PUBLISHED.into(), false);
         }
         self.set(&mut st, PUSH_CONNECTING, String::new());
         let me = self.me.clone();
+        let srt = self.url.protocol == "srt";
         drop(st);
         submit(move || {
             if let Some(p) = me.upgrade() {
-                p.dial_srt(epoch);
+                if srt {
+                    p.dial_srt(epoch);
+                } else {
+                    p.dial_rtmp(epoch);
+                }
             }
         });
     }
@@ -308,7 +290,7 @@ impl Push {
     /// Ends an attempt of `epoch` that failed, or a connection that dropped, and tries again
     /// after the backoff.
     fn fail(&self, epoch: u64, err: &str) {
-        let (conn, watch) = {
+        let conn = {
             let mut st = self.lock();
             if epoch != st.epoch || !st.running {
                 return;
@@ -333,7 +315,23 @@ impl Push {
             );
             out
         };
-        close(conn, watch);
+        close(conn);
+    }
+
+    /// The stream of `epoch`'s connection lost its publisher past the connection's wait: the
+    /// push waits for the next, as before it connected.
+    fn unpublished(&self, epoch: u64) {
+        let conn = {
+            let mut st = self.lock();
+            if epoch != st.epoch || !st.running {
+                return;
+            }
+            st.epoch = st.epoch.wrapping_add(1);
+            let out = release(&mut st);
+            self.retry(&mut st, PUSH_WAITING, NOT_PUBLISHED.into(), false);
+            out
+        };
+        close(conn);
     }
 
     /// `err` without the target's URL, a secret.
@@ -434,47 +432,17 @@ impl Push {
 
     // ---- RTMP ----
 
-    /// Watches the stream of an RTMP push: each publisher that comes starts a client, unless
-    /// one runs. On akit-media's pool.
-    fn watch(&self, epoch: u64) {
-        let sink = Watch {
-            push: self.me.clone(),
-            epoch,
-        };
-        let mut o = SubscribeOptions::new(PeerInfo::new("push", None, ""));
-        o.wait = Some(WATCH_WAIT);
-        match self.ctx.hub.subscribe(&self.stream, sink, o) {
-            Err(e) => self.fail(epoch, &e.to_string()),
-            Ok(sub) => {
-                let mut st = self.lock();
-                if epoch == st.epoch && st.running {
-                    st.watch = Some(sub);
-                } else {
-                    drop(st);
-                    sub.close();
-                }
-            }
-        }
-    }
-
-    /// A publisher came to the stream: starts a client unless one runs. On akit-media's pool.
-    fn ensure_rtmp(&self, epoch: u64) {
+    /// Starts the RTMP client of an attempt. On akit-media's pool: the client resolves the host.
+    /// It tells each state it enters, which the push takes on akit-media's pool.
+    fn dial_rtmp(&self, epoch: u64) {
         let Some(engine) = self.dial.clone() else {
             return self.fail(epoch, NO_ENGINE);
         };
         let (url, t) = {
-            let mut st = self.lock();
+            let st = self.lock();
             if epoch != st.epoch || !st.running {
                 return;
             }
-            if let Some(Conn::Rtmp(c)) = &st.conn {
-                if c.state() != ClientState::Closed {
-                    return;
-                }
-                st.rtmp_connects = st.rtmp_connects.saturating_add(streamed(c));
-            }
-            st.conn = None;
-            self.set(&mut st, PUSH_CONNECTING, String::new());
             (st.t.push.url.clone(), st.t.push.clone())
         };
         let mut cfg = RtmpClientConfig::default();
@@ -482,20 +450,29 @@ impl Push {
         cfg.handshake_timeout = t.connect();
         cfg.response_timeout = t.connect();
         cfg.source_wait = Some(PUSH_WAIT);
-        cfg.reconnect = Some(
-            Reconnect::new(&engine)
-                .initial_delay(t.retry_min_or())
-                .max_delay(t.retry_max_or()),
-        );
-        match rtmp::push(&engine, &url, &self.ctx.hub, &self.stream, cfg) {
-            Err(e) => {
-                let mut st = self.lock();
-                if epoch == st.epoch && st.running {
-                    self.failures.fetch_add(1, Relaxed);
-                    let msg = self.redact(&e.to_string(), &st);
-                    self.set(&mut st, PUSH_RETRYING, msg);
+        cfg.reconnect = None;
+        let me = self.me.clone();
+        cfg.on_state = Some(Arc::new(move |state, err: Option<&rtmp::ClientError>| {
+            let ended = match (state, err) {
+                (ClientState::Streaming, _) => Some(None),
+                (ClientState::Closed, None | Some(rtmp::ClientError::Hub(_))) => Some(Some(None)),
+                (ClientState::Closed, Some(e)) => Some(Some(Some(e.to_string()))),
+                _ => None,
+            };
+            let Some(ev) = ended else { return };
+            let me = me.clone();
+            submit(move || {
+                if let Some(p) = me.upgrade() {
+                    match ev {
+                        None => p.rtmp_streaming(epoch),
+                        Some(None) => p.unpublished(epoch),
+                        Some(Some(e)) => p.fail(epoch, &e),
+                    }
                 }
-            }
+            });
+        }));
+        match rtmp::push(&engine, &url, &self.ctx.hub, &self.stream, cfg) {
+            Err(e) => self.fail(epoch, &e.to_string()),
             Ok(c) => {
                 let mut st = self.lock();
                 if epoch == st.epoch && st.running {
@@ -506,6 +483,17 @@ impl Push {
                 }
             }
         }
+    }
+
+    /// The RTMP client of `epoch` streams: the push is connected.
+    fn rtmp_streaming(&self, epoch: u64) {
+        let mut st = self.lock();
+        if epoch != st.epoch || !st.running || st.state == PUSH_CONNECTED {
+            return;
+        }
+        self.connects.fetch_add(1, Relaxed);
+        self.set(&mut st, PUSH_CONNECTED, String::new());
+        st.bytes0 = bytes_of(&st);
     }
 
     /// What the target is doing.
@@ -528,26 +516,6 @@ impl Push {
             bytes: bytes_of(&st),
             bitrate: 0,
         };
-        if let Some(Conn::Rtmp(c)) = &st.conn {
-            // Read from the client until it tells its owner (akio A298).
-            let (state, err) = match c.state() {
-                ClientState::Streaming => (PUSH_CONNECTED, String::new()),
-                ClientState::Reconnecting => (
-                    PUSH_RETRYING,
-                    c.error().map(|e| e.to_string()).unwrap_or_default(),
-                ),
-                ClientState::Closed => match c.error() {
-                    None | Some(rtmp::ClientError::Hub(_)) => {
-                        (PUSH_WAITING, NOT_PUBLISHED.to_owned())
-                    }
-                    Some(e) => (PUSH_RETRYING, e.to_string()),
-                },
-                _ => (PUSH_CONNECTING, String::new()),
-            };
-            out.state = state;
-            out.error = self.redact(&err, &st);
-            out.connects = st.rtmp_connects.saturating_add(streamed(c));
-        }
         if (out.state == PUSH_RETRYING || out.state == PUSH_WAITING) && st.timer.is_some() {
             out.retry_in = st.retry_at.saturating_sub(now).max(0);
         }
@@ -566,46 +534,31 @@ impl Push {
     }
 }
 
-/// The sessions of an RTMP client that streamed.
-fn streamed(c: &RtmpClient) -> u64 {
-    let r = c.reconnects();
-    if r > 0 || c.state() == ClientState::Streaming {
-        r.saturating_add(1)
-    } else {
-        0
-    }
-}
-
-/// The bytes the target sent: the SRT payload; an RTMP push's are not counted until akio says
-/// them (A298).
+/// The bytes the target sent: the SRT payload, the RTMP client's bytes (akio A298).
 fn bytes_of(st: &St) -> u64 {
-    let mut n = st.srt_sent;
-    if let Some(Conn::Srt { session, .. }) = &st.conn {
-        n = n.saturating_add(session.stats().bytes_sent);
-    }
-    n
+    st.sent.saturating_add(conn_sent(st.conn.as_ref()))
 }
 
-/// Lets go of the target's connection, watch and timer, returning what closes them, to be
-/// closed without the lock.
-fn release(st: &mut St) -> (Option<Conn>, Option<Subscription>) {
+fn conn_sent(c: Option<&Conn>) -> u64 {
+    match c {
+        Some(Conn::Srt { session, .. }) => session.stats().bytes_sent,
+        Some(Conn::Rtmp(c)) => c.stats().bytes_sent,
+        None => 0,
+    }
+}
+
+/// Lets go of the target's connection and timer, returning the connection, to be closed
+/// without the lock.
+fn release(st: &mut St) -> Option<Conn> {
     if let Some(t) = st.timer.take() {
         t.stop();
     }
     let conn = st.conn.take();
-    if let Some(Conn::Srt { session, .. }) = &conn {
-        st.srt_sent = st.srt_sent.saturating_add(session.stats().bytes_sent);
-    }
-    if let Some(Conn::Rtmp(c)) = &conn {
-        st.rtmp_connects = st.rtmp_connects.saturating_add(streamed(c));
-    }
-    (conn, st.watch.take())
+    st.sent = st.sent.saturating_add(conn_sent(conn.as_ref()));
+    conn
 }
 
-fn close(conn: Option<Conn>, watch: Option<Subscription>) {
-    if let Some(w) = watch {
-        w.close();
-    }
+fn close(conn: Option<Conn>) {
     match conn {
         Some(Conn::Rtmp(c)) => c.close(),
         Some(Conn::Srt { session, sub }) => {
@@ -714,26 +667,6 @@ impl Sink for TsSink {
     fn on_close(&mut self, _err: HubError) {
         self.session.close();
     }
-}
-
-/// The watch of an RTMP push's stream: a publisher that comes starts a client.
-struct Watch {
-    push: Weak<Push>,
-    epoch: u64,
-}
-
-impl Sink for Watch {
-    fn on_tracks(&mut self, _tracks: &Tracks) {
-        let (push, epoch) = (self.push.clone(), self.epoch);
-        // Off the publisher's thread and the stream's lock: the client subscribes to the hub.
-        submit(move || {
-            if let Some(p) = push.upgrade() {
-                p.ensure_rtmp(epoch);
-            }
-        });
-    }
-
-    fn on_packet(&mut self, _pkt: &Arc<Packet>) {}
 }
 
 /// What a push target is doing, as the Admin API shows it (fit's `PushStatus`).

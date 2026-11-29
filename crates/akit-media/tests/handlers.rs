@@ -544,7 +544,12 @@ fn push_targets() {
         assert!(st.connects >= 1, "{st:?}");
         assert!(!format!("{st:?}").contains(TOKEN), "{st:?}");
     }
-    assert!(m.push("srt").unwrap().status().bytes > 0);
+    // Both protocols count their bytes (an RTMP client's, akio A298).
+    for name in ["rtmp", "srt"] {
+        wait_for("the push's bytes", || {
+            m.push(name).unwrap().status().bytes > 0
+        });
+    }
     // The server starts again, at the same address, which the pushes' URLs name: its ports are
     // named this time, free since the server before let them go (another process could take one
     // in between, the one window left here).
@@ -558,7 +563,26 @@ fn push_targets() {
     if b.recv_timeout(Duration::from_secs(30)).is_err() {
         panic!("the SRT push again: {:?}", m.push("srt").unwrap().status());
     }
-    assert!(m.push("srt").unwrap().status().failures >= 1);
+    for name in ["rtmp", "srt"] {
+        let st = m.push(name).unwrap().status();
+        assert!(st.failures >= 1 && st.connects >= 2, "{st:?}");
+    }
+    // A target that refuses an RTMP push for its credentials is tried again on the push's
+    // backoff, as fit's: it fails again and again, never ending.
+    let mut bad = push("bad", format!("rtmp://127.0.0.1:{rp}/live/c?token=nope"));
+    bad.push.retry_max = Duration::from_millis(200);
+    let mut all = targets.clone();
+    all.push(bad);
+    m.apply(&[], &all).unwrap();
+    wait_for("the refused push tried again", || {
+        m.push("bad").unwrap().status().failures >= 3
+    });
+    let st = m.push("bad").unwrap().status();
+    assert!(
+        st.state == akit_media::channels::PUSH_RETRYING
+            || st.state == akit_media::channels::PUSH_CONNECTING,
+        "{st:?}"
+    );
     m.stop();
     stop.store(true, Ordering::SeqCst);
     feeder.join().unwrap();

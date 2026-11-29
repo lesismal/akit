@@ -335,12 +335,12 @@
       "zh": "由 `akit run` 运行（I145）：每个频道在 akio 的计时线程上控制节奏（`akio::timer::after_send`，A296），其样本在其媒体库的文件池上读取。`/metrics` 有 fit 的频道指标族，名为 `akit_streaming_channel*`；Admin API 提供 `/streaming/channels`。"
     },
     "streaming.push[].url": {
-      "en": "`rtmps://` runs over TLS, on port 443 when the URL names none, the server's certificate checked against the system's roots (akio A297). An RTMP push's retries are its client's own (akio-media's `Reconnect`), with `retry_min` and `retry_max`, until akio tells its owner a session ended (A298); a refusal for credentials ends it until its stream is published again or the Admin API restarts it.",
-      "zh": "`rtmps://` 通过 TLS 进行，URL 未给端口时为 443，服务器证书用系统根证书检查（akio A297）。在 akio 告诉其所有者会话结束之前（A298），RTMP 推流的重试由其客户端自己完成（akio-media 的 `Reconnect`），使用 `retry_min` 和 `retry_max`；因凭据被拒会结束它，直到其流再次发布或 Admin API 重启它。"
+      "en": "`rtmps://` runs over TLS, on port 443 when the URL names none, the server's certificate checked against the system's roots (akio A297). An RTMP push is tried again on its own backoff, `retry_min` doubling up to `retry_max`, whenever its client ends, a refusal for credentials included, as fit's; its client tells it each state and its bytes (A298).",
+      "zh": "`rtmps://` 通过 TLS 进行，URL 未给端口时为 443，服务器证书用系统根证书检查（akio A297）。RTMP 推流在其客户端结束时（包括因凭据被拒）按自己的退避重试，`retry_min` 倍增至 `retry_max`，与 fit 相同；其客户端告知每个状态和字节数（A298）。"
     },
     "streaming.channels[].push[].url": {
-      "en": "`rtmps://` runs over TLS, on port 443 when the URL names none, the server's certificate checked against the system's roots (akio A297). An RTMP push's retries are its client's own (akio-media's `Reconnect`), with `retry_min` and `retry_max`, until akio tells its owner a session ended (A298); a refusal for credentials ends it until its stream is published again or the Admin API restarts it.",
-      "zh": "`rtmps://` 通过 TLS 进行，URL 未给端口时为 443，服务器证书用系统根证书检查（akio A297）。在 akio 告诉其所有者会话结束之前（A298），RTMP 推流的重试由其客户端自己完成（akio-media 的 `Reconnect`），使用 `retry_min` 和 `retry_max`；因凭据被拒会结束它，直到其流再次发布或 Admin API 重启它。"
+      "en": "`rtmps://` runs over TLS, on port 443 when the URL names none, the server's certificate checked against the system's roots (akio A297). An RTMP push is tried again on its own backoff, `retry_min` doubling up to `retry_max`, whenever its client ends, a refusal for credentials included, as fit's; its client tells it each state and its bytes (A298).",
+      "zh": "`rtmps://` 通过 TLS 进行，URL 未给端口时为 443，服务器证书用系统根证书检查（akio A297）。RTMP 推流在其客户端结束时（包括因凭据被拒）按自己的退避重试，`retry_min` 倍增至 `retry_max`，与 fit 相同；其客户端告知每个状态和字节数（A298）。"
     },
     "routes[].handler<vod>.params.encrypt": {
       "en": "Run by `akit run` (I147): the keys and IVs are fit's byte for byte, given the same library name and secret, so a key fetched from fit decrypts akit's segments and the other way round. A segment's ETag carries the keys' ID, so a new secret makes new ETags (decision 043).",

@@ -3106,7 +3106,7 @@ A channel's push targets (I146), as `streaming.push`'s, their stream the channel
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `url` | string | required | Where the stream is sent: rtmp://host[:port]/app/stream, or rtmps://, publishing to an RTMP server as a CDN's ingest takes it; or srt://host:port?streamid=...&passphrase=...&latency=ms, calling an SRT listener with MPEG-TS. The URL is a secret, its stream key with it: the Admin API and the logs show its scheme, host and app alone. **akit:** `rtmps://` runs over TLS, on port 443 when the URL names none, the server's certificate checked against the system's roots (akio A297). An RTMP push's retries are its client's own (akio-media's `Reconnect`), with `retry_min` and `retry_max`, until akio tells its owner a session ended (A298); a refusal for credentials ends it until its stream is published again or the Admin API restarts it. |
+| `url` | string | required | Where the stream is sent: rtmp://host[:port]/app/stream, or rtmps://, publishing to an RTMP server as a CDN's ingest takes it; or srt://host:port?streamid=...&passphrase=...&latency=ms, calling an SRT listener with MPEG-TS. The URL is a secret, its stream key with it: the Admin API and the logs show its scheme, host and app alone. **akit:** `rtmps://` runs over TLS, on port 443 when the URL names none, the server's certificate checked against the system's roots (akio A297). An RTMP push is tried again on its own backoff, `retry_min` doubling up to `retry_max`, whenever its client ends, a refusal for credentials included, as fit's; its client tells it each state and its bytes (A298). |
 | `connect_timeout` | duration | `"10s"` | How long connecting may take, the RTMP handshake and publish or the SRT handshake. 10s when left out. |
 | `name` | string |  | The target's name in the Admin API and the metrics, unique among the push targets. The stream's name and the target's place among the stream's when left out, as tv/films#1. |
 | `retry_max` | duration | `"30s"` | The longest a retry waits. 30s when left out. |
@@ -3119,8 +3119,8 @@ A channel's push targets (I146), as `streaming.push`'s, their stream the channel
 Push targets (I146): streams of the hub relayed to outside RTMP or SRT servers, as a CDN's ingest,
 each connected again with backoff when it drops; their state at the Admin API's
 `/streaming/push`. An SRT target is dialed on the role's engine and its stream muxed into MPEG-TS;
-an RTMP target is akio-media's RTMP push, its retries the client's own until akio tells its owner
-a session ended (akio API request A298). `rtmps://` runs over TLS, on 443 when the URL names no
+an RTMP target is akio-media's RTMP push, which tells the push each state it enters and its bytes,
+the push trying it again on its own backoff (akio API request A298). `rtmps://` runs over TLS, on 443 when the URL names no
 port (A297).
 
 ```fit
@@ -3135,7 +3135,7 @@ streaming {
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `url` | string | required | Where the stream is sent: rtmp://host[:port]/app/stream, or rtmps://, publishing to an RTMP server as a CDN's ingest takes it; or srt://host:port?streamid=...&passphrase=...&latency=ms, calling an SRT listener with MPEG-TS. The URL is a secret, its stream key with it: the Admin API and the logs show its scheme, host and app alone. **akit:** `rtmps://` runs over TLS, on port 443 when the URL names none, the server's certificate checked against the system's roots (akio A297). An RTMP push's retries are its client's own (akio-media's `Reconnect`), with `retry_min` and `retry_max`, until akio tells its owner a session ended (A298); a refusal for credentials ends it until its stream is published again or the Admin API restarts it. |
+| `url` | string | required | Where the stream is sent: rtmp://host[:port]/app/stream, or rtmps://, publishing to an RTMP server as a CDN's ingest takes it; or srt://host:port?streamid=...&passphrase=...&latency=ms, calling an SRT listener with MPEG-TS. The URL is a secret, its stream key with it: the Admin API and the logs show its scheme, host and app alone. **akit:** `rtmps://` runs over TLS, on port 443 when the URL names none, the server's certificate checked against the system's roots (akio A297). An RTMP push is tried again on its own backoff, `retry_min` doubling up to `retry_max`, whenever its client ends, a refusal for credentials included, as fit's; its client tells it each state and its bytes (A298). |
 | `connect_timeout` | duration | `"10s"` | How long connecting may take, the RTMP handshake and publish or the SRT handshake. 10s when left out. |
 | `name` | string |  | The target's name in the Admin API and the metrics, unique among the push targets. The stream's name and the target's place among the stream's when left out, as tv/films#1. |
 | `retry_max` | duration | `"30s"` | The longest a retry waits. 30s when left out. |

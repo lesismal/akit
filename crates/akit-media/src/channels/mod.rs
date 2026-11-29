@@ -495,7 +495,7 @@ impl Manager {
         w.family(
             "akit_streaming_push_bytes_total",
             "counter",
-            "Bytes a push target sent: the payload SRT sent (an RTMP push's wait for akio A298).",
+            "Bytes a push target sent: the payload SRT sent, the RTMP client's bytes.",
         );
         for s in &pst {
             w.sample_u64(

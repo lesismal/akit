@@ -133,7 +133,7 @@
 | A295 | akio-media 的 MP4 读取器：跳过样本表的探测，以及构建之前就知道表的大小 | 已进入 akio 的 main，尚未锁定（akio `ea3516d1`，ADR-197）：`mp4::Prober`（`ProbedMovie`、`TableCounts`）、`SampleIndex::estimate_bytes`、`index_bytes_estimate` | 4 | I141 |
 | A296 | 处理器可在其引擎上设置的定时器 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-195；akit-media 使用它：`vod` 和 media_tokens 撤销的挂起请求使用 `Suspended::deadline`，频道的挂钟使用 `akio::timer::after_send`；截止时间线程已移除 | 1, 4 | I142, I145, I146 |
 | A297 | akio-media 的基于 TLS 的 RTMP 客户端（`rtmps://`） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；流媒体角色的推送目标（akit-config、akit-media）使用它：接受 `rtmps://` URL（未给端口时为 443），通过 TLS 推送；作为尚不支持而拒绝的做法已移除。 | — | I146 |
-| A298 | akio-media 的 RTMP 和 SRT 客户端在会话上线和结束时告诉其所有者，并给出其发送量 | 已进入 akio 的 main，尚未锁定（akio `b3cfa610`，ADR-197）：`RtmpClientConfig::on_state`、`RtmpClient::stats`；`srt::push_with`（`SrtPushConfig { on_connect, on_close, source_wait }`） | 1 | I146 |
+| A298 | akio-media 的 RTMP 和 SRT 客户端在会话上线和结束时告诉其所有者，并给出其发送量 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；流媒体角色的 RTMP 推送目标（akit-media）使用它：客户端进入的每个状态（`on_state`）推动推送，结束的客户端（包括因凭据被拒）按推送自己的退避重试，并计入其字节数（`stats`）；对流的监视和客户端自带的 `Reconnect` 已移除。SRT 目标保留自己的会话处理器，它本就能得知握手和关闭。 | 1 | I146 |
 | A301 | `H2Client` 在引擎优雅关闭时结束其连接（`GOAWAY`；没有打开的流时立即关闭，否则在最后一个流结束后关闭），如同 HTTP/1 客户端关闭其空闲连接 | 已进入 akio 的 main 并锁定（自 `db34bfd7` 起）：`H2Acceptor::on_shutdown`；akit 的权宜做法（`EngineSlot::shutdown`）已去掉 | 4, 10 | I18, I18b |
 | A302 | io_uring 上的 `Conn::close` 像 epoll 上一样重置一个收到了未交付数据的 TCP 连接（或提供以重置方式关闭的 `Conn::abort`）：目前进行中的接收在 shutdown 之后取走数据，面对零窗口的对端永远收不到重置 | 已进入 akio 的 main 并锁定（自 `5893a0ed` 起）：建议 (a)，akio 的 ADR-188（未交付输入时以 `SO_LINGER` 0 关闭；`akio_sys::reset_on_close`）；fastcgi.rs 的 `cut_connections` 在 io_uring 上通过 | — | I75 |
 | A303 | 在工作窃取（ADR-104）下依然成立的联动背压：暂停的上游读取（akio-http 的 `ResponseBody::hold_reads`，akit 的 `Download::hold_reads` 在其上）与写满的下游（`BodyStream::queued_bytes`、`on_drain`）像在事件循环上一样限制流式转发占用的内存 | 已进入 akio 的 main 并锁定（自 `2575a253` 起）：原因不是背压，而是 akio-buf 的每线程缓存，现在每个线程每个大小类最多保留 256 KiB（akio 的 ADR-190）；akit 的权宜做法（`akit_runtime::scheduled`，决定 91）已去掉：akit 的监听器采用 akio 的默认调度 | 8, 11 | I16, I17, I18b |
@@ -2545,7 +2545,9 @@ akit-media 的计时线程已去掉（由 I142 提出，2026-11-28）。
 
 ## A298 告诉其所有者会话开始和结束的 RTMP 与 SRT 客户端
 
-**完成。** 已进入 akio 的 main，尚未锁定（自 `b3cfa610` 起，akio 的 ADR-197）：`RtmpClientConfig::on_state`、`RtmpClient::stats`；`srt::push_with`（`SrtPushConfig { on_connect, on_close, source_wait }`）。
+**完成。** 已进入 akio 的 main 并锁定（akit 自 `4e6ee715` 起；自 `b3cfa610` 起，akio 的 ADR-197）：`RtmpClientConfig::on_state`、`RtmpClient::stats`；`srt::push_with`（`SrtPushConfig { on_connect, on_close, source_wait }`）。
+
+**使用。** 流媒体角色的 RTMP 推送目标（akit-media）使用它：客户端进入的每个状态（`on_state`）推动推送，结束的客户端（包括因凭据被拒）按推送自己的退避重试，并计入其字节数（`stats`）；对流的监视和客户端自带的 `Reconnect` 已移除。SRT 目标保留自己的会话处理器，它本就能得知握手和关闭。
 
 **状态。** 由 I146 提出（2026-11-28）。akit 中的权宜做法：RTMP 推流把重试交给客户端的 `Reconnect`，并在媒体中心里监视其流（一个等待的
 订阅），在发布者回来时重新启动客户端；其状态从 `RtmpClient::state` 读取，没有失败次数和字节数。SRT 推流用 `srt::dial` 和 akit 自己的

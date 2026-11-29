@@ -3280,7 +3280,7 @@ streaming {
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `url` | 字符串 | 必填 | **akit：**`rtmps://` 通过 TLS 进行，URL 未给端口时为 443，服务器证书用系统根证书检查（akio A297）。在 akio 告诉其所有者会话结束之前（A298），RTMP 推流的重试由其客户端自己完成（akio-media 的 `Reconnect`），使用 `retry_min` 和 `retry_max`；因凭据被拒会结束它，直到其流再次发布或 Admin API 重启它。 |
+| `url` | 字符串 | 必填 | **akit：**`rtmps://` 通过 TLS 进行，URL 未给端口时为 443，服务器证书用系统根证书检查（akio A297）。RTMP 推流在其客户端结束时（包括因凭据被拒）按自己的退避重试，`retry_min` 倍增至 `retry_max`，与 fit 相同；其客户端告知每个状态和字节数（A298）。 |
 | `connect_timeout` | 时长 | `"10s"` |  |
 | `name` | 字符串 |  |  |
 | `retry_max` | 时长 | `"30s"` |  |
@@ -3291,8 +3291,8 @@ streaming {
 ### `streaming.push[]`
 
 推送目标（I146）：把媒体中心的流转推到外部的 RTMP 或 SRT 服务器（如 CDN 的接入点），断开时按退避重新连接；其状态在 Admin API 的
-`/streaming/push`。SRT 目标在角色的引擎上拨号，其流封装为 MPEG-TS；RTMP 目标是 akio-media 的 RTMP 推流，在 akio 告诉其所有者会话
-结束之前（akio API 请求 A298），由客户端自己重试。`rtmps://` 通过 TLS 进行，URL 未给端口时为 443（A297）。
+`/streaming/push`。SRT 目标在角色的引擎上拨号，其流封装为 MPEG-TS；RTMP 目标是 akio-media 的 RTMP 推流，它把进入的每个状态
+和字节数告诉推送，推送按自己的退避重试（akio API 请求 A298）。`rtmps://` 通过 TLS 进行，URL 未给端口时为 443（A297）。
 
 ```fit
 streaming {
@@ -3308,7 +3308,7 @@ streaming {
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `url` | 字符串 | 必填 | **akit：**`rtmps://` 通过 TLS 进行，URL 未给端口时为 443，服务器证书用系统根证书检查（akio A297）。在 akio 告诉其所有者会话结束之前（A298），RTMP 推流的重试由其客户端自己完成（akio-media 的 `Reconnect`），使用 `retry_min` 和 `retry_max`；因凭据被拒会结束它，直到其流再次发布或 Admin API 重启它。 |
+| `url` | 字符串 | 必填 | **akit：**`rtmps://` 通过 TLS 进行，URL 未给端口时为 443，服务器证书用系统根证书检查（akio A297）。RTMP 推流在其客户端结束时（包括因凭据被拒）按自己的退避重试，`retry_min` 倍增至 `retry_max`，与 fit 相同；其客户端告知每个状态和字节数（A298）。 |
 | `connect_timeout` | 时长 | `"10s"` |  |
 | `name` | 字符串 |  |  |
 | `retry_max` | 时长 | `"30s"` |  |
