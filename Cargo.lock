@@ -759,6 +759,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "akit-sync-postgres"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-crypto",
+ "akio-x509",
+ "akit-observe",
+ "akit-sync",
+ "akit-sync-net",
+]
+
+[[package]]
 name = "akit-tls"
 version = "0.0.1"
 dependencies = [

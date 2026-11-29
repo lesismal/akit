@@ -1,0 +1,27 @@
+[package]
+name = "akit-sync-postgres"
+description = "The sync role's PostgreSQL: a client of PostgreSQL's frontend/backend protocol (startup, TLS, SCRAM, the simple and extended queries, COPY, the replication connection's commands) over akit-sync-net's streams."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# BlockingTls over the connection after SSLRequest, and its client configurations.
+akio = { workspace = true }
+# SCRAM-SHA-256 (SHA-256, HMAC, PBKDF2, base64, the nonce), MD5 passwords, the channel binding's
+# hashes.
+akio-crypto = { workspace = true }
+# The server certificate's signature algorithm (channel binding) and verify-ca's chain check.
+akio-x509 = { workspace = true }
+# Dates from day counts, as the values' dates and times are written.
+akit-observe = { workspace = true }
+# The pipeline's Ctx, and the values rows are decoded into and parameters written from.
+akit-sync = { workspace = true }
+# The connection: an akio stream read and written as a blocking one.
+akit-sync-net = { workspace = true }
+
+[lints]
+workspace = true
