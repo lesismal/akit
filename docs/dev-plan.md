@@ -1254,7 +1254,7 @@ below is the planned order; tracks with no dependency between them may run in pa
 | 8 | Cluster management | I140–I150, I153 | [I130–I139c](#cluster-management): the config, what a member needs, the manager and its members, the pages, groups, templates, rollouts with health gates, drift and alerts, roles, members behind NAT, metrics and the CLI; I153 with the AI assistant track |
 | 9 | AI assistant | I124–I130, I152–I154 | [I160–I169](#ai-assistant): `admin.assistant` and the module `ai`, the model client, the chat and the read tools, proposals and the audit log, skills, Ask AI and migration, the MCP server, edits on the page, the media library's tools, the assistant across a cluster (fit's I153) |
 | 10 | BitTorrent | I196–I210 | [I150–I159](#bittorrent): the roles in the config, the tracker and the client on `akio-bittorrent`, adding torrents, schedules and access, `bt_stream`, publishing, the Admin API and events, the pages, RSS |
-| 11 | Sync | I163–I194, I211–I222 | the pipeline core and checkpoints, then connectors by fit's order |
+| 11 | Sync | I163–I194, I211–I222 | [I170–I213](#sync): the pipeline core and checkpoints, then connectors by fit's order |
 | 12 | Prefork and NUMA | planned in fit | dropped (2026-11-25): akit does not use prefork, and akio removed `akio-prefork`. Not planned. |
 | 13 | P2P and VPN | I84–I103 | after fit's track is done |
 
@@ -2844,3 +2844,110 @@ of the model APIs on port 0, never to a real API or with a real key.
 - **Touches**: `akit-assistant`, `akit-cluster`, `docs`.
 - **fit**: `assistant/tools_cluster.go`, `cluster/assistant.go`; I153.
 - **Status**: done (2026-11-29); see the progress log.
+
+### Sync
+
+fit's I163–I194 and I211–I222 (its [decision 036](https://github.com/lesismal/fit/blob/main/docs/decisions/036-sync.md),
+its package `sync` and `config/sync.go`): pipelines that move records from a source through
+transforms to sinks, as Filebeat, Canal, Debezium and DataX do, with at least once delivery proved
+by a checkpoint. fit's principles bind akit too, in their order: nothing is lost (a position is
+saved only once every sink has acknowledged every record up to it, never inside a transaction);
+everything bounded (the queue in records and bytes, a batch in records, bytes and time); off the
+I/O threads (rule 1: a pipeline's dispatcher runs on a thread of its own, its checkpoint file is
+written there, its connectors' network on akio's asynchronous clients); wire protocols written in
+Rust, no drivers (rule 20 holds them to a decision note when one is wanted); one record model, with
+fit's canonical JSON form, so that a record, a checkpoint and a dead letter read the same in fit
+and akit; off by default. A new crate, `akit-sync`, holds the runtime and the test connectors;
+each family of connectors gets a crate of its own (`akit-sync-mysql` and the like) when it starts,
+so that sessions working on different connectors do not touch the same files.
+
+The iterations follow fit's, one akit iteration for each of fit's, in fit's order. Each is written
+out in full here when it starts, from fit's section; the table holds the rest. fit's benchmarks
+(its I193 and the benchmark half of I222) are the maintainer's benchmark tasks (rule 30): their
+iterations port the harness and leave the runs to those tasks.
+
+| akit | fit | What |
+| --- | --- | --- |
+| I170 | I163 | decision 036; records, pipelines and checkpoints |
+| I171 | I164 | the built-in transforms |
+| I172, I172b | I165, I165b | WASM plugins for sync: transforms, codecs and connectors, on akio-wasm |
+| I173 | I166 | files as a source and a sink |
+| I174 | I167 | batch jobs, as DataX runs them |
+| I175 | I168 | Elasticsearch and OpenSearch as a sink |
+| I176 | I169 | Elasticsearch and OpenSearch as a source |
+| I177 | I170 | ClickHouse as a sink and a source |
+| I178 | I171 | HTTP as a source and a sink |
+| I179 | I172 | a MySQL client: connections, authentication and queries |
+| I180 | I173 | the MySQL binlog: events and values |
+| I181 | I174 | MySQL and MariaDB as a source |
+| I182 | I175 | the MySQL snapshot and its hand-over to the binlog |
+| I183 | I176 | MySQL and TiDB as a sink |
+| I184 | I177 | a PostgreSQL client |
+| I185 | I178 | PostgreSQL as a source |
+| I186 | I179 | the PostgreSQL snapshot |
+| I187 | I180 | PostgreSQL as a sink |
+| I188 | I181 | a MongoDB client: BSON and OP_MSG |
+| I189 | I182 | MongoDB as a source |
+| I190, I190b | I183, I183b | MongoDB as a sink; one set of MongoDB connection params |
+| I191 | I184 | a Kafka client |
+| I192 | I185 | Kafka as a source and a sink; TiDB through TiCDC |
+| I193 | I186 | Redis as a source and a sink |
+| I194 | I187 | S3 and compatibles as a source and a sink |
+| I195, I195b | I188, I188b | the Admin API and `akit sync`; connection tests |
+| I196 | I189 | metrics, logs and dead letters |
+| I197 | I190 | the console's Sync pages |
+| I198 | I191 | exactly once into transactional sinks |
+| I199 | I192 | the interoperability and recovery matrix |
+| I200 | I193 | the benchmarks' harness (the runs are the maintainer's) |
+| I201 | I194 | Sync's documentation and examples |
+| I202 | I211 | RabbitMQ as a source and a sink |
+| I203 | I212 | NATS JetStream as a source and a sink |
+| I204 | I213 | Apache Pulsar as a source and a sink |
+| I205 | I214 | MQTT as a source and a sink |
+| I206 | I215 | a SQL Server client: TDS, authentication and queries |
+| I207 | I216 | SQL Server as a source |
+| I208 | I217 | SQL Server as a sink |
+| I209 | I218 | Doris and StarRocks as a sink and a source |
+| I210 | I219 | Loki and OpenTelemetry logs as sinks |
+| I211 | I220 | InfluxDB and TDengine as sinks |
+| I212 | I221 | vector databases as sinks: Milvus and Qdrant |
+| I213 | I222 | the second round in the matrix and the docs |
+
+### I170 Sync I: records, pipelines and checkpoints
+
+- **Do**: fit's decision 036 and I163 in a new crate `akit-sync`: the record and its typed values,
+  with fit's canonical JSON form; `sync` in the config (`state_dir` and `pipelines`: the source,
+  transforms, sinks, `mode` `stream` or `once`, `on_error` `stop`, `skip` or `dead_letter`, the
+  queue and batch bounds, `retry`, `checkpoint_interval`), read as strictly as the rest, its
+  connectors modules of `sync.sources`, `sync.sinks` and `sync.transforms` in the registry; the
+  runtime: a source feeds the queue, transforms run in order, each sink batches by records, bytes
+  and time and acknowledges; acknowledgements move a watermark of contiguous positions that never
+  falls inside a transaction; the checkpoint written to `<state_dir>/<pipeline>.json` (a temporary
+  file, `fsync`, rename) at most every `checkpoint_interval` and when the pipeline stops, and the
+  pipeline starting from it; retries with backoff, then `on_error`; the `generate` source and the
+  `memory` and `stdout` sinks; the `sync` role run by `akit run` (I100's host), a reload adding,
+  removing and restarting only the pipelines whose settings changed. A dispatcher thread a
+  pipeline, the source and sinks on threads of their own where they block; nothing on an I/O
+  thread.
+- **Done when**: fit's `sync` tests of I163 pass ported: records from `generate` to two sinks and
+  the checkpoint the minimum both acknowledged; a sink failing mid-batch, a crash between a write
+  and a checkpoint, and crashes at fit's six named points lose nothing and replay only after the
+  checkpoint; a checkpoint never inside a transaction; a full queue stops the source, memory within
+  the bounds under a stalled sink; `once` stops at the source's end with its checkpoint written;
+  `dead_letter` writes the record and its error; a reload restarts only changed pipelines. fit's
+  checkpoint files read by akit and akit's by fit.
+- **Touches**: `akit-sync` (new), `akit-config` (`sync`), `akit-roles`, `akit`, `tests/compat`,
+  `docs/reference`.
+- **fit**: `sync/record.go`, `json.go`, `pipeline.go`, `checkpoint.go`, `connector.go`,
+  `deadletters.go`, `config/sync.go`; I163.
+- **Status**: not started.
+
+### I171 Sync II: the built-in transforms
+
+- **Do**: fit's I164: `filter`, `route`, `fields`, `key`, `cast`, `mask` and `envelope`, each a
+  module of `sync.transforms`, chained in order, a record copied once a chain; a `key` built from a
+  field an earlier transform removes refused when the config is checked.
+- **Done when**: fit's `sync/transform_test.go` passes ported.
+- **Touches**: `akit-sync`, `docs/reference`.
+- **fit**: `sync/transform*.go`; I164.
+- **Status**: not started.

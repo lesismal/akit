@@ -1125,7 +1125,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | 8 | 集群管理 | I140–I150, I153 | [I130–I139c](#集群管理)：配置、成员需要什么、管理端及其成员、页面、分组、模板、带健康门槛的发布、漂移和告警、角色、NAT 之后的成员、指标和 CLI；I153 随 AI 助手路线 |
 | 9 | AI 助手 | I124–I130, I152–I154 | [I160–I169](#ai-助手)：`admin.assistant` 和模块 `ai`、模型客户端、对话和读取工具、提案和审计日志、技能、问 AI 与迁移、MCP 服务器、在页面上编辑、媒体库的工具、跨集群的助手（fit 的 I153） |
 | 10 | BitTorrent | I196–I210 | [I150–I159](#bittorrent)：配置中的角色、基于 `akio-bittorrent` 的 tracker 和客户端、添加种子、时间表和访问控制、`bt_stream`、发布、Admin API 和事件、页面、RSS |
-| 11 | 数据同步 | I163–I194, I211–I222 | 先做流水线核心和检查点，再按 fit 的顺序做连接器 |
+| 11 | 数据同步 | I163–I194, I211–I222 | [I170–I213](#同步sync)：先做流水线核心和检查点，再按 fit 的顺序做连接器 |
 | 12 | Prefork 与 NUMA | fit 中已规划 | 取消（2026-11-25）：akit 不使用 prefork，akio 已删除 `akio-prefork`。不再计划。 |
 | 13 | P2P 与 VPN | I84–I103 | 待 fit 的这条路线完成后 |
 
@@ -2362,3 +2362,95 @@ fit 的 I124–I130 和 I152–I154（fit 的 [工作台中的 AI
 - **涉及**：`akit-assistant`、`akit-cluster`、`docs`。
 - **fit**：`assistant/tools_cluster.go`、`cluster/assistant.go`；I153。
 - **状态**：done（2026-11-29）；见进展日志。
+
+### 同步（Sync）
+
+fit 的 I163–I194 和 I211–I222（其[决定 036](https://github.com/lesismal/fit/blob/main/docs/decisions/036-sync.md)、
+包 `sync` 和 `config/sync.go`）：把记录从源经过转换送到目标的管道，像 Filebeat、Canal、Debezium 和 DataX
+那样，用检查点证明至少一次的投递。fit 的原则同样约束 akit，并按其顺序：不丢数据（只有每个目标都确认了到某个
+位置为止的每条记录，才保存这个位置，且从不落在事务中间）；一切有界（队列按记录数和字节数，批次按记录数、
+字节数和时间）；不在 I/O 线程上（规则 1：管道的分发器运行在自己的线程上，检查点文件在那里写，连接器的网络走
+akio 的异步客户端）；线协议用 Rust 自己实现，不用驱动（需要时规则 20 要求写决定说明）；一种记录模型，采用 fit
+的规范 JSON 形式，使记录、检查点和死信在 fit 和 akit 中读起来相同；默认关闭。新 crate `akit-sync` 包含运行时和
+测试用连接器；每类连接器开始时各有自己的 crate（如 `akit-sync-mysql`），这样处理不同连接器的会话不会改动同样
+的文件。
+
+迭代与 fit 的一一对应，按 fit 的顺序。每个迭代开始时在这里根据 fit 的章节写全；其余的在表中。fit 的基准测试
+（其 I193 和 I222 中的基准部分）属于维护者的基准任务（规则 30）：对应的迭代移植测试框架，运行留给那些任务。
+
+| akit | fit | 内容 |
+| --- | --- | --- |
+| I170 | I163 | 决定 036；记录、管道和检查点 |
+| I171 | I164 | 内置转换 |
+| I172、I172b | I165、I165b | 同步的 WASM 插件：转换、编解码器和连接器，基于 akio-wasm |
+| I173 | I166 | 文件作为源和目标 |
+| I174 | I167 | 批处理作业，如 DataX 那样运行 |
+| I175 | I168 | Elasticsearch 和 OpenSearch 作为目标 |
+| I176 | I169 | Elasticsearch 和 OpenSearch 作为源 |
+| I177 | I170 | ClickHouse 作为目标和源 |
+| I178 | I171 | HTTP 作为源和目标 |
+| I179 | I172 | MySQL 客户端：连接、认证和查询 |
+| I180 | I173 | MySQL binlog：事件和值 |
+| I181 | I174 | MySQL 和 MariaDB 作为源 |
+| I182 | I175 | MySQL 快照及其到 binlog 的交接 |
+| I183 | I176 | MySQL 和 TiDB 作为目标 |
+| I184 | I177 | PostgreSQL 客户端 |
+| I185 | I178 | PostgreSQL 作为源 |
+| I186 | I179 | PostgreSQL 快照 |
+| I187 | I180 | PostgreSQL 作为目标 |
+| I188 | I181 | MongoDB 客户端：BSON 和 OP_MSG |
+| I189 | I182 | MongoDB 作为源 |
+| I190、I190b | I183、I183b | MongoDB 作为目标；统一的 MongoDB 连接参数 |
+| I191 | I184 | Kafka 客户端 |
+| I192 | I185 | Kafka 作为源和目标；经 TiCDC 接入 TiDB |
+| I193 | I186 | Redis 作为源和目标 |
+| I194 | I187 | S3 及兼容存储作为源和目标 |
+| I195、I195b | I188、I188b | Admin API 和 `akit sync`；连接测试 |
+| I196 | I189 | 指标、日志和死信 |
+| I197 | I190 | 控制台的同步页面 |
+| I198 | I191 | 写入事务型目标的恰好一次 |
+| I199 | I192 | 互操作与恢复矩阵 |
+| I200 | I193 | 基准测试框架（运行属于维护者） |
+| I201 | I194 | 同步的文档和示例 |
+| I202 | I211 | RabbitMQ 作为源和目标 |
+| I203 | I212 | NATS JetStream 作为源和目标 |
+| I204 | I213 | Apache Pulsar 作为源和目标 |
+| I205 | I214 | MQTT 作为源和目标 |
+| I206 | I215 | SQL Server 客户端：TDS、认证和查询 |
+| I207 | I216 | SQL Server 作为源 |
+| I208 | I217 | SQL Server 作为目标 |
+| I209 | I218 | Doris 和 StarRocks 作为目标和源 |
+| I210 | I219 | Loki 和 OpenTelemetry 日志作为目标 |
+| I211 | I220 | InfluxDB 和 TDengine 作为目标 |
+| I212 | I221 | 向量数据库作为目标：Milvus 和 Qdrant |
+| I213 | I222 | 矩阵的第二轮和文档 |
+
+### I170 同步 I：记录、管道和检查点
+
+- **做什么**：在新 crate `akit-sync` 中实现 fit 的决定 036 和 I163：记录及其类型化的值，带 fit 的规范 JSON
+  形式；配置中的 `sync`（`state_dir` 和 `pipelines`：源、转换、目标、`mode` 取 `stream` 或 `once`、`on_error`
+  取 `stop`、`skip` 或 `dead_letter`、队列和批次的上限、`retry`、`checkpoint_interval`），和其他部分一样严格
+  读取，其连接器是注册表中 `sync.sources`、`sync.sinks` 和 `sync.transforms` 的模块；运行时：源向队列送记录，
+  转换依次执行，每个目标按记录数、字节数和时间分批并确认；确认推进一个由连续位置构成、从不落在事务中间的水位；
+  检查点写入 `<state_dir>/<pipeline>.json`（临时文件、`fsync`、重命名），至多每 `checkpoint_interval` 一次，
+  以及管道停止时，管道从它开始；带退避的重试，然后按 `on_error` 处理；`generate` 源以及 `memory` 和 `stdout`
+  目标；由 `akit run` 运行的 `sync` 角色（I100 的宿主），重载只添加、移除和重启设置有变化的管道。每个管道一个
+  分发线程，会阻塞的源和目标各自在自己的线程上；不在任何 I/O 线程上。
+- **完成标准**：移植的 fit 的 I163 `sync` 测试通过：记录从 `generate` 送到两个目标，检查点是两者都确认的最小值；
+  目标在批次中途失败、写入与检查点之间崩溃、以及在 fit 的六个命名点崩溃，都不丢数据，只重放检查点之后的记录；
+  检查点从不落在事务中间；队列满时源停止，目标停滞时内存不超过上限；`once` 在源结束时停止并写好检查点；
+  `dead_letter` 写入记录及其错误；重载只重启有变化的管道。akit 能读 fit 的检查点文件，fit 能读 akit 的。
+- **涉及**：`akit-sync`（新）、`akit-config`（`sync`）、`akit-roles`、`akit`、`tests/compat`、`docs/reference`。
+- **fit**：`sync/record.go`、`json.go`、`pipeline.go`、`checkpoint.go`、`connector.go`、`deadletters.go`、
+  `config/sync.go`；I163。
+- **状态**：未开始。
+
+### I171 同步 II：内置转换
+
+- **做什么**：fit 的 I164：`filter`、`route`、`fields`、`key`、`cast`、`mask` 和 `envelope`，每个都是
+  `sync.transforms` 的模块，按顺序串联，一条链只复制记录一次；由前面的转换移除的字段构造的 `key` 在检查配置时
+  拒绝。
+- **完成标准**：移植的 fit 的 `sync/transform_test.go` 通过。
+- **涉及**：`akit-sync`、`docs/reference`。
+- **fit**：`sync/transform*.go`；I164。
+- **状态**：未开始。
