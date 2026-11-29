@@ -31,6 +31,12 @@
   标记为 v1 新增项。测试：`akit-config` `v1.rs` 的 `engine_scheduling`、`akit-listener` `limits.rs` 的
   `engine_scheduling`（event loops 下 akio 可以调整监听器的线程数，work stealing 下不行）。需要测量的：
   没有新的，决定 092 的 A/B 已经比较了两者。
+- fit 的 hub 也有 akit 在 `c4369f34` 修复的问题（读于 fit `a6a7b61f`）：它的 `nodesVersion` 从 0 开始
+  （`tunnel/hub/hub.go`），所以在有 node 注册之前，proxy 的 `nodes` 调用得到的应答版本为 0，而
+  `proto.NodeList.Older` 从不认为版本 0 的列表更旧。若这个应答在第一次注册的 notify 之后才被处理（fit 的
+  proxy 在发起调用的 goroutine 里处理应答，在读循环里处理 notify），它会覆盖更新的列表，proxy 直到下一次
+  变化之前都不知道这个 node。像 akit 的 `HubState::new` 那样让 hub 的列表从 1 开始计数即可修复；这里没有
+  修改 fit，这个发现交由 fit 处理。
 
 ### 2026-11-29：I169，助手 X：跨集群
 

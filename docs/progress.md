@@ -34,6 +34,13 @@ done and where the work differs from the plan.
   `limits.rs` `engine_scheduling` (event loops let akio resize a listener's threads, work
   stealing does not). What should be measured: nothing new; decision 092's A/B already compares
   the two.
+- fit's hub has the bug akit's fixed in `c4369f34` (read at fit `a6a7b61f`): its
+  `nodesVersion` starts at 0 (`tunnel/hub/hub.go`), so until a node registers the answer to a
+  proxy's `nodes` call carries version 0, and `proto.NodeList.Older` never finds a version 0 list
+  older. That answer, taken after the notify of the first registration (fit's proxy takes a
+  call's answer on the calling goroutine, a notify on its read loop), overwrites the newer list,
+  and the proxy does not know the node until the next change. Counting the hub's lists from 1,
+  as akit's `HubState::new` does, fixes it; fit is not changed here, the finding is fit's to take.
 
 ### 2026-11-29: I169, the assistant X: across a cluster
 
