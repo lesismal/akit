@@ -124,12 +124,12 @@ first; its status here records the branch, then the akio commit akit pins.
 | A267 | akio-media's WHEP: an offer for a stream with no publisher held until one comes, within a wait (and a bound on those held), and a viewer whose publisher leaves kept for the next one within a wait | requested by I124 | 10, 11, 19 | I124 |
 | A268 | An `RtcServer` on a UDP listener bound to port 0: its host candidates taking the port the listener bound | on akio's main (`932474df`, akio's ADR-192), not pinned yet | 19 | I124 |
 | A264 | akio-media's RTSP server: a hook on each request (its method, URL, `Authorization` and the connection's session) that may answer it; DESCRIBE asked of the hub's play hook; an idle deadline for a connection without a session | requested by I120 | 4, 19 | I122 |
-| A283 | The BitTorrent client on the caller's engine (fit's fib A79) | requested; stopgap: the client on an engine of its own | 16 | I152 |
-| A284 | The BitTorrent client's peers refused by address, its connections and dials bounded, its limits changed at run time (fib's A77, A78) | requested; until then the client's `access`, `max_conns`, `max_half_open` and `disk_queue_bytes` are refused as not supported yet | 11 | I152, I154 |
-| A285 | The tracker server's store: a bound of all its peers, bounds and TTL changed in place, its torrents listed and counted (fib's A85) | requested; until then `max_peers` is refused, and a change of the bounds makes a new store | 11 | I151 |
-| A286 | A torrent's own storage directory for a magnet link, once its info arrives (fib's `StorageOpener`) | requested | — | I153 |
-| A287 | A reader of a torrent's bytes that waits for their pieces and asks for them first, and file priorities | requested | 1 | I155 |
-| A288 | A torrent's trackers with their announces, its peer sources and web seeds' state, and a recheck in place (fib's A87, A88); a builder of chosen files that stops | requested | — | I157, I156 |
+| A283 | The BitTorrent client on the caller's engine (fit's fib A79) | on akio's main, not pinned yet (akio `55a687f1`, ADR-196): `ClientConfig::engine` | 16 | I152 |
+| A284 | The BitTorrent client's peers refused by address, its connections and dials bounded, its limits changed at run time (fib's A77, A78) | on akio's main, not pinned yet (akio `9772e107`, ADR-196): `ClientConfig::filter`, `max_conns`, `max_half_open`, `disk_queue_bytes`; `Client::set_filter`, `refilter`, `set_limits`; `Torrent::set_limits` | 11 | I152, I154 |
+| A285 | The tracker server's store: a bound of all its peers, bounds and TTL changed in place, its torrents listed and counted (fib's A85) | on akio's main, not pinned yet (akio `d6240cd6`, ADR-196): `TrackerConfig::max_total_peers` (akit's `max_peers`), `TrackerServer::set_config`, `peers`, `range`; fib's answers and `allow_fn`/`authorize` | 11 | I151 |
+| A286 | A torrent's own storage directory for a magnet link, once its info arrives (fib's `StorageOpener`) | on akio's main, not pinned yet (akio `7c3e8c43`, ADR-196): `AddOptions::dir`, `storage_opener` | — | I153 |
+| A287 | A reader of a torrent's bytes that waits for their pieces and asks for them first, and file priorities | on akio's main, not pinned yet (akio `906253d3`, ADR-196): `Torrent::reader`, `Reader::read_at`, `set_file_priorities` | 1 | I155 |
+| A288 | A torrent's trackers with their announces, its peer sources and web seeds' state, and a recheck in place (fib's A87, A88); a builder of chosen files that stops | on akio's main, not pinned yet (akio `8f165a95`, ADR-196): `Torrent::trackers`, `web_seeds`, `recheck`, `PeerInfo::source`; `Builder::build_path_files`, `stop_flag` | — | I157, I156 |
 | A277 | A client response's peer certificate chain, and a client TLS verifier that keeps a certificate it refused for the caller to see | on akio's main (`d299b182`, akio's ADR-193), not pinned yet; stopgap until the pin moves: a probe of the member's certificate | 1, 15 | I132–I139c |
 | A295 | akio-media's MP4 reader: a probe that skips the sample tables, and a table's size before it is built | requested; nothing waits for it: a probe parses the whole `moov`, bounded by the library's bounds | 4 | I141 |
 | A296 | A timer a handler can set on its engine | on akio's main (`8dff4488`, akio's ADR-195), not pinned yet; stopgap until the pin moves: akit-media's deadline thread | 1, 4 | I142, I145, I146 |
@@ -2888,6 +2888,8 @@ from the port it got, without the probe; `webrtc.media`'s (I113), which finds it
 too.
 ## A283 The BitTorrent client on the caller's engine
 
+**Done.** On akio's main, not pinned yet (akio `55a687f1`, ADR-196). `ClientConfig::engine: Option<Arc<Engine>>`, a started engine: the client adds its TCP listener (`Engine::add_listener`) and binds its UDP socket (`Engine::bind_udp`, which needs the engine's `udp_client_threads` or a UDP listener, else `InvalidInput`) on one port number, dials and runs its tracker and web-seed clients there, and `Client::close` removes its listener and socket, leaving the engine and other clients running. The role can pass `Host::engine` once akit pins this akio.
+
 **Status.** Requested by I150 (2026-11-27) for I152. Stopgap: the client role runs
 akio-bittorrent's `Client` on the engine `Client::new` makes for it (its I/O threads, one port for
 TCP and UDP), beside the listeners' engine, recorded in [progress](progress.md).
@@ -2911,6 +2913,8 @@ another client on it running.
 do, and its port joins the listeners' engine.
 
 ## A284 The BitTorrent client's peers refused by address, its connections bounded, its limits changed at run time
+
+**Done.** On akio's main, not pinned yet (akio `9772e107` and `0c0f3409`, ADR-196), as suggested. `ClientConfig::filter: Option<PeerFilter>` (`true` allows; a refused peer is closed as its TCP connection opens, its uTP connection ignored, never dialed nor remembered, its DHT queries unanswered), `Client::set_filter` and `refilter`; `ClientConfig::max_conns` (200), `max_half_open` (32), `disk_queue_bytes` (64 MiB); `Client::limits`/`set_limits(Limits)` and `Torrent::limits`/`set_limits(TorrentLimits)` change the bounds, upload slots and rates in place, keeping the peers (past a lowered bound the peers that moved the fewest bytes go); `Client::connections`, `half_open`, `disk_queued`. One difference from fib: past `disk_queue_bytes` akio stops requesting blocks instead of holding the peers' reads (uTP has no read hold); the bytes stay bounded by the bound plus the blocks already asked for.
 
 **Status.** Requested by I150 (2026-11-27) for I152 and I154. Until then akit refuses the client's
 `access`, `limits.max_conns`, `limits.max_half_open` and `disk_queue_bytes` as not supported yet,
@@ -2937,6 +2941,8 @@ the connection counts, upload slots and rates.
 apply and refilters, and moves its limits in place.
 
 ## A285 The tracker server's store: a bound of all its peers, bounds changed in place, its torrents listed
+
+**Done.** On akio's main, not pinned yet (akio `d6240cd6`, ADR-196). The bound of all peers is `TrackerConfig::max_total_peers` (500,000): akio's `max_peers` already meant the most peers an answer gives (fib's `MaxNumWant`), so akit's `max_peers` maps to `max_total_peers`. `TrackerServer::set_config`/`config` keep the swarms, `peers()` counts the peers, `range(|InfoHash, ScrapeStats| -> bool)` walks the swarms. `http()` and `udp()` answer as fib's (compact unless `0`, a missing `left` a leecher, `default_num_want` 50, `min_interval`, `external ip`, `peers6`, `tracker is full`, `unregistered torrent`, fib's reasons for a bad query, a UDP answer within 1,400 bytes, a stale connection ID dropped), and `TrackerConfig::allow_fn` and `authorize` (`TrackerAuth` with the request's passkey) refuse with their reasons. UDP requests carry no URL (BEP 41's URL data is not read), so `authorize` sees an empty URL for them.
 
 **Status.** Requested by I150 (2026-11-27) for I151. Until then akit refuses the tracker's
 `max_peers`, and a change of `max_torrents`, `max_peers_per_torrent` or `peer_ttl` makes a new
@@ -2969,6 +2975,8 @@ hooks for an info hash allowed and a request authorized (`TrackerConfig::allow_f
 
 ## A286 A torrent's own storage directory for a magnet link
 
+**Done.** On akio's main, not pinned yet (akio `7c3e8c43`, ADR-196), both suggestions: `AddOptions::dir` (the directory the torrent's `FileStorage` is made below once its info is known, a magnet link's too) and `AddOptions::storage_opener` (`StorageOpener`, called once with the `Info`).
+
 **Status.** Requested by I150 (2026-11-27) for I153. Stopgap (I153, recorded in
 [progress](progress.md)): a magnet link added in a category downloads where the client was made
 to until its metadata comes; the client's event wakes the role's manager, which removes the
@@ -2991,6 +2999,8 @@ link.
 
 ## A287 A reader of a torrent's bytes that waits for their pieces, and file priorities
 
+**Done.** On akio's main, not pinned yet (akio `906253d3`, ADR-196). `Torrent::reader(file) -> Option<Reader>`; `Reader::read_at(offset, len, done)` asks for its pieces before any other and calls `done` on the client's disk pool once they are had and checked; `set_readahead` (4 MiB by default) asks for the pieces after it next, in order; waiting reads are bounded (1,024 per torrent, then `WouldBlock`) and fail with `Interrupted` when the torrent is removed or the client closed. `Torrent::set_file_priorities(&[FilePriority::{Skip, Normal, High}])` (set before a magnet's info, applied when it comes), `file_priorities`, `is_wanted_complete`.
+
 **Status.** Requested by I150 (2026-11-27) for I155.
 
 **Problem.** fit's `bt_stream` plays a torrent's file while it downloads: a reader (fib's
@@ -3006,6 +3016,8 @@ on the pool once the pieces are verified, a readahead bound, and `Torrent::set_f
 **How akit would use it.** `bt_stream` answers ranges from it, never waiting on an I/O thread.
 
 ## A288 A torrent's trackers and web seeds' state, and a recheck in place
+
+**Done.** On akio's main, not pinned yet (akio `8f165a95`, ADR-196). `Torrent::trackers() -> Vec<TrackerState>` (last and next announce, interval, in flight, announces, failures and last error, peers, seeders, leechers), `Torrent::web_seeds() -> Vec<WebSeedState>`, `PeerInfo::source: PeerSource` (`Tracker`, `Dht`, `Pex`, `Lsd`, `Incoming`, `Manual`), `Torrent::reannounce`, and `Torrent::recheck()` in place on the disk pool (the peers are dropped and dialed again after). For I156: `metainfo::Builder::build_path_files(root, files)` builds a torrent of listed files below a root, and `Builder::stop_flag(Arc<AtomicBool>)` stops a build part way with `MetaError::Stopped`.
 
 **Status.** Requested by I150 (2026-11-27) for I157.
 

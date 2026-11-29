@@ -123,12 +123,12 @@
 | A267 | akio-media 的 WHEP：对没有推流者的流的 offer 保持到推流者出现（在等待期限内，且对保持的数量设上限），推流者离开时观众在等待期限内等下一个推流者 | 由 I124 提出 | 10, 11, 19 | I124 |
 | A268 | 绑定在端口 0 的 UDP 监听器上的 `RtcServer`：其 host 候选取监听器实际绑定的端口 | 已在 akio 的 main（`932474df`，akio 的 ADR-192），尚未固定 | 19 | I124 |
 | A264 | akio-media 的 RTSP 服务器：每个请求（其方法、URL、`Authorization` 和连接的会话）上的钩子，可以答复该请求；DESCRIBE 经过 hub 的播放钩子；无会话连接的空闲期限 | 由 I120 提出 | 4, 19 | I122 |
-| A283 | 运行在调用者引擎上的 BitTorrent 客户端（fit 向 fib 提出的 A79） | 已提出；临时做法：客户端使用它自己的引擎 | 16 | I152 |
-| A284 | BitTorrent 客户端按地址拒绝 peer、限制其连接数和同时拨号数、在运行时修改其限制（fib 的 A77、A78） | 已提出；在此之前客户端的 `access`、`max_conns`、`max_half_open` 和 `disk_queue_bytes` 以"尚不支持"拒绝 | 11 | I152, I154 |
-| A285 | tracker 服务器的存储：所有 peer 的上限、原地修改上限和 TTL、列出并计数其种子（fib 的 A85） | 已提出；在此之前 `max_peers` 被拒绝，上限的变化会建立新存储 | 11 | I151 |
-| A286 | 磁力链接的种子在其 info 到达后使用自己的存储目录（fib 的 `StorageOpener`） | 已提出 | — | I153 |
-| A287 | 等待分片并优先请求它们的种子字节读取器，以及文件优先级 | 已提出 | 1 | I155 |
-| A288 | 种子的 tracker 及其 announce、peer 来源和 web seed 的状态，以及原地重新校验（fib 的 A87、A88）；构建选定文件、可停止的构建器 | 已提出 | — | I157, I156 |
+| A283 | 运行在调用者引擎上的 BitTorrent 客户端（fit 向 fib 提出的 A79） | 已进入 akio 的 main，尚未锁定（akio `55a687f1`，ADR-196）：`ClientConfig::engine` | 16 | I152 |
+| A284 | BitTorrent 客户端按地址拒绝 peer、限制其连接数和同时拨号数、在运行时修改其限制（fib 的 A77、A78） | 已进入 akio 的 main，尚未锁定（akio `9772e107`，ADR-196）：`ClientConfig::filter`、`max_conns`、`max_half_open`、`disk_queue_bytes`；`Client::set_filter`、`refilter`、`set_limits`；`Torrent::set_limits` | 11 | I152, I154 |
+| A285 | tracker 服务器的存储：所有 peer 的上限、原地修改上限和 TTL、列出并计数其种子（fib 的 A85） | 已进入 akio 的 main，尚未锁定（akio `d6240cd6`，ADR-196）：`TrackerConfig::max_total_peers`（即 akit 的 `max_peers`）、`TrackerServer::set_config`、`peers`、`range`；与 fib 一致的应答及 `allow_fn`/`authorize` | 11 | I151 |
+| A286 | 磁力链接的种子在其 info 到达后使用自己的存储目录（fib 的 `StorageOpener`） | 已进入 akio 的 main，尚未锁定（akio `7c3e8c43`，ADR-196）：`AddOptions::dir`、`storage_opener` | — | I153 |
+| A287 | 等待分片并优先请求它们的种子字节读取器，以及文件优先级 | 已进入 akio 的 main，尚未锁定（akio `906253d3`，ADR-196）：`Torrent::reader`、`Reader::read_at`、`set_file_priorities` | 1 | I155 |
+| A288 | 种子的 tracker 及其 announce、peer 来源和 web seed 的状态，以及原地重新校验（fib 的 A87、A88）；构建选定文件、可停止的构建器 | 已进入 akio 的 main，尚未锁定（akio `8f165a95`，ADR-196）：`Torrent::trackers`、`web_seeds`、`recheck`、`PeerInfo::source`；`Builder::build_path_files`、`stop_flag` | — | I157, I156 |
 | A277 | 客户端响应所在连接的对端证书链，以及能把被拒绝的证书留给调用方查看的客户端 TLS 校验 | 已在 akio 的 main（`d299b182`，akio 的 ADR-193），尚未固定；固定前的权宜做法：探测成员的证书 | 1, 15 | I132–I139c |
 | A295 | akio-media 的 MP4 读取器：跳过样本表的探测，以及构建之前就知道表的大小 | 已提出；没有什么等待它：探测解析整个 `moov`，受媒体库的上限约束 | 4 | I141 |
 | A296 | 处理器可在其引擎上设置的定时器 | 已在 akio 的 main（`8dff4488`，akio 的 ADR-195），尚未固定；固定前的权宜做法：akit-media 的计时线程 | 1, 4 | I142, I145, I146 |
@@ -2316,6 +2316,8 @@ ADR-192），尚未固定，按建议实现：`RtcServer::set_host_candidates(&s
 **akit 如何使用。** 按配置绑定角色的 WebRTC 监听器，从它得到的端口取候选，不再探测；以同样方式找端口的 `webrtc.media`（I113）也一样。
 ## A283 运行在调用者引擎上的 BitTorrent 客户端
 
+**完成。** 已进入 akio 的 main，尚未锁定（akio `55a687f1`，ADR-196）。`ClientConfig::engine: Option<Arc<Engine>>`，一个已启动的引擎：客户端在同一端口号上添加 TCP 监听器（`Engine::add_listener`）并绑定 UDP socket（`Engine::bind_udp`，需要引擎有 `udp_client_threads` 或 UDP 监听器，否则 `InvalidInput`），在其上拨号并运行 tracker 和 web seed 客户端；`Client::close` 移除其监听器和 socket，引擎和其他客户端继续运行。akit 锁定该版本的 akio 后，角色即可传入 `Host::engine`。
+
 **状态。** 由 I150 为 I152 提出（2026-11-27）。临时做法：客户端角色在 `Client::new` 为它建立的引擎上运行
 akio-bittorrent 的 `Client`（它自己的 I/O 线程，TCP 和 UDP 同一个端口），与监听器的引擎并列，记录在[进度](progress.zh-CN.md)中。
 
@@ -2334,6 +2336,8 @@ akio-bittorrent 的 `Client`（它自己的 I/O 线程，TCP 和 UDP 同一个�
 
 ## A284 BitTorrent 客户端按地址拒绝 peer、限制其连接、在运行时修改其限制
 
+**完成。** 已进入 akio 的 main，尚未锁定（akio `9772e107` 和 `0c0f3409`，ADR-196），按建议实现。`ClientConfig::filter: Option<PeerFilter>`（`true` 为允许；被拒绝的 peer 在 TCP 连接打开时即关闭，其 uTP 连接被忽略，从不拨号也不记下，其 DHT 查询不应答），`Client::set_filter` 和 `refilter`；`ClientConfig::max_conns`（200）、`max_half_open`（32）、`disk_queue_bytes`（64 MiB）；`Client::limits`/`set_limits(Limits)` 和 `Torrent::limits`/`set_limits(TorrentLimits)` 原地修改上限、上传名额和速率并保留 peer（调低后断开传输字节最少的 peer）；`Client::connections`、`half_open`、`disk_queued`。与 fib 的一处不同：超过 `disk_queue_bytes` 时 akio 停止请求块，而不是暂停读 peer（uTP 没有暂停读）；字节数仍以上限加已请求的块为界。
+
 **状态。** 由 I150 为 I152 和 I154 提出（2026-11-27）。在此之前 akit 把客户端的 `access`、`limits.max_conns`、`limits.max_half_open`
 和 `disk_queue_bytes` 以"尚不支持"拒绝，`max_conns_per_torrent` 或 `upload_slots` 的变化会建立新客户端。
 
@@ -2351,6 +2355,8 @@ akio-bittorrent 的 `Client`（它自己的 I/O 线程，TCP 和 UDP 同一个�
 **akit 的用法。** 角色在每次应用配置时根据其 `access` 和全局访问控制设置过滤器并重新过滤，原地修改其限制。
 
 ## A285 tracker 服务器的存储：所有 peer 的上限、原地修改上限、列出种子
+
+**完成。** 已进入 akio 的 main，尚未锁定（akio `d6240cd6`，ADR-196）。所有 peer 的上限是 `TrackerConfig::max_total_peers`（500,000）：akio 的 `max_peers` 已表示一次应答给出的最多 peer 数（fib 的 `MaxNumWant`），所以 akit 的 `max_peers` 对应 `max_total_peers`。`TrackerServer::set_config`/`config` 保留 swarm，`peers()` 统计 peer 数，`range(|InfoHash, ScrapeStats| -> bool)` 遍历 swarm。`http()` 和 `udp()` 按 fib 的方式应答（除非 `0` 否则紧凑、缺少 `left` 视为下载者、`default_num_want` 50、`min_interval`、`external ip`、`peers6`、`tracker is full`、`unregistered torrent`、错误查询用 fib 的原因、UDP 应答不超过 1,400 字节、过期的连接 ID 被丢弃），`TrackerConfig::allow_fn` 和 `authorize`（`TrackerAuth`，含请求的 passkey）以各自的原因拒绝。UDP 请求不带 URL（不读取 BEP 41 的 URL 数据），因此 `authorize` 对它们看到空 URL。
 
 **状态。** 由 I150 为 I151 提出（2026-11-27）。在此之前 akit 拒绝 tracker 的 `max_peers`，`max_torrents`、`max_peers_per_torrent`
 或 `peer_ttl` 的变化会建立新的 `TrackerServer`，其 swarm 从空开始（fit 的 I201 在 fib 的 A85 之前也是如此）。
@@ -2375,6 +2381,8 @@ hash 和授权请求的钩子（`TrackerConfig::allow_fn`、`authorize`），其
 
 ## A286 磁力链接的种子使用自己的存储目录
 
+**完成。** 已进入 akio 的 main，尚未锁定（akio `7c3e8c43`，ADR-196），两种建议都实现了：`AddOptions::dir`（info 确定后在该目录下创建种子的 `FileStorage`，磁力链接同样适用）和 `AddOptions::storage_opener`（`StorageOpener`，以 `Info` 调用一次）。
+
 **状态。** 由 I150 为 I153 提出（2026-11-27）。临时做法（I153，记录在[进度](progress.zh-CN.md)中）：以某个分类添加的磁力
 链接在其元数据到达之前下载到建立客户端时的目录；客户端的事件唤醒角色的管理线程，它把种子从客户端中移除、删除其在那里写下的内容，
 再以其 .torrent 把它添加到分类的目录中，重新拨号其 peer。
@@ -2391,6 +2399,8 @@ hash 和授权请求的钩子（`TrackerConfig::allow_fn`、`authorize`），其
 
 ## A287 等待分片的种子字节读取器，以及文件优先级
 
+**完成。** 已进入 akio 的 main，尚未锁定（akio `906253d3`，ADR-196）。`Torrent::reader(file) -> Option<Reader>`；`Reader::read_at(offset, len, done)` 先于其他分片请求所需分片，在分片拥有并校验后于客户端的磁盘池上调用 `done`；`set_readahead`（默认 4 MiB）接着按顺序请求其后的分片；等待中的读有上限（每个种子 1,024 个，之后 `WouldBlock`），种子被移除或客户端关闭时以 `Interrupted` 失败。`Torrent::set_file_priorities(&[FilePriority::{Skip, Normal, High}])`（可在磁力链接的 info 到达前设置，到达后生效）、`file_priorities`、`is_wanted_complete`。
+
 **状态。** 由 I150 为 I155 提出（2026-11-27）。
 
 **问题。** fit 的 `bt_stream` 在种子下载期间播放其文件：一个读取器（fib 的 `Reader`），其读取先请求所需的分片并等待它们，预读有上限；
@@ -2404,6 +2414,8 @@ hash 和授权请求的钩子（`TrackerConfig::allow_fn`、`authorize`），其
 **akit 的用法。** `bt_stream` 由它应答范围请求，从不在 I/O 线程上等待。
 
 ## A288 种子的 tracker 和 web seed 的状态，以及原地重新校验
+
+**完成。** 已进入 akio 的 main，尚未锁定（akio `8f165a95`，ADR-196）。`Torrent::trackers() -> Vec<TrackerState>`（上一次和下一次 announce、间隔、是否进行中、成功次数、失败次数和最后的错误、peer、做种者、下载者），`Torrent::web_seeds() -> Vec<WebSeedState>`，`PeerInfo::source: PeerSource`（`Tracker`、`Dht`、`Pex`、`Lsd`、`Incoming`、`Manual`），`Torrent::reannounce`，以及在磁盘池上原地进行的 `Torrent::recheck()`（断开 peer，之后重新拨号）。为 I156：`metainfo::Builder::build_path_files(root, files)` 用根目录下列出的文件构建种子，`Builder::stop_flag(Arc<AtomicBool>)` 让构建中途以 `MetaError::Stopped` 停止。
 
 **状态。** 由 I150 为 I157 提出（2026-11-27）。
 
