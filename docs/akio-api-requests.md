@@ -143,6 +143,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A312 | akio-socks's relays half-close as `akio::relay::Peer` does (ADR-191 phase 3): HTTP/1 CONNECT's raw tunnel (`RawHandler` gaining `on_eof`) and SOCKS sessions pass a side's end of stream on as a FIN after what was relayed, the other side's reply still coming back | on akio's main and pinned (since `ddeac74c`), akio's ADR-191 ("Tunnels pass the half-close on"): `RawHandler::on_eof`, akio-socks's CONNECT tunnel, SOCKS sessions and upstreams call `Relay::eof` under `ProxyConfig::half_close` / `Socks::half_close` (default `true`); forward_proxy's CONNECT and the SOCKS listeners take it as is, and `half_closed_client_gets_the_reply` runs | 9 | I55, I52 |
 | A320 | A torrent's sequential download, and the bytes of each file it has (fib's `SetSequential`, `File.BytesCompleted`) | requested (2026-11-29) | — | I157 |
 | A313 | The hub tells when a stream's slot is free: a hook called once a stream leaves the hub's table, so that a publish the full hub refused can go ahead when players that waited on a path no publisher came to give up | on akio's main and pinned (since `575ab8fe`, akio's ADR-198): `HubConfig::on_stream_removed` | 1, 4 | I145 |
+| A314 | A socket's buffer sizes set and read (akio-sys): `SO_SNDBUF` and `SO_RCVBUF`, safely, so that akit's tests of a peer that stops reading pin their own sockets instead of depending on the host's TCP autotuning | on akio's main and pinned (since `a7ef6314`): `akio_sys::set_buffer_sizes` and `akio_sys::buffer_sizes`; the stalled-peer tests pin their sockets to 64 KiB (`crates/akit-listener/tests/support/stall.rs`) | 14, 18 | — |
 
 ## A1 TCP listeners on a running engine
 
@@ -3463,6 +3464,33 @@ stream leaves the hub's table, with none of the hub's locks held.
 **How akit uses it.** The streaming role sets it to the same channels hook as `on_unpublish`
 (`channels::unpublish_hook`): every channel waiting for its stream or for room claims it on its
 clock's thread. Test `channels::tests::hub_full_waits_for_a_slot`.
+
+## A314 A socket's buffer sizes set and read (akio-sys)
+
+**Status.** Done: on akio's main and pinned (since `a7ef6314`, 2026-11-29): `akio_sys::set_buffer_sizes(&impl AsFd, Option<usize>, Option<usize>)` and `akio_sys::buffer_sizes(&impl AsFd) -> io::Result<(usize, usize)>`. Requested 2026-11-29.
+
+**Problem.** akit's tests of a peer that stops reading (a WebSocket's flood, an upgrade's large
+refusal, the assistant's chat and MCP results, layer 4 relays, the tunnel's console) send many
+megabytes and expect akit to hold the writer back. Linux autotunes a TCP socket's send buffer up
+to `net.ipv4.tcp_wmem[2]` whatever its peer does, and its receive buffer up to `tcp_rmem[2]` as
+the application reads: 16 MiB each on gpu51, where these tests failed alone on both backends once
+host memory pressure stopped keeping the buffers small. A test can bound this only for the sockets
+it owns, by setting their sizes, and akit has no `unsafe` to call `setsockopt` with (rule 14).
+
+**Evidence.** On gpu51, a loopback sender to a peer that reads nothing absorbed 16.6 MB, even with
+the receiver's `SO_RCVBUF` pinned to 64 KiB; with the sender's `SO_SNDBUF` pinned to 64 KiB,
+0.45 MB, and 0.27 MB with both pinned. akio's own stalled-peer tests were fixed the same way
+(akio `c1d16e4c`).
+
+**Suggestion.** Safe wrappers in akio-sys: set a socket's send and receive buffer sizes, each when
+given, and read what the kernel took (Linux doubles a size and caps it at `wmem_max` / `rmem_max`).
+
+**How akit uses it.** Tests only: `crates/akit-listener/tests/support/stall.rs` pins every socket
+a stalled-peer test owns (its clients, its stand-ins' listeners, which on Linux pass their sizes
+to what they accept, and the accepted sockets for macOS) to 64 KiB, and bounds what akit's own
+sockets may hold by the autotuning ceilings read from `/proc/sys/net/ipv4/tcp_wmem` and
+`tcp_rmem` (8 MiB elsewhere). akit's data plane does not set its sockets' sizes.
+
 ## A320 A torrent's sequential download, and the bytes of each file it has
 
 **Status.** Requested by akit (2026-11-29) for I157. Until then the Admin API refuses `sequential` 501 naming A320, and a file's bytes had are given only where the torrent's tell them (one file, every piece, or none).

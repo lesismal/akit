@@ -18,6 +18,9 @@ use std::time::{Duration, Instant};
 
 use akit_roles::host::Manager;
 
+#[path = "../../akit-listener/tests/support/stall.rs"]
+mod stall;
+
 const HASH: &str = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 
 /// A console that sends back what it gets.
@@ -53,25 +56,40 @@ struct Source {
 }
 
 fn pattern(n: usize) -> Vec<u8> {
-    (0..n).map(|i| u8::try_from(i % 251).unwrap()).collect()
+    pattern_at(0, n)
 }
 
-/// A console that, once its one connection sends a byte (the socket connects to the console on the
-/// first bytes a browser sends), writes it `n` bytes of [`pattern`] as fast as they are taken.
+/// `n` bytes of [`pattern`] from its byte `at` on.
+fn pattern_at(at: usize, n: usize) -> Vec<u8> {
+    (at..at + n)
+        .map(|i| u8::try_from(i % 251).unwrap())
+        .collect()
+}
+
+/// A console, its sockets pinned small, that, once its one connection sends a byte (the socket
+/// connects to the console on the first bytes a browser sends), writes it `n` bytes of
+/// [`pattern`] as fast as they are taken, a piece made at a time.
 fn source_console(n: usize) -> (u16, Arc<Source>) {
-    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let l = stall::listener();
     let port = l.local_addr().unwrap().port();
     let src = Arc::new(Source::default());
     let s2 = Arc::clone(&src);
     std::thread::spawn(move || {
         let Ok((mut s, _)) = l.accept() else { return };
+        stall::small(&s);
         let _ = s.read(&mut [0u8; 1]);
-        let data = pattern(n);
-        for chunk in data.chunks(16 << 10) {
-            if s.write_all(chunk).is_err() {
+        const PIECE: usize = 16 << 10;
+        // 251 pieces of 16 KiB are a whole number of the pattern's periods: one ring of them.
+        let ring = pattern(251 * PIECE);
+        let mut at = 0;
+        while at < n {
+            let len = PIECE.min(n - at);
+            let from = at % ring.len();
+            if s.write_all(&ring[from..from + len]).is_err() {
                 break;
             }
-            s2.written.fetch_add(chunk.len(), Ordering::SeqCst);
+            at += len;
+            s2.written.fetch_add(len, Ordering::SeqCst);
         }
         // Its end is when the peer is gone.
         let _ = s.read(&mut [0u8; 1]);
@@ -199,36 +217,48 @@ fn large_transfers_both_ways() {
     }
 }
 
+/// What the relays themselves may keep of a stalled console's bytes, past the kernel's buffers:
+/// each relay's watermark (`akit_tunnel`'s `pace::WATERMARK`, 256 KiB), a link's frames (up to
+/// 4 MiB) and its stream's window (4 MiB) with the acknowledgements behind it, generously.
+const TUNNEL_ALLOWANCE: usize = 16 << 20;
+
 /// A browser that stops reading holds the console back: what the console could write is bounded
 /// by the sockets' buffers and the relays' watermarks, not by what it has to send; all of it
-/// arrives once the browser reads again.
+/// arrives once the browser reads again. The test's sockets are pinned small; akit's own, two on
+/// each of the two hops (console to hub, hub to web proxy), may grow to the kernel's ceilings
+/// ([`stall::bound`]), and the console has twice that bound to send (96 MiB at least, 162 MiB
+/// with gpu51's 16 MiB ceilings, checked as it is read rather than held whole).
 #[test]
 fn a_slow_reader_holds_the_console() {
-    let n = 96 << 20;
+    let bound = stall::bound(2, TUNNEL_ALLOWANCE);
+    let n = stall::payload(bound, 16 << 10, 96 << 20);
     let (con, src) = source_console(n);
     let env = start(con);
     let mut s = TcpStream::connect(("127.0.0.1", env.web)).unwrap();
+    stall::small(&s);
     s.write_all(b"g").unwrap();
     s.set_read_timeout(Some(Duration::from_secs(30))).unwrap();
     let mut first = [0u8; 1];
     s.read_exact(&mut first).unwrap();
-    // Read nothing more for a while: the console stops.
-    std::thread::sleep(Duration::from_millis(1500));
-    let held = src.written.load(Ordering::SeqCst);
-    std::thread::sleep(Duration::from_millis(500));
-    let still = src.written.load(Ordering::SeqCst);
+    // Read nothing more: the console stops.
+    let held = stall::settled("the console's writes", Duration::from_secs(30), || {
+        src.written.load(Ordering::SeqCst)
+    });
     assert!(
-        held < n / 2,
-        "the console wrote {held} of {n} to a reader that stopped"
+        held <= bound,
+        "the console wrote {held} of {n} to a reader that stopped; want at most {bound}"
     );
-    assert!(
-        still <= held.saturating_add(1 << 20),
-        "the console went on: {held}, then {still}"
-    );
-    let mut got = vec![0u8; n - 1];
-    s.read_exact(&mut got).unwrap();
-    let want = pattern(n);
-    assert!(got[..] == want[1..], "the bytes came changed");
+    let mut at = 1;
+    let mut buf = vec![0u8; 1 << 20];
+    while at < n {
+        let len = buf.len().min(n - at);
+        s.read_exact(&mut buf[..len]).unwrap();
+        assert!(
+            buf[..len] == pattern_at(at, len)[..],
+            "the bytes came changed past {at}"
+        );
+        at += len;
+    }
 }
 
 /// A browser's connection cut midway ends the console's connection, and the WebSocket between;

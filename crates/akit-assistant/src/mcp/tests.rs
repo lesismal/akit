@@ -35,6 +35,9 @@ use crate::registry::{Call, Kind, Tool};
 use crate::testkit::{self, Fake, Logs, Mem, SECRET, arr, dechunk, s};
 use crate::{Assistant, Options};
 
+#[path = "../../../akit-listener/tests/support/stall.rs"]
+mod stall;
+
 // --- Tools that wait ---
 
 /// The gates of the waiting tools, by the key a call names in its argument `gate`: whether it
@@ -94,8 +97,28 @@ fn slow(c: &Call<'_>, name: &str) -> Result<String, String> {
     }
 }
 
-/// The result of `big_read`.
-const BIG: usize = 12 << 20;
+/// What a client that reads nothing may take of a result before the engine's writes stall: the
+/// engine's socket's send buffer grown to the kernel's ceiling (its receive side carries
+/// nothing), the client's own pinned small, and the HTTP framing, generously
+/// ([`stall::ceilings`]).
+fn stall_bound() -> usize {
+    stall::ceilings().0 + stall::PINNED + (1 << 20)
+}
+
+/// The result of `big_read`: 12 MiB, or twice [`stall_bound`] where the kernel's buffers may
+/// grow further (36 MiB with gpu51's 16 MiB ceiling).
+fn big() -> usize {
+    static B: LazyLock<usize> = LazyLock::new(|| stall::payload(stall_bound(), 1 << 20, 12 << 20));
+    *B
+}
+
+/// Settings whose `max_tool_result_bytes` takes [`big`] whole.
+fn big_settings() -> String {
+    settings(
+        "{}",
+        &format!(r#", "limits": {{"max_tool_result_bytes": {}}}"#, 2 * big()),
+    )
+}
 
 fn gated_tools() -> Vec<Tool> {
     const OBJ: &str = r#"{"type":"object","properties":{"gate":{"type":"string"}}}"#;
@@ -115,7 +138,7 @@ fn gated_tools() -> Vec<Tool> {
         tool("slow_propose", "test", Level::Propose, |c| {
             slow(c, "slow_propose")
         }),
-        tool("big_read", "test", Level::Read, |_| Ok("x".repeat(BIG))),
+        tool("big_read", "test", Level::Read, |_| Ok("x".repeat(big()))),
         tool("panic_read", "test", Level::Read, |_| panic!("boom")),
         tool("page_read", "page", Level::Read, |_| Ok(String::new())),
     ]
@@ -1112,6 +1135,7 @@ fn timeout() {
 fn big_call(f: &F, tok: &str) -> TcpStream {
     let (body, h) = modern_request("tools/call", r#"{"name":"big_read"}"#);
     let mut st = TcpStream::connect(f.addr).unwrap();
+    stall::small(&st);
     st.write_all(request("POST", tok, &body, &h).as_bytes())
         .unwrap();
     // Admitted, then ended.
@@ -1128,12 +1152,12 @@ fn big_call(f: &F, tok: &str) -> TcpStream {
 }
 
 /// fit's `TestStall`: a client that takes nothing of a large result has its connection cut once
-/// nothing could be written for the engine's bound: it reads what the kernels held, then the end
-/// of the connection, never the whole result.
+/// nothing could be written for the engine's bound: it reads what the kernels held, within
+/// [`stall_bound`], then the end of the connection, never the whole result.
 #[test]
 fn stall() {
     let f = start_with(
-        &settings("{}", r#", "limits": {"max_tool_result_bytes": 16777216}"#),
+        &big_settings(),
         With {
             write_timeout: Some(Duration::from_millis(300)),
             ..With::default()
@@ -1153,9 +1177,11 @@ fn stall() {
         )
     });
     assert!(
-        raw.len() < BIG && !timed_out,
-        "a client that took nothing read {} bytes, then {r:?}",
-        raw.len()
+        raw.len() <= stall_bound() && !timed_out,
+        "a client that took nothing read {} of {} bytes, then {r:?}; want at most {}",
+        raw.len(),
+        big(),
+        stall_bound()
     );
 }
 
@@ -1163,10 +1189,7 @@ fn stall() {
 /// it.
 #[test]
 fn late_reader() {
-    let f = start(
-        &settings("{}", r#", "limits": {"max_tool_result_bytes": 16777216}"#),
-        None,
-    );
+    let f = start(&big_settings(), None);
     let tok = f.token("s", "read");
     let mut st = big_call(&f, &tok);
     st.set_read_timeout(Some(Duration::from_secs(20))).unwrap();
@@ -1175,7 +1198,7 @@ fn late_reader() {
     let a = answer_of(&raw);
     assert_eq!(
         a.text().len(),
-        BIG,
+        big(),
         "a late reader read {} bytes",
         raw.len()
     );

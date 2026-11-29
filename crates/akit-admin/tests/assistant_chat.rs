@@ -24,6 +24,9 @@ use akit_admin::{Configs, Options, SOURCE_FILE, Server};
 use akit_assistant::standin::{Server as Standin, Turn, scripted};
 use akit_config::value::{Value, parse};
 
+#[path = "../../akit-listener/tests/support/stall.rs"]
+mod stall;
+
 fn backend() -> Backend {
     match std::env::var("AKIO_TEST_BACKEND").as_deref() {
         Ok("uring") => Backend::IoUring({
@@ -446,23 +449,31 @@ fn limits() {
     api.shutdown();
 }
 
+/// What akit itself may keep of a held answer, past the kernel's buffers: the events waiting
+/// (64 KiB before the model is held), the stream's parse and akio's reads past them, generously.
+const ALLOWANCE: usize = 4 << 20;
+
 /// fit's `TestChatStop` and akit's linked backpressure (decision row 102): while the browser
 /// reads nothing, the model's answer is held once the events waiting pass 64 KiB, so the
-/// stand-in cannot send it all; read, it comes whole; a chat stopped ends with `stopped`, what
-/// came of its answer kept.
+/// stand-in cannot send it all: its writes stall within what akit's two sockets on the way,
+/// grown to the kernel's ceilings, and its own queues hold ([`stall::bound`]; the test's
+/// sockets are pinned small), and the answer is twice that (24 MiB at least); read, it comes
+/// whole; a chat stopped ends with `stopped`, what came of its answer kept.
 #[test]
 fn backpressure_and_stop() {
+    const PIECE: usize = 64 << 10;
     let sent = Arc::new(AtomicUsize::new(0));
     let s2 = Arc::clone(&sent);
-    let total = 384; // pieces of 64 KiB: 24 MiB, past what sockets' buffers hold
-    let model = Standin::start(move |r, c| {
+    let bound = stall::bound(1, ALLOWANCE);
+    let total = stall::payload(bound, PIECE, 24 << 20) / PIECE;
+    let model = Standin::start_on(stall::listener(), move |r, c| {
         if r.method == "GET" {
             return c.whole(200, "application/json", b"{}");
         }
         c.head(200, &[("Content-Type", "text/event-stream")]);
         let piece = format!(
             "data: {{\"choices\":[{{\"delta\":{{\"content\":\"{}\"}}}}]}}\n\n",
-            "z".repeat(64 << 10)
+            "z".repeat(PIECE)
         );
         for _ in 0..total {
             if !c.chunk(piece.as_bytes()) {
@@ -476,25 +487,25 @@ fn backpressure_and_stop() {
     });
     let (api, addr) = start(
         &model.url(),
-        r#", "limits": {"max_stream_bytes": 33554432}"#,
+        &format!(
+            r#", "limits": {{"max_stream_bytes": {}}}"#,
+            2 * total * PIECE
+        ),
         None,
     );
     let b = login(addr, "ada");
-    let mut conn = TcpStream::connect(addr).unwrap();
+    let mut conn = stall::connect(addr);
     conn.set_read_timeout(Some(Duration::from_secs(30)))
         .unwrap();
     conn.write_all(request(&b, "POST", "/api/m/ai/chat", Some(r#"{"message": "big"}"#)).as_bytes())
         .unwrap();
     // Nothing read: the model is held back.
-    let start = Instant::now();
-    let mut seen = 0;
-    while start.elapsed() < Duration::from_secs(2) {
-        seen = sent.load(Ordering::SeqCst);
-        std::thread::sleep(Duration::from_millis(100));
-    }
+    let seen = stall::settled("the model's writes", Duration::from_secs(20), || {
+        sent.load(Ordering::SeqCst)
+    });
     assert!(
-        seen > 0 && seen < total - 64,
-        "the model sent {seen} of {total} pieces"
+        seen * PIECE <= bound,
+        "the model sent {seen} of {total} pieces of {PIECE} bytes; want at most {bound} bytes"
     );
     let mut raw = Vec::new();
     let _ = conn.read_to_end(&mut raw);
@@ -506,12 +517,12 @@ fn backpressure_and_stop() {
         .filter(|(_, v)| typ(v) == "text")
         .map(|(_, v)| s_len(v))
         .sum();
-    assert_eq!(text, total * (64 << 10));
+    assert_eq!(text, total * PIECE);
     assert_eq!(s(last(&evs).1, "reason"), "answer");
 
     // Stopped while the model is held.
     sent.store(0, Ordering::SeqCst);
-    let mut conn = TcpStream::connect(addr).unwrap();
+    let mut conn = stall::connect(addr);
     conn.set_read_timeout(Some(Duration::from_secs(30)))
         .unwrap();
     conn.write_all(

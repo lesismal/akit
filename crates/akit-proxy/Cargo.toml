@@ -22,6 +22,9 @@ akit-observe = { workspace = true }
 akit-runtime = { workspace = true }
 
 [dev-dependencies]
+# Socket buffers pinned in the tests of a peer that stops reading (akit-listener's
+# tests/support/stall.rs).
+akio-sys = { workspace = true }
 # A gRPC client and server for the gRPC tests (I50).
 akio-grpc = { workspace = true }
 # For akit-listener's test support, which the TLS tests share (its HTTP/3 client, I10).

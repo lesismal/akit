@@ -14,6 +14,8 @@
     clippy::cast_possible_truncation
 )]
 
+#[path = "../../akit-listener/tests/support/stall.rs"]
+mod stall;
 #[path = "../../akit-listener/tests/support/mod.rs"]
 mod support;
 
@@ -138,11 +140,27 @@ fn read_head(r: &mut impl BufRead) -> Option<String> {
 
 // ---- fit's `wsBackend` ------------------------------------------------------------------------
 
-/// What fit's flood sends.
-const FLOOD: u64 = 64 << 20;
+/// What akit itself may keep of a stalled tunnel's bytes, past the kernel's buffers: its
+/// watermark (`TUNNEL_PENDING`, 64 KiB), akio's reads past it, and an HTTP/2 or HTTP/3
+/// client's stream and connection windows, generously.
+const ALLOWANCE: usize = 8 << 20;
 
-/// A WebSocket server that, once switched, echoes the bytes it gets, or on `flood` sends
-/// [`FLOOD`] bytes as fast as the connection takes them. A request that does not ask for a
+/// What a peer that stops reading may leave held, at most, before the other side's writes stop:
+/// akit's two sockets on the way grown to the kernel's ceilings, and [`ALLOWANCE`]
+/// ([`stall::bound`]). The test's own sockets are pinned small.
+fn held_bound() -> u64 {
+    stall::bound(1, ALLOWANCE) as u64
+}
+
+/// What the flood sends: fit's 64 MiB, or twice [`held_bound`] where the kernel's buffers may
+/// grow further (82 MiB with gpu51's 16 MiB ceilings).
+fn flood() -> u64 {
+    static F: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    *F.get_or_init(|| stall::payload(stall::bound(1, ALLOWANCE), 64 << 10, 64 << 20) as u64)
+}
+
+/// A WebSocket server, its sockets pinned small, that, once switched, echoes the bytes it gets,
+/// or on `flood` sends [`flood`] bytes as fast as the connection takes them. A request that does not ask for a
 /// WebSocket, or asks for `/refuse`, is answered 403.
 struct WsBackend {
     addr: SocketAddr,
@@ -152,7 +170,7 @@ struct WsBackend {
 }
 
 fn ws_backend() -> WsBackend {
-    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let l = stall::listener();
     let addr = l.local_addr().unwrap();
     let written = Arc::new(AtomicU64::new(0));
     let (ctx, closed) = mpsc::channel();
@@ -177,6 +195,7 @@ fn ws_backend() -> WsBackend {
 }
 
 fn ws_serve(s: TcpStream, written: &AtomicU64, heads: &mpsc::Sender<String>) {
+    stall::small(&s);
     let mut w = s.try_clone().unwrap();
     let mut r = BufReader::new(s);
     let Some(head) = read_head(&mut r) else {
@@ -212,7 +231,8 @@ fn ws_serve(s: TcpStream, written: &AtomicU64, heads: &mpsc::Sender<String>) {
         };
         if &buf[..n] == b"flood" {
             let chunk = vec![b'f'; 64 << 10];
-            while written.load(Ordering::Relaxed) < FLOOD {
+            let flood = flood();
+            while written.load(Ordering::Relaxed) < flood {
                 if w.write_all(&chunk).is_err() {
                     return;
                 }
@@ -232,14 +252,14 @@ fn refused() -> SocketAddr {
     SocketAddr::from(([127, 0, 0, 1], 1))
 }
 
-/// Opens a WebSocket through akit at `addr` to `path` over HTTP/1.1: the connection, its reader
-/// past the answer's head, and the head.
+/// Opens a WebSocket through akit at `addr` to `path` over HTTP/1.1, its socket pinned small:
+/// the connection, its reader past the answer's head, and the head.
 fn ws_dial(
     addr: SocketAddr,
     path: &str,
     protocols: &str,
 ) -> (TcpStream, BufReader<TcpStream>, String) {
-    let c = TcpStream::connect(addr).unwrap();
+    let c = stall::connect(addr);
     c.set_read_timeout(Some(WAIT)).unwrap();
     let key = "MDEyMzQ1Njc4OWFiY2RlZg==";
     let mut req = format!(
@@ -259,6 +279,11 @@ fn ws_dial(
         );
     }
     (c, r, head)
+}
+
+/// What `count` settles at once the writer it counts has stalled ([`stall::settled`]).
+fn stalled(count: &AtomicU64, what: &str) -> u64 {
+    stall::settled(what, WAIT, || count.load(Ordering::Relaxed) as usize) as u64
 }
 
 fn closed_soon(rx: &mpsc::Receiver<()>, what: &str) {
@@ -399,7 +424,8 @@ fn websockets_leave_the_pool() {
 }
 
 /// The upstream sends far more than a client that does not read can take: it is held back, not
-/// buffered for, and the client gets every byte once it reads.
+/// buffered for, its writes stalled within [`held_bound`], and the client gets every byte once
+/// it reads.
 #[test]
 fn websocket_backpressure() {
     let _serial = serial();
@@ -408,13 +434,14 @@ fn websocket_backpressure() {
     let (mut c, mut r, head) = ws_dial(akit.tcp(), "/flood", "");
     assert_eq!(status(&head), 101);
     c.write_all(b"flood").unwrap();
-    thread::sleep(Duration::from_secs(1));
-    let held = b.written.load(Ordering::Relaxed);
+    let held = stalled(&b.written, "the upstream's writes");
     assert!(
-        held < FLOOD / 2,
-        "the upstream sent {held} bytes to a client that read none"
+        held <= held_bound(),
+        "the upstream sent {held} of {} bytes to a client that read none; want at most {}",
+        flood(),
+        held_bound()
     );
-    let mut left = FLOOD;
+    let mut left = flood();
     let mut buf = vec![0; 256 << 10];
     while left > 0 {
         let n = r.read(&mut buf).unwrap();
@@ -424,8 +451,8 @@ fn websocket_backpressure() {
 }
 
 /// The other way (I56, M3's exit): a client sends far more than an upstream that reads nothing
-/// can take. akit holds the client back, short of what it means to send, and the upstream gets
-/// every byte, in order, once it reads.
+/// can take. akit holds the client back, its writes stalled within [`held_bound`], and the
+/// upstream gets every byte, in order, once it reads.
 #[test]
 fn websocket_slow_upstream() {
     let _serial = serial();
@@ -450,7 +477,7 @@ fn websocket_slow_upstream() {
         r.set_read_timeout(Some(WAIT)).unwrap();
         let (mut n, mut ordered) = (0u64, true);
         let mut buf = vec![0; 256 << 10];
-        while n < FLOOD {
+        while n < flood() {
             match r.read(&mut buf) {
                 Ok(0) | Err(_) => break,
                 Ok(k) => {
@@ -472,7 +499,7 @@ fn websocket_slow_upstream() {
     let mut w = c.try_clone().unwrap();
     let writer = thread::spawn(move || {
         let mut chunk = vec![0u8; 64 << 10];
-        while s.load(Ordering::Relaxed) < FLOOD {
+        while s.load(Ordering::Relaxed) < flood() {
             let at = s.load(Ordering::Relaxed);
             for (i, b) in chunk.iter_mut().enumerate() {
                 *b = ((at + i as u64) % 251) as u8;
@@ -483,31 +510,33 @@ fn websocket_slow_upstream() {
             s.fetch_add(chunk.len() as u64, Ordering::Relaxed);
         }
     });
-    thread::sleep(Duration::from_secs(1));
-    let held = sent.load(Ordering::Relaxed);
+    let held = stalled(&sent, "the client's writes");
     assert!(
-        held < FLOOD / 2,
-        "the client wrote {held} bytes to an upstream that read none"
+        held <= held_bound(),
+        "the client wrote {held} of {} bytes to an upstream that read none; want at most {}",
+        flood(),
+        held_bound()
     );
     gate_tx.send(()).unwrap();
     let (n, ordered) = got.recv_timeout(WAIT).expect("the upstream's reads");
     writer.join().unwrap();
-    assert_eq!(n, FLOOD, "the upstream got {n} bytes");
+    assert_eq!(n, flood(), "the upstream got {n} bytes");
     assert!(ordered, "the bytes came out of order");
     drop(c);
 }
 
 // ---- fit's `upgrade_test.go` ------------------------------------------------------------------
 
-/// An upstream that serves each connection's request that asks to switch with `serve`, and
-/// answers one that does not with 200 `ok`.
+/// An upstream, its sockets pinned small, that serves each connection's request that asks to
+/// switch with `serve`, and answers one that does not with 200 `ok`.
 fn upgrade_backend(serve: impl Fn(TcpStream) + Send + Sync + 'static) -> SocketAddr {
-    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let l = stall::listener();
     let addr = l.local_addr().unwrap();
     let serve = Arc::new(serve);
     thread::spawn(move || {
         for s in l.incoming() {
             let Ok(s) = s else { return };
+            stall::small(&s);
             let serve = serve.clone();
             thread::spawn(move || {
                 let mut w = s.try_clone().unwrap();
@@ -574,20 +603,21 @@ fn read_rest(r: &mut BufReader<TcpStream>, head: &str, mut each: impl FnMut(usiz
 }
 
 /// An upstream that answers an upgrade with anything but 101 and a large body has it streamed
-/// back as any response is: while the client does not read, the backend's writes stall far
-/// short of the body; once it reads, it gets all of it, and the backend stays in rotation.
+/// back as any response is: while the client does not read, the backend's writes stall within
+/// [`held_bound`], short of the body (32 MiB, or twice that bound); once it reads, it gets all
+/// of it, and the backend stays in rotation.
 #[test]
 fn upgrade_large_refusal() {
     let _serial = serial();
     const PIECE: usize = 64 << 10;
-    const PIECES: usize = 512; // 32 MiB
+    let pieces = stall::payload(stall::bound(1, ALLOWANCE), PIECE, 32 << 20) / PIECE;
     for framing in ["length", "chunked", "close"] {
         let written = Arc::new(AtomicU64::new(0));
         let w2 = written.clone();
         let up = upgrade_backend(move |mut c| {
             let mut head = String::from("HTTP/1.1 200 OK\r\n");
             match framing {
-                "length" => head.push_str(&format!("Content-Length: {}\r\n", PIECE * PIECES)),
+                "length" => head.push_str(&format!("Content-Length: {}\r\n", PIECE * pieces)),
                 "chunked" => head.push_str("Transfer-Encoding: chunked\r\n"),
                 _ => head.push_str("Connection: close\r\n"),
             }
@@ -604,7 +634,7 @@ fn upgrade_large_refusal() {
                 ]
                 .concat();
             }
-            for _ in 0..PIECES {
+            for _ in 0..pieces {
                 if c.write_all(&data).is_err() {
                     return;
                 }
@@ -619,25 +649,15 @@ fn upgrade_large_refusal() {
         let (_c, mut r, head) = ws_dial(akit.tcp(), "/big", "");
         assert_eq!(status(&head), 200, "{framing}: {head}");
         // The client reads nothing: the backend's writes stall.
-        let deadline = Instant::now() + Duration::from_secs(10);
-        let stalled = loop {
-            let before = written.load(Ordering::Relaxed);
-            thread::sleep(Duration::from_millis(200));
-            let after = written.load(Ordering::Relaxed);
-            if after == before {
-                break after;
-            }
-            assert!(
-                Instant::now() < deadline,
-                "{framing}: the backend's writes did not stall"
-            );
-        };
+        let stalled = stalled(&written, framing);
         assert!(
-            stalled < (PIECE * PIECES / 2) as u64,
-            "{framing}: the backend wrote {stalled} bytes to a client that read none"
+            stalled <= held_bound(),
+            "{framing}: the backend wrote {stalled} of {} bytes to a client that read none; want at most {}",
+            PIECE * pieces,
+            held_bound()
         );
         let (n, whole) = read_rest(&mut r, &head, |_| {});
-        assert!(whole && n == (PIECE * PIECES) as u64, "{framing}: read {n}");
+        assert!(whole && n == (PIECE * pieces) as u64, "{framing}: read {n}");
         still_in_rotation(&akit);
     }
 }
@@ -916,7 +936,7 @@ struct Peer {
 
 impl Peer {
     fn open(addr: SocketAddr) -> Peer {
-        let s = TcpStream::connect(addr).unwrap();
+        let s = stall::connect(addr);
         s.set_read_timeout(Some(WAIT)).unwrap();
         let mut p = Peer {
             s,
@@ -1043,14 +1063,14 @@ fn h2c_backpressure_and_other_protocols() {
         "{fields:?}"
     );
     p.send(DATA, 0, 1, b"flood");
-    thread::sleep(Duration::from_secs(1));
-    let held = b.written.load(Ordering::Relaxed);
+    let held = stalled(&b.written, "the upstream's writes");
     assert!(
-        held < FLOOD / 2,
-        "the upstream sent {held} bytes to a client that read none"
+        held <= held_bound(),
+        "the upstream sent {held} bytes to a client that read none; want at most {}",
+        held_bound()
     );
-    let (got, ended) = p.body(1, FLOOD as usize);
-    assert!(!ended && got.len() as u64 == FLOOD && got.iter().all(|b| *b == b'f'));
+    let (got, ended) = p.body(1, flood() as usize);
+    assert!(!ended && got.len() as u64 == flood() && got.iter().all(|b| *b == b'f'));
     // The client ends its half: the upstream's connection closes, and so does the stream.
     p.send(DATA, END_STREAM, 1, &[]);
     closed_soon(
@@ -1298,23 +1318,23 @@ fn h3_backpressure() {
     );
     let mut head = Vec::new();
     h3_frame(&mut head, 0x1, &block);
-    let mut flood = Vec::new();
-    h3_frame(&mut flood, 0x0, b"flood");
-    head.extend_from_slice(&flood);
+    let mut word = Vec::new();
+    h3_frame(&mut word, 0x0, b"flood");
+    head.extend_from_slice(&word);
     c.hold_reads(id, true).unwrap();
     c.send(id, head).unwrap();
-    thread::sleep(Duration::from_secs(1));
-    let held = b.written.load(Ordering::Relaxed);
+    let held = stalled(&b.written, "the upstream's writes");
     assert!(
-        held < FLOOD / 2,
-        "the upstream sent {held} bytes to a client that held its reads"
+        held <= held_bound(),
+        "the upstream sent {held} bytes to a client that held its reads; want at most {}",
+        held_bound()
     );
     c.hold_reads(id, false).unwrap();
     // The frames on the stream: the head, then DATA until the flood came whole.
     let mut buf = Vec::new();
     let (mut data, mut headed) = (0u64, false);
     let deadline = Instant::now() + Duration::from_secs(60);
-    while data < FLOOD {
+    while data < flood() {
         assert!(Instant::now() < deadline, "{data} bytes in a minute");
         match rx.recv_timeout(WAIT).unwrap() {
             Got::Data(i, bytes, fin) if i == id => {

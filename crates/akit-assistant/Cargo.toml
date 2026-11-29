@@ -31,6 +31,9 @@ akit-router = { workspace = true }
 akit-roles = { workspace = true }
 
 [dev-dependencies]
+# Socket buffers pinned in the tests of a peer that stops reading (akit-listener's
+# tests/support/stall.rs).
+akio-sys = { workspace = true }
 # The evaluation (I165): a migration's config compiled with akit's modules and its requests
 # routed, its certificates made for the test. None of these crates depends on this one.
 akio-x509 = { workspace = true }

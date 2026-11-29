@@ -24,6 +24,28 @@
 
 ## 日志
 
+### 2026-11-29：对端停滞的测试不再依赖 TCP 自动调整
+
+- akio：akio main 上的 `a7ef6314`（原为 `ddeac74c`）：A314，`akio_sys::set_buffer_sizes` 和 `buffer_sizes`，
+  以及 akio 自己固定了缓冲区的对端停滞测试（`c1d16e4c`）和两处测试修复。akit 的 `rev` 和
+  `akit_runtime::AKIO_REV` 随之更新；akit 无需改动即可构建。
+- 对端停止读取的测试在 gpu51 上单独运行也会失败，epoll 和 io_uring 都是，main 上也是：akit-proxy 的
+  `websocket_backpressure`、`websocket_slow_upstream` 和 `upgrade_large_refusal`，akit-admin 的
+  `backpressure_and_stop`，akit-assistant 的 `mcp::tests::stall`，akit-listener 的 `tcp_slow_upstream`（3 次中 2 次）
+  和 akit-tunnel 的 `a_slow_reader_holds_the_console`（100 MB 写出了 51 MB）。原因在主机：Linux 把 TCP 套接字的
+  发送缓冲区自动调大到 `tcp_wmem[2]`，与对端无关；接收缓冲区随应用读取自动调大到 `tcp_rmem[2]`（gpu51 上各
+  16 MiB）；回环连接中向不读取的对端发送的一方吸收了 16.6 MB，`SO_SNDBUF` 固定为 64 KiB 时为 0.45 MB。原先固定的
+  界限（24-96 MiB 的一半）假定缓冲区很小，只在主机内存压力让缓冲区保持很小时才成立。
+- `crates/akit-listener/tests/support/stall.rs`，以 `#[path]` 引入：每个这样的测试把自己拥有的每个套接字固定为
+  64 KiB（它的客户端、替身服务的监听器及其接受的连接；`standin::Server::start_on` 接受测试的监听器），并用从
+  `/proc/sys/net/ipv4/tcp_wmem` 和 `tcp_rmem` 读出的上限（其他系统为 8 MiB）约束 akit 自己的套接字可能持有的量：
+  跳数 ×（发送上限 + 接收上限）+ akit 自身的余量（其水位线、帧和窗口）+ 测试套接字的 1 MiB。负载至少是该界限的
+  两倍，并且等待写入方的计数稳定下来（`stall::settled`），而不是在固定的睡眠之后读取。在 gpu51 上：WebSocket
+  洪泛和大响应拒绝为 82 MiB（界限 41 MiB），四层 74 MiB（37），聊天 1,184 个 64 KiB 的分片（37 MiB），MCP 结果
+  36 MiB（18），控制台 162 MiB（81，两跳，边读边校验而不是整体保存）；在 macOS 上为 20-98 MiB。
+  `h3_backpressure`、`h2c_backpressure_and_other_protocols`、`tcp_slow_client` 和 `late_reader` 同样处理。
+- 这些测试各自单独运行 10 次：macOS、gpu51 epoll 和 gpu51 io_uring 上均为 10/10。
+
 ### 2026-11-29：I170，数据同步 I：记录、流水线和检查点
 
 - fit 同步角色的核心（fit 的 I163，其决定 036）放在新 crate `akit-sync` 中。记录（`Record`：源、命名空间、操作、

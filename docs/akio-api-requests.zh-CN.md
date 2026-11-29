@@ -142,6 +142,7 @@
 | A312 | akio-socks 的中继像 `akio::relay::Peer` 一样半关闭（ADR-191 第三阶段）：HTTP/1 CONNECT 的原始隧道（`RawHandler` 增加 `on_eof`）和 SOCKS 会话把一侧的流结束在已中继的数据之后作为 FIN 传给另一侧，另一侧的回复仍会送回 | 已在 akio 的 main 并已固定（自 `ddeac74c` 起），akio 的 ADR-191（"隧道把半关闭传下去"）：`RawHandler::on_eof`，akio-socks 的 CONNECT 隧道、SOCKS 会话和上游在 `ProxyConfig::half_close` / `Socks::half_close`（默认 `true`）下调用 `Relay::eof`；forward_proxy 的 CONNECT 和 SOCKS 监听器直接使用，`half_closed_client_gets_the_reply` 不再忽略 | 9 | I55, I52 |
 | A320 | 种子的顺序下载，以及它已有的每个文件的字节数（fib 的 `SetSequential`、`File.BytesCompleted`） | 已提出（2026-11-29） | — | I157 |
 | A313 | 媒体中心告知流的名额已空出：流离开流表后调用的钩子，这样在没有发布者的路径上等待的播放者放弃时，被已满的媒体中心拒绝的发布可以再试 | 已在 akio 主线并已固定（自 `575ab8fe` 起，akio 的 ADR-198）：`HubConfig::on_stream_removed` | 1, 4 | I145 |
+| A314 | 设置和读取套接字的缓冲区大小（akio-sys）：安全地设置 `SO_SNDBUF` 和 `SO_RCVBUF`，让 akit 中对端停止读取的测试固定自己的套接字，而不依赖主机的 TCP 自动调整 | 已在 akio 主线并已固定（自 `a7ef6314` 起）：`akio_sys::set_buffer_sizes` 和 `akio_sys::buffer_sizes`；对端停滞的测试把自己的套接字固定为 64 KiB（`crates/akit-listener/tests/support/stall.rs`） | 14, 18 | — |
 
 ## A1 运行中引擎上的 TCP 监听器
 
@@ -2764,6 +2765,29 @@ SocksSession` 和 `impl Handler for Upstream` 都没有定义 `on_eof`；`akio-h
 
 **akit 如何使用。** streaming 角色把它设为与 `on_unpublish` 相同的频道钩子（`channels::unpublish_hook`）：
 每个在等待其流或等待名额的频道都在其时钟线程上重新认领。测试 `channels::tests::hub_full_waits_for_a_slot`。
+
+## A314 设置和读取套接字的缓冲区大小（akio-sys）
+
+**状态。** 完成：已在 akio 主线并已固定（自 `a7ef6314` 起，2026-11-29）：`akio_sys::set_buffer_sizes(&impl AsFd, Option<usize>, Option<usize>)` 和 `akio_sys::buffer_sizes(&impl AsFd) -> io::Result<(usize, usize)>`。2026-11-29 提出。
+
+**问题。** akit 中对端停止读取的测试（WebSocket 的洪泛、升级请求的大响应拒绝、助手的聊天和 MCP 结果、四层中继、
+隧道的控制台）发送许多兆字节，并期望 akit 让写入方停下。Linux 会把 TCP 套接字的发送缓冲区自动调大到
+`net.ipv4.tcp_wmem[2]`，与对端无关；接收缓冲区随应用读取自动调大到 `tcp_rmem[2]`：gpu51 上各为 16 MiB，
+一旦主机内存压力不再让缓冲区保持很小，这些测试在两种后端上单独运行也会失败。测试只能通过设置大小来约束它自己的
+套接字，而 akit 没有 `unsafe` 来调用 `setsockopt`（规则 14）。
+
+**证据。** 在 gpu51 上，回环连接中向不读取的对端发送的一方吸收了 16.6 MB，即使接收方的 `SO_RCVBUF` 固定为
+64 KiB；发送方的 `SO_SNDBUF` 固定为 64 KiB 时为 0.45 MB，两端都固定时为 0.27 MB。akio 自己的对端停滞测试也
+以同样方式修复（akio `c1d16e4c`）。
+
+**建议。** akio-sys 中的安全封装：设置套接字的发送和接收缓冲区大小（各自在给出时设置），并读回内核取用的值
+（Linux 会把大小翻倍，并以 `wmem_max` / `rmem_max` 为上限）。
+
+**akit 如何使用。** 只在测试中：`crates/akit-listener/tests/support/stall.rs` 把对端停滞测试拥有的每个套接字
+（它的客户端、替身服务的监听器（在 Linux 上接受的连接继承其大小）以及 macOS 上接受的套接字）固定为 64 KiB，
+并用从 `/proc/sys/net/ipv4/tcp_wmem` 和 `tcp_rmem` 读出的自动调整上限（其他系统为 8 MiB）约束 akit 自己的
+套接字可能持有的量。akit 的数据面不设置其套接字的大小。
+
 ## A320 种子的顺序下载，以及它已有的每个文件的字节数
 
 **状态。** 由 akit 为 I157 提出（2026-11-29）。在此之前 Admin API 以 501 拒绝 `sequential` 并指明 A320，文件已有的字节数只在种子的数据能说明时给出（单个文件、全部分片或没有分片）。

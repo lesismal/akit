@@ -26,6 +26,9 @@ use akit_listener::Listeners;
 use akit_runtime::upstream::EngineSlot;
 use akit_runtime::{Env, Graph, GraphCell, HandlerParams, Registry, compile};
 
+#[path = "support/stall.rs"]
+mod stall;
+
 /// The tests that open hundreds of sockets (`tcp_echo`, `udp_echo_sessions`) run alone: with
 /// every test's engine at once, they would pass a soft limit of 1,024 open files.
 static FILES: RwLock<()> = RwLock::new(());
@@ -170,7 +173,11 @@ impl Drop for Akit {
 /// A TCP server serving each connection with `serve`, on a thread of its own, until the test
 /// ends (its threads are left to end with their connections).
 fn backend(serve: impl Fn(TcpStream) + Send + Sync + 'static) -> String {
-    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    backend_on(TcpListener::bind("127.0.0.1:0").unwrap(), serve)
+}
+
+/// [`backend`] on `l`: a listener whose sockets' buffers a test pinned.
+fn backend_on(l: TcpListener, serve: impl Fn(TcpStream) + Send + Sync + 'static) -> String {
     let addr = l.local_addr().unwrap().to_string();
     let serve = Arc::new(serve);
     thread::spawn(move || {
@@ -262,16 +269,24 @@ fn tcp_large() {
     assert!(got == want, "the {SIZE} bytes sent came back otherwise");
 }
 
+/// What akit itself may keep of a stalled relay's bytes, past the kernel's buffers: its
+/// watermark ([`akit_l4::WATERMARK`], 64 KiB) and akio's reads past it, generously.
+const L4_ALLOWANCE: usize = 4 << 20;
+
 /// A client stops reading while its upstream sends: akit holds the upstream back rather than
-/// taking what it sends, and the client then gets all of it.
+/// taking what it sends, and the client then gets all of it. The test's sockets are pinned
+/// small; akit's two sockets on the way may grow to the kernel's ceilings
+/// ([`stall::bound`]), and the upstream has twice that to send.
 #[test]
 fn tcp_slow_client() {
     let _files = shared();
-    const SIZE: usize = 64 << 20;
-    let data = Arc::new(pattern(SIZE, 3));
+    let bound = stall::bound(1, L4_ALLOWANCE);
+    let size = stall::payload(bound, 64 << 10, 64 << 20);
+    let data = Arc::new(pattern(size, 3));
     let sent = Arc::new(AtomicUsize::new(0));
     let (d, n) = (Arc::clone(&data), Arc::clone(&sent));
-    let up = backend(move |mut s| {
+    let up = backend_on(stall::listener(), move |mut s| {
+        stall::small(&s);
         // The client's word read first: a socket closed with input unread resets.
         if s.read_exact(&mut [0u8; 2]).is_err() {
             return;
@@ -285,41 +300,46 @@ fn tcp_slow_client() {
     });
     let a = Akit::start(&tcp_config("", &[&up]));
     let mut c = a.dial();
+    stall::small(&c);
     c.write_all(b"go").unwrap();
-    thread::sleep(Duration::from_secs(1));
-    let n = sent.load(Ordering::SeqCst);
+    let n = stall::settled("the upstream's writes", Duration::from_secs(20), || {
+        sent.load(Ordering::SeqCst)
+    });
     assert!(
-        n < SIZE / 2,
-        "the upstream sent {n} bytes to a client that read none; want them held back"
+        n <= bound,
+        "the upstream sent {n} of {size} bytes to a client that read none; want at most {bound}"
     );
     c.set_read_timeout(Some(Duration::from_secs(30))).unwrap();
-    let mut got = vec![0u8; SIZE];
+    let mut got = vec![0u8; size];
     c.read_exact(&mut got).unwrap();
     assert!(got == *data);
 }
 
 /// An upstream stops reading while its client sends: akit holds the client back, and the
-/// upstream then gets all of it.
+/// upstream then gets all of it. Bounded as [`tcp_slow_client`] is.
 #[test]
 fn tcp_slow_upstream() {
     let _files = shared();
-    const SIZE: usize = 64 << 20;
-    let data = Arc::new(pattern(SIZE, 5));
+    let bound = stall::bound(1, L4_ALLOWANCE);
+    let size = stall::payload(bound, 64 << 10, 64 << 20);
+    let data = Arc::new(pattern(size, 5));
     let (start_tx, start_rx) = channel::<()>();
     let start_rx = Mutex::new(Some(start_rx));
     let (read_tx, read_rx) = channel();
     let d = Arc::clone(&data);
-    let up = backend(move |mut s| {
+    let up = backend_on(stall::listener(), move |mut s| {
+        stall::small(&s);
         let Some(rx) = start_rx.lock().unwrap().take() else {
             return;
         };
         let _ = rx.recv();
-        let mut got = vec![0u8; SIZE];
+        let mut got = vec![0u8; size];
         let r = s.read_exact(&mut got).map(|()| got == *d);
         let _ = read_tx.send(r);
     });
     let a = Akit::start(&tcp_config("", &[&up]));
     let c = a.dial();
+    stall::small(&c);
     let sent = Arc::new(AtomicUsize::new(0));
     let (n, d) = (Arc::clone(&sent), Arc::clone(&data));
     let mut w = c.try_clone().unwrap();
@@ -331,11 +351,12 @@ fn tcp_slow_upstream() {
             n.fetch_add(chunk.len(), Ordering::SeqCst);
         }
     });
-    thread::sleep(Duration::from_secs(1));
-    let n = sent.load(Ordering::SeqCst);
+    let n = stall::settled("the client's writes", Duration::from_secs(20), || {
+        sent.load(Ordering::SeqCst)
+    });
     assert!(
-        n < SIZE / 2,
-        "the client sent {n} bytes to an upstream that read none; want them held back"
+        n <= bound,
+        "the client sent {n} of {size} bytes to an upstream that read none; want at most {bound}"
     );
     start_tx.send(()).unwrap();
     let r = read_rx.recv_timeout(Duration::from_secs(30)).unwrap();

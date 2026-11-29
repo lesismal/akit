@@ -171,7 +171,13 @@ impl Server {
     /// A server of `h`, on a port of 127.0.0.1 the system chooses.
     #[must_use]
     pub fn start(h: impl Fn(&Req, &mut Conn) + Send + Sync + 'static) -> Server {
-        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        Server::start_on(TcpListener::bind("127.0.0.1:0").unwrap(), h)
+    }
+
+    /// A server of `h` on `l`: a listener a test made, say with its sockets' buffers pinned
+    /// (on Linux, what it accepts inherits them).
+    #[must_use]
+    pub fn start_on(l: TcpListener, h: impl Fn(&Req, &mut Conn) + Send + Sync + 'static) -> Server {
         let addr = l.local_addr().unwrap();
         let reqs = Arc::new(Mutex::new(Vec::new()));
         let stop = Arc::new(AtomicBool::new(false));

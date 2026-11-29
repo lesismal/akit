@@ -25,6 +25,9 @@ akit-tls = { workspace = true }
 akit-upstream = { workspace = true }
 
 [dev-dependencies]
+# Socket buffers pinned in the tests of a peer that stops reading (akit-listener's
+# tests/support/stall.rs).
+akio-sys = { workspace = true }
 akio-crypto = { workspace = true }
 akio-x509 = { workspace = true }
 akit-handler = { workspace = true }

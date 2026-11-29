@@ -25,6 +25,35 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-29: stalled-peer tests independent of TCP autotuning
+
+- akio: `a7ef6314` on akio's main (from `ddeac74c`): A314, `akio_sys::set_buffer_sizes` and
+  `buffer_sizes`, with akio's own stalled-peer tests pinned (`c1d16e4c`) and two test fixes.
+  akit's `rev` and `akit_runtime::AKIO_REV` move with it; akit builds unchanged.
+- The tests of a peer that stops reading failed alone on gpu51, on epoll and io_uring, on main
+  too: akit-proxy's `websocket_backpressure`, `websocket_slow_upstream` and
+  `upgrade_large_refusal`, akit-admin's `backpressure_and_stop`, akit-assistant's
+  `mcp::tests::stall`, akit-listener's `tcp_slow_upstream` (2 of 3) and akit-tunnel's
+  `a_slow_reader_holds_the_console` (51 MB of 100 MB written). The cause is the host: Linux
+  autotunes a TCP socket's send buffer up to `tcp_wmem[2]` whatever its peer does, and its
+  receive buffer up to `tcp_rmem[2]` as the application reads (16 MiB each on gpu51); a loopback
+  sender to a peer that reads nothing absorbed 16.6 MB, 0.45 MB with its `SO_SNDBUF` pinned to
+  64 KiB. The fixed bounds (half of 24-96 MiB) assumed small buffers and held only while host
+  memory pressure kept them small.
+- `crates/akit-listener/tests/support/stall.rs`, included by `#[path]`: each such test pins every
+  socket it owns to 64 KiB (its clients, its stand-ins' listeners and what they accept;
+  `standin::Server::start_on` takes a test's listener), and bounds what akit's own sockets may
+  hold by the ceilings read from `/proc/sys/net/ipv4/tcp_wmem` and `tcp_rmem` (8 MiB elsewhere):
+  hops × (send + receive ceiling) + akit's own allowance (its watermarks, frames and windows)
+  + 1 MiB for the test's sockets. The payload is at least twice that bound, and the writer's
+  count is waited on until it settles (`stall::settled`) rather than read after a fixed sleep.
+  On gpu51: the WebSocket floods and the large refusal 82 MiB (bound 41 MiB), layer 4 74 MiB
+  (37), the chat 1,184 pieces of 64 KiB (37 MiB), the MCP result 36 MiB (18), the console
+  162 MiB (81, two hops, checked as read rather than held whole); on macOS 20-98 MiB. Same
+  treatment for `h3_backpressure`, `h2c_backpressure_and_other_protocols`, `tcp_slow_client`
+  and `late_reader`.
+- Each of these tests alone, 10 times: 10/10 on macOS, on gpu51 epoll and on gpu51 io_uring.
+
 ### 2026-11-29: I170, Sync I: records, pipelines and checkpoints
 
 - fit's sync role's core (fit's I163, its decision 036) in a new crate, `akit-sync`. The record
