@@ -170,16 +170,6 @@ impl State {
         );
     }
 
-    #[cfg(test)]
-    pub(crate) fn inflight(&self, raw: &str) -> u64 {
-        let id = raw
-            .trim_start_matches(tokens::TOKEN_PREFIX)
-            .split('_')
-            .next()
-            .unwrap_or("");
-        lock(&self.live).get(id).map_or(0, |l| l.inflight)
-    }
-
     /// Counts a request of the token `id` against its bounds: its share of the minute, and its
     /// requests under way; refused with a status, why, and the seconds before the next may come.
     fn admit(&self, id: &str, m: &Mcp) -> Result<(), (u16, String, u64)> {

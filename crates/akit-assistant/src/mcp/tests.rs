@@ -1106,7 +1106,9 @@ fn bounds() {
     );
     let a = f.modern(&tok, "tools/call", r#"{"name":"page_read"}"#);
     assert_eq!(a.code(), CODE_INVALID_PARAMS, "{a:?}");
-    assert_eq!(f.a.0.mcp.inflight(&tok), 0);
+    // A request leaves its token's count once answered, as its guard drops after the answer is
+    // written: the client may read the answer first.
+    f.wait_inflight(&tok, 0);
 }
 
 /// fit's `TestTimeoutAndStall`: a call past its bound is answered as failed, after the pings the
