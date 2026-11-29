@@ -117,13 +117,13 @@ first; its status here records the branch, then the akio commit akit pins.
 | A259 | A peer's own configuration on an `RtcServer` (`accept_offer_with`): the codecs of one session, as an SFU answers a publisher with the codec it picked of each kind and its viewers with the same | on akio's main and pinned (since `d8d51f61`, akio's ADR-187): `RtcServer::accept_offer_with` | 12 | I113 |
 | A260 | RTP forwarding in akio-webrtc for an SFU: a received packet written on another peer's sending line, its SSRC, payload type, sequence and timestamp rewritten, its header extensions mapped | on akio's main and pinned (since `d8d51f61`, akio's ADR-187): `Peer::write_rtp` | 13 | I113 |
 | A261 | A receiver's bitrate cap told to the remote sender as REMB, and the ICE consent timeout set per peer | on akio's main and pinned (since `d8d51f61`, akio's ADR-187): `Peer::set_receive_bitrate_cap`, `RtcConfig::set_ice_timeouts` | 10, 11 | I113 |
-| A263 | akio-media's RTMP server: a message bound set per server, a refusal told as fit's (`NetStream.Publish.Unauthorized`, `NetStream.Play.Failed`, a retry), the play's statuses after its subscription, a deadline from accept to publish or play | requested by I120 | 4, 11, 19 | I122 |
-| A264 | akio-media's RTSP server: a hook on each request (its method, URL, `Authorization` and the connection's session) that may answer it; DESCRIBE asked of the hub's play hook; a URL's query kept for the tracks (`Content-Base`) and taken before a track's control (`.../cam?token=T/streamid=0`); an idle deadline for a connection without a session | requested by I120 | 4, 19 | I122 |
-| A265 | akio-media's SRT server: the query of an access control stream ID's resource (`#!::r=live/cam?token=T,m=publish`) split from the stream's path, as of a plain one | requested by I122 | 19 | I122 |
-| A266 | akio-media's `HttpFlv` and `Hls` under a path prefix, the request's path left as it came; one `Hls` serving both segment formats (`?format=`) | requested by I123 | 13, 19 | I123 |
-| A267 | akio-media's WHEP: an offer for a stream with no publisher held until one comes, within a wait (and a bound on those held), and a viewer whose publisher leaves kept for the next one within a wait | requested by I124 | 10, 11, 19 | I124 |
+| A263 | akio-media's RTMP server: a message bound set per server, a refusal told as fit's (`NetStream.Publish.Unauthorized`, `NetStream.Play.Failed`, a retry), the play's statuses after its subscription, a deadline from accept to publish or play | on akio's main, not pinned yet (akio `dfea5468`, ADR-197): `RtmpConfig::max_message_bytes`, `start_timeout`; hook refusals answered `NetStream.Publish.Unauthorized` / `NetStream.Play.Failed` with the reason; a play's statuses after its subscription | 4, 11, 19 | I122 |
+| A264 | akio-media's RTSP server: a hook on each request (its method, URL, `Authorization` and the connection's session) that may answer it; DESCRIBE asked of the hub's play hook; a URL's query kept for the tracks (`Content-Base`) and taken before a track's control (`.../cam?token=T/streamid=0`); an idle deadline for a connection without a session | on akio's main, not pinned yet (akio `d92490d8`, ADR-197): `RtspConfig::on_request` (`RequestInfo`, after `credentials`), DESCRIBE asked of `on_subscribe`, `Content-Base` keeping the query, a track control after the query, `RtspConfig::idle_timeout` | 4, 19 | I122 |
+| A265 | akio-media's SRT server: the query of an access control stream ID's resource (`#!::r=live/cam?token=T,m=publish`) split from the stream's path, as of a plain one | on akio's main, not pinned yet (akio `f363d3c4`, ADR-197): `StreamId::parse` splits `r=`'s query into `query` | 19 | I122 |
+| A266 | akio-media's `HttpFlv` and `Hls` under a path prefix, the request's path left as it came; one `Hls` serving both segment formats (`?format=`) | on akio's main, not pinned yet (akio `f904c660`, ADR-197): `HttpFlvConfig::prefix`, `HlsConfig::prefix`, `HlsConfig::formats` | 13, 19 | I123 |
+| A267 | akio-media's WHEP: an offer for a stream with no publisher held until one comes, within a wait (and a bound on those held), and a viewer whose publisher leaves kept for the next one within a wait | on akio's main, not pinned yet (akio `a48a423f`, ADR-197): `WhipConfig::play_wait`, `max_play_waiters`; `RtcMediaConfig::republish_wait` | 10, 11, 19 | I124 |
 | A268 | An `RtcServer` on a UDP listener bound to port 0: its host candidates taking the port the listener bound | on akio's main (`932474df`, akio's ADR-192), not pinned yet | 19 | I124 |
-| A264 | akio-media's RTSP server: a hook on each request (its method, URL, `Authorization` and the connection's session) that may answer it; DESCRIBE asked of the hub's play hook; an idle deadline for a connection without a session | requested by I120 | 4, 19 | I122 |
+| A264 | akio-media's RTSP server: a hook on each request (its method, URL, `Authorization` and the connection's session) that may answer it; DESCRIBE asked of the hub's play hook; an idle deadline for a connection without a session | on akio's main, not pinned yet (akio `d92490d8`, ADR-197): `RtspConfig::on_request` (`RequestInfo`, after `credentials`), DESCRIBE asked of `on_subscribe`, `Content-Base` keeping the query, a track control after the query, `RtspConfig::idle_timeout` | 4, 19 | I122 |
 | A283 | The BitTorrent client on the caller's engine (fit's fib A79) | on akio's main, not pinned yet (akio `55a687f1`, ADR-196): `ClientConfig::engine` | 16 | I152 |
 | A284 | The BitTorrent client's peers refused by address, its connections and dials bounded, its limits changed at run time (fib's A77, A78) | on akio's main, not pinned yet (akio `9772e107`, ADR-196): `ClientConfig::filter`, `max_conns`, `max_half_open`, `disk_queue_bytes`; `Client::set_filter`, `refilter`, `set_limits`; `Torrent::set_limits` | 11 | I152, I154 |
 | A285 | The tracker server's store: a bound of all its peers, bounds and TTL changed in place, its torrents listed and counted (fib's A85) | on akio's main, not pinned yet (akio `d6240cd6`, ADR-196): `TrackerConfig::max_total_peers` (akit's `max_peers`), `TrackerServer::set_config`, `peers`, `range`; fib's answers and `allow_fn`/`authorize` | 11 | I151 |
@@ -131,10 +131,10 @@ first; its status here records the branch, then the akio commit akit pins.
 | A287 | A reader of a torrent's bytes that waits for their pieces and asks for them first, and file priorities | on akio's main, not pinned yet (akio `906253d3`, ADR-196): `Torrent::reader`, `Reader::read_at`, `set_file_priorities` | 1 | I155 |
 | A288 | A torrent's trackers with their announces, its peer sources and web seeds' state, and a recheck in place (fib's A87, A88); a builder of chosen files that stops | on akio's main, not pinned yet (akio `8f165a95`, ADR-196): `Torrent::trackers`, `web_seeds`, `recheck`, `PeerInfo::source`; `Builder::build_path_files`, `stop_flag` | — | I157, I156 |
 | A277 | A client response's peer certificate chain, and a client TLS verifier that keeps a certificate it refused for the caller to see | on akio's main (`d299b182`, akio's ADR-193), not pinned yet; stopgap until the pin moves: a probe of the member's certificate | 1, 15 | I132–I139c |
-| A295 | akio-media's MP4 reader: a probe that skips the sample tables, and a table's size before it is built | requested; nothing waits for it: a probe parses the whole `moov`, bounded by the library's bounds | 4 | I141 |
+| A295 | akio-media's MP4 reader: a probe that skips the sample tables, and a table's size before it is built | on akio's main, not pinned yet (akio `ea3516d1`, ADR-197): `mp4::Prober` (`ProbedMovie`, `TableCounts`), `SampleIndex::estimate_bytes`, `index_bytes_estimate` | 4 | I141 |
 | A296 | A timer a handler can set on its engine | on akio's main (`8dff4488`, akio's ADR-195), not pinned yet; stopgap until the pin moves: akit-media's deadline thread | 1, 4 | I142, I145, I146 |
-| A297 | akio-media's RTMP client over TLS (`rtmps://`) | requested; `rtmps://` push targets refused as not supported yet | — | I146 |
-| A298 | akio-media's RTMP and SRT clients tell their owner when a session goes live and ends, with what it sent | requested; stopgap: an RTMP push retried by its client's `Reconnect` and restarted by a watch of its stream; an SRT push dialed with a session handler of akit's own | 1 | I146 |
+| A297 | akio-media's RTMP client over TLS (`rtmps://`) | on akio's main, not pinned yet (akio `b49bb0da`, ADR-197): `rtmps://` (`RtmpUrl::tls`, `RtmpClientConfig::tls`) | — | I146 |
+| A298 | akio-media's RTMP and SRT clients tell their owner when a session goes live and ends, with what it sent | on akio's main, not pinned yet (akio `b3cfa610`, ADR-197): `RtmpClientConfig::on_state`, `RtmpClient::stats`; `srt::push_with` (`SrtPushConfig { on_connect, on_close, source_wait }`) | 1 | I146 |
 | A301 | `H2Client` ends its connection at the engine's graceful shutdown (`GOAWAY`; closed now with no stream open, else after its last), as the HTTP/1 client closes its idle ones | on akio's main and pinned (since `db34bfd7`): `H2Acceptor::on_shutdown`; akit's stopgap (`EngineSlot::shutdown`) removed | 4, 10 | I18, I18b |
 | A302 | `Conn::close` on io_uring resets a TCP connection whose received data it did not deliver, as on epoll (or a `Conn::abort` that closes with a reset): today a receive in flight takes the data after the shutdown, so the peer, facing a zero window, is never reset | on akio's main and pinned (since `5893a0ed`): suggestion (a), akio's ADR-188 (`SO_LINGER` 0 when input was not delivered; `akio_sys::reset_on_close`); fastcgi.rs `cut_connections` passes on io_uring | — | I75 |
 | A303 | Linked backpressure that holds under work stealing (ADR-104): a held upstream read (akio-http's `ResponseBody::hold_reads`, under akit's `Download::hold_reads`) and a full downstream write (`BodyStream::queued_bytes`, `on_drain`) bound what a streamed relay holds, as on event loops | on akio's main and pinned (since `2575a253`): not backpressure but akio-buf's per-thread caches, now at most 256 KiB of a size class a thread (akio's ADR-190); akit's stopgap (`akit_runtime::scheduled`, decision 91) removed: akit's listeners take akio's default scheduling | 8, 11 | I16, I17, I18b |
@@ -2719,6 +2719,8 @@ the estimate when lower, once a second for every remote SSRC), and
 
 ## A263 akio-media's RTMP server: a message bound, fit's refusals, a deadline to publish or play
 
+**Done.** On akio's main, not pinned yet (since `dfea5468`, akio's ADR-197): `RtmpConfig::max_message_bytes`, `start_timeout`; hook refusals answered `NetStream.Publish.Unauthorized` / `NetStream.Play.Failed` with the reason; a play's statuses after its subscription.
+
 **Status.** Requested by I120 (2026-11-27). Nothing waits for it: `streaming.rtmp.max_message_bytes`
 is refused as not supported yet, and RTMP's refusals are akio-media's (a stopgap recorded in
 [progress](progress.md)).
@@ -2751,6 +2753,8 @@ deadline from `streaming.rtmp`, which reads `max_message_bytes` then; its hook's
 client as fit's.
 
 ## A264 akio-media's RTSP server: a hook on each request, DESCRIBE asked, a sessionless idle bound
+
+**Done.** On akio's main, not pinned yet (since `d92490d8`, akio's ADR-197): `RtspConfig::on_request` (`RequestInfo`, after `credentials`), DESCRIBE asked of `on_subscribe`, `Content-Base` keeping the query, a track control after the query, `RtspConfig::idle_timeout`.
 
 **Status.** Requested by I120 (2026-11-27). Nothing waits for it: RTSP's `auth` takes credentials in
 the URL's query, checked in the hub's hooks, and `auth_methods`, `realm` and `idle_timeout` are
@@ -2791,6 +2795,8 @@ default `akit`, decision 037) and `idle_timeout` read.
 
 ## A265 akio-media's SRT server: a resource's query in the access control syntax
 
+**Done.** On akio's main, not pinned yet (since `f363d3c4`, akio's ADR-197): `StreamId::parse` splits `r=`'s query into `query`.
+
 **Status.** Requested by I122 (2026-11-27). Nothing waits for it: akit refuses such a stream ID
 with 1400 (a bad request) rather than publish or play it under a path holding the query (a stopgap
 recorded in [progress](progress.md)); a token goes as `s=`, or in a plain stream ID's query.
@@ -2811,6 +2817,8 @@ query refused), as fit's; or a parse hook in `SrtConfig`.
 user and pass, as it does a plain stream ID's, and stops refusing such stream IDs.
 
 ## A266 akio-media's HTTP-FLV and HLS under a path prefix, and HLS of both formats
+
+**Done.** On akio's main, not pinned yet (since `f904c660`, akio's ADR-197): `HttpFlvConfig::prefix`, `HlsConfig::prefix`, `HlsConfig::formats`.
 
 **Status.** Requested by I123 (2026-11-27). Nothing waits for it: akit's `httpflv` and `hls` with a
 `prefix` other than `/` set the request's path without it before calling akio-media, and `hls`
@@ -2835,6 +2843,8 @@ for a playlist and by the extension for a segment), as fib's `HandlerConfig.Pref
 each and stops rewriting the request's path.
 
 ## A267 akio-media's WHEP: waiting for a publisher
+
+**Done.** On akio's main, not pinned yet (since `a48a423f`, akio's ADR-197): `WhipConfig::play_wait`, `max_play_waiters`; `RtcMediaConfig::republish_wait`.
 
 **Status.** Requested by I124 (2026-11-27). Nothing waits for it: akit's `stream_whep` answers an
 offer for a stream with no publisher 404 at once, whatever `streaming.webrtc.play_wait` says
@@ -3080,6 +3090,8 @@ request without credentials, reads `tls_info`'s chain and checks it with akio-x5
 the pin) goes.
 ## A295 akio-media's MP4 reader: a probe that skips the sample tables, and a table's size before it is built
 
+**Done.** On akio's main, not pinned yet (since `ea3516d1`, akio's ADR-197): `mp4::Prober` (`ProbedMovie`, `TableCounts`), `SampleIndex::estimate_bytes`, `index_bytes_estimate`.
+
 **Status.** Requested by I141 (2026-11-27). Nothing waits for it: akit's media library reads a
 file's `moov` whole and parses it with `Movie::parse` to probe it, keeping only what it describes,
 and parses it again when the file is served (a stopgap recorded in [progress](progress.md)).
@@ -3134,6 +3146,8 @@ deadline thread.
 
 ## A297 akio-media's RTMP client over TLS
 
+**Done.** On akio's main, not pinned yet (since `b49bb0da`, akio's ADR-197): `rtmps://` (`RtmpUrl::tls`, `RtmpClientConfig::tls`).
+
 **Status.** Requested by I146 (2026-11-28). akit refuses a push target's `rtmps://` URL as not
 supported yet; fit pushes to RTMPS ingests (fib's client dials TLS).
 
@@ -3150,6 +3164,8 @@ by default), the SNI the URL's host.
 **How akit would use it.** A push target's `rtmps://` is read and pushed as `rtmp://` is.
 
 ## A298 RTMP and SRT clients that tell their owner a session's start and end
+
+**Done.** On akio's main, not pinned yet (since `b3cfa610`, akio's ADR-197): `RtmpClientConfig::on_state`, `RtmpClient::stats`; `srt::push_with` (`SrtPushConfig { on_connect, on_close, source_wait }`).
 
 **Status.** Requested by I146 (2026-11-28). Stopgap in akit: an RTMP push hands its retries to the
 client's `Reconnect` and watches its stream in the hub (a subscription that waits), starting a

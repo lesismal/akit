@@ -116,13 +116,13 @@
 | A259 | `RtcServer` 上每个 peer 自己的配置（`accept_offer_with`）：一个会话的编解码器，如同 SFU 以其为每类媒体选定的编解码器应答发布者，并以同样的编解码器应答其观看者 | 已进入 akio 的 main 并锁定（自 `d8d51f61` 起，akio 的 ADR-187）：`RtcServer::accept_offer_with` | 12 | I113 |
 | A260 | akio-webrtc 中供 SFU 使用的 RTP 转发：收到的包写到另一个 peer 的发送媒体行上，改写其 SSRC、负载类型、序号和时间戳，映射其头部扩展 | 已进入 akio 的 main 并锁定（自 `d8d51f61` 起，akio 的 ADR-187）：`Peer::write_rtp` | 13 | I113 |
 | A261 | 接收方的码率上限以 REMB 告知远端发送方，以及按 peer 设置的 ICE consent 超时 | 已进入 akio 的 main 并锁定（自 `d8d51f61` 起，akio 的 ADR-187）：`Peer::set_receive_bitrate_cap`、`RtcConfig::set_ice_timeouts` | 10, 11 | I113 |
-| A263 | akio-media 的 RTMP 服务器：按服务器设置的消息上限，按 fit 的方式告知拒绝（`NetStream.Publish.Unauthorized`、`NetStream.Play.Failed`、重试），订阅成功之后才发播放的状态，从接受连接到推流或播放的期限 | 由 I120 提出 | 4, 11, 19 | I122 |
-| A264 | akio-media 的 RTSP 服务器：每个请求（其方法、URL、`Authorization` 和连接的会话）上的钩子，可以答复该请求；DESCRIBE 经过 hub 的播放钩子；为各轨道保留 URL 的查询参数（`Content-Base`），并接受写在轨道控制之前的查询参数（`.../cam?token=T/streamid=0`）；无会话连接的空闲期限 | 由 I120 提出 | 4, 19 | I122 |
-| A265 | akio-media 的 SRT 服务器：把访问控制语法的 stream ID 中资源的查询参数（`#!::r=live/cam?token=T,m=publish`）与流的路径分开，与普通 stream ID 相同 | 由 I122 提出 | 19 | I122 |
-| A266 | akio-media 的 `HttpFlv` 和 `Hls` 在路径前缀下工作，请求路径保持原样；一个 `Hls` 同时提供两种分片格式（`?format=`） | 由 I123 提出 | 13, 19 | I123 |
-| A267 | akio-media 的 WHEP：对没有推流者的流的 offer 保持到推流者出现（在等待期限内，且对保持的数量设上限），推流者离开时观众在等待期限内等下一个推流者 | 由 I124 提出 | 10, 11, 19 | I124 |
+| A263 | akio-media 的 RTMP 服务器：按服务器设置的消息上限，按 fit 的方式告知拒绝（`NetStream.Publish.Unauthorized`、`NetStream.Play.Failed`、重试），订阅成功之后才发播放的状态，从接受连接到推流或播放的期限 | 已进入 akio 的 main，尚未锁定（akio `dfea5468`，ADR-197）：`RtmpConfig::max_message_bytes`、`start_timeout`；钩子的拒绝以 `NetStream.Publish.Unauthorized` / `NetStream.Play.Failed` 应答并带原因；播放的状态在订阅之后发出 | 4, 11, 19 | I122 |
+| A264 | akio-media 的 RTSP 服务器：每个请求（其方法、URL、`Authorization` 和连接的会话）上的钩子，可以答复该请求；DESCRIBE 经过 hub 的播放钩子；为各轨道保留 URL 的查询参数（`Content-Base`），并接受写在轨道控制之前的查询参数（`.../cam?token=T/streamid=0`）；无会话连接的空闲期限 | 已进入 akio 的 main，尚未锁定（akio `d92490d8`，ADR-197）：`RtspConfig::on_request`（`RequestInfo`，在 `credentials` 之后）、DESCRIBE 询问 `on_subscribe`、`Content-Base` 保留查询参数、查询参数之后的轨道 control、`RtspConfig::idle_timeout` | 4, 19 | I122 |
+| A265 | akio-media 的 SRT 服务器：把访问控制语法的 stream ID 中资源的查询参数（`#!::r=live/cam?token=T,m=publish`）与流的路径分开，与普通 stream ID 相同 | 已进入 akio 的 main，尚未锁定（akio `f363d3c4`，ADR-197）：`StreamId::parse` 把 `r=` 的查询参数拆入 `query` | 19 | I122 |
+| A266 | akio-media 的 `HttpFlv` 和 `Hls` 在路径前缀下工作，请求路径保持原样；一个 `Hls` 同时提供两种分片格式（`?format=`） | 已进入 akio 的 main，尚未锁定（akio `f904c660`，ADR-197）：`HttpFlvConfig::prefix`、`HlsConfig::prefix`、`HlsConfig::formats` | 13, 19 | I123 |
+| A267 | akio-media 的 WHEP：对没有推流者的流的 offer 保持到推流者出现（在等待期限内，且对保持的数量设上限），推流者离开时观众在等待期限内等下一个推流者 | 已进入 akio 的 main，尚未锁定（akio `a48a423f`，ADR-197）：`WhipConfig::play_wait`、`max_play_waiters`；`RtcMediaConfig::republish_wait` | 10, 11, 19 | I124 |
 | A268 | 绑定在端口 0 的 UDP 监听器上的 `RtcServer`：其 host 候选取监听器实际绑定的端口 | 已在 akio 的 main（`932474df`，akio 的 ADR-192），尚未固定 | 19 | I124 |
-| A264 | akio-media 的 RTSP 服务器：每个请求（其方法、URL、`Authorization` 和连接的会话）上的钩子，可以答复该请求；DESCRIBE 经过 hub 的播放钩子；无会话连接的空闲期限 | 由 I120 提出 | 4, 19 | I122 |
+| A264 | akio-media 的 RTSP 服务器：每个请求（其方法、URL、`Authorization` 和连接的会话）上的钩子，可以答复该请求；DESCRIBE 经过 hub 的播放钩子；无会话连接的空闲期限 | 已进入 akio 的 main，尚未锁定（akio `d92490d8`，ADR-197）：`RtspConfig::on_request`（`RequestInfo`，在 `credentials` 之后）、DESCRIBE 询问 `on_subscribe`、`Content-Base` 保留查询参数、查询参数之后的轨道 control、`RtspConfig::idle_timeout` | 4, 19 | I122 |
 | A283 | 运行在调用者引擎上的 BitTorrent 客户端（fit 向 fib 提出的 A79） | 已进入 akio 的 main，尚未锁定（akio `55a687f1`，ADR-196）：`ClientConfig::engine` | 16 | I152 |
 | A284 | BitTorrent 客户端按地址拒绝 peer、限制其连接数和同时拨号数、在运行时修改其限制（fib 的 A77、A78） | 已进入 akio 的 main，尚未锁定（akio `9772e107`，ADR-196）：`ClientConfig::filter`、`max_conns`、`max_half_open`、`disk_queue_bytes`；`Client::set_filter`、`refilter`、`set_limits`；`Torrent::set_limits` | 11 | I152, I154 |
 | A285 | tracker 服务器的存储：所有 peer 的上限、原地修改上限和 TTL、列出并计数其种子（fib 的 A85） | 已进入 akio 的 main，尚未锁定（akio `d6240cd6`，ADR-196）：`TrackerConfig::max_total_peers`（即 akit 的 `max_peers`）、`TrackerServer::set_config`、`peers`、`range`；与 fib 一致的应答及 `allow_fn`/`authorize` | 11 | I151 |
@@ -130,10 +130,10 @@
 | A287 | 等待分片并优先请求它们的种子字节读取器，以及文件优先级 | 已进入 akio 的 main，尚未锁定（akio `906253d3`，ADR-196）：`Torrent::reader`、`Reader::read_at`、`set_file_priorities` | 1 | I155 |
 | A288 | 种子的 tracker 及其 announce、peer 来源和 web seed 的状态，以及原地重新校验（fib 的 A87、A88）；构建选定文件、可停止的构建器 | 已进入 akio 的 main，尚未锁定（akio `8f165a95`，ADR-196）：`Torrent::trackers`、`web_seeds`、`recheck`、`PeerInfo::source`；`Builder::build_path_files`、`stop_flag` | — | I157, I156 |
 | A277 | 客户端响应所在连接的对端证书链，以及能把被拒绝的证书留给调用方查看的客户端 TLS 校验 | 已在 akio 的 main（`d299b182`，akio 的 ADR-193），尚未固定；固定前的权宜做法：探测成员的证书 | 1, 15 | I132–I139c |
-| A295 | akio-media 的 MP4 读取器：跳过样本表的探测，以及构建之前就知道表的大小 | 已提出；没有什么等待它：探测解析整个 `moov`，受媒体库的上限约束 | 4 | I141 |
+| A295 | akio-media 的 MP4 读取器：跳过样本表的探测，以及构建之前就知道表的大小 | 已进入 akio 的 main，尚未锁定（akio `ea3516d1`，ADR-197）：`mp4::Prober`（`ProbedMovie`、`TableCounts`）、`SampleIndex::estimate_bytes`、`index_bytes_estimate` | 4 | I141 |
 | A296 | 处理器可在其引擎上设置的定时器 | 已在 akio 的 main（`8dff4488`，akio 的 ADR-195），尚未固定；固定前的权宜做法：akit-media 的计时线程 | 1, 4 | I142, I145, I146 |
-| A297 | akio-media 的基于 TLS 的 RTMP 客户端（`rtmps://`） | 已提出；`rtmps://` 推送目标作为尚不支持而拒绝 | — | I146 |
-| A298 | akio-media 的 RTMP 和 SRT 客户端在会话上线和结束时告诉其所有者，并给出其发送量 | 已提出；权宜做法：RTMP 推流由其客户端的 `Reconnect` 重试，并由对其流的监视重启；SRT 推流用 akit 自己的会话处理器拨号 | 1 | I146 |
+| A297 | akio-media 的基于 TLS 的 RTMP 客户端（`rtmps://`） | 已进入 akio 的 main，尚未锁定（akio `b49bb0da`，ADR-197）：`rtmps://`（`RtmpUrl::tls`、`RtmpClientConfig::tls`） | — | I146 |
+| A298 | akio-media 的 RTMP 和 SRT 客户端在会话上线和结束时告诉其所有者，并给出其发送量 | 已进入 akio 的 main，尚未锁定（akio `b3cfa610`，ADR-197）：`RtmpClientConfig::on_state`、`RtmpClient::stats`；`srt::push_with`（`SrtPushConfig { on_connect, on_close, source_wait }`） | 1 | I146 |
 | A301 | `H2Client` 在引擎优雅关闭时结束其连接（`GOAWAY`；没有打开的流时立即关闭，否则在最后一个流结束后关闭），如同 HTTP/1 客户端关闭其空闲连接 | 已进入 akio 的 main 并锁定（自 `db34bfd7` 起）：`H2Acceptor::on_shutdown`；akit 的权宜做法（`EngineSlot::shutdown`）已去掉 | 4, 10 | I18, I18b |
 | A302 | io_uring 上的 `Conn::close` 像 epoll 上一样重置一个收到了未交付数据的 TCP 连接（或提供以重置方式关闭的 `Conn::abort`）：目前进行中的接收在 shutdown 之后取走数据，面对零窗口的对端永远收不到重置 | 已进入 akio 的 main 并锁定（自 `5893a0ed` 起）：建议 (a)，akio 的 ADR-188（未交付输入时以 `SO_LINGER` 0 关闭；`akio_sys::reset_on_close`）；fastcgi.rs 的 `cut_connections` 在 io_uring 上通过 | — | I75 |
 | A303 | 在工作窃取（ADR-104）下依然成立的联动背压：暂停的上游读取（akio-http 的 `ResponseBody::hold_reads`，akit 的 `Download::hold_reads` 在其上）与写满的下游（`BodyStream::queued_bytes`、`on_drain`）像在事件循环上一样限制流式转发占用的内存 | 已进入 akio 的 main 并锁定（自 `2575a253` 起）：原因不是背压，而是 akio-buf 的每线程缓存，现在每个线程每个大小类最多保留 256 KiB（akio 的 ADR-190）；akit 的权宜做法（`akit_runtime::scheduled`，决定 91）已去掉：akit 的监听器采用 akio 的默认调度 | 8, 11 | I16, I17, I18b |
@@ -2189,6 +2189,8 @@ Result<(Peer, String), Error>`，像闭包的配置一样在 `config` 之上设�
 
 ## A263 akio-media 的 RTMP 服务器：消息上限、fit 的拒绝方式、推流或播放的期限
 
+**完成。** 已进入 akio 的 main，尚未锁定（自 `dfea5468` 起，akio 的 ADR-197）：`RtmpConfig::max_message_bytes`、`start_timeout`；钩子的拒绝以 `NetStream.Publish.Unauthorized` / `NetStream.Play.Failed` 应答并带原因；播放的状态在订阅之后发出。
+
 **状态。** 由 I120 提出（2026-11-27）。没有工作等它：`streaming.rtmp.max_message_bytes` 作为“尚不支持”拒绝，RTMP 的拒绝方式
 是 akio-media 的（临时做法记录在[进度](progress.zh-CN.md)中）。
 
@@ -2213,6 +2215,8 @@ Result<(Peer, String), Error>`，像闭包的配置一样在 `config` 之上设�
 `max_message_bytes`；其钩子的拒绝以 fit 的方式到达客户端。
 
 ## A264 akio-media 的 RTSP 服务器：每个请求上的钩子、DESCRIBE 经过检查、无会话连接的空闲上限
+
+**完成。** 已进入 akio 的 main，尚未锁定（自 `d92490d8` 起，akio 的 ADR-197）：`RtspConfig::on_request`（`RequestInfo`，在 `credentials` 之后）、DESCRIBE 询问 `on_subscribe`、`Content-Base` 保留查询参数、查询参数之后的轨道 control、`RtspConfig::idle_timeout`。
 
 **状态。** 由 I120 提出（2026-11-27）。没有工作等它：RTSP 的 `auth` 从 URL 的查询参数中取凭据、在 hub 的钩子中检查，
 `auth_methods`、`realm` 和 `idle_timeout` 作为“尚不支持”拒绝（临时做法记录在[进度](progress.zh-CN.md)中）。
@@ -2241,6 +2245,8 @@ URL 的查询参数，因此客户端随后发送的 SETUP 和 PLAY 不带凭据
 
 ## A265 akio-media 的 SRT 服务器：访问控制语法中资源的查询参数
 
+**完成。** 已进入 akio 的 main，尚未锁定（自 `f363d3c4` 起，akio 的 ADR-197）：`StreamId::parse` 把 `r=` 的查询参数拆入 `query`。
+
 **状态。** 由 I122 提出（2026-11-27）。没有工作等它：akit 以 1400（错误请求）拒绝这样的 stream ID，而不是在带查询参数的路径下
 推流或播放（临时做法记录在[进度](progress.zh-CN.md)中）；token 放在 `s=` 中，或放在普通 stream ID 的查询参数中。
 
@@ -2259,6 +2265,8 @@ URL 的查询参数，因此客户端随后发送的 SETUP 和 PLAY 不带凭据
 
 ## A266 akio-media 的 HTTP-FLV 和 HLS 在路径前缀下工作，以及同时提供两种格式的 HLS
 
+**完成。** 已进入 akio 的 main，尚未锁定（自 `f904c660` 起，akio 的 ADR-197）：`HttpFlvConfig::prefix`、`HlsConfig::prefix`、`HlsConfig::formats`。
+
 **状态。** 由 I123 提出（2026-11-27）。没有工作等它：akit 的 `httpflv` 和 `hls` 在 `prefix` 不是 `/` 时，调用 akio-media 之前把
 请求路径设为去掉前缀的路径，`hls` 每种格式各用一个 `Hls`（临时做法记录在[进度](progress.zh-CN.md)中）。
 
@@ -2275,6 +2283,8 @@ URL 的查询参数，因此客户端随后发送的 SETUP 和 PLAY 不带凭据
 **akit 如何使用。** `akit_media::handlers` 把前缀和两种格式交给各自的一个服务，不再改写请求路径。
 
 ## A267 akio-media 的 WHEP：等待推流者
+
+**完成。** 已进入 akio 的 main，尚未锁定（自 `a48a423f` 起，akio 的 ADR-197）：`WhipConfig::play_wait`、`max_play_waiters`；`RtcMediaConfig::republish_wait`。
 
 **状态。** 由 I124 提出（2026-11-27）。没有工作等它：akit 的 `stream_whep` 对没有推流者的流的 offer 立即答复 404，不管
 `streaming.webrtc.play_wait` 怎么设（设置它时 `akit run` 记录一条警告），推流者离开时观众立即结束（临时做法记录在
@@ -2466,6 +2476,8 @@ akio 的 HTTP 客户端给出的响应不带其连接握手时看到的证书链
 `tls_info` 的证书链，再用 akio-x509 的校验器或 pin 检查）随之去掉。
 ## A295 akio-media 的 MP4 读取器：跳过样本表的探测，以及构建之前就知道表的大小
 
+**完成。** 已进入 akio 的 main，尚未锁定（自 `ea3516d1` 起，akio 的 ADR-197）：`mp4::Prober`（`ProbedMovie`、`TableCounts`）、`SampleIndex::estimate_bytes`、`index_bytes_estimate`。
+
 **状态。** 由 I141 提出（2026-11-27）。没有工作等它：akit 的媒体库探测文件时整个读取其 `moov` 并用 `Movie::parse` 解析，只保留
 所描述的内容，提供文件时再解析一次（临时做法记录在[进度](progress.zh-CN.md)中）。
 
@@ -2509,6 +2521,8 @@ akit-media 的计时线程（由 I142 提出，2026-11-28）。
 
 ## A297 akio-media 的基于 TLS 的 RTMP 客户端
 
+**完成。** 已进入 akio 的 main，尚未锁定（自 `b49bb0da` 起，akio 的 ADR-197）：`rtmps://`（`RtmpUrl::tls`、`RtmpClientConfig::tls`）。
+
 **状态。** 由 I146 提出（2026-11-28）。akit 把推送目标的 `rtmps://` URL 作为尚不支持而拒绝；fit 可以推送到 RTMPS 接入点（fib 的客户端
 通过 TLS 拨号）。
 
@@ -2524,6 +2538,8 @@ akit-media 的计时线程（由 I142 提出，2026-11-28）。
 **akit 将如何使用。** 推送目标的 `rtmps://` 像 `rtmp://` 一样读取并推送。
 
 ## A298 告诉其所有者会话开始和结束的 RTMP 与 SRT 客户端
+
+**完成。** 已进入 akio 的 main，尚未锁定（自 `b3cfa610` 起，akio 的 ADR-197）：`RtmpClientConfig::on_state`、`RtmpClient::stats`；`srt::push_with`（`SrtPushConfig { on_connect, on_close, source_wait }`）。
 
 **状态。** 由 I146 提出（2026-11-28）。akit 中的权宜做法：RTMP 推流把重试交给客户端的 `Reconnect`，并在媒体中心里监视其流（一个等待的
 订阅），在发布者回来时重新启动客户端；其状态从 `RtmpClient::state` 读取，没有失败次数和字节数。SRT 推流用 `srt::dial` 和 akit 自己的
