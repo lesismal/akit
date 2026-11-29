@@ -1,7 +1,7 @@
 # The compatibility gate's report (docs/compatibility.md), written by make compat-bless;
 # do not edit. The gate fails when a run's outcomes differ from these lines.
 # fit 7daee573, fit-examples 9659d7e4.
-# 80 fixtures: 62 valid, 17 refused only as not supported yet (fields refused: 33), 0 in a format not supported yet, 1 skipped, 0 failed.
+# 80 fixtures: 62 valid, 17 refused only as not supported yet (fields refused: 31), 0 in a format not supported yet, 1 skipped, 0 failed.
 examples/acme-on-demand: valid
 examples/acme-shared-storage: valid
 examples/admin: valid
@@ -53,7 +53,6 @@ examples/streaming: valid
 examples/sync-files-to-elasticsearch: not supported yet: sync.pipelines[].dead_letter.sink<dead_letters>
 examples/sync-files-to-elasticsearch: not supported yet: sync.pipelines[].sinks[].sink<elasticsearch>
 examples/sync-files-to-elasticsearch: not supported yet: sync.pipelines[].source<file>
-examples/sync-files-to-elasticsearch: not supported yet: sync.pipelines[].transforms[]<filter>
 examples/sync-files-to-loki: not supported yet: sync.pipelines[].sinks[].sink<loki>
 examples/sync-files-to-loki: not supported yet: sync.pipelines[].sinks[].sink<otlp_logs>
 examples/sync-files-to-loki: not supported yet: sync.pipelines[].source<file>
@@ -96,7 +95,6 @@ examples/sync-wasm-sink: not supported yet: sync.pipelines[].source<file>
 examples/sync-wasm-source: not supported yet: sync.pipelines[].source<wasm>
 examples/sync-wasm-transform: not supported yet: sync.pipelines[].dead_letter.sink<dead_letters>
 examples/sync-wasm-transform: not supported yet: sync.pipelines[].source<file>
-examples/sync-wasm-transform: not supported yet: sync.pipelines[].transforms[]<key>
 examples/sync-wasm-transform: not supported yet: sync.pipelines[].transforms[]<wasm>
 examples/telemetry: valid
 examples/tunnel-hub: valid

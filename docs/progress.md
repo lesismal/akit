@@ -19,11 +19,49 @@ done and where the work differs from the plan.
 | akio requests | A1–A24, A29, A30, A32, A33, A35–A38, A45, A48, A49, A51–A54, A57, A58, A63–A66, A75, A78, A79, A90–A94, A105, A108, A109, A111–A113, A117, A132–A135, A148, A165–A172, A180, A200, A214, A215, A220, A230–A238, A245 and A247–A249 on akio's main and pinned; A225 (an external review, L15) requested ([akio API requests](akio-api-requests.md)) |
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
-| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`) done; the connectors come by fit's order |
+| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`) and I171 (the built-in transforms) done; the connectors come by fit's order |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
 | BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing), I157 (the Admin API, events, `akit bt`, metrics) and I159 (passkeys, RSS auto-download, the tracker's shared store in Redis) done, on akio's A283–A288 since `575ab8fe`; I158 (the pages) to do |
 
 ## Log
+
+### 2026-11-29: I171, Sync II: the built-in transforms
+
+- fit's I164 in `akit-sync` (`transform.rs`, `transform/cast.rs`): `filter` (namespaces and
+  exclusions by glob, operations, conditions on the row's fields as text, `action`), `route` (an
+  exact `map`, then glob `rules` with `{namespace}`, `{first}`, `{rest}` and `{last}`,
+  `unmatched`), `fields` (`unnest`, `nest`, `rename`, `drop` or `keep`, then `set`, the key's
+  fields renamed too), `key` (`map`, `value`, `join`; a delete whose row lacks the fields keeps
+  its key), `cast` (fit's table of conversions, in the rows and the key), `mask` (HMAC-SHA256 with
+  the key from `key_env` only, SHA-256, or null; a hash as lowercase hex of the value's text, on
+  the key's fields too; akio-crypto's SHA-256 and HMAC) and `envelope` (`flat`, `pair`,
+  `debezium`, `meta`, `deletes`). Byte for byte fit's where records are serialized: the canonical
+  JSON, Debezium's shape, the hashes, plain JSON for `cast` to `json`.
+- akit-config reads each transform's params strictly, with types (`akit_config::sync::Transform`,
+  `sync/transform.rs`), with fit's checks (their `Provision`), and refuses a `key` built from a
+  field a transform before it removes (fit's `checkChain`, decision 8 of its I164) at the key's
+  `fields`. `mask`'s key is read from its variable when the pipeline loads, so `akit validate`
+  needs the variable too; `fields`' `set` values are read in the canonical JSON form then. `embed`
+  and `wasm` stay refused as not supported yet.
+- A chain copies a record once: a transform changes a record through `Arc::make_mut`, which copies
+  the source's record (kept as read, for a dead letter) the first time and changes the copy in
+  place after; the dispatcher lets go of the source's record before naming the records with their
+  pipeline, so a chain that changes nothing copies nothing.
+- fit's `sync/transform_test.go` ported (`crates/akit-sync/src/transform/tests.rs`): the text of
+  every kind, `filter`, `route`, `fields`, `key`, `cast` (every kind to every type, and the edges),
+  `mask`, `envelope`, the params' checks, the key after a removal, the chain copying a record once
+  (the records emitted counted by where they are, as fit counts them) and the built-in transforms
+  in a pipeline (`tests.rs`). akit-config's sync tests and the compatibility gate's samples cover
+  the new fields.
+- The compatibility gate: `sync-files-to-elasticsearch` and `sync-wasm-transform` are refused no
+  longer for `filter` and `key` (31 fields refused, 33 before); `supported.txt`, the config
+  reference's ten new tables and the v1 additions follow.
+- Where it differs from fit: the text of bytes that are not UTF-8 in a `join` key is written with
+  U+FFFD, and `cast` of such bytes to `json` fails; `cast` of an int to a time is clamped to the
+  calendar akit writes; tests take the HMAC key from `CARGO_PKG_NAME`, since setting a variable is
+  `unsafe` in Rust 2024. Decision rows 131–133.
+- Left for a benchmark task (rule 30): the transforms' chain per record, added to Sync's row in the
+  dev plan.
 
 ### 2026-11-29: I159, the tracker's shared store
 

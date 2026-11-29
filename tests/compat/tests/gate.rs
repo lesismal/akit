@@ -3528,6 +3528,8 @@ fn akit_config_lists_match_the_inventory() {
         "channels.rs",
         // I170: the sync role.
         "sync.rs",
+        // I171: the built-in transforms.
+        "sync/transform.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3543,7 +3545,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 225] = [
+    let objects: [(&str, &str, Option<&str>); 235] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4058,6 +4060,57 @@ fn akit_config_lists_match_the_inventory() {
             "MEMORY_SINK_FIELDS",
             None,
         ),
+        // I171: the built-in transforms (crate::sync::transform).
+        (
+            "sync.pipelines[].transforms[]<filter>.params",
+            "SYNC_FILTER_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].transforms[]<filter>.params.where[]",
+            "SYNC_FILTER_CONDITION_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].transforms[]<route>.params",
+            "SYNC_ROUTE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].transforms[]<route>.params.rules[]",
+            "SYNC_ROUTE_RULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].transforms[]<fields>.params",
+            "SYNC_FIELDS_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].transforms[]<fields>.params.nest[]",
+            "SYNC_FIELDS_NEST_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].transforms[]<key>.params",
+            "SYNC_KEY_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].transforms[]<cast>.params",
+            "SYNC_CAST_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].transforms[]<mask>.params",
+            "SYNC_MASK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].transforms[]<envelope>.params",
+            "SYNC_ENVELOPE_FIELDS",
+            None,
+        ),
     ];
     let mapped: BTreeSet<&str> = objects
         .iter()
@@ -4221,7 +4274,9 @@ fn akit_config_lists_match_the_inventory() {
         (
             "sync.pipelines[].transforms[]",
             "FIT_SYNC_TRANSFORMS",
-            &[][..],
+            &[
+                "filter", "route", "fields", "key", "cast", "mask", "envelope",
+            ][..],
         ),
     ] {
         let mut modules: BTreeSet<String> = list(list_name).iter().cloned().collect();

@@ -18,11 +18,38 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
-| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）已完成；连接器按 fit 的顺序随后到来 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）和 I171（内置转换）已完成；连接器按 fit 的顺序随后到来 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288；I158（页面）待做 |
 
 ## 日志
+
+### 2026-11-29：I171，数据同步 II：内置转换
+
+- fit 的 I164 放在 `akit-sync` 中（`transform.rs`、`transform/cast.rs`）：`filter`（按 glob 匹配和排除命名空间、
+  操作、以文本比较行字段的条件、`action`）、`route`（精确的 `map`，然后是带 `{namespace}`、`{first}`、`{rest}`
+  和 `{last}` 的 glob `rules`，`unmatched`）、`fields`（`unnest`、`nest`、`rename`、`drop` 或 `keep`，最后
+  `set`，键的字段也随之改名）、`key`（`map`、`value`、`join`；行中缺少这些字段的删除记录保留原有的键）、`cast`
+  （fit 的转换表，作用于行和键）、`mask`（HMAC-SHA256，密钥只来自 `key_env`；SHA-256；或 null；哈希是值的文本的
+  小写十六进制，也作用于键的字段；使用 akio-crypto 的 SHA-256 和 HMAC）以及 `envelope`（`flat`、`pair`、
+  `debezium`、`meta`、`deletes`）。凡是记录被序列化之处都与 fit 逐字节相同：规范 JSON、Debezium 的结构、哈希、
+  `cast` 到 `json` 时的普通 JSON。
+- akit-config 按类型严格读取每个转换的参数（`akit_config::sync::Transform`，`sync/transform.rs`），做 fit 的检查
+  （它们的 `Provision`），并在键的 `fields` 处拒绝依据被之前的转换移除的字段构造的 `key`（fit 的 `checkChain`，
+  其 I164 的决定 8）。`mask` 的密钥在管道加载时从环境变量读取，因此 `akit validate` 也需要该变量；`fields` 的
+  `set` 值也在那时按规范 JSON 读取。`embed` 和 `wasm` 仍以"尚不支持"拒绝。
+- 一条链只复制记录一次：转换通过 `Arc::make_mut` 修改记录，第一次复制源记录（保持读取时的样子，供死信使用），
+  之后就地修改副本；分发线程在给记录标上所属流水线之前放开源记录，因此什么都不改的链不做任何复制。
+- 移植了 fit 的 `sync/transform_test.go`（`crates/akit-sync/src/transform/tests.rs`）：每种类型的文本、`filter`、
+  `route`、`fields`、`key`、`cast`（每种类型到每种目标类型，以及边界）、`mask`、`envelope`、参数检查、移除字段后的
+  键、链只复制一次记录（像 fit 那样按发出的记录所在的位置计数），以及流水线中的内置转换（`tests.rs`）。akit-config
+  的同步测试和兼容性门禁的样例覆盖了新字段。
+- 兼容性门禁：`sync-files-to-elasticsearch` 和 `sync-wasm-transform` 不再因 `filter` 和 `key` 被拒绝（拒绝的字段
+  31 个，之前 33 个）；`supported.txt`、配置参考新增的十张表和 v1 新增项随之更新。
+- 与 fit 的不同：`join` 键中非 UTF-8 字节的文本以 U+FFFD 写出，把这样的字节 `cast` 为 `json` 会失败；把 int
+  `cast` 为时间时限制在 akit 能写出的日历范围内；测试从 `CARGO_PKG_NAME` 取 HMAC 密钥，因为在 Rust 2024 中设置
+  环境变量是 `unsafe` 的。决定行 131–133。
+- 留给基准任务（规则 30）：每条记录经过转换链的开销，已加入开发计划中数据同步的那一行。
 
 ### 2026-11-29：I159，tracker 的共享存储
 

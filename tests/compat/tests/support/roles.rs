@@ -2294,4 +2294,170 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             f("interval", q("1s"), q("2s")),
         ],
     );
+    transforms(out, &tw);
+}
+
+/// The built-in transforms (I171): each module, its params and their fields, `tw` putting a
+/// transform into a pipeline.
+#[allow(clippy::too_many_lines)]
+fn transforms(out: &mut Vec<(String, String, Read)>, tw: Wrap<'_>) {
+    const T: &str = "sync.pipelines[].transforms[]";
+    // Each module with a valid params object, and another.
+    let modules: [(&str, &str, &str); 7] = [
+        ("filter", r#"{"ops": ["insert"]}"#, r#"{"ops": ["update"]}"#),
+        ("route", r#"{"map": {"a": "b"}}"#, r#"{"map": {"a": "c"}}"#),
+        ("fields", r#"{"drop": ["a"]}"#, r#"{"drop": ["b"]}"#),
+        ("key", r#"{"fields": ["a"]}"#, r#"{"fields": ["b"]}"#),
+        (
+            "cast",
+            r#"{"fields": {"a": "int"}}"#,
+            r#"{"fields": {"a": "uint"}}"#,
+        ),
+        (
+            "mask",
+            r#"{"fields": ["a"], "with": "sha256"}"#,
+            r#"{"fields": ["b"], "with": "sha256"}"#,
+        ),
+        ("envelope", r#"{}"#, r#"{"shape": "pair"}"#),
+    ];
+    for (m, a, b) in modules {
+        let module = |params: &str| tw(&format!(r#"{{"module": "{m}", "params": {params}}}"#));
+        out.push((
+            format!("{T}<{m}>"),
+            module(a),
+            Read::Differs(tw(r#"{"module": "x"}"#)),
+        ));
+        out.push((
+            format!("{T}<{m}>.params"),
+            module(a),
+            Read::Differs(module(b)),
+        ));
+    }
+    let params =
+        |m: &'static str| move |p: &str| tw(&format!(r#"{{"module": "{m}", "params": {p}}}"#));
+    let filter = params("filter");
+    emit(
+        out,
+        &format!("{T}<filter>.params"),
+        &filter,
+        &[("ops", r#"["insert"]"#.to_owned())],
+        vec![
+            f("namespaces", r#"["a.*"]"#, r#"["b.*"]"#),
+            f("exclude_namespaces", r#"["a.*"]"#, r#"["b.*"]"#),
+            f("ops", r#"["insert"]"#, r#"["update"]"#),
+            f(
+                "where",
+                r#"[{"field": "a", "present": true}]"#,
+                r#"[{"field": "b", "present": true}]"#,
+            ),
+            f("action", q("keep"), q("drop")),
+        ],
+    );
+    let cond = |c: &str| filter(&format!(r#"{{"where": [{c}]}}"#));
+    emit(
+        out,
+        &format!("{T}<filter>.params.where[]"),
+        &cond,
+        &[("field", q("a")), ("present", "true".to_owned())],
+        vec![
+            f("field", q("a"), q("b")),
+            fx("equals", q("1"), q("2"), &[("present", "")]),
+            fx("in", r#"["1"]"#, r#"["2"]"#, &[("present", "")]),
+            f("present", "true", "false"),
+        ],
+    );
+    let route = params("route");
+    emit(
+        out,
+        &format!("{T}<route>.params"),
+        &route,
+        &[("map", r#"{"a": "b"}"#.to_owned())],
+        vec![
+            f("map", r#"{"a": "b"}"#, r#"{"a": "c"}"#),
+            f(
+                "rules",
+                r#"[{"match": "*", "to": "x"}]"#,
+                r#"[{"match": "*", "to": "y"}]"#,
+            ),
+            f("unmatched", q("keep"), q("drop")),
+        ],
+    );
+    let rule = |r: &str| route(&format!(r#"{{"rules": [{r}]}}"#));
+    emit(
+        out,
+        &format!("{T}<route>.params.rules[]"),
+        &rule,
+        &[("match", q("*")), ("to", q("x"))],
+        vec![f("match", q("*"), q("a*")), f("to", q("x"), q("{last}"))],
+    );
+    let fields = params("fields");
+    emit(
+        out,
+        &format!("{T}<fields>.params"),
+        &fields,
+        &[("drop", r#"["a"]"#.to_owned())],
+        vec![
+            f("unnest", r#"["a"]"#, r#"["b"]"#),
+            f(
+                "nest",
+                r#"[{"into": "m", "fields": ["a"]}]"#,
+                r#"[{"into": "n", "fields": ["a"]}]"#,
+            ),
+            f("rename", r#"{"a": "b"}"#, r#"{"a": "c"}"#),
+            f("drop", r#"["a"]"#, r#"["b"]"#),
+            fx("keep", r#"["a"]"#, r#"["b"]"#, &[("drop", "")]),
+            f("set", r#"{"a": "x"}"#, r#"{"a": "y"}"#),
+        ],
+    );
+    let nest = |n: &str| fields(&format!(r#"{{"nest": [{n}]}}"#));
+    emit(
+        out,
+        &format!("{T}<fields>.params.nest[]"),
+        &nest,
+        &[("into", q("m")), ("fields", r#"["a"]"#.to_owned())],
+        vec![
+            f("into", q("m"), q("n")),
+            f("fields", r#"["a"]"#, r#"["b"]"#),
+        ],
+    );
+    emit(
+        out,
+        &format!("{T}<key>.params"),
+        &params("key"),
+        &[("fields", r#"["a"]"#.to_owned())],
+        vec![
+            f("fields", r#"["a"]"#, r#"["b"]"#),
+            f("format", q("map"), q("join")),
+            f("separator", q("/"), q("-")),
+        ],
+    );
+    emit(
+        out,
+        &format!("{T}<cast>.params"),
+        &params("cast"),
+        &[],
+        vec![f("fields", r#"{"a": "int"}"#, r#"{"a": "uint"}"#)],
+    );
+    emit(
+        out,
+        &format!("{T}<mask>.params"),
+        &params("mask"),
+        &[("fields", r#"["a"]"#.to_owned()), ("with", q("sha256"))],
+        vec![
+            f("fields", r#"["a"]"#, r#"["b"]"#),
+            f("with", q("sha256"), q("null")),
+            fx("key_env", q("A"), q("B"), &[("with", "")]),
+        ],
+    );
+    emit(
+        out,
+        &format!("{T}<envelope>.params"),
+        &params("envelope"),
+        &[],
+        vec![
+            f("shape", q("flat"), q("pair")),
+            f("meta", r#"{"op": "o"}"#, r#"{"op": "p"}"#),
+            f("deletes", q("keep"), q("drop")),
+        ],
+    );
 }

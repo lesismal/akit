@@ -364,7 +364,7 @@ impl RunState {
             .cfg
             .transforms
             .iter()
-            .map(|t| t.name.as_str())
+            .map(akit_config::sync::Transform::name)
             .collect();
         loop {
             let mut s = self.state();
@@ -413,6 +413,9 @@ impl RunState {
                     }
                     outs = Vec::new();
                 }
+                // The source's record let go, so that one no transform copied is named with its
+                // pipeline in place, not copied for it (I171: a record copied once a chain).
+                drop(rec);
                 let n = self.sinks.len();
                 let items: Vec<Item> = outs
                     .into_iter()

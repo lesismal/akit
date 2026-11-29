@@ -14,7 +14,7 @@ akit 配置的每个字段：配置的每一部分是做什么的、一个示例
 akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1489** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 226 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1535** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 236 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -3802,8 +3802,13 @@ bittorrent {
 可以带着它的文件在 fit 与 akit 之间迁移。每个管道运行在自己的线程上（`akit-sync`），从不在 akio
 的 I/O 线程上。重新加载会启动新增的管道、停止移除的管道，只重启设置有变化的管道。
 
-akit 提供源 `generate` 以及汇 `memory` 和 `stdout`（I170），用于试用和测试；fit 的其他连接器和
-转换按名称以"尚不支持"拒绝，`job` 和 `generate` 的 `chunk_records`（fit 的 I167）亦然。
+akit 提供源 `generate` 以及汇 `memory` 和 `stdout`（I170），用于试用和测试；还提供 fit 的内置
+转换（I171）：`filter`、`route`、`fields`、`key`、`cast`、`mask` 和 `envelope`，按顺序串联，无论其中
+多少个修改记录，一条记录只复制一次；若某个 `key` 依据的字段被它之前的转换移除（`fields` 删除、重命名、
+嵌入或展开该字段，`mask` 使用 `null`，`envelope` 使用 `pair` 或 `debezium`），配置会被拒绝，以保证删除
+记录保留其键。`mask` 的 HMAC 密钥在管道加载时从 `key_env` 指定的环境变量读取：`akit validate` 也需要该
+变量。fit 的其他连接器以及转换 `embed` 和 `wasm` 按名称以"尚不支持"拒绝，`job` 和 `generate` 的
+`chunk_records`（fit 的 I167）亦然。
 
 ```fit
 sync {
@@ -3892,6 +3897,148 @@ sync {
 | --- | --- | --- | --- |
 | `module` | 字符串：`cast`、`embed`、`envelope`、`fields`、`filter`、`key`、`mask`、`route`、`wasm` | 必填 |  |
 | `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<filter>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<filter>.params -->
+<a id="cfg-sync-pipelines-transforms-filter-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-transforms-filter-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `action` | 字符串：`keep`、`drop` | `"keep"` |  |
+| `exclude_namespaces` | 字符串的列表 |  |  |
+| `namespaces` | 字符串的列表 |  |  |
+| `ops` | 字符串：`insert`、`update`、`delete`、`ddl`、`message`的列表 |  |  |
+| `where` | [对象](#cfg-sync-pipelines-transforms-filter-params-where)的列表 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<filter>.params.where[]`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<filter>.params.where[] -->
+<a id="cfg-sync-pipelines-transforms-filter-params-where"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-transforms-filter-params-where)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | 必填 |  |
+| `equals` | 字符串 |  |  |
+| `in` | 字符串的列表 |  |  |
+| `present` | 布尔值 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<route>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<route>.params -->
+<a id="cfg-sync-pipelines-transforms-route-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-transforms-route-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `map` | 值为字符串的映射 |  |  |
+| `rules` | [对象](#cfg-sync-pipelines-transforms-route-params-rules)的列表 |  |  |
+| `unmatched` | 字符串：`keep`、`drop` | `"keep"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<route>.params.rules[]`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<route>.params.rules[] -->
+<a id="cfg-sync-pipelines-transforms-route-params-rules"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-transforms-route-params-rules)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `match` | 字符串 | 必填 |  |
+| `to` | 字符串 | 必填 |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<fields>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<fields>.params -->
+<a id="cfg-sync-pipelines-transforms-fields-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-transforms-fields-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `drop` | 字符串的列表 |  |  |
+| `keep` | 字符串的列表 |  |  |
+| `nest` | [对象](#cfg-sync-pipelines-transforms-fields-params-nest)的列表 |  |  |
+| `rename` | 值为字符串的映射 |  |  |
+| `set` | 值为任意的映射 |  |  |
+| `unnest` | 字符串的列表 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<fields>.params.nest[]`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<fields>.params.nest[] -->
+<a id="cfg-sync-pipelines-transforms-fields-params-nest"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-transforms-fields-params-nest)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `fields` | 字符串的列表 | 必填 |  |
+| `into` | 字符串 | 必填 |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<key>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<key>.params -->
+<a id="cfg-sync-pipelines-transforms-key-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-transforms-key-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `fields` | 字符串的列表 | 必填 |  |
+| `format` | 字符串：`map`、`value`、`join` | `"map"` |  |
+| `separator` | 字符串 | `":"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<cast>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<cast>.params -->
+<a id="cfg-sync-pipelines-transforms-cast-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-transforms-cast-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `fields` | 值为字符串的映射 | 必填 |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<mask>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<mask>.params -->
+<a id="cfg-sync-pipelines-transforms-mask-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-transforms-mask-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `fields` | 字符串的列表 | 必填 |  |
+| `key_env` | 字符串 |  |  |
+| `with` | 字符串：`hmac_sha256`、`sha256`、`null` | `"hmac_sha256"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<envelope>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<envelope>.params -->
+<a id="cfg-sync-pipelines-transforms-envelope-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-transforms-envelope-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `deletes` | 字符串：`keep`、`drop`、`rewrite` | `"keep"` |  |
+| `meta` | 值为字符串的映射 |  |  |
+| `shape` | 字符串：`flat`、`pair`、`debezium` | `"flat"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].sinks[]`

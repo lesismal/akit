@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 1489 supported.
+3821 fields in 121 sections, at fit `7daee573`; 1535 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -511,20 +511,20 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sources/s3`](#fields-sync-sources-s3) | 22 | 0 | 22 |
 | [`sync.sources/tidb`](#fields-sync-sources-tidb) | 39 | 0 | 39 |
 | [`sync.sources/wasm`](#fields-sync-sources-wasm) | 10 | 0 | 10 |
-| [`sync.transforms/cast`](#fields-sync-transforms-cast) | 3 | 0 | 3 |
+| [`sync.transforms/cast`](#fields-sync-transforms-cast) | 3 | 3 | 0 |
 | [`sync.transforms/embed`](#fields-sync-transforms-embed) | 17 | 0 | 17 |
-| [`sync.transforms/envelope`](#fields-sync-transforms-envelope) | 5 | 0 | 5 |
-| [`sync.transforms/fields`](#fields-sync-transforms-fields) | 10 | 0 | 10 |
-| [`sync.transforms/filter`](#fields-sync-transforms-filter) | 11 | 0 | 11 |
-| [`sync.transforms/key`](#fields-sync-transforms-key) | 5 | 0 | 5 |
-| [`sync.transforms/mask`](#fields-sync-transforms-mask) | 5 | 0 | 5 |
-| [`sync.transforms/route`](#fields-sync-transforms-route) | 7 | 0 | 7 |
+| [`sync.transforms/envelope`](#fields-sync-transforms-envelope) | 5 | 5 | 0 |
+| [`sync.transforms/fields`](#fields-sync-transforms-fields) | 10 | 10 | 0 |
+| [`sync.transforms/filter`](#fields-sync-transforms-filter) | 11 | 11 | 0 |
+| [`sync.transforms/key`](#fields-sync-transforms-key) | 5 | 5 | 0 |
+| [`sync.transforms/mask`](#fields-sync-transforms-mask) | 5 | 5 | 0 |
+| [`sync.transforms/route`](#fields-sync-transforms-route) | 7 | 7 | 0 |
 | [`sync.transforms/wasm`](#fields-sync-transforms-wasm) | 9 | 0 | 9 |
 | [`telemetry`](#fields-telemetry) | 14 | 14 | 0 |
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 1489 | 2332 |
+| **Total** | 3821 | 1535 | 2286 |
 
 <a id="fields-access"></a>
 
@@ -4745,9 +4745,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].transforms[]<cast>` | `module` | not supported yet |
-| `sync.pipelines[].transforms[]<cast>.params` | `object` | not supported yet |
-| `sync.pipelines[].transforms[]<cast>.params.fields` | `map<string>, required` | not supported yet |
+| `sync.pipelines[].transforms[]<cast>` | `module` | supported |
+| `sync.pipelines[].transforms[]<cast>.params` | `object` | supported |
+| `sync.pipelines[].transforms[]<cast>.params.fields` | `map<string>, required` | supported |
 
 <a id="fields-sync-transforms-embed"></a>
 
@@ -4779,11 +4779,11 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].transforms[]<envelope>` | `module` | not supported yet |
-| `sync.pipelines[].transforms[]<envelope>.params` | `object` | not supported yet |
-| `sync.pipelines[].transforms[]<envelope>.params.deletes` | `enum(keep\|drop\|rewrite)` | not supported yet |
-| `sync.pipelines[].transforms[]<envelope>.params.meta` | `map<string>` | not supported yet |
-| `sync.pipelines[].transforms[]<envelope>.params.shape` | `enum(flat\|pair\|debezium)` | not supported yet |
+| `sync.pipelines[].transforms[]<envelope>` | `module` | supported |
+| `sync.pipelines[].transforms[]<envelope>.params` | `object` | supported |
+| `sync.pipelines[].transforms[]<envelope>.params.deletes` | `enum(keep\|drop\|rewrite)` | supported |
+| `sync.pipelines[].transforms[]<envelope>.params.meta` | `map<string>` | supported |
+| `sync.pipelines[].transforms[]<envelope>.params.shape` | `enum(flat\|pair\|debezium)` | supported |
 
 <a id="fields-sync-transforms-fields"></a>
 
@@ -4791,16 +4791,16 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].transforms[]<fields>` | `module` | not supported yet |
-| `sync.pipelines[].transforms[]<fields>.params` | `object` | not supported yet |
-| `sync.pipelines[].transforms[]<fields>.params.drop` | `array<string>` | not supported yet |
-| `sync.pipelines[].transforms[]<fields>.params.keep` | `array<string>` | not supported yet |
-| `sync.pipelines[].transforms[]<fields>.params.nest` | `array<object>` | not supported yet |
-| `sync.pipelines[].transforms[]<fields>.params.nest[].fields` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].transforms[]<fields>.params.nest[].into` | `string, required` | not supported yet |
-| `sync.pipelines[].transforms[]<fields>.params.rename` | `map<string>` | not supported yet |
-| `sync.pipelines[].transforms[]<fields>.params.set` | `map<any>` | not supported yet |
-| `sync.pipelines[].transforms[]<fields>.params.unnest` | `array<string>` | not supported yet |
+| `sync.pipelines[].transforms[]<fields>` | `module` | supported |
+| `sync.pipelines[].transforms[]<fields>.params` | `object` | supported |
+| `sync.pipelines[].transforms[]<fields>.params.drop` | `array<string>` | supported |
+| `sync.pipelines[].transforms[]<fields>.params.keep` | `array<string>` | supported |
+| `sync.pipelines[].transforms[]<fields>.params.nest` | `array<object>` | supported |
+| `sync.pipelines[].transforms[]<fields>.params.nest[].fields` | `array<string>, required` | supported |
+| `sync.pipelines[].transforms[]<fields>.params.nest[].into` | `string, required` | supported |
+| `sync.pipelines[].transforms[]<fields>.params.rename` | `map<string>` | supported |
+| `sync.pipelines[].transforms[]<fields>.params.set` | `map<any>` | supported |
+| `sync.pipelines[].transforms[]<fields>.params.unnest` | `array<string>` | supported |
 
 <a id="fields-sync-transforms-filter"></a>
 
@@ -4808,17 +4808,17 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].transforms[]<filter>` | `module` | not supported yet |
-| `sync.pipelines[].transforms[]<filter>.params` | `object` | not supported yet |
-| `sync.pipelines[].transforms[]<filter>.params.action` | `enum(keep\|drop)` | not supported yet |
-| `sync.pipelines[].transforms[]<filter>.params.exclude_namespaces` | `array<string>` | not supported yet |
-| `sync.pipelines[].transforms[]<filter>.params.namespaces` | `array<string>` | not supported yet |
-| `sync.pipelines[].transforms[]<filter>.params.ops` | `array<enum(insert\|update\|delete\|ddl\|message)>` | not supported yet |
-| `sync.pipelines[].transforms[]<filter>.params.where` | `array<object>` | not supported yet |
-| `sync.pipelines[].transforms[]<filter>.params.where[].equals` | `string` | not supported yet |
-| `sync.pipelines[].transforms[]<filter>.params.where[].field` | `string, required` | not supported yet |
-| `sync.pipelines[].transforms[]<filter>.params.where[].in` | `array<string>` | not supported yet |
-| `sync.pipelines[].transforms[]<filter>.params.where[].present` | `boolean` | not supported yet |
+| `sync.pipelines[].transforms[]<filter>` | `module` | supported |
+| `sync.pipelines[].transforms[]<filter>.params` | `object` | supported |
+| `sync.pipelines[].transforms[]<filter>.params.action` | `enum(keep\|drop)` | supported |
+| `sync.pipelines[].transforms[]<filter>.params.exclude_namespaces` | `array<string>` | supported |
+| `sync.pipelines[].transforms[]<filter>.params.namespaces` | `array<string>` | supported |
+| `sync.pipelines[].transforms[]<filter>.params.ops` | `array<enum(insert\|update\|delete\|ddl\|message)>` | supported |
+| `sync.pipelines[].transforms[]<filter>.params.where` | `array<object>` | supported |
+| `sync.pipelines[].transforms[]<filter>.params.where[].equals` | `string` | supported |
+| `sync.pipelines[].transforms[]<filter>.params.where[].field` | `string, required` | supported |
+| `sync.pipelines[].transforms[]<filter>.params.where[].in` | `array<string>` | supported |
+| `sync.pipelines[].transforms[]<filter>.params.where[].present` | `boolean` | supported |
 
 <a id="fields-sync-transforms-key"></a>
 
@@ -4826,11 +4826,11 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].transforms[]<key>` | `module` | not supported yet |
-| `sync.pipelines[].transforms[]<key>.params` | `object` | not supported yet |
-| `sync.pipelines[].transforms[]<key>.params.fields` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].transforms[]<key>.params.format` | `enum(map\|value\|join)` | not supported yet |
-| `sync.pipelines[].transforms[]<key>.params.separator` | `string` | not supported yet |
+| `sync.pipelines[].transforms[]<key>` | `module` | supported |
+| `sync.pipelines[].transforms[]<key>.params` | `object` | supported |
+| `sync.pipelines[].transforms[]<key>.params.fields` | `array<string>, required` | supported |
+| `sync.pipelines[].transforms[]<key>.params.format` | `enum(map\|value\|join)` | supported |
+| `sync.pipelines[].transforms[]<key>.params.separator` | `string` | supported |
 
 <a id="fields-sync-transforms-mask"></a>
 
@@ -4838,11 +4838,11 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].transforms[]<mask>` | `module` | not supported yet |
-| `sync.pipelines[].transforms[]<mask>.params` | `object` | not supported yet |
-| `sync.pipelines[].transforms[]<mask>.params.fields` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].transforms[]<mask>.params.key_env` | `string` | not supported yet |
-| `sync.pipelines[].transforms[]<mask>.params.with` | `enum(hmac_sha256\|sha256\|null)` | not supported yet |
+| `sync.pipelines[].transforms[]<mask>` | `module` | supported |
+| `sync.pipelines[].transforms[]<mask>.params` | `object` | supported |
+| `sync.pipelines[].transforms[]<mask>.params.fields` | `array<string>, required` | supported |
+| `sync.pipelines[].transforms[]<mask>.params.key_env` | `string` | supported |
+| `sync.pipelines[].transforms[]<mask>.params.with` | `enum(hmac_sha256\|sha256\|null)` | supported |
 
 <a id="fields-sync-transforms-route"></a>
 
@@ -4850,13 +4850,13 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].transforms[]<route>` | `module` | not supported yet |
-| `sync.pipelines[].transforms[]<route>.params` | `object` | not supported yet |
-| `sync.pipelines[].transforms[]<route>.params.map` | `map<string>` | not supported yet |
-| `sync.pipelines[].transforms[]<route>.params.rules` | `array<object>` | not supported yet |
-| `sync.pipelines[].transforms[]<route>.params.rules[].match` | `string, required` | not supported yet |
-| `sync.pipelines[].transforms[]<route>.params.rules[].to` | `string, required` | not supported yet |
-| `sync.pipelines[].transforms[]<route>.params.unmatched` | `enum(keep\|drop)` | not supported yet |
+| `sync.pipelines[].transforms[]<route>` | `module` | supported |
+| `sync.pipelines[].transforms[]<route>.params` | `object` | supported |
+| `sync.pipelines[].transforms[]<route>.params.map` | `map<string>` | supported |
+| `sync.pipelines[].transforms[]<route>.params.rules` | `array<object>` | supported |
+| `sync.pipelines[].transforms[]<route>.params.rules[].match` | `string, required` | supported |
+| `sync.pipelines[].transforms[]<route>.params.rules[].to` | `string, required` | supported |
+| `sync.pipelines[].transforms[]<route>.params.unmatched` | `enum(keep\|drop)` | supported |
 
 <a id="fields-sync-transforms-wasm"></a>
 

@@ -9,7 +9,9 @@ use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use akit_config::sync::{Pipeline, SinkModule, Source as SourceRef, Sync as SyncConfig};
+use akit_config::sync::{
+    Pipeline, SinkModule, Source as SourceRef, Sync as SyncConfig, Transform as TransformRef,
+};
 use akit_config::{Error, Errors};
 use akit_observe::logger::{Level, Logger};
 
@@ -81,12 +83,20 @@ fn load(p: &Pipeline, reg: &Registry, at: &str) -> Result<Modules, Vec<(String, 
     };
     let mut transforms = Vec::new();
     for (i, t) in p.transforms.iter().enumerate() {
-        match reg.new_transform(&t.name) {
+        if let Some(built) = crate::transform::build(t) {
+            match built {
+                Ok(t) => transforms.push(t),
+                Err((path, e)) => errs.push((format!("{at}.transforms[{i}].{path}"), e)),
+            }
+            continue;
+        }
+        let TransformRef::Module(m) = t else { continue };
+        match reg.new_transform(&m.name) {
             None => errs.push((
                 format!("{at}.transforms[{i}].module"),
-                no_module(&t.name, TRANSFORMS),
+                no_module(&m.name, TRANSFORMS),
             )),
-            Some(f) => match f(t.params.as_ref()) {
+            Some(f) => match f(m.params.as_ref()) {
                 Ok(t) => transforms.push(t),
                 Err(e) => errs.push((format!("{at}.transforms[{i}].params"), e)),
             },

@@ -60,7 +60,7 @@ fn sync() {
         (b.sinks[0].records(), b.sinks[0].bytes(), b.sinks[0].wait()),
         (3, 100, Duration::from_millis(5))
     );
-    assert_eq!(b.transforms[0].name, "x");
+    assert_eq!(b.transforms[0].name(), "x");
     assert_eq!(b.dead_letter.as_ref().unwrap().name, "dl");
     assert!(matches!(b.sinks[0].sink, SinkModule::Memory(_)));
 
@@ -174,9 +174,9 @@ fn sync() {
         ),
         (
             format!(
-                r#"[{{"name": "a", "source": {{"module": "g"}}, "transforms": [{{"module": "cast"}}], "sinks": [{SINK}]}}]"#
+                r#"[{{"name": "a", "source": {{"module": "g"}}, "transforms": [{{"module": "embed"}}], "sinks": [{SINK}]}}]"#
             ),
-            r#"sync.pipelines[0].transforms[0].module: not supported yet: the "cast" transform"#,
+            r#"sync.pipelines[0].transforms[0].module: not supported yet: the "embed" transform"#,
         ),
         (
             format!(
@@ -214,7 +214,7 @@ fn other_modules_kept() {
     };
     assert_eq!(src.name, "flaky");
     assert!(src.params.as_ref().unwrap().get("records").is_some());
-    assert_eq!(p.transforms[0].name, "test");
+    assert_eq!(p.transforms[0].name(), "test");
     assert_eq!(p.sinks[0].sink.name(), "mine");
     assert_eq!(p.sinks[1].sink, SinkModule::Stdout);
     assert_eq!(
@@ -223,5 +223,78 @@ fn other_modules_kept() {
             store: "s".into(),
             max_records: 9
         })
+    );
+}
+
+/// The built-in transforms (I171): their params read with types, and fit's chain check at the
+/// key's `fields`.
+#[test]
+fn builtin_transforms() {
+    let c = load(&format!(
+        r#"[{{"name": "a", "source": {{"module": "generate"}}, "sinks": [{SINK}], "transforms": [
+		{{"module": "filter", "params": {{"ops": ["insert"], "where": [{{"field": "id", "in": ["1", "2"]}}], "action": "drop"}}}},
+		{{"module": "route", "params": {{"map": {{"a.b": "c"}}, "rules": [{{"match": "a.*", "to": "x_{{last}}"}}], "unmatched": "drop"}}}},
+		{{"module": "key", "params": {{"fields": ["id", "b"], "format": "join"}}}},
+		{{"module": "fields", "params": {{"nest": [{{"into": "m", "fields": ["a"]}}], "rename": {{"b": "c"}}, "set": {{"z": {{"int": 1}}, "y": null}}}}}},
+		{{"module": "cast", "params": {{"fields": {{"id": "string"}}}}}},
+		{{"module": "mask", "params": {{"fields": ["c"], "with": "sha256"}}}},
+		{{"module": "envelope", "params": {{"shape": "pair", "meta": {{"tx_id": "t", "op": "o"}}, "deletes": "rewrite"}}}}]}}]"#
+    ))
+    .unwrap();
+    let ts = &c.sync.as_ref().unwrap().pipelines[0].transforms;
+    let names: Vec<&str> = ts.iter().map(Transform::name).collect();
+    assert_eq!(
+        names,
+        [
+            "filter", "route", "key", "fields", "cast", "mask", "envelope"
+        ]
+    );
+    let Transform::Filter(f) = &ts[0] else {
+        panic!()
+    };
+    assert!(f.drop);
+    assert_eq!(f.ops, ["insert"]);
+    assert_eq!(f.conditions[0].test, Test::In(vec!["1".into(), "2".into()]));
+    let Transform::Route(r) = &ts[1] else {
+        panic!()
+    };
+    assert!(r.drop_unmatched);
+    assert_eq!(
+        r.rules[0].template,
+        [TplPart::Text("x_".into()), TplPart::Last]
+    );
+    let Transform::Key(k) = &ts[2] else { panic!() };
+    assert_eq!((k.format, k.separator.as_str()), (KeyFormat::Join, ":"));
+    let Transform::Fields(f) = &ts[3] else {
+        panic!()
+    };
+    let set: Vec<&str> = f.set.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(set, ["y", "z"]);
+    assert!(ts[3].removes("a") && ts[3].removes("b") && !ts[3].removes("c"));
+    let Transform::Envelope(e) = &ts[6] else {
+        panic!()
+    };
+    assert_eq!(
+        e.meta,
+        [("op".into(), "o".into()), ("tx_id".into(), "t".into())]
+    );
+    assert!(ts[6].removes("id"));
+
+    let e = load(&format!(
+        r#"[{{"name": "a", "source": {{"module": "generate"}}, "sinks": [{SINK}], "transforms": [
+		{{"module": "fields", "params": {{"drop": ["id"]}}}}, {{"module": "key", "params": {{"fields": ["id"]}}}}]}}]"#
+    ))
+    .unwrap_err();
+    assert!(
+        e.contains(r#"sync.pipelines[0].transforms[1].params.fields: the key's field "id" is gone after transform 0 (fields)"#),
+        "{e}"
+    );
+    let e = load(&format!(
+        r#"[{{"name": "a", "source": {{"module": "generate"}}, "sinks": [{SINK}], "transforms": [{{"module": "key"}}]}}]"#
+    ))
+    .unwrap_err();
+    assert!(
+        e.contains("sync.pipelines[0].transforms[0].params.fields: missing required field"),
+        "{e}"
     );
 }

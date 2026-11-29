@@ -289,6 +289,11 @@ impl<'n> Obj<'n> {
         self.members.iter().any(|m| m.key == key)
     }
 
+    /// The member named `key`, if present; it does not count as read.
+    pub(crate) fn peek(&self, key: &str) -> Option<&'n Node> {
+        self.members.iter().find(|m| m.key == key).map(|m| &m.value)
+    }
+
     /// Where the key of the member named `key` is, if present: fit reports an old name there.
     pub(crate) fn key_off(&self, key: &str) -> Option<usize> {
         self.members

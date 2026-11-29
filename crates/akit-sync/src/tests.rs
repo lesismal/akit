@@ -726,6 +726,40 @@ fn transforms() {
     rt.close(T);
 }
 
+/// fit's `TestBuiltinTransformsInAPipeline` (I171): records of every operation through a
+/// pipeline of built-in transforms.
+#[test]
+fn builtin_transforms_in_a_pipeline() {
+    let dir = TempDir::new();
+    let (s, sn) = mem_store("builtin");
+    let rt = runtime();
+    rt.apply(Some(&sync_config(
+        &dir.s(),
+        &[format!(
+            r#"{{"name": "p", "mode": "once",
+		"source": {{"module": "generate", "params": {{"records": 70, "namespace": "shop.orders"}}}},
+		"transforms": [{{"module": "filter", "params": {{"ops": ["delete"], "action": "drop"}}}},
+			{{"module": "route", "params": {{"rules": [{{"match": "shop.*", "to": "{{rest}}"}}]}}}},
+			{{"module": "fields", "params": {{"keep": ["id", "name"]}}}},
+			{{"module": "key", "params": {{"fields": ["id"], "format": "value"}}}},
+			{{"module": "envelope", "params": {{"meta": {{"op": "op"}}}}}}],
+		"sinks": [{{"name": "m", "sink": {{"module": "memory", "params": {{"store": {sn:?}}}}}, "batch": {{"max_wait": "1ms"}}}}]}}"#
+        )],
+    )))
+    .unwrap();
+    wait_state(&rt, "p", "finished");
+    let recs = s.records();
+    assert_eq!(recs.len(), 60);
+    let r = &recs[5];
+    assert_eq!(r.namespace, "orders");
+    assert_eq!(r.key.to_json().unwrap(), r#"{"int":5}"#);
+    assert_eq!(
+        r.after.to_json().unwrap(),
+        r#"{"map":{"id":{"int":5},"name":"record-5","op":"update"}}"#
+    );
+    rt.close(T);
+}
+
 /// fit's `TestSourceFailureRestarts`.
 #[test]
 fn source_failure_restarts() {

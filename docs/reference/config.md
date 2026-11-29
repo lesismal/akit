@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1489** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 226 objects akit reads, each has its table below.
+akit reads **1535** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 236 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -3592,9 +3592,14 @@ are fit's, so a pipeline moves between fit and akit with its file. Each pipeline
 its own (`akit-sync`), never on akio's I/O threads. A reload starts the pipelines added, stops
 those removed and restarts only those whose settings changed.
 
-akit has the source `generate` and the sinks `memory` and `stdout` (I170), for trials and tests;
-fit's other connectors and its transforms are refused as not supported yet, by name, as are `job`
-and `generate`'s `chunk_records` (fit's I167).
+akit has the source `generate` and the sinks `memory` and `stdout` (I170), for trials and tests,
+and fit's built-in transforms (I171): `filter`, `route`, `fields`, `key`, `cast`, `mask` and
+`envelope`, chained in order, a record copied once however many of them change it; a `key` built
+from a field a transform before it removes (`fields` dropping, renaming, nesting or unnesting it,
+`mask` with `null`, `envelope` `pair` or `debezium`) is refused, so that deletes keep their keys.
+`mask`'s HMAC key is read from its `key_env` variable when the pipeline loads: `akit validate`
+needs the variable too. fit's other connectors and its transforms `embed` and `wasm` are refused
+as not supported yet, by name, as are `job` and `generate`'s `chunk_records` (fit's I167).
 
 ```fit
 sync {
@@ -3673,6 +3678,128 @@ sync {
 | --- | --- | --- | --- |
 | `module` | string: `cast`, `embed`, `envelope`, `fields`, `filter`, `key`, `mask`, `route`, `wasm` | required | The module's name within its namespace. |
 | `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<filter>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<filter>.params -->
+<a id="cfg-sync-pipelines-transforms-filter-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `action` | string: `keep`, `drop` | `"keep"` | keep keeps the records that match every condition and drops the others; drop drops those that match and keeps the others. keep when left out. |
+| `exclude_namespaces` | list of string |  | Globs a record's namespace must match none of. |
+| `namespaces` | list of string |  | Globs a record's namespace must match one of, as path.Match takes them: shop.* matches every table of shop. Any namespace when left out. |
+| `ops` | list of string: `insert`, `update`, `delete`, `ddl`, `message` |  | The operations a record must be one of. Any operation when left out. |
+| `where` | list of [object](#cfg-sync-pipelines-transforms-filter-params-where) |  | Conditions on the row's fields, all of which a record must meet. The row is after, or before when after is null, as for a delete. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<filter>.params.where[]`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<filter>.params.where[] -->
+<a id="cfg-sync-pipelines-transforms-filter-params-where"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | required | The field's name, at the top level of the row. |
+| `equals` | string |  | The text the field's value must have: a string as it is, a number in decimal ("42", "1.5"), a bool as "true" or "false", a time in RFC 3339, a date as 2006-01-02. A missing or null field never equals. |
+| `in` | list of string |  | Texts, as equals takes them, the field's value must have one of. |
+| `present` | boolean |  | true: the field must be there and not null; false: it must be missing or null. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<route>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<route>.params -->
+<a id="cfg-sync-pipelines-transforms-route-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `map` | map of string |  | Namespaces renamed exactly, the old to the new: {"shop.orders": "orders"}. Tried before rules. |
+| `rules` | list of [object](#cfg-sync-pipelines-transforms-route-params-rules) |  | Rules tried in order for a namespace map does not name; the first whose match it matches renames it. |
+| `unmatched` | string: `keep`, `drop` | `"keep"` | What becomes of a record whose namespace neither map nor a rule names: keep passes it on as it is, drop drops it. keep when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<route>.params.rules[]`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<route>.params.rules[] -->
+<a id="cfg-sync-pipelines-transforms-route-params-rules"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `match` | string | required | A glob the namespace must match, as path.Match takes it: shop.*. |
+| `to` | string | required | The new namespace, a template: {namespace} is the old one, {first} its part before the first '.', {rest} its part after the first '.', {last} its part after the last '.'. shop.orders to {first}-{rest} is shop-orders; to {last} it is orders. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<fields>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<fields>.params -->
+<a id="cfg-sync-pipelines-transforms-fields-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `drop` | list of string |  | Fields removed, after rename, by their new names. Not with keep. |
+| `keep` | list of string |  | The only fields kept, after rename, by their new names; the others are removed. Not with drop. |
+| `nest` | list of [object](#cfg-sync-pipelines-transforms-fields-params-nest) |  | Fields moved into a nested map, after unnest. |
+| `rename` | map of string |  | Fields renamed, the old name to the new, after nest; a new name the row already has fails the record. The key's fields are renamed too, so the key names the sink's columns. |
+| `set` | map of any |  | Fields set to a constant, last, added at the end of the row when it has none of that name: a value in the canonical JSON form, "eu" for a string, {"int": 5} for an int, true, null. |
+| `unnest` | list of string |  | Maps whose fields are lifted up to the row's top level, the map itself removed: unnest meta turns {"meta": {"a": 1}} into {"a": 1}. A lifted field whose name the row already has fails the record; a null or missing map is left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<fields>.params.nest[]`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<fields>.params.nest[] -->
+<a id="cfg-sync-pipelines-transforms-fields-params-nest"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `fields` | list of string | required | The fields moved, those the row has, in the row's order. |
+| `into` | string | required | The nested map's name: made at the end of the row when the row has none, added to when it is a map. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<key>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<key>.params -->
+<a id="cfg-sync-pipelines-transforms-key-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `fields` | list of string | required | The fields the key is built from, at the top level of the row: after, or before for a delete. A record whose row lacks one, or has it null, fails, except a delete, which keeps the key it has; a key transform after a transform that removes one of them is refused. |
+| `format` | string: `map`, `value`, `join` | `"map"` | map makes the key a map of the fields, in the order given; value makes it the one field's value, with a single field; join makes it a string of the fields' texts joined by separator, as a document ID. map when left out. |
+| `separator` | string | `":"` | What join puts between the fields' texts. : when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<cast>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<cast>.params -->
+<a id="cfg-sync-pipelines-transforms-cast-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `fields` | map of string | required | The fields cast, each to a type: string, int, uint, float, decimal, bool, bytes, time, date or json. Null stays null, and a value of the type already stays as it is. Numbers convert among themselves when the value fits exactly (1.5 is no int); strings parse as the type writes them (an int in decimal, a bool as true or false, a time in RFC 3339, a date as 2006-01-02, json as a document); a time takes an int or uint as Unix seconds, and a date; a date takes a time, its day in the time's own offset; json takes any value, as plain JSON; bytes take a string, decimal or json's text, and give a string their text when it is UTF-8. Anything else fails the record. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<mask>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<mask>.params -->
+<a id="cfg-sync-pipelines-transforms-mask-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `fields` | list of string | required | The fields masked, at the top level of the rows before and after, and of the key for a hash. |
+| `key_env` | string |  | An environment variable holding the HMAC key, read when the pipeline starts: needed with hmac_sha256, and only with it. Changing the key changes every hash, so a sink keyed by them sees new rows. |
+| `with` | string: `hmac_sha256`, `sha256`, `null` | `"hmac_sha256"` | hmac_sha256 replaces a value by the hex of its HMAC-SHA256 under the key key_env names, which cannot be reversed without the key; sha256 by the hex of its SHA-256, which anyone can reverse for a value from a small set (a phone number, an ID) by trying them all; null replaces it by null, which leaves the key as it is, since a key of nulls would no longer tell rows apart. A value is hashed as its text, so an int 5 and a string "5" hash the same; null stays null. The hashes keep the key unique and equal to the row's field. hmac_sha256 when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]<envelope>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<envelope>.params -->
+<a id="cfg-sync-pipelines-transforms-envelope-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `deletes` | string: `keep`, `drop`, `rewrite` | `"keep"` | What becomes of a delete: keep keeps it a delete, its document in after, so a sink still deletes by its key; drop drops it; rewrite makes it an update, so a sink upserts the document, which with flat needs meta's deleted to say it was removed. keep when left out. |
+| `meta` | map of string |  | Metadata fields added to a flat or pair document, each named: the key one of op (insert, update or delete), namespace, source, commit_time (a time, null when unknown), tx_id (null when none) and deleted (true for a delete), the value the field's name: {"op": "__op", "deleted": "__deleted"}. None when left out; not with debezium. |
+| `shape` | string: `flat`, `pair`, `debezium` | `"flat"` | flat makes the document the row (after, or before for a delete, or the key's fields when a delete has no before) with the meta fields added; pair makes it {"before": ..., "after": ...} with the meta fields; debezium makes it Debezium's envelope: before, after, source (name, namespace, db and table split at the namespace's first '.', ts_ms), op (c, u or d), ts_ms (the commit time in milliseconds, null when unknown) and transaction ({"id"}, or null). flat when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].sinks[]`

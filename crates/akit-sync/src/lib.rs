@@ -14,6 +14,8 @@
 //!   between fit and akit with it.
 //! - The connectors for tests and trials: the source `generate`, the sinks `memory` and
 //!   `stdout` ([`testconn`]); other modules come from a [`Registry`].
+//! - The built-in transforms (I171, fit's I164): `filter`, `route`, `fields`, `key`, `cast`,
+//!   `mask` and `envelope`, chained in order, a record copied once a chain.
 //! - [`SYNC`]: the role `akit run` runs.
 //!
 //! Part of [akit](https://github.com/lesismal/akit); see `docs/dev-plan.md` for the iterations that
@@ -27,6 +29,7 @@ mod record;
 mod role;
 mod runtime;
 pub mod testconn;
+mod transform;
 mod value;
 
 pub use checkpoint::{CHECKPOINT_VERSION, Loaded};
@@ -38,6 +41,7 @@ pub use pipeline::{Point, QueueStatus};
 pub use record::{Op, Record, Tx};
 pub use role::SYNC;
 pub use runtime::{CrashHook, DEFAULT_STOP_TIMEOUT, LogFn, Options, Runtime, Status, check};
+pub use transform::append_plain;
 pub use value::{Date, Field, Kind, Time, Value};
 
 /// Reads the checkpoint file at `path`, as a pipeline does when it starts: its position, and

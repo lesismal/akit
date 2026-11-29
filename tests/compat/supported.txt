@@ -1731,7 +1731,7 @@ bittorrent.client.rss.timeout
 
 # I170: fit's sync role (fit's I163): its pipelines, their sinks, the queue and retry, and the
 # modules generate, memory and stdout; job (fit's I167) and generate's chunk_records are refused
-# as not supported yet, as are fit's other connectors and its transforms.
+# as not supported yet, as are fit's other connectors.
 sync
 sync.state_dir
 sync.pipelines
@@ -1788,3 +1788,52 @@ sync.pipelines[].dead_letter.sink<memory>.params.store
 sync.pipelines[].dead_letter.sink<memory>.params.max_records
 sync.pipelines[].dead_letter.sink<stdout>
 sync.pipelines[].dead_letter.sink<stdout>.params
+
+# I171: the built-in transforms (fit's I164): filter, route, fields, key, cast, mask and envelope,
+# their params read strictly; embed and wasm are refused as not supported yet.
+sync.pipelines[].transforms[]<cast>
+sync.pipelines[].transforms[]<cast>.params
+sync.pipelines[].transforms[]<cast>.params.fields
+sync.pipelines[].transforms[]<envelope>
+sync.pipelines[].transforms[]<envelope>.params
+sync.pipelines[].transforms[]<envelope>.params.deletes
+sync.pipelines[].transforms[]<envelope>.params.meta
+sync.pipelines[].transforms[]<envelope>.params.shape
+sync.pipelines[].transforms[]<fields>
+sync.pipelines[].transforms[]<fields>.params
+sync.pipelines[].transforms[]<fields>.params.drop
+sync.pipelines[].transforms[]<fields>.params.keep
+sync.pipelines[].transforms[]<fields>.params.nest
+sync.pipelines[].transforms[]<fields>.params.nest[].fields
+sync.pipelines[].transforms[]<fields>.params.nest[].into
+sync.pipelines[].transforms[]<fields>.params.rename
+sync.pipelines[].transforms[]<fields>.params.set
+sync.pipelines[].transforms[]<fields>.params.unnest
+sync.pipelines[].transforms[]<filter>
+sync.pipelines[].transforms[]<filter>.params
+sync.pipelines[].transforms[]<filter>.params.action
+sync.pipelines[].transforms[]<filter>.params.exclude_namespaces
+sync.pipelines[].transforms[]<filter>.params.namespaces
+sync.pipelines[].transforms[]<filter>.params.ops
+sync.pipelines[].transforms[]<filter>.params.where
+sync.pipelines[].transforms[]<filter>.params.where[].equals
+sync.pipelines[].transforms[]<filter>.params.where[].field
+sync.pipelines[].transforms[]<filter>.params.where[].in
+sync.pipelines[].transforms[]<filter>.params.where[].present
+sync.pipelines[].transforms[]<key>
+sync.pipelines[].transforms[]<key>.params
+sync.pipelines[].transforms[]<key>.params.fields
+sync.pipelines[].transforms[]<key>.params.format
+sync.pipelines[].transforms[]<key>.params.separator
+sync.pipelines[].transforms[]<mask>
+sync.pipelines[].transforms[]<mask>.params
+sync.pipelines[].transforms[]<mask>.params.fields
+sync.pipelines[].transforms[]<mask>.params.key_env
+sync.pipelines[].transforms[]<mask>.params.with
+sync.pipelines[].transforms[]<route>
+sync.pipelines[].transforms[]<route>.params
+sync.pipelines[].transforms[]<route>.params.map
+sync.pipelines[].transforms[]<route>.params.rules
+sync.pipelines[].transforms[]<route>.params.rules[].match
+sync.pipelines[].transforms[]<route>.params.rules[].to
+sync.pipelines[].transforms[]<route>.params.unmatched

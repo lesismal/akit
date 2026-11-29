@@ -3,10 +3,11 @@
 //! bounds and checks.
 //!
 //! Connectors and transforms are modules of the namespaces `sync.sources`, `sync.sinks` and
-//! `sync.transforms`. The ones akit has (the source `generate`, the sinks `memory` and `stdout`)
-//! have their params read here, as strictly as a handler's; fit's other connectors and its
-//! transforms are refused as not supported yet; any other name is kept with its params for the
-//! sync runtime's registry to find (`akit-sync`), which reports one it has not.
+//! `sync.transforms`. The ones akit has (the source `generate`, the sinks `memory` and `stdout`,
+//! the built-in transforms of [`Transform`], I171) have their params read here, as strictly as a
+//! handler's; fit's other connectors and transforms are refused as not supported yet; any other
+//! name is kept with its params for the sync runtime's registry to find (`akit-sync`), which
+//! reports one it has not.
 //!
 //! What is left out is kept empty or zero; the methods give fit's defaults for it. `job` (fit's
 //! I167) is refused as not supported yet.
@@ -18,6 +19,14 @@ use crate::error::{NOT_SUPPORTED_YET, join_field};
 use crate::json::{Kind, Node};
 use crate::roles::{bytes, count, duration, text_at};
 use crate::value::Value;
+
+mod transform;
+
+pub use transform::{
+    CAST_TYPES, Cast, Condition, Deletes, Envelope, Fields, Filter, Key, KeyFormat, META_NAMES,
+    Mask, MaskWith, Nest, OP_NAMES, Route, RouteRule, Shape, Test, TplPart, Transform,
+    parse_template,
+};
 
 /// fit's `DefaultSyncQueueRecords`.
 pub const DEFAULT_QUEUE_RECORDS: usize = 10_000;
@@ -84,7 +93,7 @@ pub struct Pipeline {
     /// `source`.
     pub source: Source,
     /// `transforms`, in order: modules of `sync.transforms`.
-    pub transforms: Vec<Module>,
+    pub transforms: Vec<Transform>,
     /// `sinks`: at least one.
     pub sinks: Vec<Sink>,
     /// `mode`.
@@ -347,10 +356,8 @@ const FIT_SYNC_SINKS: &[&str] = &[
     "tdengine",
     "wasm",
 ];
-/// fit's transforms (`sync.transforms`) akit does not have yet (I164 brings them).
-const FIT_SYNC_TRANSFORMS: &[&str] = &[
-    "cast", "embed", "envelope", "fields", "filter", "key", "mask", "route", "wasm",
-];
+/// fit's transforms (`sync.transforms`) akit does not have yet (I165 and I168 bring them).
+const FIT_SYNC_TRANSFORMS: &[&str] = &["embed", "wasm"];
 
 fn bad_name(s: &str) -> String {
     crate::model::bad_name(s)
@@ -410,9 +417,14 @@ fn pipeline(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Pipeline> {
         p.source = source(d, v, &o.at("source")).unwrap_or_default();
     }
     if let Some(v) = o.take("transforms") {
+        let mut at_of = Vec::new();
         p.transforms = d.array(v, &o.at("transforms"), |d, n, at| {
-            module(d, n, at, "transform", FIT_SYNC_TRANSFORMS)
+            let (name, params, off, pp) = module_ref(d, n, at, "transform", FIT_SYNC_TRANSFORMS)?;
+            let (t, fields_off) = transform::read(d, name, params, off, &pp);
+            at_of.push((at.to_owned(), fields_off));
+            Some(t)
         });
+        transform::check_chain(d, &p.transforms, &at_of);
     }
     let mut sink_at: Vec<(usize, String)> = Vec::new();
     if let Some(v) = o.require(d, "sinks") {
@@ -568,20 +580,6 @@ fn module_ref<'n>(
         }
     }
     Some((name, params, off, params_path))
-}
-
-fn module(
-    d: &mut Decoder<'_>,
-    n: &Node,
-    path: &str,
-    kind: &str,
-    fit_only: &[&str],
-) -> Option<Module> {
-    let (name, params, _, _) = module_ref(d, n, path, kind, fit_only)?;
-    Some(Module {
-        name,
-        params: params.cloned().map(Value::from_node),
-    })
 }
 
 /// The params of a module akit reads: an object, or nothing.
