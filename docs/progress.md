@@ -25,6 +25,32 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: I180, the MySQL binlog: events and values
+
+- As fit's I173, in a new crate, `akit-sync-mysql`, its module `binlog`: a `Decoder` of whole
+  events that keeps the format description and the table maps (`Arc<TableMap>`, completed by
+  `on_table_map` before the rows after it, as fit's decision 3), and a `Reader` of binlog files;
+  format description, rotate, MySQL's GTIDs (8.3's tagged ones and their previous-GTIDs, from
+  MySQL's serialization format) and MariaDB's, query, table map with its optional metadata, rows
+  events v1 and v2, partial JSON updates applied, XID, heartbeat v1 and v2; MariaDB's compressed
+  query and rows events (akio's deflate) and MySQL's `Transaction_payload` (akio's zstd), each
+  bounded by `max_event_size`; CRC32 checked. Every column type to akit-sync's values as fit's
+  decision 2 (`DATETIME` in `location`, an `akit_observe::Zone`, as Go's `time.Date`; JSON's
+  binary form to MySQL's text, doubles as Go's `%g`); fit's bounds (an event and a rows event's
+  values 64 MiB, 4,096 columns and table maps, JSON 100 levels deep and 16 times its bytes).
+- Differences from fit: a character string that is not UTF-8 is `Bytes` (a Rust `String` cannot
+  hold latin1's bytes); a value cut short is an error for every type, where fit takes zeros for a
+  few; the rows' budget is checked for nulls too; an `ENUM` wider than 8 bytes is refused; errors
+  are an `Error` with its kind, bodies a `Body` enum.
+- Tests: fit's `sync/mysql/binlog` tests ported (`binlog::tests`), with fit's captured binlogs of
+  MySQL 5.7, 8.0 and 8.4 and MariaDB 10.11 and 11 (`testdata/`) decoding to the workload's rows,
+  every captured event with each byte changed and cut at each length decoded or refused without a
+  panic, and fit's fuzz target as a test of fixed seeds (fit's corpus, 4,000 mutations of the
+  captures, 3,000 files of random events). fit's check of the fuzz target's allocations needs a
+  counting allocator (`unsafe`) and is left out; the bounds it checks are in the code.
+- For a benchmark task (rule 30): the decoder's events and MB a second on the captures and on
+  large rows and JSON events, as micro-benchmarks of the crate.
+
 ### 2026-11-30: `akit-sync-net`, the Sync connectors' network
 
 - A crate of its own, shared by the databases' and the message systems' connectors (I179 on,

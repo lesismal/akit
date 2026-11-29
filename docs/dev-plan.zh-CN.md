@@ -2648,6 +2648,7 @@ TLS 是基于流的 akio `BlockingTls`（A328，akio 的 ADR-201，自 `1174dbf2
   目标既不 panic 也不超出上限分配；每个捕获的事件改变一个字节或截断后都能解码或干净地失败。
 - **涉及**：`akit-sync-mysql`。
 - **fit**：`sync/mysql/binlog`；I173。
+- **状态**：done（2026-11-30）；见进度日志。捕获 fit 测试数据的互通测试是 fit 的；akit 解码同样的捕获文件。
 
 ### I181 同步 VI d：MySQL 和 MariaDB 作为源
 

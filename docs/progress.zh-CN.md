@@ -24,6 +24,25 @@
 
 ## 日志
 
+### 2026-11-30：I180，MySQL binlog：事件和值
+
+- 同 fit 的 I173，在新 crate `akit-sync-mysql` 的模块 `binlog` 中：整事件的 `Decoder`，保留格式描述和表映射
+  （`Arc<TableMap>`，如 fit 的决定 3，在其后的行事件之前由 `on_table_map` 补全），以及 binlog 文件的 `Reader`；
+  格式描述、rotate、MySQL 的 GTID（8.3 的带标签 GTID 及其 previous-GTIDs，按 MySQL 的序列化格式）和 MariaDB
+  的 GTID、query、带可选元数据的表映射、v1 和 v2 的行事件、应用部分 JSON 更新、XID、v1 和 v2 的心跳；MariaDB
+  压缩的 query 和行事件（akio 的 deflate）和 MySQL 的 `Transaction_payload`（akio 的 zstd），各自受
+  `max_event_size` 约束；校验 CRC32。每种列类型按 fit 的决定 2 转为 akit-sync 的值（`DATETIME` 按 `location`，
+  即 `akit_observe::Zone`，与 Go 的 `time.Date` 相同；JSON 的二进制形式转为 MySQL 的文本，双精度数如 Go 的
+  `%g`）；fit 的上限（事件和一个行事件的值 64 MiB，4,096 列和表映射，JSON 100 层、至多为其字节数的 16 倍）。
+- 与 fit 的不同：不是 UTF-8 的字符串是 `Bytes`（Rust 的 `String` 无法容纳 latin1 的字节）；被截断的值对每种
+  类型都是错误，而 fit 对其中几种取零；行的预算对 null 也检查；宽于 8 字节的 `ENUM` 被拒绝；错误是带种类的
+  `Error`，事件体是 `Body` 枚举。
+- 测试：移植 fit 的 `sync/mysql/binlog` 测试（`binlog::tests`），fit 捕获的 MySQL 5.7、8.0、8.4 和 MariaDB
+  10.11、11 的 binlog（`testdata/`）解码出工作负载的行，每个捕获事件改变每个字节、在每个长度截断后都能解码或被
+  拒绝而不 panic，fit 的 fuzz 目标改为固定种子的测试（fit 的语料、对捕获文件的 4,000 次变异、3,000 个随机事件
+  的文件）。fit 对 fuzz 目标分配量的检查需要计数分配器（`unsafe`），因此略去；它所检查的上限都在代码中。
+- 供基准任务（规则 30）：解码器在捕获文件以及大行和 JSON 事件上每秒处理的事件数和 MB 数，作为 crate 的微基准。
+
 ### 2026-11-30：`akit-sync-net`，同步连接器的网络
 
 - 一个独立的 crate，由数据库和消息系统的连接器共用（I179 起、I191 起），以消息系统会话的草稿为基础：

@@ -3205,6 +3205,8 @@ fit's do. fit's decisions pending review in each section bind as they stand.
   each captured event with a byte changed or cut decodes or fails cleanly.
 - **Touches**: `akit-sync-mysql`.
 - **fit**: `sync/mysql/binlog`; I173.
+- **Status**: done (2026-11-30); see the progress log. The interop that captured fit's testdata
+  is fit's; akit decodes the same captures.
 
 ### I181 Sync VI d: MySQL and MariaDB as a source
 
