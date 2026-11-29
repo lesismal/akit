@@ -10,6 +10,11 @@
 //! transaction, never past a record still owed. The queue's bound counts a record from `emit`
 //! until its turn at the head: a stalled sink stops the source, and memory stays within the
 //! bounds, whatever the sinks' batches hold.
+//!
+//! A job reading a chunked snapshot (I174) gives each sink that takes parallel writes
+//! (`Sink::parallel_writes`) `job.max_parallel` writers, a thread and a queue each: a record read
+//! from a chunk goes to the writer of the reader that read it, any other to the one its key's hash
+//! picks. A record is done once one writer of every sink has acknowledged it.
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -21,6 +26,7 @@ use akit_config::sync::OnError;
 
 use crate::checkpoint::SaveError;
 use crate::connector::{Ctx, Run as SourceRun, Sink, Stopped, lock};
+use crate::job::{ChunkRun, Progress, count_ranges, done_of, eta, lane_of};
 use crate::record::{Op, Record};
 use crate::runtime::Pipe;
 use crate::value::{Field, Value};
@@ -100,8 +106,9 @@ struct SinkQueue {
 struct State {
     in_records: usize,
     in_bytes: u64,
-    /// The source records not dispatched yet.
-    queue: VecDeque<(u64, Arc<Record>)>,
+    /// The source records not dispatched yet, with the lane of the chunk's reader that read
+    /// them (0 for none).
+    queue: VecDeque<(u64, Arc<Record>, usize)>,
     src_done: bool,
     src_err: Option<String>,
     drained: bool,
@@ -116,11 +123,18 @@ struct State {
     mark: Option<String>,
     dirty: bool,
     saved: bool,
-    sinks: Vec<SinkQueue>,
+    /// The writers' queues: one for each sink, or a job's `max_parallel` for a sink that takes
+    /// parallel writes.
+    writers: Vec<SinkQueue>,
     /// Records read, and those every sink acknowledged or on_error took.
     read: u64,
     done: u64,
     failed: u64,
+    /// `done` and `failed` as of the mark, so that a checkpoint's counts are its position's.
+    mark_done: u64,
+    mark_failed: u64,
+    /// The source ended and everything was written, which the last checkpoint of a job records.
+    finishing: bool,
 }
 
 impl State {
@@ -174,17 +188,46 @@ pub(crate) struct RunState {
     space: Condvar,
     /// Records to dispatch, for the dispatcher.
     wake: Condvar,
-    /// Records to write, one for each sink.
+    /// Records to write, one for each writer.
     sink_cv: Vec<Condvar>,
     sinks: Vec<Arc<dyn Sink>>,
+    /// Each sink's writers, and each writer's sink.
+    groups: Vec<Vec<usize>>,
+    writer_sink: Vec<usize>,
     pipeline: Arc<str>,
+    /// A job's records done and failed before the run, from its progress.
+    prior_done: u64,
+    prior_failed: u64,
+    started: Instant,
 }
 
 impl RunState {
     pub(crate) fn new(p: &Arc<Pipe>) -> Arc<RunState> {
         let ctx = Ctx::new();
         let src_ctx = ctx.child();
-        let n = p.modules.sinks.len();
+        // A job reading a snapshot in chunks, which has no transactions and each key once,
+        // writes with several writers where a sink takes them.
+        let snapshot = p.has_chunks();
+        let mut groups = Vec::new();
+        let mut writer_sink = Vec::new();
+        for (i, s) in p.modules.sinks.iter().enumerate() {
+            let n = if snapshot && s.parallel_writes() {
+                p.cfg.parallel()
+            } else {
+                1
+            };
+            let first = writer_sink.len();
+            writer_sink.extend(std::iter::repeat_n(i, n));
+            groups.push((first..writer_sink.len()).collect());
+        }
+        let n = writer_sink.len();
+        let (prior_done, prior_failed) = p.progress(None, None, false).map_or((0, 0), |g| {
+            let failed = u64::try_from(g.failed).unwrap_or(0);
+            (
+                u64::try_from(g.written).unwrap_or(0).saturating_add(failed),
+                failed,
+            )
+        });
         let r = Arc::new(RunState {
             p: Arc::clone(p),
             ctx,
@@ -193,14 +236,19 @@ impl RunState {
             save_mu: Mutex::new(()),
             dl_mu: Mutex::new(()),
             mu: Mutex::new(State {
-                sinks: (0..n).map(|_| SinkQueue::default()).collect(),
+                writers: (0..n).map(|_| SinkQueue::default()).collect(),
                 ..State::default()
             }),
             space: Condvar::new(),
             wake: Condvar::new(),
             sink_cv: (0..n).map(|_| Condvar::new()).collect(),
             sinks: p.modules.sinks.clone(),
+            groups,
+            writer_sink,
             pipeline: Arc::from(p.cfg.name.as_str()),
+            prior_done,
+            prior_failed,
+            started: Instant::now(),
         });
         // A cancel wakes every wait of the run.
         for c in [&r.ctx, &r.src_ctx] {
@@ -275,6 +323,12 @@ impl RunState {
 
     /// `Run::emit`: waits for room in the queue, then queues `rec`.
     fn emit(&self, rec: Record) -> Result<(), Stopped> {
+        self.emit_lane(rec, 0)
+    }
+
+    /// [`emit`](RunState::emit) of a record a chunk's reader read, its lane the reader's (1 for
+    /// the first), 0 for any other.
+    fn emit_lane(&self, rec: Record, lane: usize) -> Result<(), Stopped> {
         let size = rec.size();
         let size64 = u64::try_from(size).unwrap_or(u64::MAX);
         let (lim_records, lim_bytes) = (self.p.cfg.records(), self.p.cfg.bytes());
@@ -307,7 +361,7 @@ impl RunState {
         s.read = s.read.saturating_add(1);
         s.in_records = s.in_records.saturating_add(1);
         s.in_bytes = s.in_bytes.saturating_add(size64);
-        s.queue.push_back((seq, Arc::new(rec)));
+        s.queue.push_back((seq, Arc::new(rec), lane));
         drop(s);
         self.wake.notify_all();
         if self.crash(Point::Emitted) {
@@ -337,6 +391,8 @@ impl RunState {
             if e.boundary && e.pos.is_some() {
                 s.mark = e.pos;
                 s.dirty = true;
+                s.mark_done = s.done;
+                s.mark_failed = s.failed;
             }
         }
         if freed {
@@ -366,6 +422,7 @@ impl RunState {
             .iter()
             .map(akit_config::sync::Transform::name)
             .collect();
+        let mut key_buf = String::new();
         loop {
             let mut s = self.state();
             while s.queue.is_empty() && !s.src_done {
@@ -377,7 +434,7 @@ impl RunState {
             if self.ctx.is_done() {
                 return;
             }
-            let batch: Vec<(u64, Arc<Record>)> = s.queue.drain(..).collect();
+            let batch: Vec<(u64, Arc<Record>, usize)> = s.queue.drain(..).collect();
             if batch.is_empty() {
                 s.drained = true;
                 drop(s);
@@ -389,10 +446,10 @@ impl RunState {
             // makes goes through the next, a batch transform takes them all at once (I172).
             let staged = crate::stages::run(
                 &mut transforms,
-                batch.iter().map(|(_, r)| Arc::clone(r)).collect(),
+                batch.iter().map(|(_, r, _)| Arc::clone(r)).collect(),
             );
             let mut made = staged.outs.into_iter().peekable();
-            for (i, (seq, rec)) in batch.into_iter().enumerate() {
+            for (i, (seq, rec, lane)) in batch.into_iter().enumerate() {
                 let mut outs = Vec::new();
                 while let Some((_, o)) = made.next_if(|(src, _)| *src == i) {
                     outs.push(o);
@@ -411,7 +468,7 @@ impl RunState {
                 // The source's record let go, so that one no transform copied is named with its
                 // pipeline in place, not copied for it (I171: a record copied once a chain).
                 drop(rec);
-                let n = self.sinks.len();
+                let n = self.groups.len();
                 let items: Vec<Item> = outs
                     .into_iter()
                     .map(|mut o| {
@@ -428,8 +485,19 @@ impl RunState {
                     e.left = Some(owed);
                 }
                 let now = Instant::now();
-                for q in &mut s.sinks {
+                for g in &self.groups {
                     for it in &items {
+                        // A chunk's record goes to its reader's writer, any other to its key's.
+                        let w = match lane.checked_sub(1) {
+                            Some(l) => l,
+                            None => lane_of(&it.rec, seq, g.len(), &mut key_buf),
+                        };
+                        let Some(q) = g
+                            .get(w.checked_rem(g.len()).unwrap_or(0))
+                            .and_then(|w| s.writers.get_mut(*w))
+                        else {
+                            continue;
+                        };
                         if q.items.is_empty() {
                             q.first = Some(now);
                         }
@@ -542,16 +610,21 @@ impl RunState {
         }
     }
 
-    /// Gathers sink `i`'s batches and writes them, until the source has ended and every record
-    /// is written, or the run stops.
-    fn sink_loop(&self, i: usize) {
-        let Some(cfg) = self.p.cfg.sinks.get(i) else {
+    /// Gathers writer `w`'s batches and writes them, until the source has ended and every
+    /// record is written, or the run stops.
+    fn sink_loop(&self, w: usize) {
+        let Some(cfg) = self
+            .writer_sink
+            .get(w)
+            .and_then(|i| self.p.cfg.sinks.get(*i))
+        else {
             return;
         };
         let (max_records, max_bytes, wait) = (cfg.records(), cfg.bytes(), cfg.wait());
-        let Some(cv) = self.sink_cv.get(i) else {
+        let Some(cv) = self.sink_cv.get(w) else {
             return;
         };
+        let i = w;
         loop {
             let mut s = self.state();
             loop {
@@ -561,7 +634,7 @@ impl RunState {
                 let base = s.base;
                 let waiting = s.waiting;
                 let drained = s.drained;
-                let Some(q) = s.sinks.get(i) else {
+                let Some(q) = s.writers.get(i) else {
                     return;
                 };
                 // A batch not full is written at once when the source waits for room that its
@@ -586,7 +659,7 @@ impl RunState {
                         .0;
                 }
             }
-            let Some(q) = s.sinks.get_mut(i) else {
+            let Some(q) = s.writers.get_mut(i) else {
                 return;
             };
             let mut n = 0usize;
@@ -609,9 +682,10 @@ impl RunState {
         }
     }
 
-    /// Writes a batch, again from the record that failed with a backoff, and takes a record
-    /// still failing as on_error says. It reports whether the run goes on.
-    fn write(&self, i: usize, batch: &[Item]) -> bool {
+    /// Writes a batch of writer `w`'s, again from the record that failed with a backoff, and
+    /// takes a record still failing as on_error says. It reports whether the run goes on.
+    fn write(&self, w: usize, batch: &[Item]) -> bool {
+        let i = self.writer_sink.get(w).copied().unwrap_or(usize::MAX);
         let Some(sink) = self.sinks.get(i) else {
             return false;
         };
@@ -670,17 +744,67 @@ impl RunState {
         true
     }
 
-    /// Saves the mark when it moved.
+    /// The counts of the run, as of the mark: what a job's progress says.
+    fn mark_state(&self) -> MarkState {
+        let s = self.state();
+        MarkState {
+            pos: s.mark.clone(),
+            done: s.mark_done,
+            failed: s.mark_failed,
+        }
+    }
+
+    /// The job's progress as of `at` (the mark, by default), from `prog`, the job's.
+    pub(crate) fn progress_of(&self, mut prog: Progress, at: Option<MarkState>) -> Progress {
+        let at = at.unwrap_or_else(|| self.mark_state());
+        let read = self.state().read;
+        let i = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
+        let done = self.prior_done.saturating_add(at.done);
+        let failed = self.prior_failed.saturating_add(at.failed);
+        prog.read = i(self.prior_done.saturating_add(read));
+        prog.written = i(done.saturating_sub(failed));
+        prog.failed = i(failed);
+        let secs = self.started.elapsed().as_secs_f64();
+        #[allow(clippy::cast_precision_loss)]
+        let rate = if secs > 0.0 {
+            at.done as f64 / secs
+        } else {
+            0.0
+        };
+        prog.eta = if prog.rows > 0 {
+            eta(prog.rows.saturating_sub(i(done)), rate)
+        } else {
+            String::new()
+        };
+        prog.chunks_done = 0;
+        if !prog.chunks.is_empty() {
+            if let Some(d) = at.pos.as_deref().and_then(done_of) {
+                prog.chunks_done = count_ranges(&d);
+            }
+        }
+        prog
+    }
+
+    /// Saves the mark when it moved, and a job's progress with it; the last of a job that
+    /// finished, even when it did not move.
     fn checkpoint(&self) {
         let _g = lock(&self.save_mu);
-        let pos = {
+        let (pos, at, finishing) = {
             let mut s = self.state();
-            if !s.dirty || self.killed.load(Ordering::Acquire) {
+            if (!s.dirty && !s.finishing) || self.killed.load(Ordering::Acquire) {
                 return;
             }
+            let at = MarkState {
+                pos: s.mark.clone(),
+                done: s.mark_done,
+                failed: s.mark_failed,
+            };
+            let finishing = s.finishing;
             s.dirty = false;
-            s.mark.clone().or_else(|| s.from.clone())
+            s.finishing = false;
+            (s.mark.clone().or_else(|| s.from.clone()), at, finishing)
         };
+        let prog = self.p.progress(Some(self), Some(at), finishing);
         let crash = || {
             self.p
                 .opts
@@ -688,7 +812,7 @@ impl RunState {
                 .as_ref()
                 .is_some_and(|h| h(&self.p.cfg.name, Point::CheckpointWritten))
         };
-        let res = lock(&self.p.store).save(pos.as_deref(), &crash);
+        let res = lock(&self.p.store).save(pos.as_deref(), prog.as_ref(), &crash);
         match res {
             Err(SaveError::Crashed) => {
                 self.kill();
@@ -697,13 +821,18 @@ impl RunState {
             _ if self.killed.load(Ordering::Acquire) => return,
             Err(SaveError::Io(e)) => {
                 self.p.log_error(&format!("saving its checkpoint: {e}"));
-                self.state().dirty = true;
+                let mut s = self.state();
+                s.dirty = true;
+                s.finishing |= finishing;
                 return;
             }
             Ok(()) => {}
         }
         self.state().saved = true;
         self.p.note_saved(pos);
+        if let Some(prog) = prog {
+            self.p.set_job(prog);
+        }
         let _ = self.crash(Point::CheckpointSaved);
     }
 
@@ -711,9 +840,9 @@ impl RunState {
     pub(crate) fn run(self: &Arc<RunState>, from: Option<String>) -> Outcome {
         let p = Arc::clone(&self.p);
         self.state().from.clone_from(&from);
-        // The sinks still writing; each says on the pipeline's events when it is done, as the
+        // The writers still writing; each says on the pipeline's events when it is done, as the
         // pipeline's stop does.
-        let sinks_left = Arc::new(AtomicUsize::new(self.sinks.len()));
+        let sinks_left = Arc::new(AtomicUsize::new(self.writer_sink.len()));
         let sink_done = |sl: &AtomicUsize, p: &Pipe| {
             sl.fetch_sub(1, Ordering::AcqRel);
             p.notify();
@@ -732,13 +861,18 @@ impl RunState {
                 false
             }
         };
-        for i in 0..self.sinks.len() {
+        for (w, i) in self.writer_sink.iter().enumerate() {
             let r = Arc::clone(self);
             let sl = Arc::clone(&sinks_left);
+            let k = self
+                .groups
+                .get(*i)
+                .and_then(|g| g.iter().position(|x| *x == w))
+                .unwrap_or(0);
             let started = spawn(
-                format!("sink-{i}"),
+                format!("sink-{i}.{k}"),
                 Box::new(move || {
-                    r.sink_loop(i);
+                    r.sink_loop(w);
                     sink_done(&sl, &r.p);
                 }),
             );
@@ -753,13 +887,26 @@ impl RunState {
                 "source".into(),
                 Box::new(move || {
                     let emit = |rec: Record| r.emit(rec);
-                    let run = SourceRun {
-                        from: r.state().from.clone(),
-                        once,
-                        pipeline: &r.p.cfg.name,
-                        emit: &emit,
+                    let from = r.state().from.clone();
+                    let plan = r.p.job_chunks();
+                    let chunker = r.p.modules.source.chunker().filter(|_| once);
+                    let res = match chunker {
+                        // A job whose source split its snapshot reads the chunks.
+                        Some(c) if !plan.is_empty() => {
+                            let emit_lane = |rec: Record, lane: usize| r.emit_lane(rec, lane);
+                            ChunkRun::new(c, &plan, from.as_deref(), &emit_lane)
+                                .and_then(|cr| cr.run(&r.src_ctx, r.p.cfg.parallel()))
+                        }
+                        _ => {
+                            let run = SourceRun {
+                                from,
+                                once,
+                                pipeline: &r.p.cfg.name,
+                                emit: &emit,
+                            };
+                            r.p.modules.source.run(&r.src_ctx, &run)
+                        }
                     };
-                    let res = r.p.modules.source.run(&r.src_ctx, &run);
                     let mut s = r.state();
                     s.src_done = true;
                     if let Err(e) = res {
@@ -808,7 +955,12 @@ impl RunState {
         if self.killed.load(Ordering::Acquire) {
             return Outcome::Killed;
         }
-        // The last checkpoint, when the mark moved since.
+        {
+            let mut s = self.state();
+            s.finishing =
+                p.cfg.once() && !stopped && s.err.is_none() && s.src_err.is_none() && s.drained;
+        }
+        // The last checkpoint, when the mark moved since, or a job finished.
         self.checkpoint();
         if self.killed.load(Ordering::Acquire) {
             return Outcome::Killed;
@@ -829,4 +981,13 @@ impl RunState {
     pub(crate) fn saved(&self) -> bool {
         self.state().saved
     }
+}
+
+/// A run's mark and the records done and failed up to it, in the run, taken together, so that a
+/// checkpoint's counts are its position's (fit's `markState`).
+#[derive(Debug, Clone, Default)]
+pub(crate) struct MarkState {
+    pos: Option<String>,
+    done: u64,
+    failed: u64,
 }

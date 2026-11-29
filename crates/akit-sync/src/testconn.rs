@@ -1,12 +1,15 @@
 //! The connectors for tests and trials (fit's `sync/testconn.go`): the source `generate` makes
-//! records, the sink `memory` keeps them, the sink `stdout` prints them.
+//! records, split in chunks for a job with `chunk_records` (I174), the sink `memory` keeps them,
+//! taking parallel writes, the sink `stdout` prints them.
 
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use crate::connector::{Ctx, Run, Sink, Source, WriteError, lock};
+use crate::connector::{
+    Chunk, Chunker, Ctx, MAX_CHUNKS, Run, Sink, Source, Stopped, WriteError, lock,
+};
 use crate::record::{Op, Record, Tx};
 use crate::value::{Date, Field, Time, Value};
 
@@ -22,6 +25,9 @@ pub struct Generate {
     pub namespace: String,
     /// How long to wait after each transaction; none when zero.
     pub interval: Duration,
+    /// In a job, the records split into chunks of this many, by ranges of their ids, each
+    /// record a transaction of its own (I174); not split when 0.
+    pub chunk_records: u64,
 }
 
 impl Generate {
@@ -33,7 +39,67 @@ impl Generate {
             tx_size: u64::try_from(g.tx_size).unwrap_or(1),
             namespace: g.namespace.clone(),
             interval: g.interval,
+            chunk_records: g.chunk_records,
         }
+    }
+}
+
+impl Chunker for Generate {
+    /// `chunk_records`' chunks, none without it (fit's `Generate.Chunks`).
+    fn chunks(&self, _ctx: &Ctx) -> Result<Vec<Chunk>, String> {
+        if self.chunk_records == 0 || self.records == 0 {
+            return Ok(Vec::new());
+        }
+        let n = self.records.div_ceil(self.chunk_records);
+        if n > u64::try_from(MAX_CHUNKS).unwrap_or(u64::MAX) {
+            return Err(format!(
+                "generate: {} records in chunks of {} are more than {MAX_CHUNKS} chunks",
+                self.records, self.chunk_records
+            ));
+        }
+        let mut plan = Vec::new();
+        let mut lo = 0u64;
+        while lo < self.records {
+            let hi = lo.saturating_add(self.chunk_records).min(self.records);
+            plan.push(Chunk {
+                namespace: self.namespace.clone(),
+                lo: Some(lo.to_string()),
+                hi: Some(hi.to_string()),
+                rows: i64::try_from(hi.saturating_sub(lo)).unwrap_or(i64::MAX),
+            });
+            lo = hi;
+        }
+        Ok(plan)
+    }
+
+    /// Makes the records of `chunk`, from its `lo`, or `from`'s count, to before its `hi`.
+    fn read_chunk(
+        &self,
+        ctx: &Ctx,
+        chunk: &Chunk,
+        from: Option<&str>,
+        emit: &mut dyn FnMut(Record) -> Result<(), Stopped>,
+    ) -> Result<(), String> {
+        let bound = |b: &Option<String>| b.as_deref().and_then(|s| s.parse::<u64>().ok());
+        let (Some(mut lo), Some(hi)) = (bound(&chunk.lo), bound(&chunk.hi)) else {
+            return Err(format!(
+                "generate: the chunk {}-{}: not counts",
+                chunk.lo.as_deref().unwrap_or("null"),
+                chunk.hi.as_deref().unwrap_or("null")
+            ));
+        };
+        if let Some(p) = from {
+            lo = position_n(p)?;
+        }
+        while lo < hi {
+            emit(generate_record(&self.namespace, lo, self.records, 1))
+                .map_err(|e| e.to_string())?;
+            if !self.interval.is_zero() && !ctx.sleep(self.interval) {
+                return Err("context canceled".into());
+            }
+            lo = lo.saturating_add(1);
+        }
+        Ok(())
     }
 }
 
@@ -139,6 +205,10 @@ fn position_n(p: &str) -> Result<u64, String> {
 }
 
 impl Source for Generate {
+    fn chunker(&self) -> Option<&dyn Chunker> {
+        Some(self)
+    }
+
     fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String> {
         let mut n = match &run.from {
             Some(p) => position_n(p)?,
@@ -307,6 +377,11 @@ impl Memory {
 impl Sink for Memory {
     fn write(&self, ctx: &Ctx, batch: &[Arc<Record>]) -> Result<(), WriteError> {
         self.store.write(ctx, batch, self.max_records)
+    }
+
+    /// The store has a lock: a job may write with several writers (fit's `ParallelWrites`).
+    fn parallel_writes(&self) -> bool {
+        true
     }
 }
 

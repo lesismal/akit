@@ -18,11 +18,68 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
-| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）和 I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）已完成；连接器按 fit 的顺序随后到来 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）和 I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）已完成；连接器按 fit 的顺序随后到来 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
 
 ## 日志
+
+### 2026-11-30：I174，数据同步 V：批处理作业
+
+- fit 的 I167。`once` 模式的流水线就是一个作业（`akit-sync` 新的 `job.rs`，以及 `runtime.rs` 的
+  `Pipe::start`、`run`、`run_once`）：它的进度（`Progress`：`started`、`finished`、`read`、`written`、
+  `failed`、`rows`、`eta`、`chunks_done` 和计划）是检查点的 `job`，与 fit 的逐字节相同（一个测试持有由 fit 的
+  类型写成的 Go 程序输出的字节），现在既读也写（I170 读取时跳过它）；新作业在开始时就保存，连同它的计划。运行时
+  不会再次运行已完成的作业（状态为 `finished`，显示其进度）；调度的下一个时间或 `akit sync run` 启动一个新作业，
+  分块的源从头开始，其他源从上次结束的地方开始（fit 的决定 6；I172 的连接器测试现在用 `run_pipeline` 运行第二个
+  作业，与 fit 的 I165 测试相同）。
+- 分块快照：能切分快照的源是 `Chunker`（`Source::chunker`）；作业规划它的分块（`Chunk`：命名空间、源自己 JSON
+  形式的 `lo` 和 `hi`、行数；最多 `MAX_CHUNKS`，即 100,000 个），每次读 `job.max_parallel` 个（默认 4，最多
+  256），每个读取者在源线程的作用域线程上（`akit-sync-chunk-<n>`），经由一把锁发出记录，并把每条记录留到下一条
+  读出之后，因此分块的最后一条记录携带作业的位置（`{"done":"0-41,43","at":[{"chunk":42,"from":...}]}`，与 fit
+  的相同），每 100 条中也有一条携带；快照记录不带事务。指出超出计划的分块的位置会被拒绝。
+- 并行写入者：`Sink::parallel_writes` 为 true 的目标在分块作业中得到 `job.max_parallel` 个写入者，每个有自己
+  的线程（`akit-sync-sink-<sink>.<writer>`）和队列；分块的记录交给其读取者对应的写入者，其他记录交给按键的
+  FNV-1a 哈希选出的写入者（没有键时按序号）；一条记录在每个目标都有一个写入者确认后完成，因此水位线、队列的上限
+  和崩溃点都不变。`memory` 接受并行写入。
+- 调度：`job.schedule` 是 cron 的五个字段或描述符，由移植自 fit 的 `internal/cron` 的解析器解析，放在
+  akit-config 中（`akit_config::sync::cron`，这样配置检查就能报告错误的调度），下一个时间在 `job.time_zone`
+  的挂钟上求得（akit-observe 的 `Zone`，在流水线加载时载入；`akit validate` 拒绝无法载入的时区）；夏令时调整
+  跳过的时间不运行，重复的时间只运行一次。运行从不重叠，错过的时间不补，中断的作业立即继续；等待中的作业状态为
+  `scheduled`，状态中带 `next`。时间来自 `Clock`（`Options::clock`），默认是系统时钟。
+- `akit sync run [-c config]... [--once] <pipeline>`（`crates/akit/src/sync_cli.rs`）：像 `akit validate`
+  那样读取配置，用角色的注册表经 `akit_sync::run_pipeline` 运行一条流水线，`--once` 把流变成作业，源连续失败
+  `retry.max_attempts` 次即停止（`Options::source_attempts`），SIGINT 和 SIGTERM 让它在保存检查点后停止；日志
+  写到 stderr，进度写到 stdout；退出码 0、3（有记录失败，数量写到 stderr）、1 和 2，与 fit 的相同。
+- akit-config 读取 `job`（`max_parallel`、`schedule`、`time_zone`；`mode` 不是 `once` 时拒绝）和
+  `generate` 的 `chunk_records`，不再以“尚不支持”拒绝；配置参考中它们的表格、v1 新增项和清单随之更新（支持
+  1672 个字段）；门禁报告不变。
+- **写给连接器作者：分块快照和并行写入者。** 快照源（MySQL、PostgreSQL、MongoDB、Elasticsearch）实现
+  `akit_sync::Chunker`，并从 `Source::chunker` 返回自身：`chunks(ctx)` 在作业开始时规划整个快照（主键或
+  `_id` 的区间，含 `lo` 不含 `hi`，各为源自己形式的紧凑 JSON 字符串，`None` 表示无界，`rows` 是估计的行数，
+  用于 ETA；返回空表示“由 `run` 整体读取”）；`read_chunk(ctx, chunk, from, emit)` 从分块开头、或从分块内
+  `position` 为 `from` 的记录之后读取一个分块，在能从其后恢复的记录上设置 `position`（紧凑 JSON），在 `ctx`
+  结束或 `emit` 失败时返回。它运行在作业的读取线程上，绝不在 I/O 线程上；网络客户端在那里阻塞，或带超时等待 akio
+  的异步客户端。计划保存在检查点里，因此 `read_chunk` 必须按规划时的分块边界读取，而不是按表现在的样子。能接受
+  并发批次的数据库目标从 `Sink::parallel_writes` 返回 `true`：之后 `write` 会在多个线程上同时被调用，每个线程
+  的批次是同一个分块中按顺序的键，因此不能在没有锁的情况下在调用之间共享一个连接（`max_parallel` 个连接的连接池
+  正合适）。`generate` 源（`chunk_records`）和 `memory` 目标是参考实现（`crates/akit-sync/src/testconn.rs`），
+  `crates/akit-sync/src/tests/job.rs` 是连接器的作业测试可以仿照的测试。
+- 测试：移植了 fit 的 `sync/job_test.go`（`crates/akit-sync/src/tests/job.rs`）：一百万条记录分成 100 个
+  分块，在随机的崩溃点中途杀掉后恢复，已完成的分块不写第二次；并行目标的每个写入者各自得到一个读取者的连续键
+  （由写入者的线程名区分，fit 读取记录的 lane）；比一批更小的队列在一个和四个写入者时都能完成；失败的记录被计数，
+  完成的作业直到被要求才再次运行；不切分的作业、源失败超过尝试次数的作业、从外部停止的作业；由假时钟驱动的调度
+  （Asia/Shanghai 时区，每分钟一次，运行期间过去五分钟也不启动另一次，中断的作业立即继续）。fit 的
+  `TestRanges` 和 `internal/cron` 的测试（`crates/akit-sync/src/job/tests.rs`、`akit_config::sync::cron`），
+  检查点的 `job` 对照 Go 的字节（`checkpoint/tests.rs`），fit 的 `TestSyncRun`（`crates/akit/tests/cli.rs`），
+  以及 akit-config 对 `job` 的检查。
+- 与 fit 的不同：cron 解析器放在 akit-config 中，它的 `next` 以偏移函数的形式接收时区；时区名在 akit-config 中
+  按形式检查，由同步角色的检查载入（fit 的配置加载两者都做）；从源开头开始的新作业丢弃 fit 的 `lineage`，而不是
+  生成新的（akit 还没有保存检查点的目标，即 fit 的 I187）；运行时在状态中显示已完成作业的进度（fit 的留空）；
+  `akit sync run` 的日志行是 `LEVEL sync: pipeline ...`，`akit sync` 的其他命令（fit 的 I188）等待 akit 的
+  I195。没有 akio 请求，没有新依赖。决定行 144-149。
+- 留给基准任务（规则 30）：批量复制对照 DataX（`max_parallel` 为 1、4 和 16 的分块作业，对照 fit 的作业和
+  DataX），在开发计划基准表的数据同步一行中。
 
 ### 2026-11-29：I173，数据同步 IV：文件作为源和目标
 

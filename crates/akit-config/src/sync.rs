@@ -11,18 +11,20 @@
 //! name is kept with its params for the sync runtime's registry to find (`akit-sync`), which
 //! reports one it has not.
 //!
-//! What is left out is kept empty or zero; the methods give fit's defaults for it. `job` (fit's
-//! I167) is refused as not supported yet.
+//! What is left out is kept empty or zero; the methods give fit's defaults for it. A pipeline of
+//! mode `once` is a job (I174, fit's I167): its `job` says how many chunks are read at once and
+//! when it starts again ([`cron`]).
 
 use std::time::Duration;
 
 use crate::decode::{Decoder, Obj};
-use crate::error::{NOT_SUPPORTED_YET, join_field};
+use crate::error::join_field;
 use crate::json::{Kind, Node};
 use crate::roles::{bytes, count, duration, text_at};
 use crate::value::Value;
 
 mod codec;
+pub mod cron;
 mod file;
 mod transform;
 mod wasm;
@@ -69,6 +71,10 @@ pub const DEFAULT_BACKOFF: Duration = Duration::from_millis(200);
 pub const DEFAULT_MAX_BACKOFF: Duration = Duration::from_secs(30);
 /// fit's `MaxGenerateTx`: the most records a `generate` transaction may hold.
 pub const MAX_GENERATE_TX: usize = 100_000;
+/// fit's `DefaultSyncMaxParallel`: `job.max_parallel` when left out.
+pub const DEFAULT_MAX_PARALLEL: usize = 4;
+/// fit's `MaxSyncParallel`: the most `job.max_parallel` may be.
+pub const MAX_PARALLEL: usize = 256;
 /// fit's `DefaultMemoryRecords`: the most records a `memory` store keeps by default.
 pub const DEFAULT_MEMORY_RECORDS: usize = 100_000;
 
@@ -133,6 +139,21 @@ pub struct Pipeline {
     pub backoff: Duration,
     /// `retry.max_backoff`: [`DEFAULT_MAX_BACKOFF`] when zero.
     pub max_backoff: Duration,
+    /// `job`: only with mode `once` (I174, fit's I167).
+    pub job: Option<Job>,
+}
+
+/// A pipeline's `job`, as fit's `config.SyncJob`: how a pipeline of mode `once` runs as a batch
+/// job.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Job {
+    /// `max_parallel`: how many chunks are read at once, and how many writers a sink that takes
+    /// parallel writes gets; [`DEFAULT_MAX_PARALLEL`] when 0, at most [`MAX_PARALLEL`].
+    pub max_parallel: usize,
+    /// `schedule`: cron's five fields or a descriptor ([`cron`]); none when empty.
+    pub schedule: String,
+    /// `time_zone`: an IANA name or `Local`; `UTC` when empty.
+    pub time_zone: String,
 }
 
 fn or<T: PartialEq + Default>(v: T, def: T) -> T {
@@ -162,6 +183,33 @@ impl Pipeline {
     #[must_use]
     pub fn interval(&self) -> Duration {
         or(self.checkpoint_interval, DEFAULT_CHECKPOINT)
+    }
+
+    /// `job.max_parallel`, or its default (fit's `SyncPipeline.Parallel`).
+    #[must_use]
+    pub fn parallel(&self) -> usize {
+        match &self.job {
+            Some(j) if j.max_parallel > 0 => j.max_parallel.min(MAX_PARALLEL),
+            _ => DEFAULT_MAX_PARALLEL,
+        }
+    }
+
+    /// The job's schedule and the name of its time zone (`UTC` when left out); `None` without
+    /// one (fit's `SyncPipeline.Schedule`, the zone loaded by the caller).
+    ///
+    /// # Errors
+    ///
+    /// A schedule that does not parse, which the config's checks refuse first.
+    pub fn schedule(&self) -> Result<Option<(cron::Schedule, &str)>, String> {
+        let Some(j) = self.job.as_ref().filter(|j| !j.schedule.is_empty()) else {
+            return Ok(None);
+        };
+        let tz = if j.time_zone.is_empty() {
+            "UTC"
+        } else {
+            j.time_zone.as_str()
+        };
+        cron::parse(&j.schedule).map(|s| Some((s, tz)))
     }
 
     /// `retry.max_attempts`, or its default.
@@ -239,6 +287,9 @@ pub struct Generate {
     pub namespace: String,
     /// `interval`: how long to wait after each transaction; none when zero.
     pub interval: Duration,
+    /// `chunk_records`: in a job, the records split into chunks of this many (I174); not split
+    /// when 0.
+    pub chunk_records: u64,
 }
 
 /// One of a pipeline's `sinks`, or its `dead_letter`, as fit's `config.SyncSink`.
@@ -327,17 +378,21 @@ const SYNC_PIPELINE_FIELDS: &[&str] = &[
     "checkpoint_interval",
     "queue",
     "retry",
+    "job",
 ];
-// fit's I167: a job's chunks, parallel readers and schedule.
-const SYNC_PIPELINE_FIT_ONLY: &[&str] = &["job"];
+const SYNC_JOB_FIELDS: &[&str] = &["max_parallel", "schedule", "time_zone"];
 const SYNC_MODULE_FIELDS: &[&str] = &["module", "params"];
 const SYNC_SINK_FIELDS: &[&str] = &["name", "sink", "batch"];
 const SYNC_BATCH_FIELDS: &[&str] = &["max_records", "max_bytes", "max_wait"];
 const SYNC_QUEUE_FIELDS: &[&str] = &["max_records", "max_bytes"];
 const SYNC_RETRY_FIELDS: &[&str] = &["max_attempts", "backoff", "max_backoff"];
-const GENERATE_FIELDS: &[&str] = &["records", "tx_size", "namespace", "interval"];
-// fit's I167: a job's chunks.
-const GENERATE_FIT_ONLY: &[&str] = &["chunk_records"];
+const GENERATE_FIELDS: &[&str] = &[
+    "records",
+    "tx_size",
+    "namespace",
+    "interval",
+    "chunk_records",
+];
 const MEMORY_SINK_FIELDS: &[&str] = &["store", "max_records"];
 /// fit's sources (`sync.sources`) akit does not have yet.
 const FIT_SYNC_SOURCES: &[&str] = &[
@@ -570,7 +625,46 @@ fn pipeline(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Pipeline> {
             r.finish(d, SYNC_RETRY_FIELDS, &[]);
         }
     }
-    o.finish(d, SYNC_PIPELINE_FIELDS, SYNC_PIPELINE_FIT_ONLY);
+    if let Some(v) = o.take("job") {
+        let at = o.at("job");
+        if let Some(mut j) = d.object(v, &at) {
+            let mut job = Job {
+                max_parallel: count(
+                    d,
+                    &mut j,
+                    "max_parallel",
+                    i64::try_from(MAX_PARALLEL).unwrap_or(i64::MAX),
+                ),
+                ..Job::default()
+            };
+            if let Some((s, off)) = text_at(d, &mut j, "schedule") {
+                if !s.is_empty() {
+                    if let Err(e) = cron::parse(&s) {
+                        d.error(off, &j.at("schedule"), e);
+                    }
+                }
+                job.schedule = s;
+            }
+            if let Some((tz, off)) = text_at(d, &mut j, "time_zone") {
+                if !tz.is_empty() && !crate::channels::zone_name_form(&tz) {
+                    d.error(
+                        off,
+                        &j.at("time_zone"),
+                        format!(
+                            "{tz:?} is not a time zone: an IANA name, as Asia/Shanghai, or Local"
+                        ),
+                    );
+                }
+                job.time_zone = tz;
+            }
+            j.finish(d, SYNC_JOB_FIELDS, &[]);
+            if !p.once() {
+                d.error(v.off, &at, "job is for pipelines of mode once");
+            }
+            p.job = Some(job);
+        }
+    }
+    o.finish(d, SYNC_PIPELINE_FIELDS, &[]);
     Some(p)
 }
 
@@ -649,15 +743,13 @@ fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
             g.namespace = s;
         }
         g.interval = duration(d, &mut o, "interval");
-        if let Some(off) = o.key_off("chunk_records") {
-            o.take("chunk_records");
-            d.error(
-                off,
-                &o.at("chunk_records"),
-                format!("{NOT_SUPPORTED_YET}: the \"generate\" source's chunk_records"),
-            );
+        if let Some(v) = o.take("chunk_records") {
+            g.chunk_records = d
+                .int(v, &o.at("chunk_records"), 0, i64::MAX)
+                .and_then(|n| u64::try_from(n).ok())
+                .unwrap_or(0);
         }
-        o.finish(d, GENERATE_FIELDS, GENERATE_FIT_ONLY);
+        o.finish(d, GENERATE_FIELDS, &[]);
     }
     Some(Source::Generate(g))
 }

@@ -97,6 +97,8 @@ impl Transform for TestTransform {
 }
 
 static FLAKY_FAILS: AtomicI32 = AtomicI32::new(0);
+/// Held by the tests that set `FLAKY_FAILS`, which the tests' threads share.
+static FLAKY_LOCK: Mutex<()> = Mutex::new(());
 
 /// The test's source: `generate`'s records, failing once after `fail_at` of them for as many
 /// times as `FLAKY_FAILS` says.
@@ -763,6 +765,9 @@ fn builtin_transforms_in_a_pipeline() {
 /// fit's `TestSourceFailureRestarts`.
 #[test]
 fn source_failure_restarts() {
+    let _flaky = FLAKY_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     FLAKY_FAILS.store(2, Ordering::Release);
     let dir = TempDir::new();
     let (s, sn) = mem_store("flaky");
@@ -979,3 +984,5 @@ fn role() {
     engine.shutdown();
     engine.wait();
 }
+
+mod job;

@@ -224,6 +224,82 @@ pub trait Source: Send + Sync {
     ///
     /// Why the source cannot go on; [`Stopped`]'s once the pipeline stops.
     fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String>;
+
+    /// The source as a [`Chunker`], when it can split its snapshot into chunks (I174, fit's
+    /// `Chunker`): a job (a pipeline of mode `once`) then reads it in chunks, several at once.
+    /// `None`, the default, reads it whole with [`run`](Source::run).
+    fn chunker(&self) -> Option<&dyn Chunker> {
+        None
+    }
+}
+
+/// The most chunks a snapshot may be split into (fit's `MaxChunks`).
+pub const MAX_CHUNKS: usize = 100_000;
+
+/// A part of a source's snapshot: a range of keys of a namespace (fit's `Chunk`), as a job's
+/// checkpoint keeps it in `job.chunks`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Chunk {
+    /// The table, index or collection the chunk is of, when the source reads several; empty
+    /// otherwise.
+    pub namespace: String,
+    /// The chunk's lowest key, included, in the source's own JSON form (compact); `None` is
+    /// unbounded.
+    pub lo: Option<String>,
+    /// The key the chunk ends before, in the source's own JSON form (compact); `None` is
+    /// unbounded.
+    pub hi: Option<String>,
+    /// How many records the source reckons the chunk holds, 0 when it cannot tell: the job's ETA
+    /// comes from them.
+    pub rows: i64,
+}
+
+/// A [`Source`] whose snapshot can be split into chunks (I174, fit's `Chunker`), which a job
+/// reads `job.max_parallel` at a time, each on a thread of its own, and resumes by chunk: a chunk
+/// is not read again once every sink has acknowledged all its records. A database's table splits
+/// by ranges of its primary key, a collection by ranges of `_id`, an index by ranges of `_id` or
+/// by slices of a point in time.
+///
+/// How a job runs one: when the job starts, [`chunks`](Chunker::chunks) plans the whole snapshot,
+/// and the plan is kept in the job's checkpoint (`job.chunks`), so that a job resumed reads the
+/// chunks it planned even if the data has changed since. The runtime then calls
+/// [`read_chunk`](Chunker::read_chunk) for each chunk not done, on up to `job.max_parallel`
+/// threads of its own (never an I/O thread: a reader may block on its connection, as long as it
+/// returns once its `Ctx` is done). The records a chunk's reader emits carry positions of the
+/// chunk's own; the runtime keeps them, as the position of each chunk under way, in the job's
+/// position (`{"done": "0-41,43", "at": [{"chunk": 42, "from": <the chunk's position>}]}`), so a
+/// chunk interrupted is read again after the last of its records every sink acknowledged.
+/// Records are handed on one at a time through the pipeline's bounded queue: a full queue holds
+/// the readers. Their transactions are dropped (chunks read at once interleave): each record is
+/// a transaction of its own.
+pub trait Chunker: Send + Sync {
+    /// Plans the snapshot as chunks, in the order they are read; none says the source is not
+    /// split, and [`Source::run`] reads it whole. It is called when a job starts (on the
+    /// pipeline's thread, `ctx` done once the pipeline stops). At most [`MAX_CHUNKS`].
+    ///
+    /// # Errors
+    ///
+    /// Why the snapshot cannot be planned: the job starts again after a backoff.
+    fn chunks(&self, ctx: &Ctx) -> Result<Vec<Chunk>, String>;
+
+    /// Reads `chunk`, handing each record to `emit` in order: from its start when `from` is
+    /// `None`, or after the record whose position `from` is. A record's `position`, when set, is
+    /// the chunk's own (compact JSON), a place `read_chunk` can be given again as `from`; set it
+    /// on every record, or on as many as the source can resume after. It returns `Ok` at the
+    /// chunk's end, and [`Stopped`]'s error, `ctx`'s or its own otherwise; an error restarts the
+    /// job from its checkpoint after a backoff. It is called on a reader thread of the job's,
+    /// several chunks at once, each on its own.
+    ///
+    /// # Errors
+    ///
+    /// Why the chunk cannot be read on.
+    fn read_chunk(
+        &self,
+        ctx: &Ctx,
+        chunk: &Chunk,
+        from: Option<&str>,
+        emit: &mut dyn FnMut(Record) -> Result<(), Stopped>,
+    ) -> Result<(), String>;
 }
 
 /// A sink's error about a batch (fit's `BatchError` and `Permanent`).
@@ -279,12 +355,28 @@ impl fmt::Display for WriteError {
 pub trait Sink: Send + Sync {
     /// Writes a batch, in order. `Ok` acknowledges every record in it. A batch is written
     /// again, or from the record that failed, so writes must be idempotent. It is called on one
-    /// thread at a time, and returns once `ctx` is done.
+    /// thread at a time, unless [`parallel_writes`](Sink::parallel_writes) says otherwise, and
+    /// returns once `ctx` is done.
     ///
     /// # Errors
     ///
     /// How much of the batch was written, and why not the rest.
     fn write(&self, ctx: &Ctx, batch: &[Arc<Record>]) -> Result<(), WriteError>;
+
+    /// Whether [`write`](Sink::write) may be called on several threads at once (I174, fit's
+    /// `ParallelSink`); `false`, the default, gives the sink one writer. A job reading a chunked
+    /// snapshot gives such a sink `job.max_parallel` writers, each a thread of its own with its
+    /// own batches: a record read from a chunk goes to the writer of the reader that read it, so
+    /// that a writer's batches hold runs of one chunk's keys, as a table's key order has them,
+    /// rather than keys from across the table, which contend for the same pages in a B-tree's
+    /// sink; any other record goes to the writer its key's hash picks (FNV-1a of its canonical
+    /// JSON; by sequence without a key). Either way one key, read once, is never written out of
+    /// order. A stream, and a job whose source does not split, keep one writer: their records
+    /// carry transactions and a key's successive changes. The database sinks say `true`; a sink
+    /// that keeps one file, or one ordered log, says `false`.
+    fn parallel_writes(&self) -> bool {
+        false
+    }
 }
 
 /// A transform: changes records on their way from the source to the sinks. A module of

@@ -471,3 +471,92 @@ fn store_export_and_import() {
     assert!(String::from_utf8_lossy(&out.stderr).contains("set exactly one of password"));
     let _ = fs::remove_dir_all(&d);
 }
+
+/// fit's `TestSyncRun` (I174): `akit sync run` runs a job to its end and exits 0, one whose
+/// records fail exits 3 with their count, one stopped exits 1; usage errors exit 2.
+#[test]
+fn sync_run() {
+    let d = dir("sync-run");
+    let state = d.join("state");
+    let conf = write(
+        &d,
+        "sync.json",
+        &format!(
+            r#"{{"sync": {{"state_dir": {:?}, "pipelines": [
+		{{"name": "copy", "mode": "once", "job": {{"max_parallel": 3}},
+		 "source": {{"module": "generate", "params": {{"records": 100, "chunk_records": 10}}}},
+		 "sinks": [{{"name": "out", "sink": {{"module": "memory", "params": {{"store": "a"}}}}, "batch": {{"max_wait": "1ms"}}}}]}},
+		{{"name": "full", "mode": "once", "on_error": "skip", "retry": {{"max_attempts": 1}},
+		 "source": {{"module": "generate", "params": {{"records": 100, "chunk_records": 10}}}},
+		 "sinks": [{{"name": "out", "sink": {{"module": "memory", "params": {{"store": "b", "max_records": 60}}}}, "batch": {{"max_wait": "1ms"}}}}]}},
+		{{"name": "stops", "mode": "once", "retry": {{"max_attempts": 1}},
+		 "source": {{"module": "generate", "params": {{"records": 100}}}},
+		 "sinks": [{{"name": "out", "sink": {{"module": "memory", "params": {{"store": "c", "max_records": 60}}}}, "batch": {{"max_wait": "1ms"}}}}]}},
+		{{"name": "stream",
+		 "source": {{"module": "generate", "params": {{"records": 50}}}},
+		 "sinks": [{{"name": "out", "sink": {{"module": "memory", "params": {{"store": "d"}}}}, "batch": {{"max_wait": "1ms"}}}}]}}]}}}}"#,
+            s(&state)
+        ),
+    );
+    let c = s(&conf);
+    for (args, code, stdout, stderr) in [
+        (
+            &["sync", "run", "-c", c, "copy"][..],
+            0,
+            "pipeline copy: finished: 100 read, 100 written, 0 failed, 10 of 10 chunks",
+            "",
+        ),
+        (
+            &["sync", "run", "copy", "-c", c, "--once"],
+            0,
+            "100 written",
+            "",
+        ),
+        (
+            &["sync", "run", "-c", c, "full"],
+            3,
+            "60 written, 40 failed",
+            "40 records failed",
+        ),
+        (
+            &["sync", "run", "-c", c, "stops"],
+            1,
+            "pipeline stops: stopped",
+            "the memory store is full",
+        ),
+        (
+            &["sync", "run", "-c", c, "--once", "stream"],
+            0,
+            "50 read, 50 written, 0 failed, in",
+            "",
+        ),
+        (
+            &["sync", "run", "-c", c, "nope"],
+            1,
+            "",
+            r#"no pipeline "nope""#,
+        ),
+        (&["sync", "run", "-c", c], 2, "", "name one pipeline"),
+        (
+            &["sync", "run", "-c", c, "a", "b"],
+            2,
+            "",
+            "name one pipeline",
+        ),
+        (&["sync"], 2, "", "akit sync run"),
+        (&["sync", "-h"], 0, "akit sync run", ""),
+        (&["sync", "run", "-bogus"], 2, "", ""),
+        (&["sync", "nope"], 2, "", "unknown command"),
+    ] {
+        let out = akit(args);
+        let (o, e) = (
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr),
+        );
+        assert!(
+            out.status.code() == Some(code) && o.contains(stdout) && e.contains(stderr),
+            "{args:?}: {:?} {o:?} {e:?}",
+            out.status.code()
+        );
+    }
+}

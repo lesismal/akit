@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1667 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1672 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -387,7 +387,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`schema_version`](#fields-schema-version) | 1 | 1 | 0 |
 | [`services`](#fields-services) | 13 | 13 | 0 |
 | [`streaming`](#fields-streaming) | 76 | 74 | 2 |
-| [`sync`](#fields-sync) | 42 | 38 | 4 |
+| [`sync`](#fields-sync) | 42 | 42 | 0 |
 | [`sync.codecs/canal_json`](#fields-sync-codecs-canal-json) | 87 | 0 | 87 |
 | [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 12 | 104 |
 | [`sync.codecs/debezium`](#fields-sync-codecs-debezium) | 58 | 0 | 58 |
@@ -426,7 +426,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sources/doris`](#fields-sync-sources-doris) | 21 | 0 | 21 |
 | [`sync.sources/elasticsearch`](#fields-sync-sources-elasticsearch) | 21 | 0 | 21 |
 | [`sync.sources/file`](#fields-sync-sources-file) | 16 | 16 | 0 |
-| [`sync.sources/generate`](#fields-sync-sources-generate) | 7 | 6 | 1 |
+| [`sync.sources/generate`](#fields-sync-sources-generate) | 7 | 7 | 0 |
 | [`sync.sources/http`](#fields-sync-sources-http) | 10 | 0 | 10 |
 | [`sync.sources/kafka`](#fields-sync-sources-kafka) | 24 | 0 | 24 |
 | [`sync.sources/mongo`](#fields-sync-sources-mongo) | 24 | 0 | 24 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 1667 | 2154 |
+| **合计** | 3821 | 1672 | 2149 |
 
 <a id="fields-access"></a>
 
@@ -2036,10 +2036,10 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink` | `object, required` | 已支持 |
 | `sync.pipelines[].dead_letter.sink.module` | `enum(clickhouse\|dead_letters\|doris\|elasticsearch\|file\|http\|influxdb\|kafka\|loki\|memory\|milvus\|mongo\|mqtt\|mssql\|mysql\|nats\|otlp_logs\|postgres\|pulsar\|qdrant\|rabbitmq\|redis\|s3\|stdout\|tdengine\|wasm), required` | 已支持 |
 | `sync.pipelines[].dead_letter.sink.params` | `object` | 已支持 |
-| `sync.pipelines[].job` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].job.max_parallel` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].job.schedule` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].job.time_zone` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].job` | `object` | 已支持 |
+| `sync.pipelines[].job.max_parallel` | `integer` | 已支持 |
+| `sync.pipelines[].job.schedule` | `string` | 已支持 |
+| `sync.pipelines[].job.time_zone` | `string` | 已支持 |
 | `sync.pipelines[].mode` | `enum(stream\|once)` | 已支持 |
 | `sync.pipelines[].name` | `string, required` | 已支持 |
 | `sync.pipelines[].on_error` | `enum(stop\|skip\|dead_letter)` | 已支持 |
@@ -4225,7 +4225,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | --- | --- | --- |
 | `sync.pipelines[].source<generate>` | `module` | 已支持 |
 | `sync.pipelines[].source<generate>.params` | `object` | 已支持 |
-| `sync.pipelines[].source<generate>.params.chunk_records` | `integer` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<generate>.params.chunk_records` | `integer` | 已支持 |
 | `sync.pipelines[].source<generate>.params.interval` | `duration` | 已支持 |
 | `sync.pipelines[].source<generate>.params.namespace` | `string` | 已支持 |
 | `sync.pipelines[].source<generate>.params.records` | `integer` | 已支持 |

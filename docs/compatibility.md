@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 1667 supported.
+3821 fields in 121 sections, at fit `7daee573`; 1672 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -457,7 +457,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`schema_version`](#fields-schema-version) | 1 | 1 | 0 |
 | [`services`](#fields-services) | 13 | 13 | 0 |
 | [`streaming`](#fields-streaming) | 76 | 74 | 2 |
-| [`sync`](#fields-sync) | 42 | 38 | 4 |
+| [`sync`](#fields-sync) | 42 | 42 | 0 |
 | [`sync.codecs/canal_json`](#fields-sync-codecs-canal-json) | 87 | 0 | 87 |
 | [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 12 | 104 |
 | [`sync.codecs/debezium`](#fields-sync-codecs-debezium) | 58 | 0 | 58 |
@@ -496,7 +496,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sources/doris`](#fields-sync-sources-doris) | 21 | 0 | 21 |
 | [`sync.sources/elasticsearch`](#fields-sync-sources-elasticsearch) | 21 | 0 | 21 |
 | [`sync.sources/file`](#fields-sync-sources-file) | 16 | 16 | 0 |
-| [`sync.sources/generate`](#fields-sync-sources-generate) | 7 | 6 | 1 |
+| [`sync.sources/generate`](#fields-sync-sources-generate) | 7 | 7 | 0 |
 | [`sync.sources/http`](#fields-sync-sources-http) | 10 | 0 | 10 |
 | [`sync.sources/kafka`](#fields-sync-sources-kafka) | 24 | 0 | 24 |
 | [`sync.sources/mongo`](#fields-sync-sources-mongo) | 24 | 0 | 24 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 1667 | 2154 |
+| **Total** | 3821 | 1672 | 2149 |
 
 <a id="fields-access"></a>
 
@@ -2106,10 +2106,10 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].dead_letter.sink` | `object, required` | supported |
 | `sync.pipelines[].dead_letter.sink.module` | `enum(clickhouse\|dead_letters\|doris\|elasticsearch\|file\|http\|influxdb\|kafka\|loki\|memory\|milvus\|mongo\|mqtt\|mssql\|mysql\|nats\|otlp_logs\|postgres\|pulsar\|qdrant\|rabbitmq\|redis\|s3\|stdout\|tdengine\|wasm), required` | supported |
 | `sync.pipelines[].dead_letter.sink.params` | `object` | supported |
-| `sync.pipelines[].job` | `object` | not supported yet |
-| `sync.pipelines[].job.max_parallel` | `integer` | not supported yet |
-| `sync.pipelines[].job.schedule` | `string` | not supported yet |
-| `sync.pipelines[].job.time_zone` | `string` | not supported yet |
+| `sync.pipelines[].job` | `object` | supported |
+| `sync.pipelines[].job.max_parallel` | `integer` | supported |
+| `sync.pipelines[].job.schedule` | `string` | supported |
+| `sync.pipelines[].job.time_zone` | `string` | supported |
 | `sync.pipelines[].mode` | `enum(stream\|once)` | supported |
 | `sync.pipelines[].name` | `string, required` | supported |
 | `sync.pipelines[].on_error` | `enum(stop\|skip\|dead_letter)` | supported |
@@ -4295,7 +4295,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | --- | --- | --- |
 | `sync.pipelines[].source<generate>` | `module` | supported |
 | `sync.pipelines[].source<generate>.params` | `object` | supported |
-| `sync.pipelines[].source<generate>.params.chunk_records` | `integer` | not supported yet |
+| `sync.pipelines[].source<generate>.params.chunk_records` | `integer` | supported |
 | `sync.pipelines[].source<generate>.params.interval` | `duration` | supported |
 | `sync.pipelines[].source<generate>.params.namespace` | `string` | supported |
 | `sync.pipelines[].source<generate>.params.records` | `integer` | supported |

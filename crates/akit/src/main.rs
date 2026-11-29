@@ -50,6 +50,7 @@ pub(crate) mod flags;
 mod hash_password;
 mod media_token;
 mod store_cli;
+mod sync_cli;
 mod token;
 
 use std::io::Read;
@@ -98,6 +99,8 @@ Commands:
              its Admin API
   store      print the config the encrypted store holds, or seal a config as
              the store (fit's fitstore files)
+  sync       run one pipeline of the config's sync on its own, a job to its
+             end (akit sync run)
   version    print akit's version and the akio commit it is built on
   help       print this help
 
@@ -2156,6 +2159,7 @@ pub fn main(akit_version: &str, modules: &[&'static [Info<HandlerParams>]]) -> E
         "bt" => bt::bt(rest),
         "cluster" => cluster_cli::cluster(rest),
         "store" => store_cli::store(rest),
+        "sync" => sync_cli::sync(rest),
         "version" | "-V" | "--version" => {
             if let Err(u) = flags::parse("version", rest, &[]) {
                 return usage_error(&u);

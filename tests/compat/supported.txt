@@ -1730,8 +1730,8 @@ bittorrent.client.rss.rules[].paused
 bittorrent.client.rss.timeout
 
 # I170: fit's sync role (fit's I163): its pipelines, their sinks, the queue and retry, and the
-# modules generate, memory and stdout; job (fit's I167) and generate's chunk_records are refused
-# as not supported yet, as are fit's other connectors.
+# modules generate, memory and stdout; fit's other connectors are refused as not supported yet.
+# I174: job (fit's I167) and generate's chunk_records.
 sync
 sync.state_dir
 sync.pipelines
@@ -1770,12 +1770,17 @@ sync.pipelines[].retry
 sync.pipelines[].retry.max_attempts
 sync.pipelines[].retry.backoff
 sync.pipelines[].retry.max_backoff
+sync.pipelines[].job
+sync.pipelines[].job.max_parallel
+sync.pipelines[].job.schedule
+sync.pipelines[].job.time_zone
 sync.pipelines[].source<generate>
 sync.pipelines[].source<generate>.params
 sync.pipelines[].source<generate>.params.records
 sync.pipelines[].source<generate>.params.tx_size
 sync.pipelines[].source<generate>.params.namespace
 sync.pipelines[].source<generate>.params.interval
+sync.pipelines[].source<generate>.params.chunk_records
 sync.pipelines[].sinks[].sink<memory>
 sync.pipelines[].sinks[].sink<memory>.params
 sync.pipelines[].sinks[].sink<memory>.params.store

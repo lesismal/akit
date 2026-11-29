@@ -1,5 +1,4 @@
-//! fit's `config/sync_test.go`, ported (I170). `job` is fit's I167, refused here as not
-//! supported yet.
+//! fit's `config/sync_test.go`, ported (I170; `job` and `chunk_records`, fit's I167, with I174).
 
 use super::*;
 use crate::from_json;
@@ -49,6 +48,24 @@ fn sync() {
             DEFAULT_BATCH_WAIT
         )
     );
+    // The job's defaults (fit's I167).
+    assert_eq!(a.parallel(), DEFAULT_MAX_PARALLEL);
+    assert_eq!(b.schedule(), Ok(None));
+    let mut j = b.clone();
+    j.job = Some(Job {
+        max_parallel: 9,
+        schedule: "@daily".into(),
+        time_zone: "Asia/Shanghai".into(),
+    });
+    let (sched, tz) = j.schedule().unwrap().unwrap();
+    assert_eq!((j.parallel(), tz), (9, "Asia/Shanghai"));
+    assert_eq!(sched, cron::parse("0 0 * * *").unwrap());
+    if let Some(job) = j.job.as_mut() {
+        job.time_zone = String::new();
+        job.max_parallel = 1000;
+    }
+    assert_eq!(j.schedule().unwrap().unwrap().1, "UTC");
+    assert_eq!(j.parallel(), MAX_PARALLEL);
     assert!(b.once());
     assert_eq!(b.on_error, OnError::DeadLetter);
     assert_eq!(b.interval(), Duration::from_secs(1));
@@ -157,13 +174,50 @@ fn sync() {
             r#"[{"name": "a", "source": {"module": "generate"}, "sinks": [{"name": "m", "sink": {"module": "stdout", "params": {"x": 1}}}]}]"#.into(),
             "x: unknown field",
         ),
-        // fit's I167 and its connectors akit has not yet: not supported yet.
+        // fit's I167's checks.
         (
             format!(
-                r#"[{{"name": "a", "mode": "once", "job": {{}}, "source": {{"module": "g"}}, "sinks": [{SINK}]}}]"#
+                r#"[{{"name": "a", "job": {{}}, "source": {{"module": "g"}}, "sinks": [{SINK}]}}]"#
             ),
-            "sync.pipelines[0].job: not supported yet",
+            "sync.pipelines[0].job: job is for pipelines of mode once",
         ),
+        (
+            format!(
+                r#"[{{"name": "a", "mode": "once", "job": {{"schedule": "* * *"}}, "source": {{"module": "g"}}, "sinks": [{SINK}]}}]"#
+            ),
+            r#"job.schedule: "* * *" has 3 fields"#,
+        ),
+        (
+            format!(
+                r#"[{{"name": "a", "mode": "once", "job": {{"schedule": "@reboot"}}, "source": {{"module": "g"}}, "sinks": [{SINK}]}}]"#
+            ),
+            "not a descriptor",
+        ),
+        (
+            format!(
+                r#"[{{"name": "a", "mode": "once", "job": {{"time_zone": "../etc"}}, "source": {{"module": "g"}}, "sinks": [{SINK}]}}]"#
+            ),
+            "not a time zone",
+        ),
+        (
+            format!(
+                r#"[{{"name": "a", "mode": "once", "job": {{"max_parallel": 257}}, "source": {{"module": "g"}}, "sinks": [{SINK}]}}]"#
+            ),
+            "max_parallel",
+        ),
+        (
+            format!(
+                r#"[{{"name": "a", "mode": "once", "job": {{"parallel": 2}}, "source": {{"module": "g"}}, "sinks": [{SINK}]}}]"#
+            ),
+            "parallel: unknown field",
+        ),
+        (
+            format!(
+                r#"[{{"name": "a", "source": {{"module": "generate", "params": {{"chunk_records": -1}}}}, "sinks": [{SINK}]}}]"#
+            ),
+            "chunk_records",
+        ),
+        // fit's connectors akit has not yet: not supported yet.
         (
             format!(r#"[{{"name": "a", "source": {{"module": "mysql"}}, "sinks": [{SINK}]}}]"#),
             r#"sync.pipelines[0].source.module: not supported yet: the "mysql" source"#,
@@ -177,12 +231,6 @@ fn sync() {
                 r#"[{{"name": "a", "source": {{"module": "g"}}, "transforms": [{{"module": "embed"}}], "sinks": [{SINK}]}}]"#
             ),
             r#"sync.pipelines[0].transforms[0].module: not supported yet: the "embed" transform"#,
-        ),
-        (
-            format!(
-                r#"[{{"name": "a", "source": {{"module": "generate", "params": {{"chunk_records": 5}}}}, "sinks": [{SINK}]}}]"#
-            ),
-            r#"sync.pipelines[0].source.params.chunk_records: not supported yet: the "generate" source's chunk_records"#,
         ),
     ];
     for (doc, want) in bad {
@@ -576,4 +624,29 @@ fn file_modules() {
             Err(e) => assert!(e.contains(want), "{doc}: {e}, want {want:?}"),
         }
     }
+}
+
+/// `job` and `chunk_records` read (I174, fit's I167).
+#[test]
+fn job() {
+    let c = load(&format!(
+        r#"[{{"name": "a", "mode": "once", "job": {{"max_parallel": 8, "schedule": "*/5 3 * * mon-fri", "time_zone": "Local"}},
+		 "source": {{"module": "generate", "params": {{"records": 100, "chunk_records": 10}}}}, "sinks": [{SINK}]}}]"#
+    ))
+    .unwrap();
+    let p = &c.sync.as_ref().unwrap().pipelines[0];
+    assert_eq!(
+        p.job,
+        Some(Job {
+            max_parallel: 8,
+            schedule: "*/5 3 * * mon-fri".into(),
+            time_zone: "Local".into(),
+        })
+    );
+    assert_eq!(p.parallel(), 8);
+    assert_eq!(p.schedule().unwrap().unwrap().1, "Local");
+    let Source::Generate(g) = &p.source else {
+        panic!("{:?}", p.source)
+    };
+    assert_eq!((g.records, g.chunk_records), (100, 10));
 }

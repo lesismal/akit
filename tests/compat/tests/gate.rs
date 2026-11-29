@@ -3552,7 +3552,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 260] = [
+    let objects: [(&str, &str, Option<&str>); 261] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4029,11 +4029,9 @@ fn akit_config_lists_match_the_inventory() {
         ),
         // I170: the sync role (crate::sync).
         ("sync", "SYNC_FIELDS", None),
-        (
-            "sync.pipelines[]",
-            "SYNC_PIPELINE_FIELDS",
-            Some("SYNC_PIPELINE_FIT_ONLY"),
-        ),
+        ("sync.pipelines[]", "SYNC_PIPELINE_FIELDS", None),
+        // I174: a job's settings.
+        ("sync.pipelines[].job", "SYNC_JOB_FIELDS", None),
         ("sync.pipelines[].source", "SYNC_MODULE_FIELDS", None),
         ("sync.pipelines[].transforms[]", "SYNC_MODULE_FIELDS", None),
         ("sync.pipelines[].sinks[]", "SYNC_SINK_FIELDS", None),
@@ -4055,7 +4053,7 @@ fn akit_config_lists_match_the_inventory() {
         (
             "sync.pipelines[].source<generate>.params",
             "GENERATE_FIELDS",
-            Some("GENERATE_FIT_ONLY"),
+            None,
         ),
         (
             "sync.pipelines[].sinks[].sink<memory>.params",

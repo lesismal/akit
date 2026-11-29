@@ -19,11 +19,92 @@ done and where the work differs from the plan.
 | akio requests | A1–A24, A29, A30, A32, A33, A35–A38, A45, A48, A49, A51–A54, A57, A58, A63–A66, A75, A78, A79, A90–A94, A105, A108, A109, A111–A113, A117, A132–A135, A148, A165–A172, A180, A200, A214, A215, A220, A230–A238, A245 and A247–A249 on akio's main and pinned; A225 (an external review, L15) requested ([akio API requests](akio-api-requests.md)) |
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
-| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's) and I173 (files as a source and a sink, `akit-sync-file`, the first connector crate) done; the connectors come by fit's order |
+| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate) and I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) done; the connectors come by fit's order |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
 | BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing), I157 (the Admin API, events, `akit bt`, metrics) and I159 (passkeys, RSS auto-download, the tracker's shared store in Redis) and I158 (the pages: their endpoints behind the console, the assistant's BitTorrent tools) done, on akio's A283–A288 since `575ab8fe` |
 
 ## Log
+
+### 2026-11-30: I174, Sync V: batch jobs
+
+- fit's I167. A pipeline of mode `once` is a job (`akit-sync`'s new `job.rs`, and
+  `runtime.rs`'s `Pipe::start`, `run`, `run_once`): its progress (`Progress`: `started`,
+  `finished`, `read`, `written`, `failed`, `rows`, `eta`, `chunks_done`, the plan) is the
+  checkpoint's `job`, byte for byte fit's (a test holds bytes a Go program of fit's types wrote),
+  now read and written (I170 skipped it); a new job is saved as it starts, its plan with it. A
+  finished job is not run again by the runtime (its state is `finished`, its progress shown); a
+  schedule's next time or `akit sync run` starts a new one, a chunked source from its start, any
+  other from where the last ended (fit's decision 6; I172's connector test now runs the second job
+  with `run_pipeline`, as fit's I165 test does).
+- Chunked snapshots: a source that splits its snapshot is a `Chunker` (`Source::chunker`); the
+  job plans its chunks (`Chunk`: namespace, `lo` and `hi` in the source's JSON, rows; at most
+  `MAX_CHUNKS`, 100,000) and reads them `job.max_parallel` at a time (4 by default, at most
+  256), each reader on a scoped thread of the source's (`akit-sync-chunk-<n>`), emitting through
+  one lock and holding each record back until the next, so that a chunk's last record carries the
+  job's position (`{"done":"0-41,43","at":[{"chunk":42,"from":...}]}`, fit's), as does one in
+  every 100; snapshot records lose their transactions. A position naming chunks past the plan is
+  refused.
+- Parallel writers: a sink whose `Sink::parallel_writes` is true gets `job.max_parallel` writers
+  in a chunked job, each a thread (`akit-sync-sink-<sink>.<writer>`) and a queue of its own; a
+  chunk's record goes to its reader's writer, any other to the one its key's FNV-1a hash picks
+  (by sequence without a key); a record is done once one writer of every sink acknowledged it, so
+  the watermark, the queue's bound and the crash points are unchanged. `memory` takes parallel
+  writes.
+- Schedules: `job.schedule` in cron's five fields or a descriptor, parsed by a port of fit's
+  `internal/cron` in akit-config (`akit_config::sync::cron`, so the config's check reports a bad
+  one), the next time found on `job.time_zone`'s wall clock (akit-observe's `Zone`, loaded when
+  the pipeline loads; `akit validate` refuses a zone that does not load); times a daylight saving
+  change skips do not run, times it repeats run once. Runs never overlap, times missed are not
+  made up, a job interrupted goes on at once; a job waiting is `scheduled`, with `next` in its
+  status. The time comes from a `Clock` (`Options::clock`), the system's by default.
+- `akit sync run [-c config]... [--once] <pipeline>` (`crates/akit/src/sync_cli.rs`): the config
+  read as `akit validate` reads it, one pipeline run by `akit_sync::run_pipeline` with the role's
+  registry, `--once` making a stream a job, a source failing `retry.max_attempts` times in a row
+  stopping it (`Options::source_attempts`), SIGINT and SIGTERM stopping it with its checkpoint
+  saved; the log on stderr, the progress on stdout; exit codes 0, 3 (records failed, their count
+  on stderr), 1 and 2, as fit's.
+- akit-config reads `job` (`max_parallel`, `schedule`, `time_zone`; refused unless `mode` is
+  `once`) and `generate`'s `chunk_records`, no longer refused as not supported yet; their tables
+  in the config reference, the v1 additions and the inventory follow (1672 fields supported);
+  the gate's report is unchanged.
+- **For connector authors: chunked snapshots and parallel writers.** A snapshot source (MySQL,
+  PostgreSQL, MongoDB, Elasticsearch) implements `akit_sync::Chunker` and returns itself from
+  `Source::chunker`: `chunks(ctx)` plans the whole snapshot when a job starts (ranges of the
+  primary key or `_id`, `lo` included and `hi` not, each a compact JSON string in the source's own
+  form, `None` unbounded, `rows` reckoned for the ETA; none returned means "read whole by
+  `run`"), and `read_chunk(ctx, chunk, from, emit)` reads one chunk from its start or after the
+  record whose chunk-local `position` is `from`, setting `position` (compact JSON) on the records
+  it can resume after, returning once `ctx` is done or `emit` fails. It runs on the job's reader
+  threads, never an I/O thread; network clients block there or wait on akio's asynchronous
+  clients with a timeout. The plan is kept in the checkpoint, so `read_chunk` must read the
+  chunk's bounds as planned, not as the table is now. A database sink that can take concurrent
+  batches returns `true` from `Sink::parallel_writes`: `write` is then called from several
+  threads at once, each with batches of one chunk's keys in order, so it must not share a
+  connection between calls without a lock (a pool of `max_parallel` connections suits). The
+  `generate` source (`chunk_records`) and the `memory` sink are the reference implementations
+  (`crates/akit-sync/src/testconn.rs`), and `crates/akit-sync/src/tests/job.rs` the tests a
+  connector's job tests can follow.
+- The tests: fit's `sync/job_test.go` ported (`crates/akit-sync/src/tests/job.rs`): a million
+  records in 100 chunks killed half way at a random crash point and resumed without writing a
+  finished chunk twice; a parallel sink's writers each getting one reader's runs of keys (told by
+  the writer's thread name, where fit reads a record's lane); a queue smaller than a batch
+  finishing with one writer and four; failed records counted, a finished job not run again until
+  asked; a job not split, one whose source fails past its attempts, one stopped from outside;
+  schedules by a fake clock (the Asia/Shanghai zone, every minute, five minutes passing during a
+  run without another starting, an interrupted job going on at once). Fit's `TestRanges` and
+  `internal/cron`'s tests (`crates/akit-sync/src/job/tests.rs`, `akit_config::sync::cron`), the
+  checkpoint's `job` against Go's bytes (`checkpoint/tests.rs`), fit's `TestSyncRun`
+  (`crates/akit/tests/cli.rs`), and akit-config's `job` checks.
+- Where it differs from fit: the cron parser lives in akit-config, its `next` given the zone as
+  an offset function; a zone name is checked by form in akit-config and loaded by the sync role's
+  check (fit's config load does both); a new job from the source's start drops fit's `lineage`
+  rather than making a new one (akit has no sink keeping the checkpoint yet, fit's I187); the
+  runtime shows a finished job's progress in its status (fit's leaves it empty); `akit sync run`'s
+  log lines are `LEVEL sync: pipeline ...`, and `akit sync`'s other commands (fit's I188) wait for
+  akit's I195. No akio request, no new dependency. Decision rows 144-149.
+- Left for a benchmark task (rule 30): a batch copy against DataX (a chunked job at
+  `max_parallel` 1, 4 and 16, against fit's job and DataX), in the Sync row of the dev plan's
+  benchmark table.
 
 ### 2026-11-29: I173, Sync IV: files as a source and a sink
 

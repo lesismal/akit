@@ -12,6 +12,10 @@
 //! }
 //! ```
 //!
+//! A job's (a pipeline of mode `once`, I174) adds its progress after `saved`, as fit's `job`
+//! ([`Progress`]): when it started and finished, the records read, written and failed, the rows
+//! reckoned, the ETA, the chunks done and the plan.
+//!
 //! It is written to a temporary file in the same directory, synced, renamed over the last, and
 //! the directory synced, so that a crash leaves the old one or the new one whole; temporary files
 //! a crash left are removed when it is read. A file of a later version, or one that does not
@@ -23,6 +27,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use crate::job::Progress;
 use crate::json::{self, Kind};
 use crate::value::Time;
 
@@ -36,6 +41,8 @@ pub struct Loaded {
     pub position: Option<String>,
     /// fit's `lineage` (its I187), kept as it was when the file is written again.
     pub lineage: Option<String>,
+    /// The progress of a job (a pipeline of mode `once`, I174); `None` for others.
+    pub job: Option<Progress>,
 }
 
 /// One pipeline's checkpoint.
@@ -121,9 +128,10 @@ impl Store {
     pub(crate) fn save(
         &self,
         pos: Option<&str>,
+        job: Option<&Progress>,
         crash: &dyn Fn() -> bool,
     ) -> Result<(), SaveError> {
-        let data = format(&self.name, pos, self.lineage.as_deref(), &Time::now());
+        let data = format(&self.name, pos, job, self.lineage.as_deref(), &Time::now());
         make_dir(&self.dir)?;
         let tmp = self.dir.join(format!(
             "{}{}{}",
@@ -170,7 +178,13 @@ fn make_dir(dir: &Path) -> io::Result<()> {
 
 /// The checkpoint file's bytes, as fit's `json.MarshalIndent(Checkpoint{...}, "", "  ")` and a
 /// newline write them.
-pub(crate) fn format(name: &str, pos: Option<&str>, lineage: Option<&str>, saved: &Time) -> String {
+pub(crate) fn format(
+    name: &str,
+    pos: Option<&str>,
+    job: Option<&Progress>,
+    lineage: Option<&str>,
+    saved: &Time,
+) -> String {
     let mut c = String::from("{\"version\":");
     c.push_str(&CHECKPOINT_VERSION.to_string());
     c.push_str(",\"pipeline\":");
@@ -185,6 +199,10 @@ pub(crate) fn format(name: &str, pos: Option<&str>, lineage: Option<&str>, saved
     c.push_str(",\"saved\":\"");
     json::append_time(&mut c, saved);
     c.push('"');
+    if let Some(j) = job {
+        c.push_str(",\"job\":");
+        j.append_json(&mut c);
+    }
     if let Some(l) = lineage.filter(|l| !l.is_empty()) {
         c.push_str(",\"lineage\":");
         json::append_string(&mut c, l);
@@ -215,6 +233,7 @@ pub(crate) fn read(data: &str) -> Result<Loaded, String> {
             }
             ("position", _) => l.position = Some(json::compact(v.raw(data))?),
             ("lineage", Kind::Str(s)) => l.lineage = Some(s.clone()),
+            ("job", _) => l.job = Some(Progress::read(data, v)?),
             ("pipeline" | "saved", Kind::Str(_)) => {}
             ("version" | "pipeline" | "saved" | "lineage", _) => {
                 return Err(format!("{k}: of the wrong type"));

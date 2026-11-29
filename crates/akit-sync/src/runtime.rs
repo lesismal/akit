@@ -2,6 +2,10 @@
 //! its own, again after its source fails, and moved to each config applied: a reload starts the
 //! pipelines added, stops those removed and restarts only those whose settings changed, each
 //! stopped pipeline writing what it holds and its checkpoint first, within the stop timeout.
+//!
+//! A pipeline of mode `once` is a job (I174, fit's I167): its progress is kept in the
+//! checkpoint, a finished job is not run again until its schedule's next time (or
+//! [`run_pipeline`]) starts a new one, and a job interrupted goes on at once.
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -9,16 +13,22 @@ use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+use akit_config::sync::cron::Schedule;
 use akit_config::sync::{
     Pipeline, SinkModule, Source as SourceRef, Sync as SyncConfig, Transform as TransformRef,
 };
 use akit_config::{Error, Errors};
+use akit_observe::Zone;
 use akit_observe::logger::{Level, Logger};
 
-use crate::checkpoint::Store;
-use crate::connector::{Ctx, Registry, SINKS, SOURCES, Sink, Source, TRANSFORMS, Transform, lock};
-use crate::pipeline::{Outcome, Point, QueueStatus, RunState};
+use crate::checkpoint::{SaveError, Store};
+use crate::connector::{
+    Chunk, Ctx, MAX_CHUNKS, Registry, SINKS, SOURCES, Sink, Source, TRANSFORMS, Transform, lock,
+};
+use crate::job::{Clock, JobState, Progress, SystemClock, time_of};
+use crate::pipeline::{MarkState, Outcome, Point, QueueStatus, RunState};
 use crate::testconn::{Generate, Memory, Stdout};
+use crate::value::Time;
 
 /// A crash hook, for tests: asked at each [`Point`] of each pipeline, by its name; true kills
 /// the pipeline there, as `kill -9` would: it writes and saves nothing more, its checkpoint
@@ -43,6 +53,11 @@ pub struct Options {
     pub crash: Option<CrashHook>,
     /// Where the pipelines' lines go: akit's log's `sync` logger when `None`.
     pub log: Option<LogFn>,
+    /// The time jobs' schedules go by: the system's when `None` (I174); tests give a fake one.
+    pub clock: Option<Arc<dyn Clock>>,
+    /// When above 0, how many times in a row a source may fail before its pipeline stops,
+    /// rather than restarting for ever (fit's `SourceAttempts`, `akit sync run`'s).
+    pub source_attempts: usize,
 }
 
 impl std::fmt::Debug for Options {
@@ -50,6 +65,7 @@ impl std::fmt::Debug for Options {
         f.debug_struct("Options")
             .field("registry", &self.registry)
             .field("stop_timeout", &self.stop_timeout)
+            .field("source_attempts", &self.source_attempts)
             .finish_non_exhaustive()
     }
 }
@@ -60,6 +76,8 @@ pub(crate) struct Modules {
     pub(crate) transforms: Mutex<Vec<Box<dyn Transform>>>,
     pub(crate) sinks: Vec<Arc<dyn Sink>>,
     pub(crate) dead_letter: Option<Arc<dyn Sink>>,
+    /// A job's schedule and its time zone, loaded.
+    pub(crate) schedule: Option<(Schedule, Zone)>,
 }
 
 fn no_module(name: &str, ns: &str) -> String {
@@ -147,12 +165,31 @@ fn load(p: &Pipeline, reg: &Registry, at: &str) -> Result<Modules, Vec<(String, 
         .dead_letter
         .as_ref()
         .and_then(|d| sink(&d.sink, format!("{at}.dead_letter.sink")));
+    // A job's schedule, in its zone, loaded here, on the control plane: it reads files.
+    let schedule = match p.schedule() {
+        Ok(None) => None,
+        Ok(Some((s, tz))) => match Zone::load(tz) {
+            Ok(z) => Some((s, z)),
+            Err(_) => {
+                errs.push((
+                    format!("{at}.job.time_zone"),
+                    format!("{tz:?} is not a time zone: an IANA name, as Asia/Shanghai, or Local"),
+                ));
+                None
+            }
+        },
+        Err(e) => {
+            errs.push((format!("{at}.job.schedule"), e));
+            None
+        }
+    };
     match source {
         Some(source) if errs.is_empty() => Ok(Modules {
             source,
             transforms: Mutex::new(transforms),
             sinks,
             dead_letter,
+            schedule,
         }),
         _ => Err(errs),
     }
@@ -192,7 +229,9 @@ pub struct Status {
     pub name: String,
     /// `starting`, `running`, `retrying` (its source failed, or its checkpoint cannot be read,
     /// and it starts again after a backoff), `finished` (its source ended, all written),
-    /// `stopped` (on_error stop, or a dead letter not written) or `killed` (by a crash hook).
+    /// `stopped` (on_error stop, a dead letter not written, or a source failing past
+    /// `source_attempts`), `scheduled` (a job waiting for its schedule's next time) or `killed`
+    /// (by a crash hook).
     pub state: &'static str,
     /// The last error, if any.
     pub error: Option<String>,
@@ -207,6 +246,10 @@ pub struct Status {
     pub max_records: usize,
     /// The queue's bounds in bytes.
     pub max_bytes: u64,
+    /// A job's progress, live while it runs; `None` for a stream (I174).
+    pub job: Option<Progress>,
+    /// When a scheduled job starts next, while it waits (`scheduled`).
+    pub next: Option<Time>,
 }
 
 #[derive(Default)]
@@ -252,6 +295,11 @@ pub(crate) struct Pipe {
     events: (Mutex<()>, Condvar),
     status: Mutex<PipeStatus>,
     rt_events: Arc<Events>,
+    /// The job's progress, and its schedule's next time.
+    job: Mutex<JobState>,
+    /// [`run_pipeline`]'s: a job runs now, anew when it had finished, and once, whatever its
+    /// schedule.
+    one_run: bool,
 }
 
 impl Pipe {
@@ -261,6 +309,7 @@ impl Pipe {
         opts: &Options,
         modules: Modules,
         ev: &Arc<Events>,
+        one_run: bool,
     ) -> Arc<Pipe> {
         static IDS: AtomicU64 = AtomicU64::new(1);
         let p = Arc::new(Pipe {
@@ -278,6 +327,8 @@ impl Pipe {
                 ..PipeStatus::default()
             }),
             rt_events: Arc::clone(ev),
+            job: Mutex::new(JobState::default()),
+            one_run,
         });
         let weak = Arc::downgrade(&p);
         p.stopping.on_cancel(move || {
@@ -374,37 +425,247 @@ impl Pipe {
     }
 
     fn status(&self) -> Status {
-        let s = lock(&self.status);
-        Status {
-            name: self.cfg.name.clone(),
-            state: s.state,
-            error: s.error.clone(),
-            errors: s.errors,
-            checkpoint: s.saved.clone(),
-            queue: s.cur.as_ref().map_or(s.last, |r| r.queue_status()),
-            max_records: self.cfg.records(),
-            max_bytes: self.cfg.bytes(),
+        let (cur, mut st) = {
+            let s = lock(&self.status);
+            (
+                s.cur.clone(),
+                Status {
+                    name: self.cfg.name.clone(),
+                    state: s.state,
+                    error: s.error.clone(),
+                    errors: s.errors,
+                    checkpoint: s.saved.clone(),
+                    queue: s.cur.as_ref().map_or(s.last, |r| r.queue_status()),
+                    max_records: self.cfg.records(),
+                    max_bytes: self.cfg.bytes(),
+                    job: None,
+                    next: None,
+                },
+            )
+        };
+        st.job = self.progress(cur.as_deref(), None, false);
+        if st.state == "scheduled" {
+            st.next = lock(&self.job).next;
+        }
+        st
+    }
+
+    /// Whether the job's plan splits its snapshot in chunks.
+    pub(crate) fn has_chunks(&self) -> bool {
+        lock(&self.job)
+            .progress
+            .as_ref()
+            .is_some_and(|p| !p.chunks.is_empty())
+    }
+
+    /// The job's plan.
+    pub(crate) fn job_chunks(&self) -> Vec<Chunk> {
+        lock(&self.job)
+            .progress
+            .as_ref()
+            .map(|p| p.chunks.clone())
+            .unwrap_or_default()
+    }
+
+    /// Keeps `prog` as the job's progress, saved.
+    pub(crate) fn set_job(&self, prog: Progress) {
+        lock(&self.job).progress = Some(prog);
+    }
+
+    fn clock(&self) -> Arc<dyn Clock> {
+        self.opts
+            .clock
+            .clone()
+            .unwrap_or_else(|| Arc::new(SystemClock))
+    }
+
+    /// The job's progress as of now, or of `r`, the run under way, at `at` (its mark when
+    /// `None`), finished when `finished` is true; `None` for a pipeline that is not a job.
+    pub(crate) fn progress(
+        &self,
+        r: Option<&RunState>,
+        at: Option<MarkState>,
+        finished: bool,
+    ) -> Option<Progress> {
+        let prog = lock(&self.job).progress.clone()?;
+        let Some(r) = r else { return Some(prog) };
+        let mut prog = r.progress_of(prog, at);
+        if finished {
+            prog.finished = Some(time_of(self.clock().now()));
+            prog.eta = String::new();
+            prog.chunks_done = prog.chunks.len();
+        }
+        Some(prog)
+    }
+
+    /// Loads the checkpoint for a run, and the job's progress for a pipeline of mode `once`: a
+    /// finished job's next run is a new job when `again` is true, and [`Start::Done`]
+    /// otherwise. A new job of a source that splits its snapshot starts from its start; one of
+    /// any other source from where the last ended, so that a file or a cursor copies what is
+    /// new (fit's `pipe.start`).
+    fn start(&self, again: bool) -> Result<Option<String>, Start> {
+        let l = lock(&self.store).load().map_err(Start::Err)?;
+        let (mut from, mut prog) = (l.position, l.job);
+        if !self.cfg.once() {
+            return Ok(from);
+        }
+        if prog.as_ref().is_some_and(|p| p.finished.is_some()) {
+            if !again {
+                // The status shows the finished job's progress.
+                lock(&self.job).progress = prog;
+                return Err(Start::Done(from));
+            }
+            if prog.as_ref().is_some_and(|p| !p.chunks.is_empty()) {
+                from = None;
+            }
+            prog = None;
+        }
+        let prog = match prog {
+            Some(p) => p,
+            None => {
+                let mut p = Progress {
+                    started: time_of(self.clock().now()),
+                    ..Progress::default()
+                };
+                // A new job of a Chunker plans its chunks now, so that the run knows it reads
+                // a snapshot. A job begun before its source was split goes on unsplit.
+                if let Some(c) = self.modules.source.chunker().filter(|_| from.is_none()) {
+                    let ctx = self.stopping.child();
+                    let plan = c.chunks(&ctx);
+                    ctx.cancel();
+                    let plan = plan.map_err(|e| Start::Err(format!("planning the chunks: {e}")))?;
+                    if plan.len() > MAX_CHUNKS {
+                        return Err(Start::Err(format!(
+                            "the source planned {} chunks, past the {MAX_CHUNKS} allowed",
+                            plan.len()
+                        )));
+                    }
+                    p.rows = plan.iter().fold(0i64, |n, c| n.saturating_add(c.rows));
+                    p.chunks = plan;
+                }
+                // The new job is saved at once, its plan with it, so that one interrupted
+                // before its first checkpoint is known to be. One from the source's start is
+                // of a lineage of its own: fit's, kept from an earlier job, is dropped.
+                let mut store = lock(&self.store);
+                if from.is_none() {
+                    store.lineage = None;
+                }
+                let crash = || {
+                    self.opts
+                        .crash
+                        .as_ref()
+                        .is_some_and(|h| h(&self.cfg.name, Point::CheckpointWritten))
+                };
+                match store.save(from.as_deref(), Some(&p), &crash) {
+                    Ok(()) => {}
+                    Err(SaveError::Crashed) => return Err(Start::Crashed),
+                    Err(SaveError::Io(e)) => {
+                        return Err(Start::Err(format!("saving the job's start: {e}")));
+                    }
+                }
+                p
+            }
+        };
+        lock(&self.job).progress = Some(prog);
+        Ok(from)
+    }
+
+    /// Whether the pipeline's checkpoint is of a job not finished, which a schedule resumes at
+    /// once.
+    fn interrupted(&self) -> bool {
+        match lock(&self.store).load() {
+            Err(_) => true,
+            Ok(l) => match &l.job {
+                Some(p) => p.finished.is_none(),
+                None => l.position.is_some(),
+            },
+        }
+    }
+
+    /// Waits for the schedule's next time, and reports false when the pipeline is stopped
+    /// first, or the schedule names no time to come.
+    fn wait_schedule(&self) -> bool {
+        let Some((sched, zone)) = &self.modules.schedule else {
+            return false;
+        };
+        let clock = self.clock();
+        let now = time_of(clock.now());
+        let Some(next) = sched.next(now.secs, &|t| zone.offset(t)) else {
+            self.log(
+                Level::Warn,
+                &format!(
+                    "its schedule {:?} names no time in the next five years",
+                    self.cfg.job.as_ref().map_or("", |j| j.schedule.as_str())
+                ),
+            );
+            while !self.stopping.wait(Duration::from_secs(3600)) {}
+            return false;
+        };
+        let at = Time::utc(next, 0);
+        lock(&self.job).next = Some(at);
+        self.set_state("scheduled", None);
+        let mut shown = String::new();
+        crate::json::append_time(&mut shown, &at);
+        self.log(
+            Level::Info,
+            &format!("waits for its schedule: it runs next at {shown}"),
+        );
+        let wait = u64::try_from(next.saturating_sub(now.secs))
+            .map(Duration::from_secs)
+            .unwrap_or_default()
+            .saturating_sub(Duration::from_nanos(u64::from(now.nanos)));
+        clock.wait(wait, &self.stopping)
+    }
+
+    /// Runs the pipeline, and a job again at each time of its schedule, a job interrupted
+    /// resumed at once; until it is stopped, or ends with no schedule (fit's `pipe.loop`).
+    fn run(self: &Arc<Pipe>) {
+        let scheduled = self.modules.schedule.is_some() && !self.one_run && self.cfg.once();
+        let mut again = self.one_run;
+        if scheduled && !self.interrupted() {
+            if !self.wait_schedule() {
+                return;
+            }
+            again = true;
+        }
+        loop {
+            if matches!(self.run_once(again), Outcome::Stopped | Outcome::Killed) {
+                return;
+            }
+            if !scheduled || !self.wait_schedule() {
+                return;
+            }
+            again = true;
         }
     }
 
     /// Runs the pipeline from its checkpoint, again after a backoff each time its source fails,
-    /// until it ends or is stopped.
-    fn run(self: &Arc<Pipe>) {
+    /// until it ends or is stopped: a job finished is run anew only when `again` is true.
+    fn run_once(self: &Arc<Pipe>, again: bool) -> Outcome {
         let mut attempt = 1usize;
         loop {
-            let loaded = lock(&self.store).load();
-            let err = match loaded {
-                Err(e) => e,
-                Ok(l) => {
-                    self.note_saved(l.position.clone());
+            let started = self.start(again);
+            let err = match started {
+                Err(Start::Done(from)) => {
+                    self.note_saved(from);
+                    self.set_state("finished", None);
+                    return Outcome::Finished;
+                }
+                Err(Start::Crashed) => {
+                    self.set_state("killed", None);
+                    return Outcome::Killed;
+                }
+                Err(Start::Err(e)) => e,
+                Ok(from) => {
+                    self.note_saved(from.clone());
                     self.set_state("running", None);
-                    match &l.position {
+                    match &from {
                         Some(p) => self.log(Level::Info, &format!("runs from its checkpoint {p}")),
                         None => self.log(Level::Info, "runs from where its source starts"),
                     }
                     let r = RunState::new(self);
                     lock(&self.status).cur = Some(Arc::clone(&r));
-                    let out = r.run(l.position);
+                    let out = r.run(from);
                     {
                         let mut s = lock(&self.status);
                         s.cur = None;
@@ -417,24 +678,33 @@ impl Pipe {
                         Outcome::Finished => {
                             self.set_state("finished", None);
                             self.log(Level::Info, "finished");
-                            return;
+                            return Outcome::Finished;
                         }
-                        Outcome::Stopped => return,
+                        Outcome::Stopped => return Outcome::Stopped,
                         Outcome::Killed => {
                             self.set_state("killed", None);
                             self.log(Level::Warn, "was killed");
-                            return;
+                            return Outcome::Killed;
                         }
                         Outcome::Failed(e) => {
                             self.set_state("stopped", Some(&e));
                             self.log(Level::Error, &format!("stopped: {e}"));
-                            return;
+                            return Outcome::Failed(e);
                         }
                         Outcome::Retry(e) => e,
                     }
                 }
             };
             self.note_err(&err);
+            let most = self.opts.source_attempts;
+            if most > 0 && attempt >= most {
+                self.set_state("stopped", Some(&err));
+                self.log(
+                    Level::Error,
+                    &format!("stopped after {attempt} attempts: {err}"),
+                );
+                return Outcome::Failed(err);
+            }
             self.set_state("retrying", Some(&err));
             let wait = self.cfg.backoff(attempt);
             self.log(
@@ -446,10 +716,20 @@ impl Pipe {
             );
             attempt = attempt.saturating_add(1);
             if !self.stopping.sleep(wait) {
-                return;
+                return Outcome::Stopped;
             }
         }
     }
+}
+
+/// Why a run did not start.
+enum Start {
+    /// The job had finished, and is not to run again; its position.
+    Done(Option<String>),
+    /// The crash hook killed it while the job's start was saved.
+    Crashed,
+    /// The checkpoint could not be read or written, or the chunks planned.
+    Err(String),
 }
 
 struct Running {
@@ -522,7 +802,7 @@ impl Runtime {
                 continue;
             }
             match load(p, &self.opts.registry, &format!("sync.pipelines[{i}]")) {
-                Ok(m) => start.push(Pipe::new(dir, p, &self.opts, m, &self.events)),
+                Ok(m) => start.push(Pipe::new(dir, p, &self.opts, m, &self.events, false)),
                 Err(e) => errs.extend(e.into_iter().map(|(at, msg)| format!("{at}: {msg}"))),
             }
         }
@@ -646,4 +926,60 @@ impl Runtime {
     pub fn instance(&self, name: &str) -> Option<u64> {
         lock(&self.pipes).get(name).map(|r| r.pipe.id)
     }
+}
+
+/// Runs the pipeline of `s` named `name`, on its own, until it ends, as `akit sync run` does
+/// (fit's `RunPipeline`): a job finished before starts anew, its schedule is not waited for, and
+/// `opts.source_attempts` bounds its source's failures. When `stop` is done the pipeline is
+/// stopped, writing what it holds and its checkpoint first, within `opts.stop_timeout`
+/// ([`DEFAULT_STOP_TIMEOUT`] when zero). It blocks, and returns the pipeline's state at its end.
+///
+/// # Errors
+///
+/// No such pipeline, or its modules do not load.
+pub fn run_pipeline(
+    s: &SyncConfig,
+    name: &str,
+    mut opts: Options,
+    stop: &Ctx,
+) -> Result<Status, String> {
+    let (i, cfg) = s
+        .pipelines
+        .iter()
+        .enumerate()
+        .find(|(_, p)| p.name == name)
+        .ok_or_else(|| format!("the config has no pipeline {name:?}"))?;
+    if opts.stop_timeout.is_zero() {
+        opts.stop_timeout = DEFAULT_STOP_TIMEOUT;
+    }
+    let m = load(cfg, &opts.registry, &format!("sync.pipelines[{i}]")).map_err(|e| {
+        e.into_iter()
+            .map(|(at, msg)| format!("{at}: {msg}"))
+            .collect::<Vec<_>>()
+            .join("; ")
+    })?;
+    let grace = opts.stop_timeout;
+    let p = Pipe::new(
+        &s.state_dir,
+        cfg,
+        &opts,
+        m,
+        &Arc::new(Events::default()),
+        true,
+    );
+    let weak = Arc::downgrade(&p);
+    stop.on_cancel(move || {
+        if let Some(p) = weak.upgrade() {
+            *lock(&p.deadline) = Instant::now().checked_add(grace);
+            p.stopping.cancel();
+        }
+    });
+    let runner = Arc::clone(&p);
+    thread::Builder::new()
+        .name(format!("akit-sync-{name}"))
+        .spawn(move || runner.run())
+        .map_err(|e| format!("starting the pipeline's thread: {e}"))?
+        .join()
+        .map_err(|_| "the pipeline's thread panicked".to_owned())?;
+    Ok(p.status())
 }

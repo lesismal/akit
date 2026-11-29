@@ -24,6 +24,11 @@
 //!   [`Registry::codec_of`], which makes the codec a connector's params name.
 //! - The connectors of crates of their own (`akit-sync-file` and those after it), each added to
 //!   the [`Registry`] by its crate's `register`, which `akit` calls (`akit::sync_registry`).
+//! - Batch jobs (I174, fit's I167): a pipeline of mode `once` is a job, its progress
+//!   ([`Progress`]) in the checkpoint; a [`Chunker`] source's snapshot read in [`Chunk`]s,
+//!   `job.max_parallel` at a time, resumed by chunk; a sink whose
+//!   [`Sink::parallel_writes`] says so written by as many writers; schedules in cron's five
+//!   fields (`akit_config::sync::cron`), by a [`Clock`]; [`run_pipeline`], `akit sync run`'s.
 //! - [`SYNC`]: the role `akit run` runs, and [`role`], the same with a registry of its caller's.
 //!
 //! Part of [akit](https://github.com/lesismal/akit); see `docs/dev-plan.md` for the iterations that
@@ -33,6 +38,7 @@ pub mod binary;
 mod checkpoint;
 mod codec;
 mod connector;
+mod job;
 pub mod json;
 mod pipeline;
 mod record;
@@ -47,14 +53,17 @@ pub mod wasm;
 pub use checkpoint::{CHECKPOINT_VERSION, Loaded};
 pub use codec::{CsvCodec, JsonCodec, LineCodec, parse_plain};
 pub use connector::{
-    BatchTransform, CODECS, Codec, Ctx, NewCodec, NewSink, NewSinkOf, NewSource, NewSourceOf,
-    NewTransform, Registry, Run, SINKS, SOURCES, Sink, Source, Stopped, TRANSFORMS, Transform,
-    WriteError,
+    BatchTransform, CODECS, Chunk, Chunker, Codec, Ctx, MAX_CHUNKS, NewCodec, NewSink, NewSinkOf,
+    NewSource, NewSourceOf, NewTransform, Registry, Run, SINKS, SOURCES, Sink, Source, Stopped,
+    TRANSFORMS, Transform, WriteError,
 };
+pub use job::{Clock, Progress, SystemClock};
 pub use pipeline::{Point, QueueStatus};
 pub use record::{Op, Record, Tx};
 pub use role::{SYNC, role};
-pub use runtime::{CrashHook, DEFAULT_STOP_TIMEOUT, LogFn, Options, Runtime, Status, check};
+pub use runtime::{
+    CrashHook, DEFAULT_STOP_TIMEOUT, LogFn, Options, Runtime, Status, check, run_pipeline,
+};
 pub use transform::{append_plain, row_of, text_of};
 pub use value::{Date, Field, Kind, Time, Value};
 

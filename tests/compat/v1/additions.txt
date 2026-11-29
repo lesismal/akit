@@ -1354,3 +1354,8 @@ config	added	supported	sync.pipelines[].source<file>.params.multiline.start
 config	added	supported	sync.pipelines[].source<file>.params.paths
 config	added	supported	sync.pipelines[].source<file>.params.poll_interval
 config	added	supported	sync.pipelines[].source<file>.params.scan_interval
+config	added	supported	sync.pipelines[].job
+config	added	supported	sync.pipelines[].job.max_parallel
+config	added	supported	sync.pipelines[].job.schedule
+config	added	supported	sync.pipelines[].job.time_zone
+config	added	supported	sync.pipelines[].source<generate>.params.chunk_records

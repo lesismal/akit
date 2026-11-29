@@ -2124,6 +2124,29 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             f("checkpoint_interval", q("1s"), q("2s")),
             f("queue", r#"{"max_records": 1}"#, r#"{"max_records": 2}"#),
             f("retry", r#"{"max_attempts": 1}"#, r#"{"max_attempts": 2}"#),
+            fx(
+                "job",
+                r#"{"max_parallel": 1}"#,
+                r#"{"max_parallel": 2}"#,
+                &[("mode", "\"once\"")],
+            ),
+        ],
+    );
+    // I174: a job's settings, on a pipeline of mode once.
+    let jw = |m: &str| {
+        pw(&format!(
+            r#"{{"name": "p", "mode": "once", "source": {SRC}, "sinks": {SINKS}, "job": {m}}}"#
+        ))
+    };
+    emit(
+        out,
+        "sync.pipelines[].job",
+        &jw,
+        &[],
+        vec![
+            f("max_parallel", "1", "2"),
+            f("schedule", q("@daily"), q("@hourly")),
+            f("time_zone", q("UTC"), q("Asia/Shanghai")),
         ],
     );
     // The pipeline of `need`, with its member `key` set to `m`.
@@ -2370,6 +2393,7 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             f("tx_size", "1", "2"),
             f("namespace", q("a"), q("b")),
             f("interval", q("1s"), q("2s")),
+            f("chunk_records", "1", "2"),
         ],
     );
     // I172: the source wasm.

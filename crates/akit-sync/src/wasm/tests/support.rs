@@ -301,6 +301,17 @@ pub(crate) fn run_once(s: &akit_config::sync::Sync) -> Status {
     st
 }
 
+/// Runs the first pipeline of `s` as `akit sync run` does (I174): a finished job runs again, as
+/// a new job going on from where the last ended.
+pub(crate) fn run_job_again(s: &akit_config::sync::Sync) -> Status {
+    let opts = Options {
+        registry: Registry::standard().engine(engine()),
+        log: Some(Arc::new(|_, _| {})),
+        ..Options::default()
+    };
+    crate::run_pipeline(s, &s.pipelines[0].name, opts, &crate::Ctx::new()).unwrap()
+}
+
 /// A memory sink of `store`, written at once.
 pub(crate) fn mem_sink(store: &str) -> String {
     format!(

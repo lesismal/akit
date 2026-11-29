@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1667** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 261 objects akit reads, each has its table below.
+akit reads **1672** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 262 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -3651,7 +3651,7 @@ sync {
 | `source` | [object](#cfg-sync-pipelines-source) | required | Where the records come from, and its params. |
 | `checkpoint_interval` | duration | `"5s"` | How often, at most, the checkpoint is written when it has moved; it is also written when the pipeline stops. Records after the last checkpoint written are written again after a crash, so sinks write idempotently. 5s when left out. |
 | `dead_letter` | [object](#cfg-sync-pipelines-dead-letter) |  | The sink records go to when on_error is dead_letter, each a message record holding the record's canonical JSON, the error, where it failed and the attempts made. Needed with dead_letter, and only with it. A dead letter it cannot write either, after its attempts, stops the pipeline. |
-| `job` | object |  | **Not supported yet**: refused by name. How a pipeline of mode once runs as a batch job: its source's snapshot read in chunks, max_parallel at a time, where the source can split it, its progress kept in the checkpoint so that a job interrupted goes on from its finished chunks, and a schedule starting it again. Only with mode once; the defaults when left out. |
+| `job` | [object](#cfg-sync-pipelines-job) |  | How a pipeline of mode once runs as a batch job: its source's snapshot read in chunks, max_parallel at a time, where the source can split it, its progress kept in the checkpoint so that a job interrupted goes on from its finished chunks, and a schedule starting it again. Only with mode once; the defaults when left out. |
 | `mode` | string: `stream`, `once` | `"stream"` | stream follows the source for good; once stops at the source's end, as a batch job, with the checkpoint written. A pipeline also stops when its source has an end and reaches it. stream when left out. |
 | `on_error` | string: `stop`, `skip`, `dead_letter` | `"stop"` | What happens to a record a sink still fails to write, or a transform fails on, once its attempts are spent: stop stops the pipeline, its checkpoint before the record, until the config changes or akit restarts; skip leaves the record out of that sink, and logs it; dead_letter writes it, with its error, to the dead_letter sink before going on. stop when left out. |
 | `queue` | [object](#cfg-sync-pipelines-queue) |  | The bound on records read and not yet acknowledged by every sink: past it the source waits, so a slow sink slows the source rather than growing memory. The defaults when left out. |
@@ -3677,7 +3677,7 @@ sync {
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `chunk_records` | integer, 0 or more |  | **Not supported yet**: refused by name. In a job (mode once), split the records into chunks of this many, by ranges of their ids, read job.max_parallel at a time, each record a transaction of its own: for trying out jobs. Needs records; at most 100000 chunks. Not split when left out. |
+| `chunk_records` | integer, 0 or more |  | In a job (mode once), split the records into chunks of this many, by ranges of their ids, read job.max_parallel at a time, each record a transaction of its own: for trying out jobs. Needs records; at most 100000 chunks. Not split when left out. |
 | `interval` | duration |  | How long to wait after each transaction; none when left out. |
 | `namespace` | string | `"generate.records"` | The records' namespace. generate.records when left out. |
 | `records` | integer, 0 or more |  | How many records to make, after which the source ends and the pipeline stops; 0, or left out, makes them without end. |
@@ -4249,6 +4249,18 @@ sync {
 | `backoff` | duration | `"200ms"` | The wait before the first try again, doubled at each after. 200ms when left out or 0. |
 | `max_attempts` | integer, 0 to 1000 | `5` | How many times a write is tried, the first included, before on_error applies. 5 when left out or 0. |
 | `max_backoff` | duration | `"30s"` | The longest wait between tries. 30s when left out or 0. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].job`
+
+<!-- BEGIN GENERATED: sync.pipelines[].job -->
+<a id="cfg-sync-pipelines-job"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `max_parallel` | integer, 0 to 256 | `4` | How many chunks of the source's snapshot are read at once, and how many writers each sink that can take writes at once (the memory sink, the database sinks) has, a record's key always going to the same writer, so that one key is never written out of order. A source that cannot split its snapshot is read whole, and a sink that cannot take writes at once has one writer. 4 when left out or 0. |
+| `schedule` | string |  | When the job starts again, in cron's five fields (minute, hour, day of the month, month, day of the week, as 0 3 * * * for 03:00 every day) or a descriptor (@hourly, @daily, @weekly, @monthly, @yearly), in time_zone. A run never overlaps one still going: times passing while a job runs are skipped. A job interrupted, by a crash or a restart, goes on at once; one finished waits for the next time. Without a schedule a job runs once, when its pipeline starts, and not again once finished. |
+| `time_zone` | string | `"UTC"` | The IANA time zone the schedule is in, as Asia/Shanghai, or Local for the host's. UTC when left out. Times a daylight saving change skips do not run; times it repeats run once. |
 <!-- END GENERATED -->
 
 ## Handlers

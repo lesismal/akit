@@ -14,7 +14,7 @@ akit 配置的每个字段：配置的每一部分是做什么的、一个示例
 akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1667** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 261 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1672** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 262 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -3860,7 +3860,7 @@ sync {
 | `source` | [对象](#cfg-sync-pipelines-source) | 必填 |  |
 | `checkpoint_interval` | 时长 | `"5s"` |  |
 | `dead_letter` | [对象](#cfg-sync-pipelines-dead-letter) |  |  |
-| `job` | 对象 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `job` | [对象](#cfg-sync-pipelines-job) |  |  |
 | `mode` | 字符串：`stream`、`once` | `"stream"` |  |
 | `on_error` | 字符串：`stop`、`skip`、`dead_letter` | `"stop"` |  |
 | `queue` | [对象](#cfg-sync-pipelines-queue) |  |  |
@@ -3890,7 +3890,7 @@ sync {
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `chunk_records` | 整数，≥ 0 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `chunk_records` | 整数，≥ 0 |  |  |
 | `interval` | 时长 |  |  |
 | `namespace` | 字符串 | `"generate.records"` |  |
 | `records` | 整数，≥ 0 |  |  |
@@ -4554,6 +4554,20 @@ sync {
 | `backoff` | 时长 | `"200ms"` |  |
 | `max_attempts` | 整数，0 到 1000 | `5` |  |
 | `max_backoff` | 时长 | `"30s"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].job`
+
+<!-- BEGIN GENERATED: sync.pipelines[].job -->
+<a id="cfg-sync-pipelines-job"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-job)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `max_parallel` | 整数，0 到 256 | `4` |  |
+| `schedule` | 字符串 |  |  |
+| `time_zone` | 字符串 | `"UTC"` |  |
 <!-- END GENERATED -->
 
 ## 处理器

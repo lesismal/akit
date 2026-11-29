@@ -8,7 +8,7 @@ use akit_config::sync as conf;
 
 use super::support::{
     PagedApi, TempDir, each_form, guest, ids, js, key_id, mem_sink, mem_store, params, records,
-    run_once, sync_config,
+    run_job_again, run_once, sync_config,
 };
 use crate::wasm::host::{Target, allowed};
 use crate::wasm::pool::OFFER;
@@ -247,8 +247,12 @@ fn sync_connectors() {
         assert_eq!(ids(&store.records()), "1 2 3 4 5", "{form}");
         assert_eq!(api.posted(), 5, "{form}");
         api.add(&["f", "g", "h"]);
-        // Run again, the pipeline goes on from where it ended.
+        // A finished job runs again when asked (akit sync run, or a schedule), as a new job
+        // going on from where the last ended (I174); restarted, the runtime keeps it finished.
         let st = run_once(&cfg);
+        assert_eq!(st.state, "finished", "{form}: {st:?}");
+        assert_eq!(api.posted(), 5, "{form}");
+        let st = run_job_again(&cfg);
         assert_eq!(st.state, "finished", "{form}: {st:?}");
         assert_eq!(st.checkpoint.as_deref(), Some(r#"{"after":8}"#), "{form}");
         assert_eq!(ids(&store.records()), "1 2 3 4 5 6 7 8", "{form}");
