@@ -242,7 +242,6 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | I111 | WebRTC II: the TURN server on akio-turn, over UDP, TCP and TLS | I110 | done |
 | I112 | WebRTC III: the TURN server on akio's hooks: port range, bandwidth, events, limits in place, drain | I111, akio A256–A258 | done |
 | I113 | WebRTC IV: WHIP and WHEP, an SFU on akio-webrtc's `RtcServer` | I110 | done |
-| I109d | The LLM roles' methods their pages call that they lack: `/mesh/*` (dial, undial, kick, listen, limits, tokens), the proxy's (`/proxy/*`: its API, keys, models, nodes, profile, stats); the identity's `http_url` | I109c | todo |
 | **After 1.0: streaming and media auth** | | | |
 | I120 | Streaming and media auth I: `media_auth` and `streaming` in the config | I79 | done |
 | I121 | Media auth II: the policies, the checks of HTTP requests, `akit media-token` | I120 | done |
@@ -251,7 +250,6 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | I124 | Streaming III: `streaming.webrtc`, `stream_whip` and `stream_whep` | I123 | done |
 | I125 | The media pages: `media_pages`, its login and room API | I121, the WebRTC track's `whip` and `whep` | done |
 | I126 | Media auth on `whip`, `whep` and `webrtc_proxy` | I121, the WebRTC track's handlers | done |
-| I126 | Media auth on `whip`, `whep` and `webrtc_proxy` | I121, the WebRTC track's handlers | todo |
 | I114 | WebRTC V: WHIP and WHEP proxied: `webrtc_proxy` and `webrtc.proxy` | I113, I14 | done |
 | **After 1.0: media library and channels** | | | |
 | I140 | Media library I: decision 043, `media_library` in the config | I120 | done |
