@@ -35,7 +35,8 @@ type Hook = Box<dyn FnOnce() + Send>;
 
 struct CtxInner {
     done: AtomicBool,
-    m: Mutex<Vec<Hook>>,
+    /// The hooks, each with the key [`Ctx::on_cancel`] gave it, and the next key.
+    m: Mutex<(Vec<(u64, Hook)>, u64)>,
     cv: Condvar,
 }
 
@@ -65,7 +66,7 @@ impl Ctx {
     pub fn new() -> Ctx {
         Ctx(Arc::new(CtxInner {
             done: AtomicBool::new(false),
-            m: Mutex::new(Vec::new()),
+            m: Mutex::new((Vec::new(), 0)),
             cv: Condvar::new(),
         }))
     }
@@ -97,24 +98,47 @@ impl Ctx {
             if self.0.done.swap(true, Ordering::AcqRel) {
                 return;
             }
-            std::mem::take(&mut *g)
+            std::mem::take(&mut g.0)
         };
         self.0.cv.notify_all();
-        for h in hooks {
+        for (_, h) in hooks {
             h();
         }
     }
 
-    /// Runs `f` once it is done: at once, here, when it is already.
-    pub fn on_cancel(&self, f: impl FnOnce() + Send + 'static) {
+    /// Runs `f` once it is done: at once, here, when it is already. The key it returns takes
+    /// the hook back with [`forget`](Ctx::forget), as one that outlives what `f` serves must, so
+    /// that a long run's hooks stay bounded; `None` when `f` ran at once.
+    pub fn on_cancel(&self, f: impl FnOnce() + Send + 'static) -> Option<u64> {
         {
             let mut g = lock(&self.0.m);
             if !self.0.done.load(Ordering::Acquire) {
-                g.push(Box::new(f));
-                return;
+                let key = g.1;
+                g.1 = g.1.wrapping_add(1);
+                g.0.push((key, Box::new(f)));
+                return Some(key);
             }
         }
         f();
+        None
+    }
+
+    /// Drops the hook [`on_cancel`](Ctx::on_cancel) gave `key`, unrun.
+    pub fn forget(&self, key: u64) {
+        lock(&self.0.m).0.retain(|(k, _)| *k != key);
+    }
+
+    /// The hooks waiting for it to be done.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn hook_count(&self) -> usize {
+        lock(&self.0.m).0.len()
+    }
+
+    /// Whether `self` and `other` are the same context (clones of one another).
+    #[must_use]
+    pub fn same(&self, other: &Ctx) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
     }
 
     /// Waits `d`, and reports whether it waited all of it: false once it is done.

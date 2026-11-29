@@ -24,6 +24,22 @@
 
 ## 日志
 
+### 2026-11-30：`akit-sync-net`，同步连接器的网络
+
+- 一个独立的 crate，由数据库和消息系统的连接器共用（I179 起、I191 起），以消息系统会话的草稿为基础：
+  `Net::of(&Registry)`（角色的引擎，否则连接器自己的引擎，随最后一个使用者停止）；`Stream::dial`（happy
+  eyeballs、从第一个字节起的 TLS、连接超时、截止时间和 `Ctx`）；`send`、`send_owned`；`read` 从有界收件箱
+  （`Limits::max_inbox`，超过时关闭连接并说明原因）解析应答，收件箱超过 `hold_at` 时暂停读取，直到连接器的线程
+  取走其中的数据（规则 8）；待写字节超过 `max_queued` 时 `flush` 等待；超时、解析错误或 `Ctx` 结束会中断连接；
+  `NetError`；`tls_config` 和 `host_port`。`Stream::into_io` 把它当作阻塞的 `std::io::Read + Write` 读写，每次
+  调用都在超时之内，供自己读取分帧的协议，以及在明文交换之后开始的 TLS（akio 的 `BlockingTls`，A328，固定版本
+  之后）使用。
+- akit-sync：`Ctx::on_cancel` 返回一个键，`Ctx::forget` 凭它收回钩子，使被丢弃的流收回自己的钩子，反复重连的
+  长期运行保持钩子有界；`Ctx::same`。
+- akio 请求 A328（STARTTLS；akio 的 ADR-201）和 A329（RSA-OAEP）。
+- 测试：`akit_sync_net::tests`（请求与应答、被拒绝和错误的地址、截止时间和 `Ctx` 结束等待、有界的收件箱及其
+  暂停的读取、解析错误、`Io` 双向读写及其结束、服务端不读时等待的写、收回钩子）。
+
 ### 2026-11-30：I174，数据同步 V：批处理作业
 
 - fit 的 I167。`once` 模式的流水线就是一个作业（`akit-sync` 新的 `job.rs`，以及 `runtime.rs` 的

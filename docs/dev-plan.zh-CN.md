@@ -2622,6 +2622,10 @@ akio `BlockingTls`（akit 的 A328，akio 的 ADR-201）：MongoDB 从一开始�
 都在各自的 crate 中用 Rust 写出，与 fit 自己写的一样（没有驱动，没有异步运行时，规则 16）。互通测试在基准主机上
 的 Docker 中运行，使用自己的目录，遵守主机的锁规则；单元测试针对每种服务器的进程内模拟运行，与 fit 的相同。
 
+`akit-sync-net` 自 2026-11-30 起在 main 上，由数据库线路格式的会话（I179）先行写出：数据库的连接器（MySQL、
+PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，或在明文交换之后于同一连接上开始 TLS 时
+（akio 的 `BlockingTls`，A328），把流当作 `std::io::Read` 和 `Write` 使用（`Stream::into_io`）。
+
 ### I191 同步 VI：Kafka 客户端
 
 - **做什么**：fit 的 I184，在 `akit-sync-kafka` 的 `wire` 中：fit 使用的非弹性 API 版本（Produce 3–8、

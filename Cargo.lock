@@ -738,6 +738,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "akit-sync-net"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akit-observe",
+ "akit-sync",
+]
+
+[[package]]
 name = "akit-tls"
 version = "0.0.1"
 dependencies = [

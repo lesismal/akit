@@ -25,6 +25,27 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: `akit-sync-net`, the Sync connectors' network
+
+- A crate of its own, shared by the databases' and the message systems' connectors (I179 on,
+  I191 on), from the message systems' session's draft: `Net::of(&Registry)` (the role's engine,
+  else one of the connector's own, stopped with its last user); `Stream::dial` (happy eyeballs,
+  TLS from the first byte, a connect timeout, the deadline and the `Ctx`); `send`, `send_owned`;
+  `read` parsing replies from a bounded inbox (`Limits::max_inbox`, past which the connection
+  closes saying so) whose reads are held past `hold_at` until the connector's thread takes what
+  is there (rule 8); `flush` waiting while more than `max_queued` bytes wait to be written; a
+  timeout, a parse error or the `Ctx` done breaking the connection; `NetError`; `tls_config` and
+  `host_port`. `Stream::into_io` reads and writes it as a blocking `std::io::Read + Write`, each
+  call within a timeout, for the protocols that read their own framing and for TLS begun after
+  a clear exchange (akio's `BlockingTls`, A328, once pinned).
+- akit-sync: `Ctx::on_cancel` returns a key that `Ctx::forget` takes the hook back by, so that a
+  stream dropped takes its hook back and a long run that reconnects keeps its hooks bounded;
+  `Ctx::same`.
+- akio requests A328 (STARTTLS; akio's ADR-201) and A329 (RSA-OAEP).
+- Tests: `akit_sync_net::tests` (a request and its reply, refused and bad addresses, a deadline
+  and the `Ctx` ending a wait, the inbox bounded and its reads held, a parse error, `Io` both
+  ways and its end, a write waiting for a server that does not read, hooks taken back).
+
 ### 2026-11-30: I174, Sync V: batch jobs
 
 - fit's I167. A pipeline of mode `once` is a job (`akit-sync`'s new `job.rs`, and

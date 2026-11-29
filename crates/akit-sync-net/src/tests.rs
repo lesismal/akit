@@ -1,0 +1,327 @@
+//! The streams against a server of the test's own (a `std` listener on a thread), on an engine
+//! of their own.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects
+)]
+
+use std::io::{Read, Write};
+use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::sync::mpsc;
+use std::thread;
+use std::time::{Duration, Instant};
+
+use akit_sync::Ctx;
+
+use super::{Dial, Io, Limits, Net, NetError, Stream, host_port, io_error};
+
+/// A listener whose one connection is handed to `serve` on a thread of its own.
+fn server(serve: impl FnOnce(TcpStream) + Send + 'static) -> SocketAddr {
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = l.local_addr().unwrap();
+    thread::spawn(move || {
+        if let Ok((s, _)) = l.accept() {
+            s.set_read_timeout(Some(Duration::from_secs(30))).unwrap();
+            serve(s);
+        }
+    });
+    addr
+}
+
+fn dial(net: &Net, addr: SocketAddr, limits: Limits) -> Stream {
+    let d = Dial {
+        address: addr.to_string(),
+        limits,
+        ..Dial::default()
+    };
+    Stream::dial(net, &d, &Ctx::new(), soon(10)).unwrap()
+}
+
+fn soon(secs: u64) -> Instant {
+    Instant::now() + Duration::from_secs(secs)
+}
+
+/// A line: what comes before `\n`.
+fn line(data: &[u8]) -> Result<Option<(String, usize)>, String> {
+    Ok(data
+        .iter()
+        .position(|b| *b == b'\n')
+        .map(|i| (String::from_utf8_lossy(&data[..i]).into_owned(), i + 1)))
+}
+
+#[test]
+fn request_and_reply() {
+    let net = Net::own().unwrap();
+    let addr = server(|mut s| {
+        let mut buf = [0u8; 64];
+        let n = s.read(&mut buf).unwrap();
+        s.write_all(&buf[..n]).unwrap();
+        s.write_all(b"two\n").unwrap();
+    });
+    let st = dial(&net, addr, Limits::default());
+    st.send(b"one\n").unwrap();
+    let ctx = Ctx::new();
+    assert_eq!(st.read(&ctx, soon(10), line).unwrap(), "one");
+    assert_eq!(st.read(&ctx, soon(10), line).unwrap(), "two");
+    assert!(st.broken().is_none());
+    // The server closes: a read waiting for more says why.
+    let e = st.read(&ctx, soon(10), line).unwrap_err();
+    assert!(matches!(e, NetError::Broken(_)), "{e:?}");
+    assert!(st.broken().is_some());
+    assert!(st.send(b"x").is_err());
+}
+
+#[test]
+fn refused_and_bad_addresses() {
+    let net = Net::own().unwrap();
+    let addr = {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap()
+    };
+    let d = Dial {
+        address: addr.to_string(),
+        ..Dial::default()
+    };
+    let e = Stream::dial(&net, &d, &Ctx::new(), soon(10)).unwrap_err();
+    assert!(matches!(e, NetError::Broken(_)), "{e:?}");
+    for bad in ["nohost", ":80", "h:port", "[::1"] {
+        let d = Dial {
+            address: bad.into(),
+            ..Dial::default()
+        };
+        assert!(
+            matches!(
+                Stream::dial(&net, &d, &Ctx::new(), soon(1)),
+                Err(NetError::Broken(_))
+            ),
+            "{bad}"
+        );
+    }
+    assert_eq!(host_port("[::1]:5432").unwrap(), ("::1".to_owned(), 5432));
+    assert_eq!(host_port("db:3306").unwrap(), ("db".to_owned(), 3306));
+}
+
+#[test]
+fn a_deadline_or_the_pipeline_ends_a_wait() {
+    let net = Net::own().unwrap();
+    let (tx, rx) = mpsc::channel::<()>();
+    let addr = server(move |s| {
+        // Says nothing until the test ends.
+        let _ = rx.recv_timeout(Duration::from_secs(30));
+        drop(s);
+    });
+    let st = dial(&net, addr, Limits::default());
+    let ctx = Ctx::new();
+    let t = Instant::now();
+    let e = st
+        .read(&ctx, Instant::now() + Duration::from_millis(100), line)
+        .unwrap_err();
+    assert_eq!(e, NetError::Timeout);
+    assert!(t.elapsed() >= Duration::from_millis(100));
+    // A timeout breaks the connection: what is in flight is unknown.
+    assert!(st.broken().is_some());
+
+    let addr2 = server(|s| {
+        thread::sleep(Duration::from_millis(1));
+        let mut b = [0u8; 1];
+        let _ = (&s).read(&mut b);
+    });
+    let st = dial(&net, addr2, Limits::default());
+    let ctx = Ctx::new();
+    let c2 = ctx.clone();
+    let stopper = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(50));
+        c2.cancel();
+    });
+    let t = Instant::now();
+    assert_eq!(
+        st.read(&ctx, soon(30), line).unwrap_err(),
+        NetError::Stopped
+    );
+    assert!(t.elapsed() < Duration::from_secs(10));
+    stopper.join().unwrap();
+    drop(tx);
+}
+
+#[test]
+fn the_inbox_is_bounded_and_holds_reads() {
+    let net = Net::own().unwrap();
+    let addr = server(|mut s| {
+        // 4 MiB in lines of 1 KiB, as fast as the client takes them.
+        let l = [b'a'; 1023];
+        for _ in 0..4096 {
+            if s.write_all(&l).and_then(|()| s.write_all(b"\n")).is_err() {
+                return;
+            }
+        }
+    });
+    let limits = Limits {
+        max_inbox: 512 << 10,
+        hold_at: 64 << 10,
+        ..Limits::default()
+    };
+    let st = dial(&net, addr, limits);
+    let ctx = Ctx::new();
+    // Read slowly: the inbox stays under its bound, its reads held past hold_at.
+    thread::sleep(Duration::from_millis(200));
+    assert!(st.pending() <= 512 << 10, "{}", st.pending());
+    for _ in 0..4096 {
+        let l = st.read(&ctx, soon(10), line).unwrap();
+        assert_eq!(l.len(), 1023);
+    }
+
+    // A reply past max_inbox closes the connection, saying so.
+    let addr = server(|mut s| {
+        let _ = s.write_all(&vec![b'x'; 256 << 10]);
+    });
+    let limits = Limits {
+        max_inbox: 64 << 10,
+        hold_at: 128 << 10,
+        ..Limits::default()
+    };
+    let st = dial(&net, addr, limits);
+    let e = st.read(&ctx, soon(10), line).unwrap_err();
+    assert!(
+        matches!(&e, NetError::Broken(w) if w.contains("larger than")),
+        "{e:?}"
+    );
+}
+
+#[test]
+fn a_parse_error_breaks_the_connection() {
+    let net = Net::own().unwrap();
+    let addr = server(|mut s| {
+        s.write_all(b"junk\n").unwrap();
+        thread::sleep(Duration::from_millis(200));
+    });
+    let st = dial(&net, addr, Limits::default());
+    let e = st
+        .read::<()>(&Ctx::new(), soon(10), |_| Err("not the protocol".into()))
+        .unwrap_err();
+    assert_eq!(e, NetError::Broken("not the protocol".into()));
+    assert!(st.broken().is_some());
+}
+
+#[test]
+fn io_reads_and_writes() {
+    let net = Net::own().unwrap();
+    let addr = server(|mut s| {
+        let mut got = vec![0u8; 100_000];
+        s.read_exact(&mut got).unwrap();
+        s.write_all(&got).unwrap();
+    });
+    let st = dial(&net, addr, Limits::default());
+    let ctx = Ctx::new();
+    let mut io: Io = st.into_io(&ctx, Duration::from_secs(10));
+    let data: Vec<u8> = (0..100_000u32).map(|i| (i % 251) as u8).collect();
+    io.write_all(&data).unwrap();
+    let mut back = vec![0u8; data.len()];
+    io.read_exact(&mut back).unwrap();
+    assert_eq!(back, data);
+    // The server closed: the end of the stream.
+    let mut rest = Vec::new();
+    assert_eq!(io.read_to_end(&mut rest).unwrap(), 0);
+}
+
+#[test]
+fn a_write_waits_for_a_slow_server() {
+    let net = Net::own().unwrap();
+    let (go_tx, go_rx) = mpsc::channel::<()>();
+    let (done_tx, done_rx) = mpsc::channel::<usize>();
+    let addr = server(move |mut s| {
+        // Reads nothing until told, then everything.
+        let _ = go_rx.recv_timeout(Duration::from_secs(30));
+        let mut n = 0usize;
+        let mut b = vec![0u8; 64 << 10];
+        while let Ok(k) = s.read(&mut b) {
+            if k == 0 {
+                break;
+            }
+            n += k;
+        }
+        let _ = done_tx.send(n);
+    });
+    let limits = Limits {
+        max_queued: 64 << 10,
+        ..Limits::default()
+    };
+    let st = dial(&net, addr, limits);
+    let ctx = Ctx::new();
+    let mut io = st.into_io(&ctx, Duration::from_millis(300));
+    // Past the socket's buffers and max_queued, a write waits: with the server not reading,
+    // until its timeout, which breaks the stream.
+    let chunk = vec![7u8; 256 << 10];
+    let mut written = 0usize;
+    let e = loop {
+        match io.write(&chunk) {
+            Ok(n) => written += n,
+            Err(e) => break e,
+        }
+        assert!(written < 1 << 30, "a write never waited");
+    };
+    assert_eq!(e.kind(), std::io::ErrorKind::TimedOut, "{e}");
+    go_tx.send(()).unwrap();
+    let _ = done_rx.recv_timeout(Duration::from_secs(30));
+
+    // A server that reads: a large write goes through.
+    let (done_tx, done_rx) = mpsc::channel::<usize>();
+    let addr = server(move |mut s| {
+        let mut n = 0usize;
+        let mut b = vec![0u8; 64 << 10];
+        while n < 8 << 20 {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(k) => n += k,
+            }
+        }
+        let _ = done_tx.send(n);
+    });
+    let st = dial(&net, addr, limits);
+    let mut io = st.into_io(&ctx, Duration::from_secs(10));
+    for _ in 0..32 {
+        io.write_all(&chunk).unwrap();
+    }
+    assert_eq!(
+        done_rx.recv_timeout(Duration::from_secs(30)).unwrap(),
+        8 << 20
+    );
+}
+
+#[test]
+fn a_stream_takes_its_hooks_back() {
+    let net = Net::own().unwrap();
+    let ctx = Ctx::new();
+    for _ in 0..20 {
+        let addr = server(|s| {
+            let mut b = [0u8; 1];
+            let _ = (&s).read(&mut b);
+        });
+        let d = Dial {
+            address: addr.to_string(),
+            ..Dial::default()
+        };
+        let st = Stream::dial(&net, &d, &ctx, soon(10)).unwrap();
+        st.send(b"x").unwrap();
+        drop(st);
+    }
+    assert_eq!(ctx.hook_count(), 0);
+}
+
+#[test]
+fn io_errors() {
+    assert_eq!(
+        io_error(NetError::Timeout).kind(),
+        std::io::ErrorKind::TimedOut
+    );
+    assert_eq!(
+        io_error(NetError::Stopped).kind(),
+        std::io::ErrorKind::Interrupted
+    );
+    assert_eq!(
+        io_error(NetError::Broken("x".into())).kind(),
+        std::io::ErrorKind::BrokenPipe
+    );
+}

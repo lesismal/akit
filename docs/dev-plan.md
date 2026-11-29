@@ -3171,6 +3171,11 @@ protocol's wire is written in Rust in its crate, as fit writes its own (no drive
 runtime, rule 16). Interop runs on the benchmark host in Docker, in a directory of its own, under
 the host's lock rules; unit tests run against in-process fakes of each server, as fit's do.
 
+`akit-sync-net` is on main since 2026-11-30, built first by the database wires' session (I179):
+the databases' connectors (MySQL, PostgreSQL, MongoDB, SQL Server) share it too, and take a
+stream as `std::io::Read` and `Write` (`Stream::into_io`) where their protocol reads its own
+framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
+
 ### I191 Sync VI: a Kafka client
 
 - **Do**: fit's I184 in `akit-sync-kafka`'s `wire`: the non-flexible API versions fit speaks
