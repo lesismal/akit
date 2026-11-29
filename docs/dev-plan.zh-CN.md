@@ -2014,7 +2014,7 @@ fit 的 I196–I210（其 [BitTorrent 指南](https://github.com/lesismal/fit/bl
   fit 的客户端也从 akit 的下载。
 - **涉及**：`akit-bittorrent`、`akit`。
 - **fit**：`bittorrent/{role,state,api}.go`；I197。
-- **状态**：done（2026-11-27）。见进度日志。akio 的 A283、A284 和 A286 的临时做法（决定第 75 行）自 akio `4e6ee715` 起已移除（2026-11-29）。
+- **状态**：done（2026-11-27）。见进度日志。akio 的 A283、A284 和 A286 的临时做法（决定第 75 行）自 akio `575ab8fe` 起已移除（2026-11-29）。
 
 ### I153 BitTorrent IV：添加种子、分类、队列
 

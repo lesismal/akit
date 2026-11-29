@@ -19,7 +19,7 @@
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
-| BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）和 I157（Admin API、事件、`akit bt`、指标）已完成，自 `4e6ee715` 起基于 akio 的 A283–A288；I158（页面）和 I159（RSS、共享存储；passkey 已完成）待做 |
+| BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）和 I157（Admin API、事件、`akit bt`、指标）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288；I158（页面）和 I159（RSS、共享存储；passkey 已完成）待做 |
 
 ## 日志
 
@@ -111,16 +111,6 @@
 - 各自一个提交，各请求标为已固定并使用。测试：`rtmp_max_message_bytes`、`rtsp_digest_and_basic`、钩子的单元测试、
   `whep_waits_for_a_publisher`、`push_targets` 的字节数和被拒后的重试、基于探测的 `odd_files` 和 `movies`。未做端到端测试：
   `rtmps://` 推送（测试中没有 TLS 的 RTMP 服务器）、`vod` 的超时应答（A296，较早）。
-
-### 2026-11-29：akio 固定到 `4e6ee715`：ADR-196 和 ADR-197
-
-- akio：akio main 上的 `4e6ee715`（原为 `14866da8`）。akit 的 `rev` 和 `akit_runtime::AKIO_REV` 随之更新；akit 无需
-  改动即可构建。这一区间带来 akio-bittorrent 的 A283–A288（akio 的 ADR-196）和 akio-media 的 A263–A267、A295、A297、
-  A298（ADR-197）；它们所替代的临时方案在本提交之后的提交中移除。
-- 自行改变的行为：fit 语法的 SRT stream ID `#!::r=live/cam?token=T` 以资源的查询作为凭据发布 `live/cam`（A265），
-  此前 akit 以 1400 拒绝；`srt_with_stream_ids` 用它发布。akio-media 的 RTMP 服务器以 fit 的代码拒绝
-  （`NetStream.Publish.Unauthorized`、`NetStream.Play.Failed`，被拒的播放没有 `Play.Start`），并关闭 30 秒内既不发布也不
-  播放的连接（A263）。
 
 ### 2026-11-29：替换 A268、A277、A296 和 A306 的临时方案
 

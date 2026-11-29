@@ -2420,7 +2420,7 @@ waits for the Cluster management track.
 - **Touches**: `akit-bittorrent`, `akit`.
 - **fit**: `bittorrent/{role,state,api}.go`; I197.
 - **Status**: done (2026-11-27). See the progress log. The stopgaps for akio's A283, A284 and
-  A286 (decision row 75) are gone since akio `4e6ee715` (2026-11-29).
+  A286 (decision row 75) are gone since akio `575ab8fe` (2026-11-29).
 
 ### I153 BitTorrent IV: adding torrents, categories, the queue
 

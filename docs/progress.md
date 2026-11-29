@@ -20,7 +20,7 @@ done and where the work differs from the plan.
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
-| BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing) and I157 (the Admin API, events, `akit bt`, metrics) done, on akio's A283–A288 since `4e6ee715`; I158 (the pages) and I159 (RSS, the shared store; passkeys done) to do |
+| BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing) and I157 (the Admin API, events, `akit bt`, metrics) done, on akio's A283–A288 since `575ab8fe`; I158 (the pages) and I159 (RSS, the shared store; passkeys done) to do |
 
 ## Log
 
@@ -139,18 +139,6 @@ done and where the work differs from the plan.
   `rtsp_digest_and_basic`, the hook's units, `whep_waits_for_a_publisher`, `push_targets`'s
   bytes and refused retries, `odd_files` and `movies` on the probe. Not tested end to end: an
   `rtmps://` push (no TLS RTMP server in the tests), `vod`'s timeout answer (A296, earlier).
-
-### 2026-11-29: akio pinned at `4e6ee715`: ADR-196 and ADR-197
-
-- akio: `4e6ee715` on akio's main (from `14866da8`). akit's `rev` and `akit_runtime::AKIO_REV` move
-  with it; akit builds unchanged. The range brings akio-bittorrent's A283–A288 (akio's ADR-196)
-  and akio-media's A263–A267, A295, A297 and A298 (ADR-197); the stopgaps they replace go in
-  the commits after this one.
-- What changes on its own: an SRT stream ID in fit's syntax, `#!::r=live/cam?token=T`, publishes
-  `live/cam` with the resource's query as its credentials (A265), where akit refused it 1400;
-  `srt_with_stream_ids` publishes through it. akio-media's RTMP server refuses with fit's codes
-  (`NetStream.Publish.Unauthorized`, `NetStream.Play.Failed`, no `Play.Start` for a refused play)
-  and closes a connection that neither publishes nor plays within 30 s (A263).
 
 ### 2026-11-29: the stopgaps of A268, A277, A296 and A306 replaced
 

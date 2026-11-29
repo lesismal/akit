@@ -116,23 +116,23 @@
 | A259 | `RtcServer` 上每个 peer 自己的配置（`accept_offer_with`）：一个会话的编解码器，如同 SFU 以其为每类媒体选定的编解码器应答发布者，并以同样的编解码器应答其观看者 | 已进入 akio 的 main 并锁定（自 `d8d51f61` 起，akio 的 ADR-187）：`RtcServer::accept_offer_with` | 12 | I113 |
 | A260 | akio-webrtc 中供 SFU 使用的 RTP 转发：收到的包写到另一个 peer 的发送媒体行上，改写其 SSRC、负载类型、序号和时间戳，映射其头部扩展 | 已进入 akio 的 main 并锁定（自 `d8d51f61` 起，akio 的 ADR-187）：`Peer::write_rtp` | 13 | I113 |
 | A261 | 接收方的码率上限以 REMB 告知远端发送方，以及按 peer 设置的 ICE consent 超时 | 已进入 akio 的 main 并锁定（自 `d8d51f61` 起，akio 的 ADR-187）：`Peer::set_receive_bitrate_cap`、`RtcConfig::set_ice_timeouts` | 10, 11 | I113 |
-| A263 | akio-media 的 RTMP 服务器：按服务器设置的消息上限，按 fit 的方式告知拒绝（`NetStream.Publish.Unauthorized`、`NetStream.Play.Failed`、重试），订阅成功之后才发播放的状态，从接受连接到推流或播放的期限 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；流媒体角色的 RTMP 监听器（akit-config、akit-media）使用它：读取 `max_message_bytes`（未给时为 8 MiB，与 fit 相同）并约束客户端的消息，`handshake_timeout` 也约束到第一次推流或播放的时间（`start_timeout`），拒绝带有 fit 的状态；作为尚不支持而拒绝的做法已移除。 | 4, 11, 19 | I122 |
-| A264 | akio-media 的 RTSP 服务器：每个请求（其方法、URL、`Authorization` 和连接的会话）上的钩子，可以答复该请求；DESCRIBE 经过 hub 的播放钩子；为各轨道保留 URL 的查询参数（`Content-Base`），并接受写在轨道控制之前的查询参数（`.../cam?token=T/streamid=0`）；无会话连接的空闲期限 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；流媒体角色的 RTSP 监听器（akit-config、akit-media）使用它：fit 的 `rtspauth.go` 移植到 `on_request` 上（Digest、Basic 或 URL 查询；检查 DESCRIBE、ANNOUNCE、SETUP、PLAY 和 RECORD，PLAY 和 RECORD 按会话的流检查）；读取 `auth_methods`、`realm` 和 `idle_timeout`；不带质询的 403 和作为尚不支持的拒绝已移除。 | 4, 19 | I122 |
+| A263 | akio-media 的 RTMP 服务器：按服务器设置的消息上限，按 fit 的方式告知拒绝（`NetStream.Publish.Unauthorized`、`NetStream.Play.Failed`、重试），订阅成功之后才发播放的状态，从接受连接到推流或播放的期限 | 已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-197；流媒体角色的 RTMP 监听器（akit-config、akit-media）使用它：读取 `max_message_bytes`（未给时为 8 MiB，与 fit 相同）并约束客户端的消息，`handshake_timeout` 也约束到第一次推流或播放的时间（`start_timeout`），拒绝带有 fit 的状态；作为尚不支持而拒绝的做法已移除。 | 4, 11, 19 | I122 |
+| A264 | akio-media 的 RTSP 服务器：每个请求（其方法、URL、`Authorization` 和连接的会话）上的钩子，可以答复该请求；DESCRIBE 经过 hub 的播放钩子；为各轨道保留 URL 的查询参数（`Content-Base`），并接受写在轨道控制之前的查询参数（`.../cam?token=T/streamid=0`）；无会话连接的空闲期限 | 已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-197；流媒体角色的 RTSP 监听器（akit-config、akit-media）使用它：fit 的 `rtspauth.go` 移植到 `on_request` 上（Digest、Basic 或 URL 查询；检查 DESCRIBE、ANNOUNCE、SETUP、PLAY 和 RECORD，PLAY 和 RECORD 按会话的流检查）；读取 `auth_methods`、`realm` 和 `idle_timeout`；不带质询的 403 和作为尚不支持的拒绝已移除。 | 4, 19 | I122 |
 | A265 | akio-media 的 SRT 服务器：把访问控制语法的 stream ID 中资源的查询参数（`#!::r=live/cam?token=T,m=publish`）与流的路径分开，与普通 stream ID 相同 | 已进入 akio 的 main 并已锁定（自 `575ab8fe` 起；akio `f363d3c4`，ADR-197）：`StreamId::parse` 把 `r=` 的查询参数拆入 `query`；akit 的临时方案（以 `BAD_REQUEST` 拒绝这样的 stream ID）已移除 | 19 | I122 |
-| A266 | akio-media 的 `HttpFlv` 和 `Hls` 在路径前缀下工作，请求路径保持原样；一个 `Hls` 同时提供两种分片格式（`?format=`） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；`httpflv` 和 `hls` 处理器（akit-media）使用它：akio-media 接收处理器的 `prefix`（`HttpFlvConfig::prefix`、`HlsConfig::prefix`），请求路径保持原样，一个 `Hls` 提供两种分段格式（`HlsConfig::formats`）；路径改写和第二个服务已移除。加密频道仍每种格式一个服务，因为密钥提供者不知道格式。 | 13, 19 | I123 |
-| A267 | akio-media 的 WHEP：对没有推流者的流的 offer 保持到推流者出现（在等待期限内，且对保持的数量设上限），推流者离开时观众在等待期限内等下一个推流者 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；流媒体角色的 WebRTC 端口（akit-media）使用它：WHEP 请求等待发布者 `streaming.webrtc.play_wait`（同时最多 1024 个），观众等待重新发布 10 秒，与 fib 相同；play_wait 不生效的警告已移除。 | 10, 11, 19 | I124 |
+| A266 | akio-media 的 `HttpFlv` 和 `Hls` 在路径前缀下工作，请求路径保持原样；一个 `Hls` 同时提供两种分片格式（`?format=`） | 已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-197；`httpflv` 和 `hls` 处理器（akit-media）使用它：akio-media 接收处理器的 `prefix`（`HttpFlvConfig::prefix`、`HlsConfig::prefix`），请求路径保持原样，一个 `Hls` 提供两种分段格式（`HlsConfig::formats`）；路径改写和第二个服务已移除。加密频道仍每种格式一个服务，因为密钥提供者不知道格式。 | 13, 19 | I123 |
+| A267 | akio-media 的 WHEP：对没有推流者的流的 offer 保持到推流者出现（在等待期限内，且对保持的数量设上限），推流者离开时观众在等待期限内等下一个推流者 | 已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-197；流媒体角色的 WebRTC 端口（akit-media）使用它：WHEP 请求等待发布者 `streaming.webrtc.play_wait`（同时最多 1024 个），观众等待重新发布 10 秒，与 fib 相同；play_wait 不生效的警告已移除。 | 10, 11, 19 | I124 |
 | A268 | 绑定在端口 0 的 UDP 监听器上的 `RtcServer`：其 host 候选取监听器实际绑定的端口 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-192；streaming.webrtc（akit-media）和 webrtc.media（akit-webrtc）使用它，端口 0 的监听器把绑定到的端口给候选：探测套接字已移除 | 19 | I124 |
-| A283 | 运行在调用者引擎上的 BitTorrent 客户端（fit 向 fib 提出的 A79） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：其客户端运行在监听器的引擎上（`ClientConfig::engine` 设为 `Host::engine`）：它自己的引擎已移除 | 16 | I152 |
-| A284 | BitTorrent 客户端按地址拒绝 peer、限制其连接数和同时拨号数、在运行时修改其限制（fib 的 A77、A78） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：其 `access` 作为客户端的过滤器（`set_filter`，重载时 `refilter`），原地设置 `max_conns`、`max_half_open`、`disk_queue_bytes`、`max_conns_per_torrent` 和 `upload_slots`（`Client::set_limits`），种子或分类的 `max_conns` 和 `upload_slots`（`Torrent::set_limits`）：对它们的"尚不支持"拒绝和限制变化时建立新客户端的做法已移除 | 11 | I152, I154 |
-| A285 | tracker 服务器的存储：所有 peer 的上限、原地修改上限和 TTL、列出并计数其种子（fib 的 A85） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；tracker 角色（akit-bittorrent）使用它：读取 `max_peers`（`max_total_peers`），重载原地设置上限（`set_config`），统计和指标中有 `peers`，列出公开 tracker 的种子（`range`）：上限变化时新建存储和对 `max_peers` 的拒绝已移除；其 HTTP 和 UDP 仍为 akit 自己的实现（决定第 110 行） | 11 | I151 |
-| A286 | 磁力链接的种子在其 info 到达后使用自己的存储目录（fib 的 `StorageOpener`） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：每个种子以 `AddOptions::dir`（其目录或其分类的目录）添加，磁力链接的存储在其 info 到达后在那里建立：元数据到达后移除并重新添加磁力链接种子的做法已移除 | — | I153 |
-| A287 | 等待分片并优先请求它们的种子字节读取器，以及文件优先级 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：添加时和 Admin API 的 PATCH 中的文件优先级（fib 的 0 到 7，保存在 `torrents.json` 中，以 `set_file_priorities` 设置），种子在有了想要的分片后即完成：其 501 已移除；`bt_stream` 基于 `Torrent::reader` 读取（I155）；顺序下载和文件已有的字节数属于 A320 | 1 | I155 |
-| A288 | 种子的 tracker 及其 announce、peer 来源和 web seed 的状态，以及原地重新校验（fib 的 A87、A88）；构建选定文件、可停止的构建器 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：`/bittorrent/torrents/{id}/trackers` 给出每个 tracker 的 announce、按来源的 peer 和 web seed 的状态，原地重新校验（`Torrent::recheck`），`whole_dir` 以遍历到的文件构建（`build_path_files`），构建随其条目停止（`stop_flag`）：未知状态、以重新添加做的重新校验、对有排除文件的目录的拒绝和运行到结束的构建均已移除 | — | I157, I156 |
+| A283 | 运行在调用者引擎上的 BitTorrent 客户端（fit 向 fib 提出的 A79） | 已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：其客户端运行在监听器的引擎上（`ClientConfig::engine` 设为 `Host::engine`）：它自己的引擎已移除 | 16 | I152 |
+| A284 | BitTorrent 客户端按地址拒绝 peer、限制其连接数和同时拨号数、在运行时修改其限制（fib 的 A77、A78） | 已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：其 `access` 作为客户端的过滤器（`set_filter`，重载时 `refilter`），原地设置 `max_conns`、`max_half_open`、`disk_queue_bytes`、`max_conns_per_torrent` 和 `upload_slots`（`Client::set_limits`），种子或分类的 `max_conns` 和 `upload_slots`（`Torrent::set_limits`）：对它们的"尚不支持"拒绝和限制变化时建立新客户端的做法已移除 | 11 | I152, I154 |
+| A285 | tracker 服务器的存储：所有 peer 的上限、原地修改上限和 TTL、列出并计数其种子（fib 的 A85） | 已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-196；tracker 角色（akit-bittorrent）使用它：读取 `max_peers`（`max_total_peers`），重载原地设置上限（`set_config`），统计和指标中有 `peers`，列出公开 tracker 的种子（`range`）：上限变化时新建存储和对 `max_peers` 的拒绝已移除；其 HTTP 和 UDP 仍为 akit 自己的实现（决定第 110 行） | 11 | I151 |
+| A286 | 磁力链接的种子在其 info 到达后使用自己的存储目录（fib 的 `StorageOpener`） | 已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：每个种子以 `AddOptions::dir`（其目录或其分类的目录）添加，磁力链接的存储在其 info 到达后在那里建立：元数据到达后移除并重新添加磁力链接种子的做法已移除 | — | I153 |
+| A287 | 等待分片并优先请求它们的种子字节读取器，以及文件优先级 | 已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：添加时和 Admin API 的 PATCH 中的文件优先级（fib 的 0 到 7，保存在 `torrents.json` 中，以 `set_file_priorities` 设置），种子在有了想要的分片后即完成：其 501 已移除；`bt_stream` 基于 `Torrent::reader` 读取（I155）；顺序下载和文件已有的字节数属于 A320 | 1 | I155 |
+| A288 | 种子的 tracker 及其 announce、peer 来源和 web seed 的状态，以及原地重新校验（fib 的 A87、A88）；构建选定文件、可停止的构建器 | 已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：`/bittorrent/torrents/{id}/trackers` 给出每个 tracker 的 announce、按来源的 peer 和 web seed 的状态，原地重新校验（`Torrent::recheck`），`whole_dir` 以遍历到的文件构建（`build_path_files`），构建随其条目停止（`stop_flag`）：未知状态、以重新添加做的重新校验、对有排除文件的目录的拒绝和运行到结束的构建均已移除 | — | I157, I156 |
 | A277 | 客户端响应所在连接的对端证书链，以及能把被拒绝的证书留给调用方查看的客户端 TLS 校验 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-193；集群管理端的传输（akit-cluster）使用它：每次调用保留其连接验证过的证书链，被拒绝的证书来自 `ClientError::Tls`；探测已移除 | 1, 15 | I132–I139c |
-| A295 | akio-media 的 MP4 读取器：跳过样本表的探测，以及构建之前就知道表的大小 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；媒体库的扫描（akit-media）使用它：用 `mp4::Prober` 探测文件，每个文件读取若干 KB，轨道的表在读取前由 `index_bytes_estimate` 估算大小，电影缓存据此接纳电影；为探测而整个读取 `moov` 的做法已移除。媒体数据被截断的文件会被列出，在提供时被拒绝，与 fit 相同。 | 4 | I141 |
+| A295 | akio-media 的 MP4 读取器：跳过样本表的探测，以及构建之前就知道表的大小 | 已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-197；媒体库的扫描（akit-media）使用它：用 `mp4::Prober` 探测文件，每个文件读取若干 KB，轨道的表在读取前由 `index_bytes_estimate` 估算大小，电影缓存据此接纳电影；为探测而整个读取 `moov` 的做法已移除。媒体数据被截断的文件会被列出，在提供时被拒绝，与 fit 相同。 | 4 | I141 |
 | A296 | 处理器可在其引擎上设置的定时器 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-195；akit-media 使用它：`vod` 和 media_tokens 撤销的挂起请求使用 `Suspended::deadline`，频道的挂钟使用 `akio::timer::after_send`；截止时间线程已移除 | 1, 4 | I142, I145, I146 |
-| A297 | akio-media 的基于 TLS 的 RTMP 客户端（`rtmps://`） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；流媒体角色的推送目标（akit-config、akit-media）使用它：接受 `rtmps://` URL（未给端口时为 443），通过 TLS 推送；作为尚不支持而拒绝的做法已移除。 | — | I146 |
-| A298 | akio-media 的 RTMP 和 SRT 客户端在会话上线和结束时告诉其所有者，并给出其发送量 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；流媒体角色的 RTMP 推送目标（akit-media）使用它：客户端进入的每个状态（`on_state`）推动推送，结束的客户端（包括因凭据被拒）按推送自己的退避重试，并计入其字节数（`stats`）；对流的监视和客户端自带的 `Reconnect` 已移除。SRT 目标保留自己的会话处理器，它本就能得知握手和关闭。 | 1 | I146 |
+| A297 | akio-media 的基于 TLS 的 RTMP 客户端（`rtmps://`） | 已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-197；流媒体角色的推送目标（akit-config、akit-media）使用它：接受 `rtmps://` URL（未给端口时为 443），通过 TLS 推送；作为尚不支持而拒绝的做法已移除。 | — | I146 |
+| A298 | akio-media 的 RTMP 和 SRT 客户端在会话上线和结束时告诉其所有者，并给出其发送量 | 已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-197；流媒体角色的 RTMP 推送目标（akit-media）使用它：客户端进入的每个状态（`on_state`）推动推送，结束的客户端（包括因凭据被拒）按推送自己的退避重试，并计入其字节数（`stats`）；对流的监视和客户端自带的 `Reconnect` 已移除。SRT 目标保留自己的会话处理器，它本就能得知握手和关闭。 | 1 | I146 |
 | A301 | `H2Client` 在引擎优雅关闭时结束其连接（`GOAWAY`；没有打开的流时立即关闭，否则在最后一个流结束后关闭），如同 HTTP/1 客户端关闭其空闲连接 | 已进入 akio 的 main 并锁定（自 `db34bfd7` 起）：`H2Acceptor::on_shutdown`；akit 的权宜做法（`EngineSlot::shutdown`）已去掉 | 4, 10 | I18, I18b |
 | A302 | io_uring 上的 `Conn::close` 像 epoll 上一样重置一个收到了未交付数据的 TCP 连接（或提供以重置方式关闭的 `Conn::abort`）：目前进行中的接收在 shutdown 之后取走数据，面对零窗口的对端永远收不到重置 | 已进入 akio 的 main 并锁定（自 `5893a0ed` 起）：建议 (a)，akio 的 ADR-188（未交付输入时以 `SO_LINGER` 0 关闭；`akio_sys::reset_on_close`）；fastcgi.rs 的 `cut_connections` 在 io_uring 上通过 | — | I75 |
 | A303 | 在工作窃取（ADR-104）下依然成立的联动背压：暂停的上游读取（akio-http 的 `ResponseBody::hold_reads`，akit 的 `Download::hold_reads` 在其上）与写满的下游（`BodyStream::queued_bytes`、`on_drain`）像在事件循环上一样限制流式转发占用的内存 | 已进入 akio 的 main 并锁定（自 `2575a253` 起）：原因不是背压，而是 akio-buf 的每线程缓存，现在每个线程每个大小类最多保留 256 KiB（akio 的 ADR-190）；akit 的权宜做法（`akit_runtime::scheduled`，决定 91）已去掉：akit 的监听器采用 akio 的默认调度 | 8, 11 | I16, I17, I18b |
@@ -2191,7 +2191,7 @@ Result<(Peer, String), Error>`，像闭包的配置一样在 `config` 之上设�
 
 ## A263 akio-media 的 RTMP 服务器：消息上限、fit 的拒绝方式、推流或播放的期限
 
-**完成。** 已进入 akio 的 main 并锁定（akit 自 `4e6ee715` 起；自 `dfea5468` 起，akio 的 ADR-197）：`RtmpConfig::max_message_bytes`、`start_timeout`；钩子的拒绝以 `NetStream.Publish.Unauthorized` / `NetStream.Play.Failed` 应答并带原因；播放的状态在订阅之后发出。
+**完成。** 已进入 akio 的 main 并锁定（akit 自 `575ab8fe` 起；自 `dfea5468` 起，akio 的 ADR-197）：`RtmpConfig::max_message_bytes`、`start_timeout`；钩子的拒绝以 `NetStream.Publish.Unauthorized` / `NetStream.Play.Failed` 应答并带原因；播放的状态在订阅之后发出。
 
 **使用。** 流媒体角色的 RTMP 监听器（akit-config、akit-media）使用它：读取 `max_message_bytes`（未给时为 8 MiB，与 fit 相同）并约束客户端的消息，`handshake_timeout` 也约束到第一次推流或播放的时间（`start_timeout`），拒绝带有 fit 的状态；作为尚不支持而拒绝的做法已移除。
 
@@ -2220,7 +2220,7 @@ Result<(Peer, String), Error>`，像闭包的配置一样在 `config` 之上设�
 
 ## A264 akio-media 的 RTSP 服务器：每个请求上的钩子、DESCRIBE 经过检查、无会话连接的空闲上限
 
-**完成。** 已进入 akio 的 main 并锁定（akit 自 `4e6ee715` 起；自 `d92490d8` 起，akio 的 ADR-197）：`RtspConfig::on_request`（`RequestInfo`，在 `credentials` 之后）、DESCRIBE 询问 `on_subscribe`、`Content-Base` 保留查询参数、查询参数之后的轨道 control、`RtspConfig::idle_timeout`。
+**完成。** 已进入 akio 的 main 并锁定（akit 自 `575ab8fe` 起；自 `d92490d8` 起，akio 的 ADR-197）：`RtspConfig::on_request`（`RequestInfo`，在 `credentials` 之后）、DESCRIBE 询问 `on_subscribe`、`Content-Base` 保留查询参数、查询参数之后的轨道 control、`RtspConfig::idle_timeout`。
 
 **使用。** 流媒体角色的 RTSP 监听器（akit-config、akit-media）使用它：fit 的 `rtspauth.go` 移植到 `on_request` 上（Digest、Basic 或 URL 查询；检查 DESCRIBE、ANNOUNCE、SETUP、PLAY 和 RECORD，PLAY 和 RECORD 按会话的流检查）；读取 `auth_methods`、`realm` 和 `idle_timeout`；不带质询的 403 和作为尚不支持的拒绝已移除。
 
@@ -2271,7 +2271,7 @@ URL 的查询参数，因此客户端随后发送的 SETUP 和 PLAY 不带凭据
 
 ## A266 akio-media 的 HTTP-FLV 和 HLS 在路径前缀下工作，以及同时提供两种格式的 HLS
 
-**完成。** 已进入 akio 的 main 并锁定（akit 自 `4e6ee715` 起；自 `f904c660` 起，akio 的 ADR-197）：`HttpFlvConfig::prefix`、`HlsConfig::prefix`、`HlsConfig::formats`。
+**完成。** 已进入 akio 的 main 并锁定（akit 自 `575ab8fe` 起；自 `f904c660` 起，akio 的 ADR-197）：`HttpFlvConfig::prefix`、`HlsConfig::prefix`、`HlsConfig::formats`。
 
 **使用。** `httpflv` 和 `hls` 处理器（akit-media）使用它：akio-media 接收处理器的 `prefix`（`HttpFlvConfig::prefix`、`HlsConfig::prefix`），请求路径保持原样，一个 `Hls` 提供两种分段格式（`HlsConfig::formats`）；路径改写和第二个服务已移除。加密频道仍每种格式一个服务，因为密钥提供者不知道格式。
 
@@ -2292,7 +2292,7 @@ URL 的查询参数，因此客户端随后发送的 SETUP 和 PLAY 不带凭据
 
 ## A267 akio-media 的 WHEP：等待推流者
 
-**完成。** 已进入 akio 的 main 并锁定（akit 自 `4e6ee715` 起；自 `a48a423f` 起，akio 的 ADR-197）：`WhipConfig::play_wait`、`max_play_waiters`；`RtcMediaConfig::republish_wait`。
+**完成。** 已进入 akio 的 main 并锁定（akit 自 `575ab8fe` 起；自 `a48a423f` 起，akio 的 ADR-197）：`WhipConfig::play_wait`、`max_play_waiters`；`RtcMediaConfig::republish_wait`。
 
 **使用。** 流媒体角色的 WebRTC 端口（akit-media）使用它：WHEP 请求等待发布者 `streaming.webrtc.play_wait`（同时最多 1024 个），观众等待重新发布 10 秒，与 fib 相同；play_wait 不生效的警告已移除。
 
@@ -2336,9 +2336,9 @@ ADR-192），尚未固定，按建议实现：`RtcServer::set_host_candidates(&s
 **akit 如何使用。** 按配置绑定角色的 WebRTC 监听器，从它得到的端口取候选，不再探测；以同样方式找端口的 `webrtc.media`（I113）也一样。
 ## A283 运行在调用者引擎上的 BitTorrent 客户端
 
-**完成。** 已进入 akio 的 main（akio `55a687f1`，ADR-196），自 `4e6ee715` 起已固定。`ClientConfig::engine: Option<Arc<Engine>>`，一个已启动的引擎：客户端在同一端口号上添加 TCP 监听器（`Engine::add_listener`）并绑定 UDP socket（`Engine::bind_udp`，需要引擎有 `udp_client_threads` 或 UDP 监听器，否则 `InvalidInput`），在其上拨号并运行 tracker 和 web seed 客户端；`Client::close` 移除其监听器和 socket，引擎和其他客户端继续运行。akit 锁定该版本的 akio 后，角色即可传入 `Host::engine`。
+**完成。** 已进入 akio 的 main（akio `55a687f1`，ADR-196），自 `575ab8fe` 起已固定。`ClientConfig::engine: Option<Arc<Engine>>`，一个已启动的引擎：客户端在同一端口号上添加 TCP 监听器（`Engine::add_listener`）并绑定 UDP socket（`Engine::bind_udp`，需要引擎有 `udp_client_threads` 或 UDP 监听器，否则 `InvalidInput`），在其上拨号并运行 tracker 和 web seed 客户端；`Client::close` 移除其监听器和 socket，引擎和其他客户端继续运行。akit 锁定该版本的 akio 后，角色即可传入 `Host::engine`。
 
-**状态。** 由 I150 为 I152 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色使用它，其客户端运行在监听器的引擎上，端口加入该引擎、客户端关闭时移除：它自己的引擎已移除（2026-11-29）。
+**状态。** 由 I150 为 I152 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-196；客户端角色使用它，其客户端运行在监听器的引擎上，端口加入该引擎、客户端关闭时移除：它自己的引擎已移除（2026-11-29）。
 
 **问题。** fit 的客户端角色在监听器的引擎上运行 fib 的客户端（fib 的 A79，`Config.SharedEngine`）：网关与其角色共用一个引擎、一组 I/O
 线程和限制，akit 的其他角色也是如此（`akit_roles::host::Host::engine`）。akio-bittorrent 的 `Client::new` 总是建立并启动它自己的
@@ -2357,7 +2357,7 @@ ADR-192），尚未固定，按建议实现：`RtcServer::set_host_candidates(&s
 
 **完成。** 已进入 akio 的 main，尚未锁定（akio `9772e107` 和 `0c0f3409`，ADR-196），按建议实现。`ClientConfig::filter: Option<PeerFilter>`（`true` 为允许；被拒绝的 peer 在 TCP 连接打开时即关闭，其 uTP 连接被忽略，从不拨号也不记下，其 DHT 查询不应答），`Client::set_filter` 和 `refilter`；`ClientConfig::max_conns`（200）、`max_half_open`（32）、`disk_queue_bytes`（64 MiB）；`Client::limits`/`set_limits(Limits)` 和 `Torrent::limits`/`set_limits(TorrentLimits)` 原地修改上限、上传名额和速率并保留 peer（调低后断开传输字节最少的 peer）；`Client::connections`、`half_open`、`disk_queued`。与 fib 的一处不同：超过 `disk_queue_bytes` 时 akio 停止请求块，而不是暂停读 peer（uTP 没有暂停读）；字节数仍以上限加已请求的块为界。
 
-**状态。** 由 I150 为 I152 和 I154 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色使用它（2026-11-29）：重载原地设置 `max_conns_per_torrent` 和 `upload_slots`，不再建立新客户端；随 I154b，客户端的 `access`（角色自己的，然后是全局的）成为其过滤器，重载拒绝的 peer 被关闭（`refilter`），读取其 `max_conns`、`max_half_open` 和 `disk_queue_bytes` 并原地设置，种子或分类的 `max_conns` 和 `upload_slots` 成为其 `TorrentLimits`：对它们的"尚不支持"拒绝已移除。
+**状态。** 由 I150 为 I152 和 I154 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-196；客户端角色使用它（2026-11-29）：重载原地设置 `max_conns_per_torrent` 和 `upload_slots`，不再建立新客户端；随 I154b，客户端的 `access`（角色自己的，然后是全局的）成为其过滤器，重载拒绝的 peer 被关闭（`refilter`），读取其 `max_conns`、`max_half_open` 和 `disk_queue_bytes` 并原地设置，种子或分类的 `max_conns` 和 `upload_slots` 成为其 `TorrentLimits`：对它们的"尚不支持"拒绝已移除。
 
 **问题。** fit 的客户端（fib 的 A77 和 A78）按地址拒绝 peer（角色的 `access`：被拒绝的 peer 一经 TCP 连接即被关闭，其 uTP 连接被忽略，
 从不被拨号，作为 DHT 节点得不到应答），限制客户端的总连接数（`max_conns`，200）和同时进行的拨号数（`max_half_open`，32），限制等待写盘的
@@ -2374,9 +2374,9 @@ ADR-192），尚未固定，按建议实现：`RtcServer::set_host_candidates(&s
 
 ## A285 tracker 服务器的存储：所有 peer 的上限、原地修改上限、列出种子
 
-**完成。** 已进入 akio 的 main（akio `d6240cd6`，ADR-196），自 `4e6ee715` 起已固定。所有 peer 的上限是 `TrackerConfig::max_total_peers`（500,000）：akio 的 `max_peers` 已表示一次应答给出的最多 peer 数（fib 的 `MaxNumWant`），所以 akit 的 `max_peers` 对应 `max_total_peers`。`TrackerServer::set_config`/`config` 保留 swarm，`peers()` 统计 peer 数，`range(|InfoHash, ScrapeStats| -> bool)` 遍历 swarm。`http()` 和 `udp()` 按 fib 的方式应答（除非 `0` 否则紧凑、缺少 `left` 视为下载者、`default_num_want` 50、`min_interval`、`external ip`、`peers6`、`tracker is full`、`unregistered torrent`、错误查询用 fib 的原因、UDP 应答不超过 1,400 字节、过期的连接 ID 被丢弃），`TrackerConfig::allow_fn` 和 `authorize`（`TrackerAuth`，含请求的 passkey）以各自的原因拒绝。UDP 请求不带 URL（不读取 BEP 41 的 URL 数据），因此 `authorize` 对它们看到空 URL。
+**完成。** 已进入 akio 的 main（akio `d6240cd6`，ADR-196），自 `575ab8fe` 起已固定。所有 peer 的上限是 `TrackerConfig::max_total_peers`（500,000）：akio 的 `max_peers` 已表示一次应答给出的最多 peer 数（fib 的 `MaxNumWant`），所以 akit 的 `max_peers` 对应 `max_total_peers`。`TrackerServer::set_config`/`config` 保留 swarm，`peers()` 统计 peer 数，`range(|InfoHash, ScrapeStats| -> bool)` 遍历 swarm。`http()` 和 `udp()` 按 fib 的方式应答（除非 `0` 否则紧凑、缺少 `left` 视为下载者、`default_num_want` 50、`min_interval`、`external ip`、`peers6`、`tracker is full`、`unregistered torrent`、错误查询用 fib 的原因、UDP 应答不超过 1,400 字节、过期的连接 ID 被丢弃），`TrackerConfig::allow_fn` 和 `authorize`（`TrackerAuth`，含请求的 passkey）以各自的原因拒绝。UDP 请求不带 URL（不读取 BEP 41 的 URL 数据），因此 `authorize` 对它们看到空 URL。
 
-**状态。** 由 I150 为 I151 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；tracker 角色使用它（2026-11-29）：读取 `max_peers` 并设为 `max_total_peers`，重载以 `set_config` 原地设置存储的上限并保留 swarm，`/api/stats` 和指标统计其 `peers`，公开 tracker 的 `/api/torrents` 以 `range` 遍历存储：上限变化时新建存储和对 `max_peers` 的拒绝已移除。角色在存储之上继续使用自己的 HTTP 和 UDP 应答（决定第 110 行）。
+**状态。** 由 I150 为 I151 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-196；tracker 角色使用它（2026-11-29）：读取 `max_peers` 并设为 `max_total_peers`，重载以 `set_config` 原地设置存储的上限并保留 swarm，`/api/stats` 和指标统计其 `peers`，公开 tracker 的 `/api/torrents` 以 `range` 遍历存储：上限变化时新建存储和对 `max_peers` 的拒绝已移除。角色在存储之上继续使用自己的 HTTP 和 UDP 应答（决定第 110 行）。
 
 **问题。** fit 的 tracker 存储（fib 的 `MemoryStore`，A85）限制所有种子的 peer 总数（`max_peers`，默认 500,000，约 80 MiB），原地修改其上限
 和 TTL（`SetConfig`），列出其种子（`Range`，用于在页面上显示公开 tracker 的种子），并计数其 peer（`Peers`，用于统计）。
@@ -2400,7 +2400,7 @@ hash 和授权请求的钩子（`TrackerConfig::allow_fn`、`authorize`），其
 
 **完成。** 已进入 akio 的 main，尚未锁定（akio `7c3e8c43`，ADR-196），两种建议都实现了：`AddOptions::dir`（info 确定后在该目录下创建种子的 `FileStorage`，磁力链接同样适用）和 `AddOptions::storage_opener`（`StorageOpener`，以 `Info` 调用一次）。
 
-**状态。** 由 I150 为 I153 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色使用它（2026-11-29）：种子以 `AddOptions::dir` 添加，分类中的磁力链接从第一个分片起就下载到其目录：元数据到达后将其移除、删除其写在 `download_dir` 下的内容并以其 .torrent 重新添加的临时做法已移除。
+**状态。** 由 I150 为 I153 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-196；客户端角色使用它（2026-11-29）：种子以 `AddOptions::dir` 添加，分类中的磁力链接从第一个分片起就下载到其目录：元数据到达后将其移除、删除其写在 `download_dir` 下的内容并以其 .torrent 重新添加的临时做法已移除。
 
 **问题。** fit 把种子下载到其分类的目录中，磁力链接的种子也一样（fib 的 `StorageOpener`，在 info 到达时调用）。akio-bittorrent 的
 `AddOptions::storage` 接受由种子的 `Info` 建立的存储（`FileStorage::new(dir, &info)`），而磁力链接此时还没有 info；不设置时文件放在
@@ -2414,9 +2414,9 @@ hash 和授权请求的钩子（`TrackerConfig::allow_fn`、`authorize`），其
 
 ## A287 等待分片的种子字节读取器，以及文件优先级
 
-**完成。** 已进入 akio 的 main（akio `906253d3`，ADR-196），自 `4e6ee715` 起已固定。`Torrent::reader(file) -> Option<Reader>`；`Reader::read_at(offset, len, done)` 先于其他分片请求所需分片，在分片拥有并校验后于客户端的磁盘池上调用 `done`；`set_readahead`（默认 4 MiB）接着按顺序请求其后的分片；等待中的读有上限（每个种子 1,024 个，之后 `WouldBlock`），种子被移除或客户端关闭时以 `Interrupted` 失败。`Torrent::set_file_priorities(&[FilePriority::{Skip, Normal, High}])`（可在磁力链接的 info 到达前设置，到达后生效）、`file_priorities`、`is_wanted_complete`。
+**完成。** 已进入 akio 的 main（akio `906253d3`，ADR-196），自 `575ab8fe` 起已固定。`Torrent::reader(file) -> Option<Reader>`；`Reader::read_at(offset, len, done)` 先于其他分片请求所需分片，在分片拥有并校验后于客户端的磁盘池上调用 `done`；`set_readahead`（默认 4 MiB）接着按顺序请求其后的分片；等待中的读有上限（每个种子 1,024 个，之后 `WouldBlock`），种子被移除或客户端关闭时以 `Interrupted` 失败。`Torrent::set_file_priorities(&[FilePriority::{Skip, Normal, High}])`（可在磁力链接的 info 到达前设置，到达后生效）、`file_priorities`、`is_wanted_complete`。
 
-**状态。** 由 I150 为 I155 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色使用它（2026-11-29）：添加时和 PATCH 中 fit 的文件优先级（fib 的 0 到 7：0 跳过文件，5 到 7 优先），保存在 `torrents.json` 中并映射到 akio 的三级，不再以 501 拒绝；跳过了文件的种子在有了想要的分片后即完成。`bt_stream`（I155）基于 `Torrent::reader` 读取。A287 未提供的顺序下载和文件已有的字节数另以 A320 提出。
+**状态。** 由 I150 为 I155 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-196；客户端角色使用它（2026-11-29）：添加时和 PATCH 中 fit 的文件优先级（fib 的 0 到 7：0 跳过文件，5 到 7 优先），保存在 `torrents.json` 中并映射到 akio 的三级，不再以 501 拒绝；跳过了文件的种子在有了想要的分片后即完成。`bt_stream`（I155）基于 `Torrent::reader` 读取。A287 未提供的顺序下载和文件已有的字节数另以 A320 提出。
 
 **问题。** fit 的 `bt_stream` 在种子下载期间播放其文件：一个读取器（fib 的 `Reader`），其读取先请求所需的分片并等待它们，预读有上限；
 临时种子只下载被播放的文件（文件优先级）。
@@ -2430,9 +2430,9 @@ hash 和授权请求的钩子（`TrackerConfig::allow_fn`、`authorize`），其
 
 ## A288 种子的 tracker 和 web seed 的状态，以及原地重新校验
 
-**完成。** 已进入 akio 的 main（akio `8f165a95`，ADR-196），自 `4e6ee715` 起已固定。`Torrent::trackers() -> Vec<TrackerState>`（上一次和下一次 announce、间隔、是否进行中、成功次数、失败次数和最后的错误、peer、做种者、下载者），`Torrent::web_seeds() -> Vec<WebSeedState>`，`PeerInfo::source: PeerSource`（`Tracker`、`Dht`、`Pex`、`Lsd`、`Incoming`、`Manual`），`Torrent::reannounce`，以及在磁盘池上原地进行的 `Torrent::recheck()`（断开 peer，之后重新拨号）。为 I156：`metainfo::Builder::build_path_files(root, files)` 用根目录下列出的文件构建种子，`Builder::stop_flag(Arc<AtomicBool>)` 让构建中途以 `MetaError::Stopped` 停止。
+**完成。** 已进入 akio 的 main（akio `8f165a95`，ADR-196），自 `575ab8fe` 起已固定。`Torrent::trackers() -> Vec<TrackerState>`（上一次和下一次 announce、间隔、是否进行中、成功次数、失败次数和最后的错误、peer、做种者、下载者），`Torrent::web_seeds() -> Vec<WebSeedState>`，`PeerInfo::source: PeerSource`（`Tracker`、`Dht`、`Pex`、`Lsd`、`Incoming`、`Manual`），`Torrent::reannounce`，以及在磁盘池上原地进行的 `Torrent::recheck()`（断开 peer，之后重新拨号）。为 I156：`metainfo::Builder::build_path_files(root, files)` 用根目录下列出的文件构建种子，`Builder::stop_flag(Arc<AtomicBool>)` 让构建中途以 `MetaError::Stopped` 停止。
 
-**状态。** 由 I150 为 I157 和 I156 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色使用它（2026-11-29）：种子的 tracker 带有其 announce 状态（上次和下次、间隔、失败次数和错误、peer 数、做种者、下载者；混合种子的 v2 哈希作为 `v2`），按来源的 peer 和 web seed 的状态，重新校验原地进行，保留种子的位置、计数和暂停状态；`whole_dir` 以 `build_path_files` 构建遍历保留的文件，停止的条目以 `stop_flag` 停止其构建。决定 042 的临时做法（未知状态、以重新添加种子做的重新校验、有排除文件时拒绝 `whole_dir`、运行到结束的构建）均已移除。akio 不保存的内容（区分出的拒绝、警告、`min interval`、scrape、按来源已知的地址）被省略或标为未知（决定第 112 行）。
+**状态。** 由 I150 为 I157 和 I156 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `575ab8fe` 起），akio 的 ADR-196；客户端角色使用它（2026-11-29）：种子的 tracker 带有其 announce 状态（上次和下次、间隔、失败次数和错误、peer 数、做种者、下载者；混合种子的 v2 哈希作为 `v2`），按来源的 peer 和 web seed 的状态，重新校验原地进行，保留种子的位置、计数和暂停状态；`whole_dir` 以 `build_path_files` 构建遍历保留的文件，停止的条目以 `stop_flag` 停止其构建。决定 042 的临时做法（未知状态、以重新添加种子做的重新校验、有排除文件时拒绝 `whole_dir`、运行到结束的构建）均已移除。akio 不保存的内容（区分出的拒绝、警告、`min interval`、scrape、按来源已知的地址）被省略或标为未知（决定第 112 行）。
 
 **问题。** fit 的 Admin API 和页面显示每个 tracker 的 announce（上次、下次、错误、得到的 peer）、peer 来源和 web seed 的状态
 （fib 的 A87），并原地重新校验种子的数据（fib 的 A88）。
@@ -2481,7 +2481,7 @@ akio 的 HTTP 客户端给出的响应不带其连接握手时看到的证书链
 `tls_info` 的证书链，再用 akio-x509 的校验器或 pin 检查）随之去掉。
 ## A295 akio-media 的 MP4 读取器：跳过样本表的探测，以及构建之前就知道表的大小
 
-**完成。** 已进入 akio 的 main 并锁定（akit 自 `4e6ee715` 起；自 `ea3516d1` 起，akio 的 ADR-197）：`mp4::Prober`（`ProbedMovie`、`TableCounts`）、`SampleIndex::estimate_bytes`、`index_bytes_estimate`。
+**完成。** 已进入 akio 的 main 并锁定（akit 自 `575ab8fe` 起；自 `ea3516d1` 起，akio 的 ADR-197）：`mp4::Prober`（`ProbedMovie`、`TableCounts`）、`SampleIndex::estimate_bytes`、`index_bytes_estimate`。
 
 **使用。** 媒体库的扫描（akit-media）使用它：用 `mp4::Prober` 探测文件，每个文件读取若干 KB，轨道的表在读取前由 `index_bytes_estimate` 估算大小，电影缓存据此接纳电影；为探测而整个读取 `moov` 的做法已移除。媒体数据被截断的文件会被列出，在提供时被拒绝，与 fit 相同。
 
@@ -2528,7 +2528,7 @@ akit-media 的计时线程已去掉（由 I142 提出，2026-11-28）。
 
 ## A297 akio-media 的基于 TLS 的 RTMP 客户端
 
-**完成。** 已进入 akio 的 main 并锁定（akit 自 `4e6ee715` 起；自 `b49bb0da` 起，akio 的 ADR-197）：`rtmps://`（`RtmpUrl::tls`、`RtmpClientConfig::tls`）。
+**完成。** 已进入 akio 的 main 并锁定（akit 自 `575ab8fe` 起；自 `b49bb0da` 起，akio 的 ADR-197）：`rtmps://`（`RtmpUrl::tls`、`RtmpClientConfig::tls`）。
 
 **使用。** 流媒体角色的推送目标（akit-config、akit-media）使用它：接受 `rtmps://` URL（未给端口时为 443），通过 TLS 推送；作为尚不支持而拒绝的做法已移除。
 
@@ -2548,7 +2548,7 @@ akit-media 的计时线程已去掉（由 I142 提出，2026-11-28）。
 
 ## A298 告诉其所有者会话开始和结束的 RTMP 与 SRT 客户端
 
-**完成。** 已进入 akio 的 main 并锁定（akit 自 `4e6ee715` 起；自 `b3cfa610` 起，akio 的 ADR-197）：`RtmpClientConfig::on_state`、`RtmpClient::stats`；`srt::push_with`（`SrtPushConfig { on_connect, on_close, source_wait }`）。
+**完成。** 已进入 akio 的 main 并锁定（akit 自 `575ab8fe` 起；自 `b3cfa610` 起，akio 的 ADR-197）：`RtmpClientConfig::on_state`、`RtmpClient::stats`；`srt::push_with`（`SrtPushConfig { on_connect, on_close, source_wait }`）。
 
 **使用。** 流媒体角色的 RTMP 推送目标（akit-media）使用它：客户端进入的每个状态（`on_state`）推动推送，结束的客户端（包括因凭据被拒）按推送自己的退避重试，并计入其字节数（`stats`）；对流的监视和客户端自带的 `Reconnect` 已移除。SRT 目标保留自己的会话处理器，它本就能得知握手和关闭。
 
@@ -2770,7 +2770,7 @@ SocksSession` 和 `impl Handler for Upstream` 都没有定义 `on_eof`；`akio-h
 
 **问题。** fit 的客户端可以按要求依次下载种子的分片（`sequential`，保存在 `torrents.json` 中；fib 的 `Torrent.SetSequential`），其 Admin API 列出每个文件已有的字节数（fib 的 `File.BytesCompleted`）。akio-bittorrent 的 A287 提供了优先请求所读分片的 `Reader` 和文件优先级，但没有按顺序而不是最稀有优先选择分片的模式，也无法读出种子已有哪些分片。
 
-**证据。** 在 akio `4e6ee715` 上，`crates/akio-bittorrent/src/client/mod.rs`：`Torrent` 有 `set_file_priorities`、`reader` 和 `stats`（`pieces_have`，一个计数），没有顺序模式，也没有位图或按文件的进度。
+**证据。** 在 akio `575ab8fe` 上，`crates/akio-bittorrent/src/client/mod.rs`：`Torrent` 有 `set_file_priorities`、`reader` 和 `stats`（`pieces_have`，一个计数），没有顺序模式，也没有位图或按文件的进度。
 
 **建议的 API。** `Torrent::set_sequential(bool)`（以及 `AddOptions::sequential`），按顺序选择想要的分片；`Torrent::file_progress() -> Vec<u64>`（按 `Info::files` 顺序给出每个文件已有的字节数）或 `Torrent::have() -> Vec<bool>`。
 
