@@ -147,7 +147,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A327 | One job of an `InstancePool` stopped while it runs: a handle `submit` returns (or an interrupt the job's budget takes besides the pool's) that interrupts that call alone, as closing the pool interrupts them all | requested (2026-11-29) | 1, 10 | I172 |
 | A328 | A TLS handshake begun on an established connection (STARTTLS), client side, and server side if it falls out: the bytes exchanged in clear before it stay the caller's, and after it the connection's handler sends and receives plaintext as under `Tls::client` | on akio's main and pinned (since `1174dbf2`, akio's ADR-201): `akio_tls::BlockingTls`, a TLS client over the caller's blocking transport, answers it as its alternative; `akit-sync-net`'s `Io` is that transport | 1, 15, 21 | I179, I184, I190, I191, I203, I206 |
 | A329 | RSA encryption with OAEP (SHA-1 and SHA-256, MGF1 of the same hash) of a public key read from SPKI DER or PEM | on akio's main (since `476a6c28`), akio's ADR-203: `rsa::PublicKey::encrypt_oaep(hash, msg, label)` and `max_oaep_len`, `rsa::PublicKey::from_pem` (`PUBLIC KEY` or `RSA PUBLIC KEY`) and `from_spki_der`, `rsa::PrivateKey::decrypt_oaep`; akit's pin not moved yet | 15, 21 | I179 |
-| A330 | LZ4 (frame and block formats, xxHash32) and Snappy (raw and xerial's framing) codecs, compression and bounded decompression | requested (2026-11-30) | 7, 21 | I191, I204 |
+| A330 | LZ4 (frame and block formats, xxHash32) and Snappy (raw and xerial's framing) codecs, compression and bounded decompression | on akio's main (since `0ef477b1`), akio's ADR-204: `akio_lz4::{compress_frame, decompress_frame, compress_block, decompress_block, compress_block_bound, xxh32}` and `akio_snappy::{compress, decompress, decompressed_len, compress_xerial, decompress_any}`, every decoder bounded by its limit before it allocates; akit's pin not moved yet | 7, 21 | I191, I204 |
 | A331 | MD4 (RFC 1320) in akio-crypto, for NTLM's NT hash | on akio's main (since `b59aedfa`), akio's ADR-202; pinned with I206b, which uses it | 21 | I206b |
 | A314 | A socket's buffer sizes set and read (akio-sys): `SO_SNDBUF` and `SO_RCVBUF`, safely, so that akit's tests of a peer that stops reading pin their own sockets instead of depending on the host's TCP autotuning | on akio's main and pinned (since `a7ef6314`): `akio_sys::set_buffer_sizes` and `akio_sys::buffer_sizes`; the stalled-peer tests pin their sockets to 64 KiB (`crates/akit-listener/tests/support/stall.rs`) | 14, 18 | — |
 
@@ -3625,7 +3625,14 @@ set, as fit's.
 
 ## A330 LZ4 and Snappy
 
-**Status.** Requested by akit (2026-11-30) for I191 (the Kafka client) and I204 (Pulsar). Until
+**Status.** Requested by akit (2026-11-30) for I191 (the Kafka client) and I204 (Pulsar). **On
+akio's main** since `0ef477b1` (docs `34b664c4`), akio's ADR-204: two new crates, `akio-lz4`
+(`compress_frame` writing Kafka's independent 64 KiB blocks, `decompress_frame` reading any
+`lz4(1)` frame: 64 KiB to 4 MiB blocks, linked blocks, content size, block and content checksums,
+skippable frames; `compress_block`, `decompress_block`, `compress_block_bound`, `xxh32`) and
+`akio-snappy` (`compress`, `decompress`, `decompressed_len`, `compress_xerial` in snappy-java's
+32 KiB blocks, `decompress_any` for raw or framed), checked against lz4 1.11.1's and
+klauspost/compress's output and fuzzed against `lz4_flex` and `snap`. Until akit's pin moves,
 then Kafka's batches compressed with `lz4` or `snappy` are refused (`compression` takes `none`,
 `gzip` and `zstd`), naming this request; gzip and zstd come from akio-deflate and akio-zstd.
 
