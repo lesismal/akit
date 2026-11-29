@@ -167,29 +167,63 @@ pub(super) fn client_tls() -> ClientConfig {
     certs().1.clone()
 }
 
-/// A test RSA key (2048 bits), as `PUBLIC KEY` and as `RSA PUBLIC KEY`.
+/// A test RSA key (2048 bits, made for these tests): its private half, and its public half as
+/// `PUBLIC KEY` and as `RSA PUBLIC KEY`.
+pub(super) const RSA_PRIVATE_PEM: &str = "-----BEGIN RSA PRIVATE KEY-----
+MIIEpAIBAAKCAQEA7dtsXZSgXuUs/SP2zujvnVH3oQ9GuWXJ7QWigh6AouEEnZhp
+ewjEi/SB7y0YOfG+pHqFtyeLYt32bFpYNlUJWDWC30Vj/ql7H/C65WSXziNuHC5N
+VcAtS5U37H8MC6qkFIqAc0VsNJGBYE9L5ZpPSwwuNJ8DunNzfTO3dMZXFR9dRu7L
+oHLkzXx9S8bC4QBJvA1ZYwN/fLenkZY4w4qijoLem2Uw0fQRBme/+AbUFh7TyMai
+ruP8uLmnaqf4y/1Q2TcaWbSQvBDTL7X+msa9Znh//5ipDorIQA9oWvy6KQjNWJci
+9v53mcRaOkQzE20P7QT4AX8dlISSHUlRlHIxgwIDAQABAoIBABqFC3kHmDXcYX67
+4snBCO5GdFCdzmnfYnst1KejVP5UDlqv4prYKGneUhpjsb7MKFBYZM4993mHe/Eq
+xYkRRCB0nunb58E+Dj9KbNwkshRGuQElXHQCIEq8EWcp5yLp3K95nca8Z8sYqg8d
+6D1qTgr1CbXOQPEp7Cd6e6rmblEpXgWMvKf3yRRUPIZkYGBJj41QmS7/Gq78AFGd
+iekZjlxFv6auKMYGWkrkgv5n9jUoGvQuaVYhGxar+oFSGFuVAMPgrqPE0weJpTe1
+Ul/7nPuxmqVQJisEi4OUbdgtdy7D5ePkHyvhXVOnsSJNCAdnoVipteLHnXdcYcOj
+Ro2V+PkCgYEA/frMNJ7Hj/nWQKhOF1dhdg54FKEW2YWN2gzhBn4d65+pCesVRU0/
+trhR/2XagIYK0+QEBLDFq0eaCwIrtj8kxY7zP1DxDg2lcr3ScGvRO0xUlC7+rJ0w
+wirhxD/v2MaNONhkqeDv9/mX2t9kYAgbUPcilOoG9BK4IXLfSH4Aae8CgYEA77/L
+NKOM0HX9cZ/UyPGSOE16IlUYjujPXfsPiG9GZ8KZFsjX3+FeDPlykEu4MwLgY6m2
+r+lcviDARloZnOqfJQ/8gaT30xvYRhYUHGEhILq4PzxgREsjfacH0tIqt69hqpSE
+WOyOeUie9sEQuLe87SlHTasNyZ4Kw0b72BQmFa0CgYEA1HaBbWOGPgMaIGyrJwuK
+FGB2Q4ueucjnqYkslWnbTcj6d7mYyaidrBT1Q1nJN8rqM+eDFQlr0qTLUHo4ZvTb
+pgi3pDfp73+q8BmreTA4kAqClpPZqDy3FTcaNjnmQsmWSf979kCdfivlxMssBMnD
+UC/tVfWQa41dS131O4dsgTECgYAQoVs1IYspAqY79XxLHAaqhSVNsF1tvFR2Dm47
+ZoyZsfPwkqn2y6k8eSkrPTVfxHlQMHuNpEBcp+TufF1+dv/nED7Rt2HBcRMFeY6X
+kV086fbR3BxJYHTryGRQiWeRKkc6D+dGS9JuM01jjGzeg1BFmzFo/86LB71zYj8h
+8/PYWQKBgQDFFjkV6PUD87llIk8/7LIThC7T7L929wZXSO5Cd+rCgYUqQoRdLoPg
+hcQ9fKSz042vtdxvRdnU/L+AQe7CErkFHMSCxmlhtND3sdoahCFn+EkgI3XA9Ncw
+4K22Uhg59ECrEupp6CYUr3g8D9n9uo97r4xVMZ6I0XoWG6MpSPN4gw==
+-----END RSA PRIVATE KEY-----
+";
 pub(super) const RSA_PEM: &str = "-----BEGIN PUBLIC KEY-----
-MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArljYxE5+R3VUSafnqri0
-IlTQ+J60koYtceUnpCN++gqGT4cNpNIjD2DqeRWEdqE08z1ECK3J+6hFq7iEmvuy
-IzSMbi9hAXbSMDVhGwQSBLqDKz1YKXj6wIDXUURBrVtPdbYcHPgKl4dxZb6+VW8c
-ckgWLVPXlWyYNLTDs96tKpAwAb7lKeFRt+h4F8i9legeTCZVJzwIpLrdGhu2PZHs
-8RzJ/BrsqLHjgfIgaqsl6qam0Kbt7AUNC/KUY5iTAycH2pgRJBSZKEKNGGfX+XMw
-0EJLM4XgwKrtHtiLveuuY83rJvJqZrypF+429Iu+pgjt6Tj3Pv45lqsdPrEnFnef
-dQIDAQAB
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7dtsXZSgXuUs/SP2zujv
+nVH3oQ9GuWXJ7QWigh6AouEEnZhpewjEi/SB7y0YOfG+pHqFtyeLYt32bFpYNlUJ
+WDWC30Vj/ql7H/C65WSXziNuHC5NVcAtS5U37H8MC6qkFIqAc0VsNJGBYE9L5ZpP
+SwwuNJ8DunNzfTO3dMZXFR9dRu7LoHLkzXx9S8bC4QBJvA1ZYwN/fLenkZY4w4qi
+joLem2Uw0fQRBme/+AbUFh7TyMairuP8uLmnaqf4y/1Q2TcaWbSQvBDTL7X+msa9
+Znh//5ipDorIQA9oWvy6KQjNWJci9v53mcRaOkQzE20P7QT4AX8dlISSHUlRlHIx
+gwIDAQAB
 -----END PUBLIC KEY-----
 ";
 pub(super) const RSA_PKCS1_PEM: &str = "-----BEGIN RSA PUBLIC KEY-----
-MIIBCgKCAQEArljYxE5+R3VUSafnqri0IlTQ+J60koYtceUnpCN++gqGT4cNpNIj
-D2DqeRWEdqE08z1ECK3J+6hFq7iEmvuyIzSMbi9hAXbSMDVhGwQSBLqDKz1YKXj6
-wIDXUURBrVtPdbYcHPgKl4dxZb6+VW8cckgWLVPXlWyYNLTDs96tKpAwAb7lKeFR
-t+h4F8i9legeTCZVJzwIpLrdGhu2PZHs8RzJ/BrsqLHjgfIgaqsl6qam0Kbt7AUN
-C/KUY5iTAycH2pgRJBSZKEKNGGfX+XMw0EJLM4XgwKrtHtiLveuuY83rJvJqZryp
-F+429Iu+pgjt6Tj3Pv45lqsdPrEnFnefdQIDAQAB
+MIIBCgKCAQEA7dtsXZSgXuUs/SP2zujvnVH3oQ9GuWXJ7QWigh6AouEEnZhpewjE
+i/SB7y0YOfG+pHqFtyeLYt32bFpYNlUJWDWC30Vj/ql7H/C65WSXziNuHC5NVcAt
+S5U37H8MC6qkFIqAc0VsNJGBYE9L5ZpPSwwuNJ8DunNzfTO3dMZXFR9dRu7LoHLk
+zXx9S8bC4QBJvA1ZYwN/fLenkZY4w4qijoLem2Uw0fQRBme/+AbUFh7TyMairuP8
+uLmnaqf4y/1Q2TcaWbSQvBDTL7X+msa9Znh//5ipDorIQA9oWvy6KQjNWJci9v53
+mcRaOkQzE20P7QT4AX8dlISSHUlRlHIxgwIDAQAB
 -----END RSA PUBLIC KEY-----
 ";
 
 pub(super) fn test_rsa() -> rsa::PublicKey {
     parse_public_key(RSA_PEM.as_bytes()).unwrap()
+}
+
+fn test_rsa_private() -> rsa::PrivateKey {
+    let blocks = akio_crypto::pem::decode(RSA_PRIVATE_PEM.as_bytes()).unwrap();
+    rsa::PrivateKey::from_pkcs1_der(&blocks[0].1).unwrap()
 }
 
 pub(super) const FAKE_CAPS: u32 = CAP_LONG_PASSWORD
@@ -376,6 +410,22 @@ impl Fake {
         if r.bad {
             self.error("fake: a malformed handshake response");
         }
+    }
+
+    /// Reads a password encrypted as the client does: RSA-OAEP (SHA-1) of the password and a
+    /// NUL, XORed with the scramble.
+    pub(super) fn decrypt(&self, b: &[u8]) -> String {
+        let Ok(mut plain) = test_rsa_private().decrypt_oaep(rsa::HashAlg::Sha1, b, b"") else {
+            self.error("fake: decrypting");
+            return String::new();
+        };
+        for (i, c) in plain.iter_mut().enumerate() {
+            *c ^= self.scramble[i % self.scramble.len()];
+        }
+        if plain.last() == Some(&0) {
+            plain.pop();
+        }
+        String::from_utf8_lossy(&plain).into_owned()
     }
 
     /// Sends an OK packet.

@@ -142,15 +142,19 @@ fn login_caching_sha2() {
             },
             "",
         ),
-        // RSA-OAEP waits for akio's A329: the key given or retrieved is refused, naming it.
         (
             "full with the key given",
             Some(|c| c.server_public_key = Some(test_rsa())),
             |f| {
                 f.write(&[1, CACHING_FULL_AUTH]);
-                f.read();
+                let p = f.read();
+                let pw = f.decrypt(&p);
+                if pw != "pw" {
+                    f.error(format!("password {pw:?}"));
+                }
+                f.ok(0, 0, 0);
             },
-            "A329",
+            "",
         ),
         (
             "full with the key retrieved",
@@ -164,9 +168,14 @@ fn login_caching_sha2() {
                 let mut b = vec![1];
                 b.extend_from_slice(RSA_PEM.as_bytes());
                 f.write(&b);
-                f.read();
+                let p = f.read();
+                let pw = f.decrypt(&p);
+                if pw != "pw" {
+                    f.error(format!("password {pw:?}"));
+                }
+                f.ok(0, 0, 0);
             },
-            "A329",
+            "",
         ),
         (
             "full without a key",
@@ -302,16 +311,27 @@ fn login_switches() {
                 let mut b = vec![1];
                 b.extend_from_slice(RSA_PEM.as_bytes());
                 f.write(&b);
-                f.read();
+                let p = f.read();
+                let pw = f.decrypt(&p);
+                if pw != "pw" {
+                    f.error(format!("password {pw:?}"));
+                }
+                f.ok(0, 0, 0);
             },
-            "A329",
+            "",
         ),
         (
             "sha256 first, the key given",
             PLUGIN_SHA256,
             Some(|c| c.server_public_key = Some(test_rsa())),
-            |f| f.ok(0, 0, 0),
-            "A329",
+            |f| {
+                let pw = f.decrypt(&f.auth.clone());
+                if pw != "pw" {
+                    f.error(format!("password {pw:?}"));
+                }
+                f.ok(0, 0, 0);
+            },
+            "",
         ),
         (
             "sha256 over TLS",
@@ -508,6 +528,9 @@ fn public_keys() {
         encrypt_password(&[b'p'; 300], b"s", &test_rsa()),
         "too long",
     );
-    // One that fits, which waits for akio's RSA-OAEP.
-    assert_err(encrypt_password(b"pw", b"s", &test_rsa()), "A329");
+    // One that fits: as long as the key.
+    assert_eq!(
+        encrypt_password(b"pw", b"s", &test_rsa()).unwrap().len(),
+        256
+    );
 }

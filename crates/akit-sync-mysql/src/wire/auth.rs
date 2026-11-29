@@ -327,8 +327,8 @@ pub(crate) fn scramble_sha256(pw: &[u8], scramble: &[u8]) -> Vec<u8> {
     s3.iter().zip(s1.iter()).map(|(a, b)| a ^ b).collect()
 }
 
-/// The password and a NUL, XORed with the scramble, encrypted with RSA-OAEP (SHA-1): akio has
-/// no RSA-OAEP yet (akio's A329), so it is refused, past the checks fit makes first.
+/// The password and a NUL, XORed with the scramble, encrypted with RSA-OAEP (SHA-1, MGF1
+/// SHA-1, no label) under the server's key.
 pub(crate) fn encrypt_password(
     pw: &[u8],
     scramble: &[u8],
@@ -337,16 +337,19 @@ pub(crate) fn encrypt_password(
     if scramble.is_empty() {
         return Err(Error::Malformed("no scramble".to_owned()));
     }
-    // OAEP with SHA-1 takes at most the key's size less 42 bytes.
-    let room = key.signature_len().saturating_sub(42);
-    if pw.len().saturating_add(1) > room {
-        return Err(Error::Other(
-            "encrypting the password: the message is too long for the RSA key".to_owned(),
-        ));
+    let mut plain = with_nul(pw);
+    for (c, s) in plain.iter_mut().zip(scramble.iter().cycle()) {
+        *c ^= s;
     }
-    Err(Error::Other(
-        "encrypting the password with the server's RSA key needs RSA-OAEP, which akio does not have yet (akio's A329): use TLS".to_owned(),
-    ))
+    key.encrypt_oaep(rsa::HashAlg::Sha1, &plain, b"")
+        .map_err(|e| match e {
+            akio_crypto::Error::InvalidLength => Error::Other(format!(
+                "encrypting the password: the message is too long for the RSA key ({} bytes, at most {})",
+                plain.len(),
+                key.max_oaep_len(rsa::HashAlg::Sha1)
+            )),
+            e => Error::Other(format!("encrypting the password: {e}")),
+        })
 }
 
 /// Reads an RSA public key in PEM (`PUBLIC KEY` or `RSA PUBLIC KEY`), as the server's status

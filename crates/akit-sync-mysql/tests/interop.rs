@@ -12,9 +12,9 @@
 //! Without them each test says why and passes, unless `AKIT_SYNC_INTEROP=required`. Every wait
 //! is bounded: each wait for a server by the connection's timeout, each loop by a deadline.
 //!
-//! Where akit differs from fit: RSA-OAEP waits for akio's A329, so the full authentication
-//! without TLS fails naming it; MySQL 5.7's image offers TLS only with RSA and DHE key exchange,
-//! which akio-tls has not, so on 5.7 TLS fails with a TLS error and the rest runs in the clear.
+//! Where akit differs from fit: MySQL 5.7's image offers TLS only with RSA and DHE key exchange,
+//! which akio-tls has not, so on 5.7 TLS fails with a TLS error and the rest runs in the clear
+//! (its `sha256_password` user logging in with the server's RSA key).
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -330,7 +330,7 @@ fn mysql_authentication() {
             if *plugin == "mysql_native_password" {
                 check(s.config(name, PW), name);
             } else {
-                // Without TLS: the server's key, retrieved or given, needs RSA-OAEP (A329).
+                // Without TLS: the server's key, retrieved or given.
                 flush(&mut root);
                 let e = dial(s.config(name, PW)).unwrap_err();
                 assert!(
@@ -338,31 +338,34 @@ fn mysql_authentication() {
                     "{}: {name}: no TLS and no key: {e}",
                     s.name
                 );
-                let e = dial(Config {
-                    allow_public_key_retrieval: true,
-                    ..s.config(name, PW)
-                })
-                .unwrap_err();
-                assert!(e.to_string().contains("A329"), "{}: {name}: {e}", s.name);
+                check(
+                    Config {
+                        allow_public_key_retrieval: true,
+                        ..s.config(name, PW)
+                    },
+                    name,
+                );
+                flush(&mut root);
                 let key = parse_public_key(&pub_text)
                     .unwrap_or_else(|e| panic!("{}: the server's key: {e}", s.name));
-                let e = dial(Config {
-                    server_public_key: Some(key),
-                    ..s.config(name, PW)
-                })
-                .unwrap_err();
-                assert!(e.to_string().contains("A329"), "{}: {name}: {e}", s.name);
+                check(
+                    Config {
+                        server_public_key: Some(key),
+                        ..s.config(name, PW)
+                    },
+                    name,
+                );
                 if *plugin == "caching_sha2_password" {
-                    // The fast path needs neither, once TLS has filled the cache.
-                    check(s.secure(name, PW), name);
+                    // The fast path needs neither.
                     check(s.config(name, PW), name);
                 }
             }
-            if s.no_tls() && *plugin != "mysql_native_password" {
-                // Without TLS the client stops before the server can refuse it (A329).
-                continue;
-            }
-            let e = dial(s.secure(name, "wrong")).unwrap_err();
+            // Without TLS (5.7), the key retrieved lets the server see the wrong password.
+            let e = dial(Config {
+                allow_public_key_retrieval: s.no_tls(),
+                ..s.secure(name, "wrong")
+            })
+            .unwrap_err();
             assert_eq!(
                 e.server().map(|x| x.code),
                 Some(1045),

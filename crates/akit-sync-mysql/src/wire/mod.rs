@@ -1,8 +1,9 @@
 //! A client of MySQL's and MariaDB's protocol (fit's `sync/mysql/wire`, I179): a connection's
 //! handshake, TLS, the password plugins `mysql_native_password`, `caching_sha2_password` (its
-//! fast path, and its full authentication over TLS), `sha256_password` and
-//! `mysql_clear_password`, text queries and their result sets, prepared statements with the
-//! binary protocol, multi-row inserts with parameters, transactions, and the replica's commands.
+//! fast path, and its full authentication over TLS or with the server's RSA key),
+//! `sha256_password` and `mysql_clear_password`, text queries and their result sets, prepared
+//! statements with the binary protocol, multi-row inserts with parameters, transactions, and the
+//! replica's commands.
 //!
 //! A [`Conn`] is a blocking connection for one thread at a time (a pipeline's, never an I/O
 //! thread: rule 1), over akit-sync-net's [`Io`]: akio dials it and its I/O thread fills a bounded
@@ -24,8 +25,7 @@
 //!
 //! Left out, as fit leaves them: compression, `LOAD DATA LOCAL` (answered with an empty file and
 //! refused), `CLIENT_MULTI_STATEMENTS`, `COM_STMT_SEND_LONG_DATA`, cursors, connection
-//! attributes and session tracking. The RSA encryption of a password without TLS waits for
-//! akio's RSA-OAEP (akio's A329): until then that full authentication is refused.
+//! attributes and session tracking.
 
 use std::fmt;
 use std::time::{Duration, Instant};
@@ -94,7 +94,7 @@ pub struct Config {
     /// The name the server's certificate is verified for: the address's host when empty.
     pub server_name: String,
     /// The server's RSA key, for `caching_sha2_password`'s and `sha256_password`'s full
-    /// authentication without TLS (which needs akio's RSA-OAEP, A329: refused until then).
+    /// authentication without TLS: the password is sent encrypted with it (RSA-OAEP).
     pub server_public_key: Option<rsa::PublicKey>,
     /// Lets the client ask the server for its RSA key when it needs one and has none, which a
     /// man in the middle can answer with a key of its own.
