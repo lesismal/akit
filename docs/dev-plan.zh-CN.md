@@ -2560,6 +2560,58 @@ akio 的异步客户端）；线协议用 Rust 自己实现，不用驱动（需
   I167。
 - **状态**：done（2026-11-30）；见进展日志。
 
+### 数据库协议的网络（I188 至 I190b、I206 至 I208）
+
+MongoDB 和 SQL Server 的源与目标像消息系统那样（见下）通过 `akit-sync-net` 连接服务器：由角色的 akio
+engine 拨出的连接，由连接器的线程在期限内读写，`Ctx` 结束时中断等待。TLS 也在该线程上运行，基于连接之上的
+akio `BlockingTls`（akit 的 A328，akio 的 ADR-201）：MongoDB 从一开始就是 TLS，SQL Server 在其 pre-login 包内
+（TDS 7.4）或最先（TDS 8）。每种协议都按 fit 的实现用 Rust 写在各自的 crate 里（没有驱动、没有异步运行时，规则
+16）；互通测试在基准主机的 Docker 中运行，单元测试像 fit 一样针对进程内的假服务器。
+
+### I188 同步：MongoDB 客户端，BSON 与 OP_MSG
+
+- **做**：fit 的 I181，放在 `akit-sync-mongo` 的 `wire` 中：BSON 与记录值互转（无对应的类型标记为规范扩展
+  JSON，该形状的 map 写回为其类型；整数为 int64，小数精确地为 decimal128 否则拒绝，时间为 UTC 毫秒），带段的
+  `OP_MSG` 并读取校验和，经 `OP_MSG` 的 `hello`，按 fit 的方式寻找主节点（种子，然后服务器给出的成员，在选择超时内
+  按 100 毫秒到 1 秒的轮次；没有监视线程：连接出错或收到非主节点应答时重新寻找），命令最多发送两次，到主节点的
+  有界连接池（`max_conns`，4），游标占用其连接，`getMore`，不带 SASLprep 的 SCRAM-SHA-256（每个客户端保存加盐
+  密码），TLS，拒绝 4.2 以前的服务器，每次往返都有超时，读取应答前检查其大小，带 fit 选项的 `mongodb://` 连接串
+  （其他选项拒绝）。
+- **完成标准**：fit 的 `sync/mongo/wire` 测试移植后通过，针对进程内假服务器（另有 BSON 模糊测试目标）；在基准主机
+  的 Docker 中与 MongoDB 6、7、8 的副本集互通，经 TLS 和 SCRAM，主节点降级后能跟上新主节点。
+- **涉及**：`akit-sync-mongo`（新）。
+- **fit**：`sync/mongo/wire`；I181。
+- **状态**：进行中（2026-11-30）。
+
+### I189 同步：MongoDB 作为源
+
+- **做**：fit 的 I182：源 `mongo`，集合、数据库（对 `ns.coll` 的 `$match`）或整个部署的变更流，`fullDocument` 为
+  `updateLookup` 或 `whenAvailable`；键为 `{"_id": ...}`；位置采用记录的规范 JSON（`{"token": ...}`，快照期间为流的
+  起始令牌、命名空间和最后的 `_id`）；先取得流的起始令牌，再按 `_id` 用 `find` 在 `_id` 索引上的 `min` 和 `max`
+  读快照，读关注为 `majority`；由 `lsid` 和 `txnNumber` 得到事务；`drop`、`rename` 和 `dropDatabase` 为 `ddl` 记录；
+  游标原地恢复最多五次；oplog 已丢失的令牌或 invalidate 为错误，要求新的快照；作业的分块来自 `count` 和排序后的
+  `$sample`（`chunk_documents`，100,000）。
+- **完成标准**：fit 的 `sync/mongo` 源测试移植后针对假服务器通过；互通：快照之后的各类变更和经 TLS 的事务、从某个
+  位置重启、drop 与 invalidate、主节点降级、随机终止下的复制最终一致、作业的分块。
+- **涉及**：`akit-sync-mongo`、`akit-config`（`sync/mongo.rs`）、`akit`、`tests/compat`、`docs/reference`。
+- **fit**：`sync/mongo/source.go`；I182。
+- **状态**：计划中。
+
+### I190、I190b 同步：MongoDB 作为目标；一套 MongoDB 连接参数
+
+- **做**：fit 的 I183 和 I183b：目标 `mongo`，按 `_id` 替换式 upsert 的 `update` 和 `limit: 1` 的 `delete`，无序，每批
+  只发送每个文档的最后一条记录，失败文档的那一段按顺序重写，使错误指明确切的记录；文档的写错误为永久错误，除非其
+  代码表明可以通过；写关注（`w`、`journal`、`write_timeout`；拒绝 `w: 0`）；命名空间的数据库与集合，`database` 和
+  `collection` 可覆盖；基于客户端连接池的并行目标。源和目标从一开始就共用一套连接参数（fit 的 I183b：`uri` 或
+  `hosts`、`replica_set`、`username`、`password_env`、`auth_source`、`tls`、`ca_file`、`cert_file`、`key_file`、
+  `server_name`、`connect_timeout`、`timeout`、`max_conns`；`uri` 中不得有密码）。
+- **完成标准**：fit 的目标测试移植后通过；互通：随机分批写入、并从更早的记录重写的变更，最终与变更结果一致；
+  `generate` 的记录经随机终止的流水线后与不终止的运行相同；包含所有 BSON 类型的集合逐字节复制；验证器的拒绝为
+  永久错误；连接测试；MongoDB 到 MongoDB。
+- **涉及**：`akit-sync-mongo`、`akit-config`（`sync/mongo.rs`）、`tests/compat`、`docs/reference`。
+- **fit**：`sync/mongo/sink.go`、`sync/mongo/conn.go`；I183、I183b。
+- **状态**：计划中。
+
 ### 消息系统的网络（I191 至 I205）
 
 消息系统的源和目标通过 akit 的一层客户端 `akit-sync-net` 连接服务器，它为这些连接器先写出，由它们的 crate 共用：
@@ -2667,4 +2719,58 @@ akio 的异步客户端）；线协议用 Rust 自己实现，不用驱动（需
   和 EMQX 5 互通：流水线被杀期间发布的 QoS 1 消息在重启后全部到达，QoS 2 每条一次。
 - **涉及**：`akit-sync-mqtt`（新）、`akit-config`（`sync/mqtt.rs`）、`akit`、`tests/compat`、`docs/reference`。
 - **fit**：`sync/mqtt`；I214。
+- **状态**：计划中。
+
+### I206 同步：SQL Server 客户端，TDS、认证与查询
+
+- **做**：fit 的 I215，放在 `akit-sync-mssql` 的 `wire` 中：TDS 7.4 的 pre-login 和带 SQL 认证的 LOGIN7；加密
+  `on`（TLS 1.2 放在 pre-login 的包内，每包一条记录，校验证书）、`strict`（TDS 8：TLS 在最先，ALPN `tds/8.0`）或
+  `off`（不加密；要求加密的服务器被拒绝），从不只加密登录；批处理和带类型参数的 `sp_executesql`（类型按 fit 由记录
+  的值得出），带返回状态和输出参数的存储过程，逐行读取的结果集，涵盖所有列类型（fit 的值类型：整数 int64，decimal
+  与 money 为精确文本，日期时间为 UTC 或其偏移，`uniqueidentifier`，max 类型的 PLP 流，`sql_variant`，1252 与
+  UTF-8 代码页的 varchar），批量加载（`INSERT BULK`，用表自己的列类型和排序规则），通过 SQL 的事务，每个请求的头中
+  带上 ENVCHANGE 给出的事务描述符，用 attention 取消（10 秒内读取其应答），每次等待和写入都受 `timeout` 限制；Azure
+  的路由 ENVCHANGE 跟随一次。
+- **完成标准**：fit 的 `sync/mssql/wire` 测试移植后针对进程内假服务器通过（pre-login 内的 TLS 和 TDS 8 的 TLS，所有
+  类型双向，每种 token 被截断，attention 应答迟到或不应答，服务器在结果中途关闭或沉默）；在 Docker 中与 SQL Server
+  2019 和 2022（`strict` 用 2025）互通：所有类型往返一致，批量加载，被取消的 `WAITFOR` 在服务器上不留请求，结果中途
+  被杀的会话报错而不是挂起。
+- **涉及**：`akit-sync-mssql`（新）。
+- **fit**：`sync/mssql/wire`；I215。
+- **状态**：计划中。
+
+### I206b 同步：SQL Server 的 Windows 与 Entra ID 认证
+
+- **做**：fit 的 I215 其余部分：参数 `auth`（`method` 为 `kerberos`、`ntlm` 或 `entra`，各有自己的参数）；SPNEGO 中带
+  双向认证的 Kerberos（AS-REQ 用密码加加密时间戳预认证或用 keytab，TGS-REQ，AP-REQ 和 AP-REP；只用 AES 与
+  HMAC-SHA1，经 TCP 连 KDC），像 fit 一样在 akit 中实现，基于 akio-crypto；NTLMv2；安全令牌方式的 Entra ID（服务主体的
+  密钥或证书断言、托管标识，或来自环境变量或文件的令牌），令牌保留到过期前五分钟，经 akio 的 HTTP 客户端获取。
+  akio-crypto 缺少的部分提为 akio API 请求。
+- **完成标准**：fit 的 `krb5`、NTLM 和 Entra 测试移植后通过（RFC 3961/3962 的向量、进程内的 KDC 和 acceptor、
+  MS-NLMP 的向量、假令牌端点）；像 fit 一样与 MIT KDC 和 SQL Server 2022 互通（检查 AP-REP）。
+- **涉及**：`akit-sync-mssql`、`akit-config`（`sync/mssql.rs`）。
+- **fit**：`sync/mssql/wire/krb5`、`ntlm.go`、`entra.go`；I215。
+- **状态**：计划中。
+
+### I207 同步：SQL Server 作为源
+
+- **做**：fit 的 I216：源 `mssql`，按 LSN 轮询 CDC 变更表（`cdc.fn_cdc_get_all_changes_*`）得到变更，每个事务的变更
+  放在一起，LSN 存入检查点，跟随表的两个捕获实例，接纳新加入 CDC 的表，DDL 来自 `cdc.ddl_history`；更轻量的变更跟踪
+  选项（键，回读行）；按键无锁读取每张表的快照（开启时用快照隔离），在快照前读到的 LSN 处交接；其他代码页的 varchar
+  在查询中转换为 nvarchar，CDC 会丢字符时在发现阶段告警；检查 CDC 是否开启，错误中给出开启它的 SQL；作业按键范围分块。
+- **完成标准**：fit 的 `sync/mssql` 源测试移植后针对假服务器通过；与 SQL Server 2019 和 2022 互通：写入下的快照及
+  之后的变更在随机终止后与表一致，CDC 和变更跟踪都如此；运行中被捕获的表被完整读取并跟随；新增列为 DDL 记录；未被
+  捕获的表使连接测试失败并给出 `sp_cdc_enable_table` 调用。
+- **涉及**：`akit-sync-mssql`、`akit-config`（`sync/mssql.rs`）、`akit`、`tests/compat`、`docs/reference`。
+- **fit**：`sync/mssql/source.go`、`snapshot.go`、`cdc.go`、`ct.go`；I216。
+- **状态**：计划中。
+
+### I208 同步：SQL Server 作为目标
+
+- **做**：fit 的 I217：目标 `mssql`，按键的 `MERGE` upsert 和删除，成段插入用批量加载，读取表的列并把值转换为
+  列类型，检查点保存在目标自己的表中、与批次在同一事务内从而恰好一次，作业使用并行目标。
+- **完成标准**：fit 的目标测试移植后通过；互通：随机分批并从更早记录重写的变更最终与变更结果一致，随机终止的流水线
+  与不终止的运行相同，所有类型复制一致，SQL Server 到 SQL Server。
+- **涉及**：`akit-sync-mssql`、`akit-config`（`sync/mssql.rs`）、`tests/compat`、`docs/reference`。
+- **fit**：`sync/mssql/sink.go`；I217。
 - **状态**：计划中。

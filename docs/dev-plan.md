@@ -3089,6 +3089,74 @@ iterations port the harness and leave the runs to those tasks.
   `cli/sync.go`; I167.
 - **Status**: done (2026-11-30); see the progress log.
 
+### The database wires' network (I188 to I190b, I206 to I208)
+
+MongoDB's and SQL Server's sources and sinks reach their servers through `akit-sync-net`, as the
+message systems' do (below): a connection dialled by the role's akio engine, read and written by
+the connector's thread within deadlines, its `Ctx` interrupting a wait. TLS runs on that thread
+too, on akio's `BlockingTls` over the connection (akit's A328, akio's ADR-201): MongoDB's from
+the start, SQL Server's inside its pre-login packets (TDS 7.4) or first (TDS 8). Each wire is
+written in Rust in its crate, from fit's (no drivers, no async runtime, rule 16); interop runs on
+the benchmark host in Docker, unit tests against in-process fakes of each server, as fit's do.
+
+### I188 Sync: a MongoDB client, BSON and OP_MSG
+
+- **Do**: fit's I181 in `akit-sync-mongo`'s `wire`: BSON to and from the record's values (types
+  with no match tagged as canonical extended JSON, a map of that shape written back as its type;
+  integers int64, decimals exact as decimal128 or refused, times UTC milliseconds), `OP_MSG` with
+  sections and checksums read, `hello` over `OP_MSG` and the primary found as fit finds it (the
+  seeds, then the members a server names, rounds of 100 ms to 1 s for the selection timeout; no
+  monitoring thread: looked for again on a connection's error or a not-primary answer), a command
+  sent at most twice, a bounded pool of connections to the primary (`max_conns`, 4) with cursors
+  holding theirs, `getMore`, SCRAM-SHA-256 without SASLprep (the salted password kept per client),
+  TLS, servers before 4.2 refused, timeouts on every round trip and an answer's size checked before
+  it is read, `mongodb://` connection strings with fit's options (others refused).
+- **Done when**: fit's `sync/mongo/wire` tests pass ported, against an in-process fake server (a
+  BSON fuzz target too); interop with replica sets of MongoDB 6, 7 and 8 in Docker on the
+  benchmark host, over TLS with SCRAM, a stepped-down primary followed.
+- **Touches**: `akit-sync-mongo` (new).
+- **fit**: `sync/mongo/wire`; I181.
+- **Status**: in progress (2026-11-30).
+
+### I189 Sync: MongoDB as a source
+
+- **Do**: fit's I182: the source `mongo`, change streams of a collection, a database (a `$match`
+  on `ns.coll`) or the deployment with `fullDocument` `updateLookup` or `whenAvailable`; the key
+  `{"_id": ...}`; positions in the record's canonical JSON (`{"token": ...}`, and during the
+  snapshot the stream's start token, the namespace and the last `_id`); a snapshot by `_id` with
+  `find`'s `min` and `max` on the `_id` index, read concern `majority`, after the stream's start
+  token is taken; transactions from `lsid` and `txnNumber`; `drop`, `rename` and `dropDatabase` as
+  `ddl` records; cursors resumed in place up to five times; a token the oplog lost or an invalidate
+  an error asking for a new snapshot; a job's chunks from `count` and a sorted `$sample`
+  (`chunk_documents`, 100,000).
+- **Done when**: fit's `sync/mongo` source tests pass ported against the fake; interop: a snapshot
+  then every kind of change and a transaction over TLS, a restart from a position, a drop and an
+  invalidate, a stepped-down primary, a copy across random kills converging, a job's chunks.
+- **Touches**: `akit-sync-mongo`, `akit-config` (`sync/mongo.rs`), `akit`, `tests/compat`,
+  `docs/reference`.
+- **fit**: `sync/mongo/source.go`; I182.
+- **Status**: planned.
+
+### I190, I190b Sync: MongoDB as a sink; one set of MongoDB connection params
+
+- **Do**: fit's I183 and I183b: the sink `mongo`, `update` with replace-upserts by `_id` and
+  `delete` with `limit: 1`, unordered, only each document's last record of a batch sent, a failed
+  document's run written again in order so the error names the exact record; a document's write
+  errors permanent unless their code may pass; write concern (`w`, `journal`, `write_timeout`;
+  `w: 0` refused); the namespace's database and collection, `database` and `collection` over
+  them; a parallel sink on the client's pool. One set of connection params for the source and the
+  sink from the start (fit's I183b: `uri` or `hosts`, `replica_set`, `username`, `password_env`,
+  `auth_source`, `tls`, `ca_file`, `cert_file`, `key_file`, `server_name`, `connect_timeout`,
+  `timeout`, `max_conns`; no password in `uri`).
+- **Done when**: fit's sink tests pass ported; interop: changes written in random batches and again
+  from earlier records ending as the changes leave them, `generate`'s records through a pipeline
+  killed at random points equal to a run without kills, a collection of every BSON type copied
+  byte for byte, a validator's refusal permanent, the connection test; MongoDB-to-MongoDB.
+- **Touches**: `akit-sync-mongo`, `akit-config` (`sync/mongo.rs`), `tests/compat`,
+  `docs/reference`.
+- **fit**: `sync/mongo/sink.go`, `sync/mongo/conn.go`; I183, I183b.
+- **Status**: planned.
+
 ### The message systems' network (I191 to I205)
 
 The message systems' sources and sinks reach their servers through one client layer of akit's,
@@ -3227,4 +3295,76 @@ the host's lock rules; unit tests run against in-process fakes of each server, a
 - **Touches**: `akit-sync-mqtt` (new), `akit-config` (`sync/mqtt.rs`), `akit`, `tests/compat`,
   `docs/reference`.
 - **fit**: `sync/mqtt`; I214.
+- **Status**: planned.
+
+### I206 Sync: a SQL Server client, TDS, authentication and queries
+
+- **Do**: fit's I215 in `akit-sync-mssql`'s `wire`: TDS 7.4 pre-login and LOGIN7 with SQL
+  authentication; encryption `on` (TLS 1.2 inside the pre-login's packets, one record a packet,
+  the certificate verified), `strict` (TDS 8: TLS first, ALPN `tds/8.0`) or `off` (none; a server
+  that requires it refused), never login-only; batches and `sp_executesql` with typed parameters
+  (fit's types from the record's values), stored procedures with their return status and output
+  parameters, result sets row by row with every column type (fit's value types: integers int64,
+  decimals and money exact text, dates and times in UTC or their offset, `uniqueidentifier`, PLP
+  streams of the max types, `sql_variant`, varchar of the 1252 and UTF-8 code pages), bulk load
+  (`INSERT BULK` with the table's own column types and collations), transactions through SQL
+  with the descriptor from ENVCHANGE in every request's headers, cancellation by attention (its
+  answer read within 10 s), `timeout` on every wait and write; Azure's routing ENVCHANGE followed
+  once.
+- **Done when**: fit's `sync/mssql/wire` tests pass ported against an in-process fake server (TLS
+  inside the pre-login and TDS 8's, every type both ways, every token cut short, attentions
+  answered late or never, a server closing or silent mid-result); interop with SQL Server 2019 and
+  2022 in Docker (and 2025 for `strict`): every type round-trips, bulk load, a cancelled `WAITFOR`
+  leaving no request on the server, a session killed mid-result an error, not a hang.
+- **Touches**: `akit-sync-mssql` (new).
+- **fit**: `sync/mssql/wire`; I215.
+- **Status**: planned.
+
+### I206b Sync: SQL Server's Windows and Entra ID authentication
+
+- **Do**: the rest of fit's I215: the param `auth` (`method` `kerberos`, `ntlm` or `entra`, each
+  with its own params); Kerberos in SPNEGO with mutual authentication (AS-REQ by password with
+  encrypted-timestamp pre-authentication or by keytab, TGS-REQ, AP-REQ and AP-REP; AES with
+  HMAC-SHA1 only, TCP to the KDC), written in akit as fit writes it, on akio-crypto; NTLMv2;
+  Entra ID by the security token flavour (a service principal's secret or certificate assertion,
+  a managed identity, or a token from an env var or file), tokens kept until five minutes before
+  they expire, through akio's HTTP client. What akio-crypto lacks is an akio API request.
+- **Done when**: fit's `krb5`, NTLM and Entra tests pass ported (RFC 3961/3962's vectors, an
+  in-process KDC and acceptor, MS-NLMP's vectors, fake token endpoints); interop against an MIT KDC
+  and SQL Server 2022 as fit's (the AP-REP checked).
+- **Touches**: `akit-sync-mssql`, `akit-config` (`sync/mssql.rs`).
+- **fit**: `sync/mssql/wire/krb5`, `ntlm.go`, `entra.go`; I215.
+- **Status**: planned.
+
+### I207 Sync: SQL Server as a source
+
+- **Do**: fit's I216: the source `mssql`, changes from CDC's change tables
+  (`cdc.fn_cdc_get_all_changes_*`) polled by LSN, each transaction's changes together, the LSN in
+  the checkpoint, two capture instances of a table followed, a table added to CDC picked up, DDL
+  from `cdc.ddl_history`; change tracking as the lighter option (keys, rows read back); a
+  snapshot of each table by key without locks (snapshot isolation where on), handed over at the
+  LSN read before it; varchar of other code pages cast to nvarchar in its queries, with a warning
+  at discovery where CDC loses characters; a check that CDC is on, with the SQL that turns it on
+  in its error; a job's chunks by key ranges.
+- **Done when**: fit's `sync/mssql` source tests pass ported against the fake; interop with SQL
+  Server 2019 and 2022: a snapshot under writes and the changes after it equal to the table
+  across kills, by CDC and by change tracking; a table captured while running read whole and
+  followed; a column added a DDL record; a table not captured failing the connection test with the
+  `sp_cdc_enable_table` call.
+- **Touches**: `akit-sync-mssql`, `akit-config` (`sync/mssql.rs`), `akit`, `tests/compat`,
+  `docs/reference`.
+- **fit**: `sync/mssql/source.go`, `snapshot.go`, `cdc.go`, `ct.go`; I216.
+- **Status**: planned.
+
+### I208 Sync: SQL Server as a sink
+
+- **Do**: fit's I217: the sink `mssql`, `MERGE` upserts and deletes by key, bulk load for runs of
+  inserts, the table's columns read and values cast to them, exactly once with the checkpoint kept
+  in the sink's own table in the batch's transaction, a parallel sink for jobs.
+- **Done when**: fit's sink tests pass ported; interop: changes in random batches written again
+  from earlier records ending as the changes leave them, a pipeline killed at random points equal
+  to a run without kills, every type copied, SQL Server to SQL Server.
+- **Touches**: `akit-sync-mssql`, `akit-config` (`sync/mssql.rs`), `tests/compat`,
+  `docs/reference`.
+- **fit**: `sync/mssql/sink.go`; I217.
 - **Status**: planned.
