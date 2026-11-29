@@ -947,9 +947,13 @@ fn tcp_engine_listener(
         Some(b) => l.backend(b.clone()),
         None => l,
     };
-    // Named only when chosen, too: akio's default follows `AKIO_DEFAULT_SCHEDULING`.
+    // Named only when chosen, too: akio's default follows `AKIO_DEFAULT_SCHEDULING`. io_uring
+    // runs event loops whatever the config says: akio refuses work stealing on a backend named
+    // io_uring (one its `AKIO_DEFAULT_BACKEND` picks falls back by itself).
+    let uring = matches!(backend, Some(Backend::IoUring(_)));
     let l = match engine.scheduling {
         Some(akit_config::Scheduling::EventLoops) => l.scheduling(akio::Scheduling::EventLoops),
+        Some(akit_config::Scheduling::WorkStealing) if uring => l,
         Some(akit_config::Scheduling::WorkStealing) => l.scheduling(
             akio::Scheduling::WorkStealing(akio::WorkStealingConfig::default()),
         ),
