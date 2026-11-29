@@ -349,6 +349,22 @@
     "bittorrent.client.rss.rules[].exclude": {
       "en": "As `patterns`: `re:` takes akio's regular expressions, without Unicode or POSIX classes (akio's A326).",
       "zh": "与 `patterns` 相同：`re:` 使用 akio 的正则表达式，不支持 Unicode 类和 POSIX 类（akio 的 A326）。"
+    },
+    "sync.pipelines[].transforms[]<wasm>.params.instances": {
+      "en": "akit makes the instances when the transform loads, each initialized, rather than as they are needed (akio-wasm's pool), and again after a call that failed.",
+      "zh": "akit 在转换加载时就创建并初始化全部实例，而不是按需创建（akio-wasm 的实例池）；调用失败后再重新创建。"
+    },
+    "sync.pipelines[].source<wasm>.params.allow_hosts": {
+      "en": "akit's client follows no redirect, which could lead past these hosts, and refuses a URL with user information; a request's JSON, its body included, is at most 16 MiB.",
+      "zh": "akit 的客户端不跟随重定向（重定向可能越过这些主机），并拒绝带用户信息的 URL；一个请求的 JSON（含请求体）最多 16 MiB。"
+    },
+    "sync.pipelines[].sinks[].sink<wasm>.params.allow_hosts": {
+      "en": "akit's client follows no redirect, which could lead past these hosts, and refuses a URL with user information; a request's JSON, its body included, is at most 16 MiB.",
+      "zh": "akit 的客户端不跟随重定向（重定向可能越过这些主机），并拒绝带用户信息的 URL；一个请求的 JSON（含请求体）最多 16 MiB。"
+    },
+    "sync.pipelines[].dead_letter.sink<wasm>.params.allow_hosts": {
+      "en": "akit's client follows no redirect, which could lead past these hosts, and refuses a URL with user information; a request's JSON, its body included, is at most 16 MiB.",
+      "zh": "akit 的客户端不跟随重定向（重定向可能越过这些主机），并拒绝带用户信息的 URL；一个请求的 JSON（含请求体）最多 16 MiB。"
     }
   }
 }

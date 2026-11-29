@@ -301,6 +301,8 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | **After 1.0: Sync** | | | |
 | I170 | Sync I: records, pipelines and checkpoints (fit's I163) | — | done |
 | I171 | Sync II: the built-in transforms (fit's I164) | I170 | done |
+| I172 | Sync III: WASM plugins for sync (fit's I165, I165b but its benchmark) | I170, I171 | done |
+| I172b | Sync III b: the WASM transform's benchmark (fit's I165b's) | I172 | todo |
 
 Status: `todo`, `doing` or `done`. The next free iteration number is I127 (I84 and I88, reserved for the
 ## Benchmark and optimization status
@@ -366,6 +368,7 @@ commit and result.
 | Console and encrypted store | I89–I93c | no | no (control plane) | The console is control plane (rule 24: no benchmark of its own), but it shares the host with the data plane. Same-run A/B, alternating rounds, of the fixed and proxy scenarios with and without a console being flooded with failed logins (bcrypt at cost 10 on its one-thread login pool, 16 waiting, the rest 503) and with a logged-in client polling `GET /api/m/admin/status` every second: the data plane's requests a second and p99 should not move. The console's own numbers, for the record: logins a second at costs 10 and 12; the workbench's first load (its 2.5 MB of files, from memory) over HTTP/1.1 and TLS. For I93: the store's key derivation at start (Argon2id at fit's 3, 64 MiB, 4 threads: time and peak memory), and a write's latency with a 4 MiB config (sealed, synced, renamed). |
 | Cluster management: the manager's poller and calls to members | I132–I139c | no | no (control plane) | Control plane (rule 24), sharing the host with the data plane. Same-run A/B, alternating rounds, of the fixed and proxy scenarios on a manager polling 256 stand-in members every second (`max_concurrency` 8, `/node` and `/status` each) against none, and on a member polled every second against one not polled: requests a second and p99 should not move. For the record: a poll round's time for 256 members; a rolling rollout over 50 members in batches of 10 with 5 s gates, end to end; the manager's memory with 256 members and their states. |
 | Sync: a pipeline's throughput | I170 | no | no (built, not measured) | The data plane off the hot path (rule 24): micro-benchmarks of `akit-sync`. A `generate` pipeline into one and two `memory` sinks and into `stdout` (to a null writer): records a second and CPU a record at batch sizes 1, 50 and 500 and transactions of 1 and 10; the canonical JSON of a record (write and read, allocations a record); the queue's bound under a stalled sink (records and bytes held, RSS flat); the checkpoint's write (temporary file, fsync, rename, directory sync) at `checkpoint_interval` 1 ms against 5 s. Against fit's `BenchmarkPipeline` (`sync/pipeline_bench_test.go`) on the same host. I171: the transforms' chain per record (fit's seven transforms in a chain on an update of every value kind: time and allocations a record, against fit's `BenchmarkChain`, `sync/transform_test.go`), and a pipeline with and without a chain. |
+| Sync: a WASM transform against the built-in, per record | I172, I172b | no | no (built, not measured) | The data plane off the hot path (rule 24): micro-benchmarks of `akit-sync`, fit's `BenchmarkSyncTransform`'s twin. A `wasm` transform renaming the namespace (fit's test plugin, mode `route`) against the built-in `route` doing the same, per record: time and the host's allocations, batches of 64 and 256, one instance and four, binary form and JSON (fit on the benchmark host: built-in 109 ns; binary form 3.38 / 1.15 µs on one / four instances for Go, 0.18 to 0.21 allocations; JSON 55.6 / 16.3 µs, 209 allocations). A `generate` pipeline through the `wasm` transform against one without, records a second. The plugin's start (Go's runtime in akio-wasm's interpreter) and its memory per instance. |
 | The assistant: model calls and the chat's stream | I160–I169 | no | no (control plane) | Control plane (rule 24), but its model calls and chats share the listeners' engine. Same-run A/B, alternating rounds, of the fixed and proxy scenarios while 4 chats stream from a stand-in model as fast as it can (one browser reading slowly) against none: requests a second and p99 should not move. For the record: a chat's memory while its browser stops reading (bounded by the watermark, decision row 102); the time to the first event of a chat with a stand-in that answers at once; MCP calls a second of one token at `max_concurrent_calls`. |
 | akio requests moved off their stopgaps (A12, A79, A45, A117, A30, A54, A29, A75, A78, A22, A170, A24, A49, A35, A148) | — (akio requests) | no | no (built, not measured) | Same-run A/B of the fixed and proxy scenarios, HTTP/1.1, h2c and h3, against main before these commits: the access log and metrics through the listener's response observer (`set_observed`, no allocation) against the boxed filter, and `limit_body` called on every request; the proxy's downloads framed by their length on HTTP/1.1 against chunked; layer 4 relays timed out by akio's per-connection idle timeout against akit's sweep (many idle connections); the sockmap relay through `akio::ebpf::Tunnel` (TCP throughput as root, as I51b's row); a health-check probe load on `akio::timer::after_send` against akit's old timer thread. |
 | BitTorrent: client and tracker, `bt_stream` | I151, I152, I154b, I155 | no | no (built, not measured) | Against fit's roles (fit with fit, akit with akit, and mixed), on loopback and between two hosts: one torrent's download in MiB a second from one seeder and from several (TCP and uTP, encrypted and plain), the disk pool's queue under a slow disk, a restart's time to seeding with resume data and without, memory per torrent and per peer; the tracker's announces a second over HTTP and UDP with 100,000 torrents and 500,000 peers, and its memory; fit's `bench/bt.sh` against anacrolix and libtorrent as fit's I205 ran it. `bt_stream` (I155): a downloaded torrent's file streamed whole and by ranges, in MiB a second and requests a second, against fit's `bt_stream` and nginx serving the same file; a file streamed while it downloads (time to first byte of a range whose pieces are missing, from one seeder); the memory and slots held by 1,000 slow clients. |
@@ -2961,3 +2964,58 @@ iterations port the harness and leave the runs to those tasks.
 - **Touches**: `akit-sync`, `docs/reference`.
 - **fit**: `sync/transform*.go`; I164.
 - **Status**: done (2026-11-29).
+
+### I172 Sync III: WASM plugins for sync
+
+- **Do**: fit's I165, and what of its I165b is not a benchmark: the transform, codec, source and
+  sink `wasm`, a WebAssembly plugin each, on akio-wasm's `InstancePool` (akio ADR-125), never an
+  I/O thread. The host module `akit_sync` beside the request ABI's `akit`, fit's `fit_sync`
+  renamed as decision 037 renames fit's request ABI (exports `akit_sync_transform`,
+  `akit_sync_decode`, `akit_sync_encode`, `akit_sync_poll`, `akit_sync_write`, `akit_sync_form`;
+  no fit alias); its host functions (`input`, `record_emit`, `records_emit`, `fail`, `output`,
+  `checkpoint`, `http_request`, `http_response`, `http_header`, `sleep`) and the request ABI's
+  `request_get(5)` and `log` in a sync call. A batch interface beside the per-record one
+  (`BatchTransform`, `Transform::as_batch`), the dispatcher putting what it holds through the
+  transforms one transform at a time (fit's `stages`); a transform's records split into calls of
+  `batch_records`, run on `instances` at once, a call that fails failing each of its records,
+  which `on_error` takes. `Codec` and the namespace `sync.codecs` (a `Registry` entry), whose
+  `wasm` waits for a connector that takes a codec (I173). A source's poll a unit (its records'
+  transactions and positions cleared, the next checkpoint on its last); a sink's earliest failed
+  record its `WriteError`'s index. A connector's HTTP through akio's asynchronous client on the
+  role's engine (`Registry::engine`), to the hosts `allow_hosts` names, the plugin's call waiting
+  on the pool's thread within its deadline; HTTP and `sleep` refused to a transform's or a
+  codec's plugin. Every call bounded in time (a deadline that traps), memory, what it hands back
+  and what a response hands it. fit's binary record form (`akit_sync::binary`, byte for byte
+  fit's `sync/binary.go`), negotiated per plugin by `akit_sync_form`, records handed back read
+  from one copy, parts handed back unchanged taken from the batch's record. The `wasm` params in
+  `akit-config` (`sync/wasm.rs`); fit's test plugin built for akit's ABI by
+  `tools/plugin-guest.sh` (`crates/akit-sync/tests/guests/sync-akit.wasm.gz`).
+- **Done when**: fit's `plugin/wasm/sync_test.go`, `syncabi_test.go`, `syncbinary_test.go` and
+  `sync/binary_test.go` pass ported, each test of fit's guest in both forms: a transform drops,
+  changes, splits and routes records, in one call or several on several instances, every part
+  and value crossing unchanged; a codec reads a line format of its own from a file and writes it
+  back; a source reads a paged HTTP API into a sink plugin that posts it back, and resumes from
+  its checkpoint after a restart; a plugin past its time or memory, trapping, or calling a host
+  not allowed fails the batch, which stops the pipeline with `on_error: stop` and leaves the
+  checkpoint where it was; each misuse of the ABI fails its call alone, never the process.
+- **Touches**: `akit-sync` (`wasm`, `binary`, `stages`, `connector`), `akit-config`
+  (`sync/wasm.rs`), `tools/plugin-guest.sh`, `tests/compat`, `docs/reference`.
+- **fit**: `plugin/wasm/sync.go`, `syncmodules.go`, `plugin/wasm/guest/sync.go`,
+  `plugin/wasm/testdata/sync`, `sync/binary.go`, `sync/stages.go`, `sync/codec.go` (the
+  interface); I165, I165b.
+- **Status**: done (2026-11-29); see the progress log. akio request A327 (one job of a pool
+  stopped alone) has a stopgap.
+
+### I172b Sync III b: the WASM transform's benchmark
+
+- **Do**: fit's I165b's benchmark half, the maintainer's (rule 30): `BenchmarkSyncTransform`'s
+  twin for akit, a `wasm` transform renaming the namespace against the built-in `route` doing the
+  same, per record, batches of 64 and 256, one instance and four, binary form and JSON, with the
+  host's allocations a record; a pipeline through it. TinyGo and Rust guests (fit's I165b
+  decisions 1-5, 10, 11) when the benchmark needs them.
+- **Done when**: the benchmark host's numbers are recorded in the benchmark status table, against
+  fit's (its decision 14 of I165b: the gap accepted, plugins being for what the built-ins cannot
+  do).
+- **Touches**: `akit-sync` (a bench), `bench/`.
+- **fit**: `plugin/wasm/sync_test.go` (`BenchmarkSyncTransform`); I165b.
+- **Status**: todo (the maintainer's benchmark task).

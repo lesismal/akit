@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 1535 supported.
+3821 fields in 121 sections, at fit `7daee573`; 1570 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -491,7 +491,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/s3`](#fields-sync-sinks-s3) | 36 | 0 | 36 |
 | [`sync.sinks/stdout`](#fields-sync-sinks-stdout) | 4 | 4 | 0 |
 | [`sync.sinks/tdengine`](#fields-sync-sinks-tdengine) | 42 | 0 | 42 |
-| [`sync.sinks/wasm`](#fields-sync-sinks-wasm) | 16 | 0 | 16 |
+| [`sync.sinks/wasm`](#fields-sync-sinks-wasm) | 16 | 16 | 0 |
 | [`sync.sources/clickhouse`](#fields-sync-sources-clickhouse) | 22 | 0 | 22 |
 | [`sync.sources/doris`](#fields-sync-sources-doris) | 21 | 0 | 21 |
 | [`sync.sources/elasticsearch`](#fields-sync-sources-elasticsearch) | 21 | 0 | 21 |
@@ -510,7 +510,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sources/redis`](#fields-sync-sources-redis) | 19 | 0 | 19 |
 | [`sync.sources/s3`](#fields-sync-sources-s3) | 22 | 0 | 22 |
 | [`sync.sources/tidb`](#fields-sync-sources-tidb) | 39 | 0 | 39 |
-| [`sync.sources/wasm`](#fields-sync-sources-wasm) | 10 | 0 | 10 |
+| [`sync.sources/wasm`](#fields-sync-sources-wasm) | 10 | 10 | 0 |
 | [`sync.transforms/cast`](#fields-sync-transforms-cast) | 3 | 3 | 0 |
 | [`sync.transforms/embed`](#fields-sync-transforms-embed) | 17 | 0 | 17 |
 | [`sync.transforms/envelope`](#fields-sync-transforms-envelope) | 5 | 5 | 0 |
@@ -519,12 +519,12 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.transforms/key`](#fields-sync-transforms-key) | 5 | 5 | 0 |
 | [`sync.transforms/mask`](#fields-sync-transforms-mask) | 5 | 5 | 0 |
 | [`sync.transforms/route`](#fields-sync-transforms-route) | 7 | 7 | 0 |
-| [`sync.transforms/wasm`](#fields-sync-transforms-wasm) | 9 | 0 | 9 |
+| [`sync.transforms/wasm`](#fields-sync-transforms-wasm) | 9 | 9 | 0 |
 | [`telemetry`](#fields-telemetry) | 14 | 14 | 0 |
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 1535 | 2286 |
+| **Total** | 3821 | 1570 | 2251 |
 
 <a id="fields-access"></a>
 
@@ -4162,22 +4162,22 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<wasm>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<wasm>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<wasm>.params.allow_hosts` | `array<string>` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<wasm>.params.config` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<wasm>.params.max_memory_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<wasm>.params.max_response_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<wasm>.params.path` | `string, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<wasm>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<wasm>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<wasm>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<wasm>.params.allow_hosts` | `array<string>` | not supported yet |
-| `sync.pipelines[].sinks[].sink<wasm>.params.config` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<wasm>.params.max_memory_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<wasm>.params.max_response_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<wasm>.params.path` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<wasm>.params.timeout` | `duration` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<wasm>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<wasm>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<wasm>.params.allow_hosts` | `array<string>` | supported |
+| `sync.pipelines[].dead_letter.sink<wasm>.params.config` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<wasm>.params.max_memory_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<wasm>.params.max_response_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<wasm>.params.path` | `string, required` | supported |
+| `sync.pipelines[].dead_letter.sink<wasm>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<wasm>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<wasm>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<wasm>.params.allow_hosts` | `array<string>` | supported |
+| `sync.pipelines[].sinks[].sink<wasm>.params.config` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<wasm>.params.max_memory_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<wasm>.params.max_response_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<wasm>.params.path` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink<wasm>.params.timeout` | `duration` | supported |
 
 <a id="fields-sync-sources-clickhouse"></a>
 
@@ -4728,16 +4728,16 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].source<wasm>` | `module` | not supported yet |
-| `sync.pipelines[].source<wasm>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<wasm>.params.allow_hosts` | `array<string>` | not supported yet |
-| `sync.pipelines[].source<wasm>.params.config` | `string` | not supported yet |
-| `sync.pipelines[].source<wasm>.params.max_memory_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].source<wasm>.params.max_output_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].source<wasm>.params.max_response_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].source<wasm>.params.path` | `string, required` | not supported yet |
-| `sync.pipelines[].source<wasm>.params.poll_interval` | `duration` | not supported yet |
-| `sync.pipelines[].source<wasm>.params.timeout` | `duration` | not supported yet |
+| `sync.pipelines[].source<wasm>` | `module` | supported |
+| `sync.pipelines[].source<wasm>.params` | `object` | supported |
+| `sync.pipelines[].source<wasm>.params.allow_hosts` | `array<string>` | supported |
+| `sync.pipelines[].source<wasm>.params.config` | `string` | supported |
+| `sync.pipelines[].source<wasm>.params.max_memory_bytes` | `integer` | supported |
+| `sync.pipelines[].source<wasm>.params.max_output_bytes` | `integer` | supported |
+| `sync.pipelines[].source<wasm>.params.max_response_bytes` | `integer` | supported |
+| `sync.pipelines[].source<wasm>.params.path` | `string, required` | supported |
+| `sync.pipelines[].source<wasm>.params.poll_interval` | `duration` | supported |
+| `sync.pipelines[].source<wasm>.params.timeout` | `duration` | supported |
 
 <a id="fields-sync-transforms-cast"></a>
 
@@ -4864,15 +4864,15 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].transforms[]<wasm>` | `module` | not supported yet |
-| `sync.pipelines[].transforms[]<wasm>.params` | `object` | not supported yet |
-| `sync.pipelines[].transforms[]<wasm>.params.batch_records` | `integer` | not supported yet |
-| `sync.pipelines[].transforms[]<wasm>.params.config` | `string` | not supported yet |
-| `sync.pipelines[].transforms[]<wasm>.params.instances` | `integer` | not supported yet |
-| `sync.pipelines[].transforms[]<wasm>.params.max_memory_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].transforms[]<wasm>.params.max_output_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].transforms[]<wasm>.params.path` | `string, required` | not supported yet |
-| `sync.pipelines[].transforms[]<wasm>.params.timeout` | `duration` | not supported yet |
+| `sync.pipelines[].transforms[]<wasm>` | `module` | supported |
+| `sync.pipelines[].transforms[]<wasm>.params` | `object` | supported |
+| `sync.pipelines[].transforms[]<wasm>.params.batch_records` | `integer` | supported |
+| `sync.pipelines[].transforms[]<wasm>.params.config` | `string` | supported |
+| `sync.pipelines[].transforms[]<wasm>.params.instances` | `integer` | supported |
+| `sync.pipelines[].transforms[]<wasm>.params.max_memory_bytes` | `integer` | supported |
+| `sync.pipelines[].transforms[]<wasm>.params.max_output_bytes` | `integer` | supported |
+| `sync.pipelines[].transforms[]<wasm>.params.path` | `string, required` | supported |
+| `sync.pipelines[].transforms[]<wasm>.params.timeout` | `duration` | supported |
 
 <a id="fields-telemetry"></a>
 

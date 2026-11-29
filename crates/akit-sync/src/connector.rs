@@ -1,6 +1,8 @@
 //! What connectors and transforms are (fit's `sync/connector.go`): a [`Source`] reads records, a
 //! [`Transform`] changes them, a [`Sink`] writes them, each a module of the namespace
-//! `sync.sources`, `sync.transforms` or `sync.sinks`. A [`Ctx`] tells them the pipeline stops.
+//! `sync.sources`, `sync.transforms` or `sync.sinks`; a [`Codec`] (`sync.codecs`, I172) turns
+//! bytes into records and records into bytes for the connectors that read and write bytes. A
+//! [`Ctx`] tells them the pipeline stops.
 //!
 //! None runs on an akio I/O thread: each pipeline runs on threads of its own, a bounded number of
 //! them, and a connector may block on them, as long as it returns once its `Ctx` is done.
@@ -21,6 +23,8 @@ pub const SOURCES: &str = "sync.sources";
 pub const SINKS: &str = "sync.sinks";
 /// The namespace of transforms.
 pub const TRANSFORMS: &str = "sync.transforms";
+/// The namespace of codecs (I172).
+pub const CODECS: &str = "sync.codecs";
 
 pub(crate) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
@@ -270,12 +274,56 @@ pub trait Sink: Send + Sync {
 pub trait Transform: Send {
     /// Hands `emit` what `r` becomes: nothing to drop it, `r` or a change of it
     /// ([`Record::own`]), or several records to split it. It is called on the pipeline's
-    /// dispatcher thread, record after record, and must not block.
+    /// dispatcher thread, record after record, and must not block (beyond a bound of its own).
     ///
     /// # Errors
     ///
     /// Why the record fails, which `on_error` then takes.
     fn apply(&mut self, r: Arc<Record>, emit: &mut dyn FnMut(Arc<Record>)) -> Result<(), String>;
+
+    /// The transform as a [`BatchTransform`], when it takes records several at a time: the
+    /// dispatcher then hands it every record it holds at once (fit's `BatchTransform`, its
+    /// decision 1 of I165).
+    fn as_batch(&mut self) -> Option<&mut dyn BatchTransform> {
+        None
+    }
+}
+
+/// A [`Transform`] that takes records several at a time, as a WASM plugin does, to spare a call
+/// for each.
+pub trait BatchTransform {
+    /// Hands `emit(i, o)` what `input[i]` becomes, as [`Transform::apply`] would, in order: `i`
+    /// never goes back. `fail(i, err)` fails `input[i]`, dropping what it became. It is called on
+    /// the dispatcher's thread and returns within a bound of its own.
+    ///
+    /// # Errors
+    ///
+    /// Why every record of `input` fails.
+    fn apply_batch(
+        &mut self,
+        input: &[Arc<Record>],
+        emit: &mut dyn FnMut(usize, Arc<Record>),
+        fail: &mut dyn FnMut(usize, String),
+    ) -> Result<(), String>;
+}
+
+/// A codec (fit's `Codec`): turns bytes into records and records into bytes, for the sources
+/// that read bytes (file lines, Kafka messages, HTTP bodies, S3 objects) and the sinks that write
+/// them. A module of `sync.codecs`.
+pub trait Codec: Send + Sync {
+    /// Hands `emit` the records `data` holds.
+    ///
+    /// # Errors
+    ///
+    /// Why `data` cannot be read.
+    fn decode(&self, data: &[u8], emit: &mut dyn FnMut(Record)) -> Result<(), String>;
+
+    /// Appends `recs`, encoded, to `b`; on an error `b` is as it was.
+    ///
+    /// # Errors
+    ///
+    /// Why `recs` cannot be written.
+    fn encode(&self, b: &mut Vec<u8>, recs: &[Arc<Record>]) -> Result<(), String>;
 }
 
 /// Makes a source of its params.
@@ -285,15 +333,20 @@ pub type NewSink = Arc<dyn Fn(Option<&Params>) -> Result<Arc<dyn Sink>, String> 
 /// Makes a transform of its params.
 pub type NewTransform =
     Arc<dyn Fn(Option<&Params>) -> Result<Box<dyn Transform>, String> + Send + Sync>;
+/// Makes a codec of its params.
+pub type NewCodec = Arc<dyn Fn(Option<&Params>) -> Result<Arc<dyn Codec>, String> + Send + Sync>;
 
-/// The modules of `sync.sources`, `sync.sinks` and `sync.transforms` beyond those the config
-/// reads itself (`generate`, `memory`, `stdout`): what a pipeline's other module names are found
-/// in, by name.
+/// The modules of `sync.sources`, `sync.sinks`, `sync.transforms` and `sync.codecs` beyond
+/// those the config reads itself (`generate`, `memory`, `stdout`, the built-in transforms and
+/// `wasm`): what a pipeline's other module names are found in, by name; and the engine the
+/// modules that reach the network run their clients on.
 #[derive(Clone, Default)]
 pub struct Registry {
     sources: BTreeMap<String, NewSource>,
     sinks: BTreeMap<String, NewSink>,
     transforms: BTreeMap<String, NewTransform>,
+    codecs: BTreeMap<String, NewCodec>,
+    engine: Option<Arc<akio::Engine>>,
 }
 
 impl fmt::Debug for Registry {
@@ -302,6 +355,8 @@ impl fmt::Debug for Registry {
             .field("sources", &self.sources.keys().collect::<Vec<_>>())
             .field("sinks", &self.sinks.keys().collect::<Vec<_>>())
             .field("transforms", &self.transforms.keys().collect::<Vec<_>>())
+            .field("codecs", &self.codecs.keys().collect::<Vec<_>>())
+            .field("engine", &self.engine.is_some())
             .finish()
     }
 }
@@ -333,6 +388,41 @@ impl Registry {
     ) -> Registry {
         self.sinks.insert(name.to_owned(), Arc::new(f));
         self
+    }
+
+    /// Runs the modules' clients (a `wasm` connector's HTTP requests) on `engine`, the role's;
+    /// without one, their requests fail.
+    #[must_use]
+    pub fn engine(mut self, engine: Arc<akio::Engine>) -> Registry {
+        self.engine = Some(engine);
+        self
+    }
+
+    /// Adds the codec `name`.
+    #[must_use]
+    pub fn codec(
+        mut self,
+        name: &str,
+        f: impl Fn(Option<&Params>) -> Result<Arc<dyn Codec>, String> + Send + Sync + 'static,
+    ) -> Registry {
+        self.codecs.insert(name.to_owned(), Arc::new(f));
+        self
+    }
+
+    /// The codec `name`, `wasm` included, made of its params.
+    ///
+    /// # Errors
+    ///
+    /// No such codec, or params it refuses.
+    pub fn new_codec(&self, name: &str, params: Option<&Params>) -> Result<Arc<dyn Codec>, String> {
+        match self.codecs.get(name) {
+            Some(f) => f(params),
+            None => Err(format!("no module {name:?} in {CODECS}")),
+        }
+    }
+
+    pub(crate) fn engine_of(&self) -> Option<&Arc<akio::Engine>> {
+        self.engine.as_ref()
     }
 
     /// Adds the transform `name`.

@@ -716,8 +716,12 @@ version = "0.0.1"
 dependencies = [
  "akio",
  "akio-crypto",
+ "akio-deflate",
+ "akio-http",
+ "akio-wasm",
  "akit-config",
  "akit-observe",
+ "akit-plugin",
  "akit-roles",
 ]
 

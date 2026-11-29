@@ -385,24 +385,19 @@ impl RunState {
                 return;
             }
             drop(s);
-            for (seq, rec) in batch {
-                // The transforms, in order: each record one makes goes through the next.
-                let mut outs = vec![Arc::clone(&rec)];
-                let mut failed = None;
-                for (t, tr) in transforms.iter_mut().enumerate() {
-                    let mut next = Vec::new();
-                    for o in std::mem::take(&mut outs) {
-                        if let Err(e) = tr.apply(o, &mut |r| next.push(r)) {
-                            failed = Some((t, e));
-                            break;
-                        }
-                    }
-                    if failed.is_some() {
-                        break;
-                    }
-                    outs = next;
+            // The transforms, in order, one at a time over every record held: each record one
+            // makes goes through the next, a batch transform takes them all at once (I172).
+            let staged = crate::stages::run(
+                &mut transforms,
+                batch.iter().map(|(_, r)| Arc::clone(r)).collect(),
+            );
+            let mut made = staged.outs.into_iter().peekable();
+            for (i, (seq, rec)) in batch.into_iter().enumerate() {
+                let mut outs = Vec::new();
+                while let Some((_, o)) = made.next_if(|(src, _)| *src == i) {
+                    outs.push(o);
                 }
-                if let Some((t, e)) = failed {
+                if let Some((t, e)) = staged.errs.get(i).cloned().flatten() {
                     let name = names.get(t).copied().unwrap_or_default();
                     self.p.log_error(&format!(
                         "transform {t} ({name}) failed a record of {}: {e}",

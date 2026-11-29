@@ -3530,6 +3530,8 @@ fn akit_config_lists_match_the_inventory() {
         "sync.rs",
         // I171: the built-in transforms.
         "sync/transform.rs",
+        // I172: the wasm transform, source and sink.
+        "sync/wasm.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3545,7 +3547,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 235] = [
+    let objects: [(&str, &str, Option<&str>); 239] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4111,6 +4113,27 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_ENVELOPE_FIELDS",
             None,
         ),
+        // I172: the wasm transform, source and sink (crate::sync::wasm).
+        (
+            "sync.pipelines[].transforms[]<wasm>.params",
+            "SYNC_WASM_TRANSFORM_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<wasm>.params",
+            "SYNC_WASM_SOURCE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<wasm>.params",
+            "SYNC_WASM_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<wasm>.params",
+            "SYNC_WASM_SINK_FIELDS",
+            None,
+        ),
     ];
     let mapped: BTreeSet<&str> = objects
         .iter()
@@ -4264,18 +4287,18 @@ fn akit_config_lists_match_the_inventory() {
         (
             "sync.pipelines[].source",
             "FIT_SYNC_SOURCES",
-            &["generate"][..],
+            &["generate", "wasm"][..],
         ),
         (
             "sync.pipelines[].sinks[].sink",
             "FIT_SYNC_SINKS",
-            &["memory", "stdout"][..],
+            &["memory", "stdout", "wasm"][..],
         ),
         (
             "sync.pipelines[].transforms[]",
             "FIT_SYNC_TRANSFORMS",
             &[
-                "filter", "route", "fields", "key", "cast", "mask", "envelope",
+                "filter", "route", "fields", "key", "cast", "mask", "envelope", "wasm",
             ][..],
         ),
     ] {

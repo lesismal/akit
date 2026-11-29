@@ -143,6 +143,7 @@
 | A320 | 种子的顺序下载，以及它已有的每个文件的字节数（fib 的 `SetSequential`、`File.BytesCompleted`） | 已提出（2026-11-29） | — | I157 |
 | A313 | 媒体中心告知流的名额已空出：流离开流表后调用的钩子，这样在没有发布者的路径上等待的播放者放弃时，被已满的媒体中心拒绝的发布可以再试 | 已在 akio 主线并已固定（自 `575ab8fe` 起，akio 的 ADR-198）：`HubConfig::on_stream_removed` | 1, 4 | I145 |
 | A326 | akio-regex 读取 Go 的 RE2 语法中它尚不支持的部分：Unicode 类（`\p{Han}`、`\pL`、`\P{...}`）、方括号中的 POSIX 类（`[[:alpha:]]`）、`\Q...\E` 和八进制转义 | 已请求（2026-11-29） | 19 | I159 |
+| A327 | 在 `InstancePool` 的单个任务运行时停止它：`submit` 返回的句柄（或任务的预算在池的中断之外再接受一个中断），只中断这一次调用，就像关闭池会中断所有调用一样 | 已请求（2026-11-29） | 1, 10 | I172 |
 | A314 | 设置和读取套接字的缓冲区大小（akio-sys）：安全地设置 `SO_SNDBUF` 和 `SO_RCVBUF`，让 akit 中对端停止读取的测试固定自己的套接字，而不依赖主机的 TCP 自动调整 | 已在 akio 主线并已固定（自 `a7ef6314` 起）：`akio_sys::set_buffer_sizes` 和 `akio_sys::buffer_sizes`；对端停滞的测试把自己的套接字固定为 64 KiB（`crates/akit-listener/tests/support/stall.rs`） | 14, 18 | — |
 
 ## A1 运行中引擎上的 TCP 监听器
@@ -2823,3 +2824,25 @@ POSIX 类（`[[:alpha:]]`、`[[:^digit:]]`）、`\Q...\E` 字面文本和八进�
 都能加载，参考文档中写明的拒绝随之去掉。
 
 ## A326 akio-regex 中 Go 的正则表达式语法：Unicode 类和 POSIX 类、`\Q...\E`
+
+## A327 在实例池的单个任务运行时停止它
+
+**状态。** akit 为 I172 请求（2026-11-29）。在此之前，同步管道在其 `wasm` 连接器的调用运行时停止，会立即
+不再等待该调用，调用中会等待的宿主函数（HTTP 响应、`sleep`）一旦检查就返回；而不调用宿主、只在计算的插件
+会一直运行到截止时间（`timeout`，连接器默认 30 秒），其实例在此期间被占用，直到管道释放其模块时关闭池才
+中断它。
+
+**问题。** fit 在 Go 的 context 下运行每次同步插件调用：停止的管道取消它，wazero 立即停止客户端
+（`TestSyncABICancel`）。akio-wasm 的 `InstancePool` 给任务的是池的预算：调用的截止时间和槽位的中断，而后者
+只有 `close` 会触发；任务无法被单独停止，自己构造预算的任务又会失去池的中断。
+
+**证据。** 在 akio `a7ef6314` 的 `crates/akio-wasm/src/pool.rs` 中：`serve` 把 `p.budget` 设为
+`Budget::deadline(now + call_timeout).with_interrupt(&interrupt)`，即槽位的句柄；`submit` 返回 `()`；`Budget`
+只接受一个 `InterruptHandle`。akit 的 `crates/akit-sync/src/wasm/pool.rs`（`run_many`、`run`）和
+`wasm::tests::abi::sync_abi_cancel` 展示了临时方案。
+
+**建议的 API。** `InstancePool::submit` 返回带 `interrupt()` 的 `JobHandle`，在调用运行时触发其中断（在等待时
+则不运行就丢弃）；或让 `Budget` 接受多个中断，使任务能在池的中断之外加上自己的。
+
+**akit 如何使用。** 管道的 `Ctx` 结束时，`SyncPool::run_many` 中断正在运行的调用，使停止的管道无论客户端在做
+什么都能立即释放其插件的实例。

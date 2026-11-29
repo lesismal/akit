@@ -2249,6 +2249,37 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             in_sink(r#"{"module": "stdout", "params": {}}"#),
             Read::Differs(memory("")),
         ));
+        // I172: the sink wasm.
+        let wasm = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "wasm", "params": {{"path": "a.wasm"{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<wasm>"),
+            wasm(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<wasm>.params"),
+            wasm(""),
+            Read::Differs(wasm(r#", "config": "b""#)),
+        ));
+        let wp = |m: &str| in_sink(&format!(r#"{{"module": "wasm", "params": {m}}}"#));
+        emit(
+            out,
+            &format!("{path}.sink<wasm>.params"),
+            &wp,
+            &[("path", q("a.wasm"))],
+            vec![
+                f("path", q("a.wasm"), q("b.wasm")),
+                f("config", q("a"), q("b")),
+                f("allow_hosts", r#"["a.example"]"#, r#"["b.example"]"#),
+                f("timeout", q("1s"), q("2s")),
+                f("max_memory_bytes", "1", "2"),
+                f("max_response_bytes", "1", "2"),
+            ],
+        );
     }
     let qw = |m: &str| with("queue", m);
     emit(
@@ -2294,7 +2325,72 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             f("interval", q("1s"), q("2s")),
         ],
     );
+    // I172: the source wasm.
+    let wasm = |params: &str| {
+        sw(&format!(
+            r#"{{"module": "wasm", "params": {{"path": "a.wasm"{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].source<wasm>".into(),
+        wasm(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<wasm>.params".into(),
+        wasm(""),
+        Read::Differs(wasm(r#", "config": "b""#)),
+    ));
+    let wp = |m: &str| sw(&format!(r#"{{"module": "wasm", "params": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<wasm>.params",
+        &wp,
+        &[("path", q("a.wasm"))],
+        vec![
+            f("path", q("a.wasm"), q("b.wasm")),
+            f("config", q("a"), q("b")),
+            f("allow_hosts", r#"["a.example"]"#, r#"["b.example"]"#),
+            f("poll_interval", q("1s"), q("2s")),
+            f("timeout", q("1s"), q("2s")),
+            f("max_memory_bytes", "1", "2"),
+            f("max_output_bytes", "1", "2"),
+            f("max_response_bytes", "1", "2"),
+        ],
+    );
     transforms(out, &tw);
+    // I172: the transform wasm.
+    let wasm = |params: &str| {
+        tw(&format!(
+            r#"{{"module": "wasm", "params": {{"path": "a.wasm"{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].transforms[]<wasm>".into(),
+        wasm(""),
+        Read::Differs(tw(r#"{"module": "x"}"#)),
+    ));
+    out.push((
+        "sync.pipelines[].transforms[]<wasm>.params".into(),
+        wasm(""),
+        Read::Differs(wasm(r#", "config": "b""#)),
+    ));
+    let wp = |m: &str| tw(&format!(r#"{{"module": "wasm", "params": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].transforms[]<wasm>.params",
+        &wp,
+        &[("path", q("a.wasm"))],
+        vec![
+            f("path", q("a.wasm"), q("b.wasm")),
+            f("config", q("a"), q("b")),
+            f("instances", "1", "2"),
+            f("batch_records", "1", "2"),
+            f("timeout", q("1s"), q("2s")),
+            f("max_memory_bytes", "1", "2"),
+            f("max_output_bytes", "1", "2"),
+        ],
+    );
 }
 
 /// The built-in transforms (I171): each module, its params and their fields, `tw` putting a

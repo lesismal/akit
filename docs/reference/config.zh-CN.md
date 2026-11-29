@@ -14,7 +14,7 @@ akit 配置的每个字段：配置的每一部分是做什么的、一个示例
 akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1535** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 236 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1570** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 240 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -3807,8 +3807,19 @@ akit 提供源 `generate` 以及汇 `memory` 和 `stdout`（I170），用于试�
 多少个修改记录，一条记录只复制一次；若某个 `key` 依据的字段被它之前的转换移除（`fields` 删除、重命名、
 嵌入或展开该字段，`mask` 使用 `null`，`envelope` 使用 `pair` 或 `debezium`），配置会被拒绝，以保证删除
 记录保留其键。`mask` 的 HMAC 密钥在管道加载时从 `key_env` 指定的环境变量读取：`akit validate` 也需要该
-变量。fit 的其他连接器以及转换 `embed` 和 `wasm` 按名称以"尚不支持"拒绝，`job` 和 `generate` 的
-`chunk_records`（fit 的 I167）亦然。
+变量。
+
+WebAssembly 插件（I172，fit 的 I165）即转换、源和汇 `wasm`，运行在 akio-wasm 的实例池上，从不在
+I/O 线程上：转换插件导出 `akit_sync_transform`，按批接收记录，每次调用 `batch_records` 条，同时在
+`instances` 个实例上运行，为每条记录发出零条或多条记录，因而可以丢弃、修改、拆分和路由记录；源导出
+`akit_sync_poll`，接收其检查点，返回记录和下一个检查点；汇导出 `akit_sync_write`。其 ABI 即 fit 的，
+名称按请求 ABI 的方式改名（宿主模块 `akit_sync`，导出 `akit_sync_*`，[决策
+037](../decisions/037-akit-names.zh-CN.md)）；记录以 fit 的二进制形式传递，对不要求该形式的插件则以
+规范 JSON 传递。连接器只能通过 akit 的 HTTP 客户端访问 `allow_hosts` 列出的主机，没有自己的套接字；
+转换插件不能访问任何主机。每次调用都受 `timeout` 和 `max_memory_bytes` 限制：超出其一、陷入（trap）
+或误用 ABI 的调用使其记录失败，由 `on_error` 处理，检查点保持不动。编解码器 `wasm`
+（`akit_sync_decode`、`akit_sync_encode`）等待接收编解码器的连接器（I173）。fit 的其他连接器以及转换
+`embed` 按名称以"尚不支持"拒绝，`job` 和 `generate` 的 `chunk_records`（fit 的 I167）亦然。
 
 ```fit
 sync {
@@ -3884,6 +3895,25 @@ sync {
 | `namespace` | 字符串 | `"generate.records"` |  |
 | `records` | 整数，≥ 0 |  |  |
 | `tx_size` | 整数，0 到 100000 | `1` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<wasm>.params -->
+<a id="cfg-sync-pipelines-source-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `allow_hosts` | 字符串的列表 |  | **akit：**akit 的客户端不跟随重定向（重定向可能越过这些主机），并拒绝带用户信息的 URL；一个请求的 JSON（含请求体）最多 16 MiB。 |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
+| `max_response_bytes` | 整数，≥ 0 | `4194304` |  |
+| `poll_interval` | 时长 | `"1s"` |  |
+| `timeout` | 时长 | `"30s"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].transforms[]`
@@ -4041,6 +4071,24 @@ sync {
 | `shape` | 字符串：`flat`、`pair`、`debezium` | `"flat"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].transforms[]<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<wasm>.params -->
+<a id="cfg-sync-pipelines-transforms-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-transforms-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `batch_records` | 整数，0 到 100000 | `256` |  |
+| `config` | 字符串 |  |  |
+| `instances` | 整数，0 到 16 |  | **akit：**akit 在转换加载时就创建并初始化全部实例，而不是按需创建（akio-wasm 的实例池）；调用失败后再重新创建。 |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
+| `timeout` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[]`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[] -->
@@ -4079,6 +4127,23 @@ sync {
 | --- | --- | --- | --- |
 | `max_records` | 整数，≥ 0 | `100000` |  |
 | `store` | 字符串 | `"default"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<wasm>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `allow_hosts` | 字符串的列表 |  | **akit：**akit 的客户端不跟随重定向（重定向可能越过这些主机），并拒绝带用户信息的 URL；一个请求的 JSON（含请求体）最多 16 MiB。 |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_response_bytes` | 整数，≥ 0 | `4194304` |  |
+| `timeout` | 时长 | `"30s"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].sinks[].batch`
@@ -4133,6 +4198,23 @@ sync {
 | --- | --- | --- | --- |
 | `max_records` | 整数，≥ 0 | `100000` |  |
 | `store` | 字符串 | `"default"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<wasm>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `allow_hosts` | 字符串的列表 |  | **akit：**akit 的客户端不跟随重定向（重定向可能越过这些主机），并拒绝带用户信息的 URL；一个请求的 JSON（含请求体）最多 16 MiB。 |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_response_bytes` | 整数，≥ 0 | `4194304` |  |
+| `timeout` | 时长 | `"30s"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.batch`

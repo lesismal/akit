@@ -289,6 +289,8 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | **1.0 之后：数据同步** | | | |
 | I170 | 数据同步 I：记录、流水线和检查点（fit 的 I163） | — | done |
 | I171 | 数据同步 II：内置转换（fit 的 I164） | I170 | done |
+| I172 | 数据同步 III：同步的 WASM 插件（fit 的 I165，以及 I165b 中除基准外的部分） | I170、I171 | done |
+| I172b | 数据同步 III b：WASM 转换的基准（fit 的 I165b 的基准） | I172 | todo |
 
 状态：`todo`、`doing` 或 `done`。下一个可用的迭代编号是 I127（为日志路线和访问控制列表路线预留的 I84 和 I88 未使用；I95 和 I96 为控制台路线预留；I97 改名了 fit 的对外名字；I98–I109、I102b、I102c、I102d、I103b、I109b、I109c 和 I109d 是隧道与 LLM 路线；I110–I114 是 WebRTC 路线，I115–I119 为它预留；I120–I126 是流媒体与媒体认证路线）。
 ## 基准与优化状态
@@ -351,6 +353,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | 控制台与加密的 store | I89–I93c | 否 | 否（控制面） | 控制台属于控制面（规则 24：自身无需基准），但与数据面共用主机。同一轮 A/B、交替轮次：fixed 和 proxy 场景在控制台遭受大量失败登录（成本 10 的 bcrypt 在其单线程登录池上，16 个等待，其余 503）时和没有时，并有一个已登录客户端每秒轮询 `GET /api/m/admin/status`：数据面的每秒请求数和 p99 不应变化。控制台自身的数字仅作记录：成本 10 和 12 时每秒登录数；工作台首次加载（其 2.5 MB 文件，从内存提供）在 HTTP/1.1 和 TLS 上的耗时。I93：启动时 store 的密钥派生（fit 的 Argon2id 参数 3、64 MiB、4 线程：耗时和峰值内存），以及 4 MiB 配置一次写入（密封、同步、重命名）的延迟。 |
 | 集群管理：管理端的轮询器和对成员的调用 | I132–I139c | 否 | 否（控制面） | 控制面（规则 24），但与数据面共用主机。同轮 A/B、交替进行：在每秒轮询 256 个替身成员（`max_concurrency` 8，各读 `/node` 和 `/status`）的管理端上跑 fixed 和 proxy 场景，与不轮询相比；在每秒被轮询的成员上跑，与未被轮询相比：每秒请求数和 p99 不应变化。记录：256 个成员一轮轮询的耗时；50 个成员、每批 10 个、门槛 5 s 的滚动发布从头到尾的耗时；有 256 个成员及其状态时管理端的内存。 |
 | 数据同步：流水线的吞吐 | I170 | 否 | 否（已构建，未测量） | 热路径之外的数据面（规则 24）：`akit-sync` 的微基准。`generate` 流水线写入一个和两个 `memory` 汇以及 `stdout`（写到空写入器）：批大小 1、50 和 500、事务大小 1 和 10 时每秒的记录数和每条记录的 CPU；一条记录的规范 JSON（写和读，每条记录的分配次数）；汇停滞时队列的上限（持有的记录数和字节数，RSS 保持平稳）；检查点的写入（临时文件、fsync、rename、目录 sync）在 `checkpoint_interval` 为 1 ms 与 5 s 时的对比。在同一台主机上对照 fit 的 `BenchmarkPipeline`（`sync/pipeline_bench_test.go`）。I171：每条记录经过转换链的开销（fit 的七个转换串成一条链，处理一条包含各种值类型的 update：每条记录的耗时和分配次数，对照 fit 的 `BenchmarkChain`，`sync/transform_test.go`），以及有链和无链的流水线对比。 |
+| 数据同步：WASM 转换对照内置转换，按每条记录 | I172、I172b | 否 | 否（已构建，未测量） | 热路径之外的数据面（规则 24）：`akit-sync` 的微基准，对应 fit 的 `BenchmarkSyncTransform`。改写命名空间的 `wasm` 转换（fit 的测试插件，模式 `route`）对照做同样事的内置 `route`，按每条记录计：耗时和宿主的分配次数，批大小 64 和 256，一个和四个实例，二进制形式和 JSON（fit 在基准主机上：内置 109 ns；Go 的二进制形式在一个/四个实例上 3.38 / 1.15 µs，0.18 到 0.21 次分配；JSON 55.6 / 16.3 µs，209 次分配）。经过 `wasm` 转换的 `generate` 管道对照不经过的，每秒记录数。插件的启动（Go 运行时在 akio-wasm 解释器中）和每个实例的内存。 |
 | 助手：模型调用和对话的流 | I160–I169 | 否 | 否（控制面） | 控制面（规则 24），但其模型调用和对话与监听器共用 engine。同轮 A/B、交替进行：在 4 个对话以模型替身所能的最快速度流式输出（其中一个浏览器读得慢）时跑 fixed 和 proxy 场景，与没有对话相比：每秒请求数和 p99 不应变化。记录：浏览器停止读取时一个对话的内存（受水位约束，待定决定第 102 行）；替身立即应答时对话首个事件的耗时；一个令牌在 `max_concurrent_calls` 下每秒的 MCP 调用数。 |
 | akio 请求替换掉的权宜实现（A12、A79、A45、A117、A30、A54、A29、A75、A78、A22、A170、A24、A49、A35、A148） | —（akio 请求） | 否 | 否（已实现，未测量） | 对照这些提交之前的 main，同一轮 A/B 测 fixed 和 proxy 场景，HTTP/1.1、h2c 和 h3：访问日志和指标走监听器的响应观察者（`set_observed`，不分配）对比装箱的过滤器，以及每个请求都调用 `limit_body`；代理在 HTTP/1.1 上按长度成帧的下载对比 chunked；第 4 层转发由 akio 的每连接空闲超时关闭对比 akit 的扫描（大量空闲连接）；sockmap 转发经 `akio::ebpf::Tunnel`（以 root 测 TCP 吞吐，同 I51b 一行）；健康检查探测负载走 `akio::timer::after_send` 对比 akit 原来的定时线程。 |
 | BitTorrent：客户端和 tracker、`bt_stream` | I151, I152, I154b, I155 | no | no（已实现，未测） | 对照 fit 的角色（fit 对 fit、akit 对 akit 以及混合），在回环地址上和两台主机之间：从一个做种者和从多个做种者下载一个种子的 MiB/s（TCP 和 uTP，加密和明文）、慢磁盘下磁盘池的队列、有和没有 resume 数据时重启到做种的时间、每个种子和每个 peer 的内存；tracker 在 100,000 个种子和 500,000 个 peer 下 HTTP 和 UDP 每秒的 announce 数及其内存；如 fit 的 I205 那样以 fit 的 `bench/bt.sh` 对照 anacrolix 和 libtorrent。 `bt_stream`（I155）：已下载种子的文件整体和按范围流式传输，以 MiB/s 和请求数/秒计，对比 fit 的 `bt_stream` 和提供同一文件的 nginx；边下载边播放的文件（缺少分片的范围的首字节时间，单个做种者）；1,000 个慢客户端占用的内存和槽位。 |
@@ -2460,3 +2463,45 @@ akio 的异步客户端）；线协议用 Rust 自己实现，不用驱动（需
 - **涉及**：`akit-sync`、`docs/reference`。
 - **fit**：`sync/transform*.go`；I164。
 - **状态**：已完成（2026-11-29）。
+
+### I172 同步 III：同步的 WASM 插件
+
+- **做什么**：fit 的 I165，以及其 I165b 中不属于基准的部分：转换、编解码器、源和汇 `wasm`，各为一个
+  WebAssembly 插件，运行在 akio-wasm 的 `InstancePool`（akio ADR-125）上，从不在 I/O 线程上。宿主模块
+  `akit_sync` 与请求 ABI 的 `akit` 并列，即 fit 的 `fit_sync` 按决定 037 改名 fit 请求 ABI 的方式改名（导出
+  `akit_sync_transform`、`akit_sync_decode`、`akit_sync_encode`、`akit_sync_poll`、`akit_sync_write`、
+  `akit_sync_form`；不保留 fit 的别名）；其宿主函数（`input`、`record_emit`、`records_emit`、`fail`、`output`、
+  `checkpoint`、`http_request`、`http_response`、`http_header`、`sleep`），以及同步调用中请求 ABI 的
+  `request_get(5)` 和 `log`。与逐条接口并列的批量接口（`BatchTransform`、`Transform::as_batch`），分发器把手头
+  的记录一次一个转换地送过各个转换（fit 的 `stages`）；转换的记录拆成每次 `batch_records` 条的调用，同时在
+  `instances` 个实例上运行，失败的调用使其每条记录失败，交由 `on_error` 处理。`Codec` 和命名空间
+  `sync.codecs`（`Registry` 的一项），其 `wasm` 等待接收编解码器的连接器（I173）。源的一次轮询是一个整体（其
+  记录的事务和位置被清除，下一个检查点放在最后一条上）；汇中最早失败的记录作为其 `WriteError` 的下标。连接器
+  的 HTTP 走 akio 的异步客户端，运行在角色的引擎上（`Registry::engine`），只到 `allow_hosts` 列出的主机，插件的
+  调用在池的线程上于其截止时间内等待；转换或编解码器的插件不得使用 HTTP 和 `sleep`。每次调用在时间（会陷入的
+  截止时间）、内存、交回的字节数和响应交给它的字节数上都有上限。fit 的二进制记录形式（`akit_sync::binary`，与
+  fit 的 `sync/binary.go` 逐字节相同），由 `akit_sync_form` 按插件协商，交回的记录从一份副本中读取，原样交回的
+  部分取自批次中的记录。`akit-config` 中的 `wasm` 参数（`sync/wasm.rs`）；fit 的测试插件由
+  `tools/plugin-guest.sh` 为 akit 的 ABI 构建（`crates/akit-sync/tests/guests/sync-akit.wasm.gz`）。
+- **完成标准**：移植的 fit 的 `plugin/wasm/sync_test.go`、`syncabi_test.go`、`syncbinary_test.go` 和
+  `sync/binary_test.go` 通过，fit 客户端插件的每个测试在两种形式下各跑一遍：转换在一次或分在多个实例上的多次
+  调用中丢弃、修改、拆分和路由记录，每个部分和值原样往返；编解码器从文件读取自己的行格式并写回；源把分页的
+  HTTP API 读入一个把记录回发的汇插件，重启后从检查点继续；超时、超内存、陷入或访问不允许的主机的插件使批次
+  失败，在 `on_error: stop` 下停止管道，检查点保持不动；每种误用 ABI 的方式只使其调用失败，从不影响进程。
+- **涉及**：`akit-sync`（`wasm`、`binary`、`stages`、`connector`）、`akit-config`（`sync/wasm.rs`）、
+  `tools/plugin-guest.sh`、`tests/compat`、`docs/reference`。
+- **fit**：`plugin/wasm/sync.go`、`syncmodules.go`、`plugin/wasm/guest/sync.go`、`plugin/wasm/testdata/sync`、
+  `sync/binary.go`、`sync/stages.go`、`sync/codec.go`（接口）；I165、I165b。
+- **状态**：已完成（2026-11-29）；见进度日志。akio 请求 A327（单独停止池中的一个任务）有临时方案。
+
+### I172b 同步 III b：WASM 转换的基准
+
+- **做什么**：fit 的 I165b 的基准部分，属于维护者（规则 30）：akit 版的 `BenchmarkSyncTransform`，一个改写命名
+  空间的 `wasm` 转换对照做同样事的内置 `route`，按每条记录计，批大小 64 和 256，一个和四个实例，二进制形式和
+  JSON，含宿主每条记录的分配次数；以及经过它的管道。基准需要时加入 TinyGo 和 Rust 客户端插件（fit 的 I165b 决定
+  1-5、10、11）。
+- **完成标准**：基准主机的数字记入基准状态表，对照 fit 的（其 I165b 的决定 14：差距被接受，插件用于内置转换做
+  不到的事）。
+- **涉及**：`akit-sync`（一个基准）、`bench/`。
+- **fit**：`plugin/wasm/sync_test.go`（`BenchmarkSyncTransform`）；I165b。
+- **状态**：todo（维护者的基准任务）。

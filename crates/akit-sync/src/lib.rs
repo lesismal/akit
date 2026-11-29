@@ -16,11 +16,16 @@
 //!   `stdout` ([`testconn`]); other modules come from a [`Registry`].
 //! - The built-in transforms (I171, fit's I164): `filter`, `route`, `fields`, `key`, `cast`,
 //!   `mask` and `envelope`, chained in order, a record copied once a chain.
+//! - WASM plugins for sync (I172, fit's I165): the transform, codec, source and sink `wasm`
+//!   ([`wasm`]), on akio-wasm's instance pool, never an I/O thread, records crossing as canonical
+//!   JSON or in the binary form ([`binary`]); a [`BatchTransform`] takes the dispatcher's records
+//!   at once, and [`Codec`]s turn bytes into records and back.
 //! - [`SYNC`]: the role `akit run` runs.
 //!
 //! Part of [akit](https://github.com/lesismal/akit); see `docs/dev-plan.md` for the iterations that
 //! fill this crate in.
 
+pub mod binary;
 mod checkpoint;
 mod connector;
 pub mod json;
@@ -28,14 +33,16 @@ mod pipeline;
 mod record;
 mod role;
 mod runtime;
+mod stages;
 pub mod testconn;
 mod transform;
 mod value;
+pub mod wasm;
 
 pub use checkpoint::{CHECKPOINT_VERSION, Loaded};
 pub use connector::{
-    Ctx, NewSink, NewSource, NewTransform, Registry, Run, SINKS, SOURCES, Sink, Source, Stopped,
-    TRANSFORMS, Transform, WriteError,
+    BatchTransform, CODECS, Codec, Ctx, NewCodec, NewSink, NewSource, NewTransform, Registry, Run,
+    SINKS, SOURCES, Sink, Source, Stopped, TRANSFORMS, Transform, WriteError,
 };
 pub use pipeline::{Point, QueueStatus};
 pub use record::{Op, Record, Tx};

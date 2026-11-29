@@ -71,6 +71,10 @@ fn load(p: &Pipeline, reg: &Registry, at: &str) -> Result<Modules, Vec<(String, 
     let mut errs: Vec<(String, String)> = Vec::new();
     let source: Option<Arc<dyn Source>> = match &p.source {
         SourceRef::Generate(g) => Some(Arc::new(Generate::of(g))),
+        SourceRef::Wasm(w) => crate::wasm::WasmSource::new(w, reg.engine_of())
+            .map(|s| Arc::new(s) as Arc<dyn Source>)
+            .map_err(|e| errs.push((format!("{at}.source.params.path"), e)))
+            .ok(),
         SourceRef::Module(m) => match reg.new_source(&m.name) {
             None => {
                 errs.push((format!("{at}.source.module"), no_module(&m.name, SOURCES)));
@@ -83,6 +87,13 @@ fn load(p: &Pipeline, reg: &Registry, at: &str) -> Result<Modules, Vec<(String, 
     };
     let mut transforms = Vec::new();
     for (i, t) in p.transforms.iter().enumerate() {
+        if let TransformRef::Wasm(w) = t {
+            match crate::wasm::WasmTransform::new(w) {
+                Ok(t) => transforms.push(Box::new(t) as Box<dyn Transform>),
+                Err(e) => errs.push((format!("{at}.transforms[{i}].params.path"), e)),
+            }
+            continue;
+        }
         if let Some(built) = crate::transform::build(t) {
             match built {
                 Ok(t) => transforms.push(t),
@@ -106,6 +117,10 @@ fn load(p: &Pipeline, reg: &Registry, at: &str) -> Result<Modules, Vec<(String, 
         match s {
             SinkModule::Memory(m) => Some(Arc::new(Memory::of(m))),
             SinkModule::Stdout => Some(Arc::new(Stdout)),
+            SinkModule::Wasm(w) => crate::wasm::WasmSink::new(w, reg.engine_of())
+                .map(|s| Arc::new(s) as Arc<dyn Sink>)
+                .map_err(|e| errs.push((format!("{path}.params.path"), e)))
+                .ok(),
             SinkModule::Module(m) => match reg.new_sink(&m.name) {
                 None => {
                     errs.push((format!("{path}.module"), no_module(&m.name, SINKS)));

@@ -9,8 +9,14 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+# The engine a `wasm` connector's HTTP client runs on (I172).
+akio = { workspace = true }
 # base64 of the canonical JSON's bytes values.
 akio-crypto = { workspace = true }
+# A `wasm` connector's HTTP requests: akio's asynchronous client (I172).
+akio-http = { workspace = true }
+# The `wasm` modules' plugins: akio's WebAssembly runtime and its instance pool (I172).
+akio-wasm = { workspace = true }
 akit-config = { workspace = true }
 # The sync logger, and RFC 3339 times and civil dates.
 akit-observe = { workspace = true }
@@ -18,8 +24,10 @@ akit-observe = { workspace = true }
 akit-roles = { workspace = true }
 
 [dev-dependencies]
-# The engine the roles' host is made with, in the role's test.
-akio = { workspace = true }
+# The test plugin's gzip (tests/guests).
+akio-deflate = { workspace = true }
+# The tests' own small WebAssembly modules (akit_plugin::encode).
+akit-plugin = { workspace = true }
 
 [lints]
 workspace = true

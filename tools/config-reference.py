@@ -170,6 +170,7 @@ PHRASES = [
     ("$XDG_DATA_HOME/fit, or ~/.local/share/fit", "$XDG_DATA_HOME/akit, or ~/.local/share/akit"),
     # akit's names (decision 037).
     ("exports fit_on_request", "exports akit_on_request"),
+    ("fit_sync_", "akit_sync_"),
     ("unix//run/fit/admin.sock", "unix//run/akit/admin.sock"),
     ("fib's workers", "akio's I/O threads"),
     ("goroutines", "threads"),

@@ -144,6 +144,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A320 | A torrent's sequential download, and the bytes of each file it has (fib's `SetSequential`, `File.BytesCompleted`) | requested (2026-11-29) | — | I157 |
 | A313 | The hub tells when a stream's slot is free: a hook called once a stream leaves the hub's table, so that a publish the full hub refused can go ahead when players that waited on a path no publisher came to give up | on akio's main and pinned (since `575ab8fe`, akio's ADR-198): `HubConfig::on_stream_removed` | 1, 4 | I145 |
 | A326 | akio-regex reads what Go's RE2 syntax has beyond it: Unicode classes (`\p{Han}`, `\pL`, `\P{...}`), POSIX classes in brackets (`[[:alpha:]]`), `\Q...\E` and octal escapes | requested (2026-11-29) | 19 | I159 |
+| A327 | One job of an `InstancePool` stopped while it runs: a handle `submit` returns (or an interrupt the job's budget takes besides the pool's) that interrupts that call alone, as closing the pool interrupts them all | requested (2026-11-29) | 1, 10 | I172 |
 | A314 | A socket's buffer sizes set and read (akio-sys): `SO_SNDBUF` and `SO_RCVBUF`, safely, so that akit's tests of a peer that stops reading pin their own sockets instead of depending on the host's TCP autotuning | on akio's main and pinned (since `a7ef6314`): `akio_sys::set_buffer_sizes` and `akio_sys::buffer_sizes`; the stalled-peer tests pin their sockets to 64 KiB (`crates/akit-listener/tests/support/stall.rs`) | 14, 18 | — |
 
 ## A1 TCP listeners on a running engine
@@ -3529,3 +3530,29 @@ case folding), POSIX classes in a bracket class with their ASCII meaning as Go's
 as it does now: every pattern fit takes would load, and the refusal named in the reference goes.
 
 ## A326 Go's regular expression syntax in akio-regex: Unicode and POSIX classes, `\Q...\E`
+
+## A327 One job of an instance pool stopped while it runs
+
+**Status.** Requested by akit (2026-11-29) for I172. Until then a sync pipeline that stops while
+its `wasm` connector's call runs stops waiting for it at once, and the call's host functions that
+wait (an HTTP response, `sleep`) return as soon as they look; a plugin computing without calling
+the host runs on to its deadline (`timeout`, 30 s for a connector by default), its instance busy
+meanwhile, and closing the pool, when the pipeline lets its modules go, interrupts it.
+
+**Problem.** fit runs each sync plugin call under a Go context: a pipeline that stops cancels it,
+and wazero stops the guest at once (`TestSyncABICancel`). akio-wasm's `InstancePool` gives a job
+the pool's budget, the call's deadline and the slot's interrupt, which only `close` raises; a job
+cannot be stopped alone, and a job that builds a budget of its own loses the pool's interrupt.
+
+**Evidence.** At akio `a7ef6314`, `crates/akio-wasm/src/pool.rs`: `serve` sets `p.budget` to
+`Budget::deadline(now + call_timeout).with_interrupt(&interrupt)`, the slot's handle; `submit`
+returns `()`; `Budget` takes one `InterruptHandle`. akit's `crates/akit-sync/src/wasm/pool.rs`
+(`run_many`, `run`) and `wasm::tests::abi::sync_abi_cancel` show the stopgap.
+
+**Suggested API.** `InstancePool::submit` returning a `JobHandle` with `interrupt()`, which raises
+the call's interrupt while it runs (and drops it unrun while it waits); or `Budget` taking several
+interrupts, so that a job adds its own to the pool's.
+
+**How akit would use it.** `SyncPool::run_many` interrupts the calls under way when the pipeline's
+`Ctx` is done, so that a stopping pipeline frees its plugin's instances at once, whatever the
+guest does.

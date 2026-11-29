@@ -26,7 +26,7 @@ impl SyncRole {
     fn new(h: &Host) -> SyncRole {
         SyncRole {
             rt: Arc::new(Runtime::new(Options {
-                registry: Registry::standard(),
+                registry: Registry::standard().engine(Arc::clone(&h.engine)),
                 stop_timeout: h.drain,
                 ..Options::default()
             })),

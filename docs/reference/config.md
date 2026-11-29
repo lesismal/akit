@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1535** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 236 objects akit reads, each has its table below.
+akit reads **1570** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 240 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -3598,8 +3598,23 @@ and fit's built-in transforms (I171): `filter`, `route`, `fields`, `key`, `cast`
 from a field a transform before it removes (`fields` dropping, renaming, nesting or unnesting it,
 `mask` with `null`, `envelope` `pair` or `debezium`) is refused, so that deletes keep their keys.
 `mask`'s HMAC key is read from its `key_env` variable when the pipeline loads: `akit validate`
-needs the variable too. fit's other connectors and its transforms `embed` and `wasm` are refused
-as not supported yet, by name, as are `job` and `generate`'s `chunk_records` (fit's I167).
+needs the variable too.
+
+WebAssembly plugins (I172, fit's I165) are the transform, the source and the sink `wasm`, on
+akio-wasm's pool of instances, never an I/O thread: a transform plugin exports
+`akit_sync_transform` and takes the records a batch at a time, `batch_records` a call, the calls
+on `instances` at once, emitting zero or more records for each, so it drops, changes, splits and
+routes them; a source exports `akit_sync_poll`, given its checkpoint, and returns records and the
+next one; a sink exports `akit_sync_write`. Their ABI is fit's, its names renamed as the request
+ABI's (the host module `akit_sync`, the exports `akit_sync_*`, [decision
+037](../decisions/037-akit-names.md)); records cross in fit's binary form, or as canonical JSON to
+a plugin that does not ask for it. A connector reaches only the hosts `allow_hosts` names, over
+akit's HTTP client, with no sockets of its own; a transform's plugin reaches none. Every call is
+bounded by `timeout` and `max_memory_bytes`: one that runs past either, traps or misuses the ABI
+fails its records, which `on_error` takes, and leaves the checkpoint where it was. The codec
+`wasm` (`akit_sync_decode`, `akit_sync_encode`) waits for a connector that takes a codec (I173).
+fit's other connectors and its transform `embed` are refused as not supported yet, by name, as
+are `job` and `generate`'s `chunk_records` (fit's I167).
 
 ```fit
 sync {
@@ -3667,6 +3682,23 @@ sync {
 | `namespace` | string | `"generate.records"` | The records' namespace. generate.records when left out. |
 | `records` | integer, 0 or more |  | How many records to make, after which the source ends and the pipeline stops; 0, or left out, makes them without end. |
 | `tx_size` | integer, 0 to 100000 | `1` | How many records a transaction holds; 1, or left out, makes each record a transaction of its own, without a transaction ID. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<wasm>.params -->
+<a id="cfg-sync-pipelines-source-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_poll; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `allow_hosts` | list of string |  | The hosts the plugin's HTTP requests may go to: a host name or address, any port; host:port; or *.example.com for its subdomains. A request to any other fails the poll. None when left out. **akit:** akit's client follows no redirect, which could lead past these hosts, and refuses a URL with user information; a request's JSON, its body included, is at most 16 MiB. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes of records a poll may hand back. 16 MiB when left out or 0. |
+| `max_response_bytes` | integer, 0 or more | `4194304` | The largest HTTP response body the plugin may be given; a larger one fails its request. 4 MiB when left out or 0. |
+| `poll_interval` | duration | `"1s"` | How long to wait before polling again once the plugin has caught up, or returned nothing. 1s when left out. |
+| `timeout` | duration | `"30s"` | How long a poll may run, its HTTP requests and sleeps included; past it the poll fails, and the pipeline starts again from its checkpoint. 30s when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].transforms[]`
@@ -3802,6 +3834,22 @@ sync {
 | `shape` | string: `flat`, `pair`, `debezium` | `"flat"` | flat makes the document the row (after, or before for a delete, or the key's fields when a delete has no before) with the meta fields added; pair makes it {"before": ..., "after": ...} with the meta fields; debezium makes it Debezium's envelope: before, after, source (name, namespace, db and table split at the namespace's first '.', ts_ms), op (c, u or d), ts_ms (the commit time in milliseconds, null when unknown) and transaction ({"id"}, or null). flat when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].transforms[]<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<wasm>.params -->
+<a id="cfg-sync-pipelines-transforms-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_transform; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `batch_records` | integer, 0 to 100000 | `256` | The most records one call takes; the records the pipeline holds are split into calls of this many, run on the instances at once. 256 when left out or 0. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `instances` | integer, 0 to 16 |  | How many instances of the plugin may run a batch's parts at once, each with its own memory, made as they are needed: the CPUs akit has, at most 4, when left out or 0. **akit:** akit makes the instances when the transform loads, each initialized, rather than as they are needed (akio-wasm's pool), and again after a call that failed. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory an instance may have; a call that asks for more fails its records. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes of records a call may hand back; past it the call fails. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped, its instance made again, and its records fail, as on_error says. 1s when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[]`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[] -->
@@ -3834,6 +3882,21 @@ sync {
 | --- | --- | --- | --- |
 | `max_records` | integer, 0 or more | `100000` | The most records the store keeps; a write past it fails, as a full disk would. 100000 when left out or 0. |
 | `store` | string | `"default"` | The store's name: sinks naming the same store write into it. default when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<wasm>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_write; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `allow_hosts` | list of string |  | The hosts the plugin's HTTP requests may go to: a host name or address, any port; host:port; or *.example.com for its subdomains. A request to any other fails the write. None when left out. **akit:** akit's client follows no redirect, which could lead past these hosts, and refuses a URL with user information; a request's JSON, its body included, is at most 16 MiB. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_response_bytes` | integer, 0 or more | `4194304` | The largest HTTP response body the plugin may be given; a larger one fails its request. 4 MiB when left out or 0. |
+| `timeout` | duration | `"30s"` | How long a write may run, its HTTP requests and sleeps included; past it the write fails, and is tried again as retry says. 30s when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].sinks[].batch`
@@ -3880,6 +3943,21 @@ sync {
 | --- | --- | --- | --- |
 | `max_records` | integer, 0 or more | `100000` | The most records the store keeps; a write past it fails, as a full disk would. 100000 when left out or 0. |
 | `store` | string | `"default"` | The store's name: sinks naming the same store write into it. default when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<wasm>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_write; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `allow_hosts` | list of string |  | The hosts the plugin's HTTP requests may go to: a host name or address, any port; host:port; or *.example.com for its subdomains. A request to any other fails the write. None when left out. **akit:** akit's client follows no redirect, which could lead past these hosts, and refuses a URL with user information; a request's JSON, its body included, is at most 16 MiB. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_response_bytes` | integer, 0 or more | `4194304` | The largest HTTP response body the plugin may be given; a larger one fails its request. 4 MiB when left out or 0. |
+| `timeout` | duration | `"30s"` | How long a write may run, its HTTP requests and sleeps included; past it the write fails, and is tried again as retry says. 30s when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.batch`

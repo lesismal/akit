@@ -18,11 +18,56 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
-| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）和 I171（内置转换）已完成；连接器按 fit 的顺序随后到来 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）和 I172（同步的 WASM 插件；其基准 I172b 属于维护者）已完成；连接器按 fit 的顺序随后到来 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
 
 ## 日志
+
+### 2026-11-29：I172，数据同步 III：WASM 插件
+
+- fit 的 I165，以及其 I165b 中不属于基准的部分，放在 `akit-sync` 中（`wasm.rs`、`wasm/host.rs`、`wasm/pool.rs`、
+  `wasm/modules.rs`）：转换、编解码器、源和汇 `wasm`，各为运行在 akio-wasm 的 `InstancePool` 上（其线程上，从不
+  在 I/O 线程上）的 WebAssembly 插件，fit 的同步 ABI 按决定 037 改名请求 ABI 的方式改名：宿主模块 `akit_sync`，
+  导出 `akit_sync_transform`、`_decode`、`_encode`、`_poll`、`_write` 和 `_form`，不保留 fit 的别名；模块 `akit`
+  的 `request_get(5)` 和 `log` 在同步调用中也应答。每次调用都在其截止时间（`timeout`，超时即陷入）、内存上限
+  （`max_memory_bytes`）和 `max_output_bytes` 之下运行；陷入、超限或误用 ABI 的调用失败，其实例由池重新创建，
+  从不影响进程。
+- 批量接口（fit 的 I165 决定 1）：`BatchTransform` 和 `Transform::as_batch`；分发器把手头的记录一次一个转换地
+  送过各个转换（`stages.rs`，fit 的 `sync/stages.go`），失败仍按源的顺序处理。`wasm` 转换把记录拆成每次
+  `batch_records` 条的调用，同时至多 `instances` 个，失败的调用使其每条记录失败，交由 `on_error` 处理（fit 的
+  决定 2）。
+- `Codec` 和命名空间 `sync.codecs`（`Registry::codec`、`new_codec`）；编解码器 `wasm`（`WasmCodec`，它有的每个
+  导出各一个实例）。akit-config 有其参数的结构体；直到 I173（fit 的 I166）才有连接器接收编解码器，因此其字段在
+  参考文档中暂缓。
+- 连接器：源的一次轮询是一个整体（fit 的决定 6：清除事务和位置，下一个检查点放在最后一条记录上），没有记录的
+  源在其 `Ctx` 上等待 `poll_interval`；汇中最早失败的记录作为其 `WriteError` 的下标（决定 7）。它们的 HTTP 走
+  akio 的异步客户端，运行在角色的引擎上（`Registry::engine`，由角色设置），调用在其池线程上于截止时间内等待；
+  只到 `allow_hosts` 列出的主机（主机、`host:port`、`*.domain`），不跟随重定向，拒绝带用户信息的 URL；转换或
+  编解码器的插件使用 HTTP 和 `sleep` 会使调用失败（决定 5）。
+- fit 的二进制记录形式（`akit_sync::binary`，fit 的 `sync/binary.go`，已与 fit 自己的输出逐字节核对），在每个
+  实例创建时由 `akit_sync_form` 协商，每个实例都取第一个实例所取的形式；`records_emit` 从一份副本中读取插件交回
+  的内容，原样交回的值、提交时间或位置取自批次中的记录（克隆：akit 的值是自有的）。值至多嵌套 512 层，与 akit
+  的 JSON 相同（fit 为 1000）；非 UTF-8 的字符串被拒绝。
+- akit-config 读取 `wasm` 转换、源和汇的参数（`sync/wasm.rs`），带 fit 的默认值和上限（`instances` 0 到 16，
+  `batch_records` 至 100000，`allow_hosts` 须指明主机），字节上限至多 4 GiB；`akit validate` 加载插件，如同 fit
+  的检查会初始化它们。
+- 测试：移植了 fit 的 `sync_test.go`、`syncabi_test.go`、`syncbinary_test.go` 和 `sync/binary_test.go`
+  （`crates/akit-sync/src/wasm/tests/`、`binary/tests.rs`、`stages.rs`）：fit 自己的测试插件（基于 fit 客户端包的
+  `plugin/wasm/testdata/sync`，名称已改），由 `tools/plugin-guest.sh` 构建为
+  `crates/akit-sync/tests/guests/sync-akit.wasm.gz`（Go 1.27.3，`--check` 会重新构建），在二进制和 JSON 两种
+  形式下运行；ABI 的误用通过测试自己的模块（`akit_plugin::encode`）；连接器对接测试提供的分页 HTTP API，管道
+  从检查点运行两次；失败时检查点保持不动。akit-config 的同步测试和兼容性门禁的样例覆盖了新字段。
+- 兼容性门禁：`sync-wasm-source` 有效；`sync-wasm-sink` 和 `sync-wasm-transform` 不再因 `wasm` 被拒绝（拒绝的
+  字段 28 个，之前 31 个）；`supported.txt`、配置参考新增的四张表（`instances` 和 `allow_hosts` 带 **akit：**
+  说明）和 v1 新增项随之更新。
+- 与 fit 的不同：同步模块各自编译模块，而不与请求插件共享（fit 的 `loadPlugin`）；akio-wasm 的池在模块加载时就
+  创建全部实例，而非按需，并且调用失败后重新创建的实例连续三次无法启动时整个池失败（fit 在下一次调用时再创建）；
+  停止的管道立即不再等待其插件的调用，调用中等待的宿主函数在 50 ms 内返回，但正在计算的客户端会运行到截止时间：
+  akio 请求 **A327**（单独停止池中的一个任务）是修复办法，在此之前以截止时间为界。没有 TinyGo 或 Rust 客户端，
+  也没有示例（fit 的 I165b 决定 1-5、10、11）：此处用 Go 构建 fit 的测试插件，示例属于 fit-examples。决定行
+  134-137。
+- 留给基准任务（规则 30）：I172b，`wasm` 转换对照内置转换，按每条记录，已在开发计划的基准表中占一行。
 
 ### 2026-11-29：I171，数据同步 II：内置转换
 

@@ -1790,7 +1790,7 @@ sync.pipelines[].dead_letter.sink<stdout>
 sync.pipelines[].dead_letter.sink<stdout>.params
 
 # I171: the built-in transforms (fit's I164): filter, route, fields, key, cast, mask and envelope,
-# their params read strictly; embed and wasm are refused as not supported yet.
+# their params read strictly; embed is refused as not supported yet.
 sync.pipelines[].transforms[]<cast>
 sync.pipelines[].transforms[]<cast>.params
 sync.pipelines[].transforms[]<cast>.params.fields
@@ -1837,3 +1837,42 @@ sync.pipelines[].transforms[]<route>.params.rules
 sync.pipelines[].transforms[]<route>.params.rules[].match
 sync.pipelines[].transforms[]<route>.params.rules[].to
 sync.pipelines[].transforms[]<route>.params.unmatched
+
+# I172: WASM plugins for sync (fit's I165): the wasm transform, source and sink, their params read
+# strictly with fit's defaults and bounds; the codec wasm waits for a connector that takes a codec
+# (I173).
+sync.pipelines[].dead_letter.sink<wasm>
+sync.pipelines[].dead_letter.sink<wasm>.params
+sync.pipelines[].dead_letter.sink<wasm>.params.allow_hosts
+sync.pipelines[].dead_letter.sink<wasm>.params.config
+sync.pipelines[].dead_letter.sink<wasm>.params.max_memory_bytes
+sync.pipelines[].dead_letter.sink<wasm>.params.max_response_bytes
+sync.pipelines[].dead_letter.sink<wasm>.params.path
+sync.pipelines[].dead_letter.sink<wasm>.params.timeout
+sync.pipelines[].sinks[].sink<wasm>
+sync.pipelines[].sinks[].sink<wasm>.params
+sync.pipelines[].sinks[].sink<wasm>.params.allow_hosts
+sync.pipelines[].sinks[].sink<wasm>.params.config
+sync.pipelines[].sinks[].sink<wasm>.params.max_memory_bytes
+sync.pipelines[].sinks[].sink<wasm>.params.max_response_bytes
+sync.pipelines[].sinks[].sink<wasm>.params.path
+sync.pipelines[].sinks[].sink<wasm>.params.timeout
+sync.pipelines[].source<wasm>
+sync.pipelines[].source<wasm>.params
+sync.pipelines[].source<wasm>.params.allow_hosts
+sync.pipelines[].source<wasm>.params.config
+sync.pipelines[].source<wasm>.params.max_memory_bytes
+sync.pipelines[].source<wasm>.params.max_output_bytes
+sync.pipelines[].source<wasm>.params.max_response_bytes
+sync.pipelines[].source<wasm>.params.path
+sync.pipelines[].source<wasm>.params.poll_interval
+sync.pipelines[].source<wasm>.params.timeout
+sync.pipelines[].transforms[]<wasm>
+sync.pipelines[].transforms[]<wasm>.params
+sync.pipelines[].transforms[]<wasm>.params.batch_records
+sync.pipelines[].transforms[]<wasm>.params.config
+sync.pipelines[].transforms[]<wasm>.params.instances
+sync.pipelines[].transforms[]<wasm>.params.max_memory_bytes
+sync.pipelines[].transforms[]<wasm>.params.max_output_bytes
+sync.pipelines[].transforms[]<wasm>.params.path
+sync.pipelines[].transforms[]<wasm>.params.timeout

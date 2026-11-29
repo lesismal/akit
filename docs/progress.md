@@ -19,11 +19,70 @@ done and where the work differs from the plan.
 | akio requests | A1–A24, A29, A30, A32, A33, A35–A38, A45, A48, A49, A51–A54, A57, A58, A63–A66, A75, A78, A79, A90–A94, A105, A108, A109, A111–A113, A117, A132–A135, A148, A165–A172, A180, A200, A214, A215, A220, A230–A238, A245 and A247–A249 on akio's main and pinned; A225 (an external review, L15) requested ([akio API requests](akio-api-requests.md)) |
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
-| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`) and I171 (the built-in transforms) done; the connectors come by fit's order |
+| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms) and I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's) done; the connectors come by fit's order |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
 | BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing), I157 (the Admin API, events, `akit bt`, metrics) and I159 (passkeys, RSS auto-download, the tracker's shared store in Redis) and I158 (the pages: their endpoints behind the console, the assistant's BitTorrent tools) done, on akio's A283–A288 since `575ab8fe` |
 
 ## Log
+
+### 2026-11-29: I172, Sync III: WASM plugins
+
+- fit's I165, and what of its I165b is not a benchmark, in `akit-sync` (`wasm.rs`, `wasm/host.rs`,
+  `wasm/pool.rs`, `wasm/modules.rs`): the transform, codec, source and sink `wasm`, each a
+  WebAssembly plugin on akio-wasm's `InstancePool` (its threads, never an I/O thread), with
+  fit's sync ABI renamed as decision 037 renamed the request ABI: the host module `akit_sync` and
+  the exports `akit_sync_transform`, `_decode`, `_encode`, `_poll`, `_write` and `_form`, no fit
+  alias; `request_get(5)` and `log` of the module `akit` answer in a sync call. Every call runs
+  under its deadline (`timeout`, which traps it), its memory bound (`max_memory_bytes`) and
+  `max_output_bytes`; one that traps, overruns or misuses the ABI fails, its instance made again
+  by the pool, never the process.
+- The batch interface (fit's decision 1 of I165): `BatchTransform` and `Transform::as_batch`; the
+  dispatcher puts the records it holds through the transforms one transform at a time
+  (`stages.rs`, fit's `sync/stages.go`), failures still taken in the source's order. The `wasm`
+  transform splits them into calls of `batch_records`, at most `instances` at once, and a call
+  that fails fails each of its records, which `on_error` takes (fit's decision 2).
+- `Codec` and the namespace `sync.codecs` (`Registry::codec`, `new_codec`); the codec `wasm`
+  (`WasmCodec`, an instance for each export it has). akit-config has its params' struct; no
+  connector takes a codec until I173 (fit's I166), so its fields wait in the reference.
+- Connectors: the source's poll is a unit (fit's decision 6: transactions and positions cleared,
+  the next checkpoint on the last record), a source with nothing waits `poll_interval` on its
+  `Ctx`; a sink's earliest failed record is its `WriteError`'s index (decision 7). Their HTTP goes
+  through akio's asynchronous client on the role's engine (`Registry::engine`, set by the role),
+  the call waiting on its pool thread within its deadline; only to the hosts `allow_hosts` names
+  (a host, `host:port`, `*.domain`), no redirect followed, a URL with user information refused;
+  HTTP and `sleep` from a transform's or a codec's plugin fail the call (decision 5).
+- fit's binary record form (`akit_sync::binary`, fit's `sync/binary.go`, checked against fit's
+  own output byte for byte), negotiated by `akit_sync_form` when each instance is made, every
+  instance taking the first's; `records_emit` reads what a plugin hands back out of one copy, and
+  a value, commit time or position handed back unchanged is taken from the batch's record (cloned:
+  akit's values are owned). Values nest 512 deep at most, as akit's JSON (fit's 1000); strings
+  that are not UTF-8 are refused.
+- akit-config reads the `wasm` transform's, source's and sink's params (`sync/wasm.rs`) with fit's
+  defaults and bounds (`instances` 0 to 16, `batch_records` to 100000, `allow_hosts` naming a host),
+  byte bounds at most 4 GiB; `akit validate` loads the plugins, as fit's check provisions them.
+- The tests: fit's `sync_test.go`, `syncabi_test.go`, `syncbinary_test.go` and
+  `sync/binary_test.go` ported (`crates/akit-sync/src/wasm/tests/`, `binary/tests.rs`,
+  `stages.rs`): fit's own test plugin (`plugin/wasm/testdata/sync` on fit's guest package, its
+  names renamed), built by `tools/plugin-guest.sh` into `crates/akit-sync/tests/guests/sync-akit.wasm.gz`
+  (Go 1.27.3, `--check` rebuilds it), run in both forms, binary and JSON; the ABI's misuses
+  through modules of the tests' own (`akit_plugin::encode`); connectors against a paged HTTP API
+  served by the test, the pipeline run twice from its checkpoint; failures keeping the checkpoint.
+  akit-config's sync tests and the compatibility gate's samples cover the new fields.
+- The compatibility gate: `sync-wasm-source` is valid; `sync-wasm-sink` and `sync-wasm-transform`
+  are refused no longer for `wasm` (28 fields refused, 31 before); `supported.txt`, four new
+  tables in the config reference (with **akit:** notes on `instances` and `allow_hosts`) and the
+  v1 additions follow.
+- Where it differs from fit: the sync modules compile their own module rather than share the
+  request plugins' (fit's `loadPlugin`); akio-wasm's pool makes every instance when the module
+  loads, not as needed, and fails as a whole when an instance made again after a failed call
+  cannot start three times (fit's makes it again at the next call); a stopping pipeline stops
+  waiting for its plugin's call at once, the call's waiting host functions return within 50 ms,
+  but a guest computing runs on to its deadline: akio request **A327** (one job of a pool stopped
+  alone) is the fix, the deadline the bound meanwhile. No TinyGo or Rust guest, no examples (fit's
+  I165b decisions 1-5, 10, 11): Go builds fit's test plugin here, and the examples are
+  fit-examples'. Decision rows 134-137.
+- Left for a benchmark task (rule 30): I172b, a `wasm` transform against the built-in, per record,
+  a row in the dev plan's benchmark table.
 
 ### 2026-11-29: I171, Sync II: the built-in transforms
 

@@ -298,3 +298,126 @@ fn builtin_transforms() {
         "{e}"
     );
 }
+
+/// The `wasm` transform, source and sink (I172, fit's `SyncTransform`, `SyncSource` and
+/// `SyncSink`): their params read with fit's defaults and bounds, and fit's checks.
+#[test]
+fn wasm_modules() {
+    let c = load(
+        r#"[{"name": "a",
+		"source": {"module": "wasm", "params": {"path": "s.wasm", "config": "c", "allow_hosts": ["api.example.com", "*.example.org:8080"], "poll_interval": "2s"}},
+		"transforms": [{"module": "wasm", "params": {"path": "t.wasm", "instances": 3, "batch_records": 64, "timeout": "200ms", "max_memory_bytes": 67108864}},
+		               {"module": "wasm", "params": {"path": "u.wasm"}}],
+		"sinks": [{"name": "w", "sink": {"module": "wasm", "params": {"path": "k.wasm", "max_response_bytes": 1024}}}]}]"#,
+    )
+    .unwrap();
+    let p = &c.sync.as_ref().unwrap().pipelines[0];
+    let Source::Wasm(s) = &p.source else {
+        panic!("{:?}", p.source)
+    };
+    assert_eq!(p.source.name(), "wasm");
+    assert_eq!((s.path.as_str(), s.config.as_str()), ("s.wasm", "c"));
+    assert_eq!(s.allow_hosts, ["api.example.com", "*.example.org:8080"]);
+    assert_eq!(s.poll_interval(), Duration::from_secs(2));
+    assert_eq!(s.timeout(), DEFAULT_WASM_CONNECTOR_TIMEOUT);
+    assert_eq!(
+        (
+            s.max_memory_bytes(),
+            s.max_output_bytes(),
+            s.max_response_bytes()
+        ),
+        (
+            128 << 20,
+            DEFAULT_WASM_MAX_OUTPUT_BYTES,
+            DEFAULT_WASM_MAX_RESPONSE_BYTES
+        )
+    );
+    let Transform::Wasm(t) = &p.transforms[0] else {
+        panic!("{:?}", p.transforms[0])
+    };
+    assert_eq!(
+        (
+            t.instances(),
+            t.batch_records(),
+            t.timeout(),
+            t.max_memory_bytes()
+        ),
+        (3, 64, Duration::from_millis(200), 64 << 20)
+    );
+    let Transform::Wasm(u) = &p.transforms[1] else {
+        panic!("{:?}", p.transforms[1])
+    };
+    assert!((1..=DEFAULT_WASM_SYNC_INSTANCES).contains(&u.instances()));
+    assert_eq!(
+        (u.batch_records(), u.timeout(), u.max_output_bytes()),
+        (
+            DEFAULT_WASM_BATCH_RECORDS,
+            DEFAULT_WASM_SYNC_TIMEOUT,
+            DEFAULT_WASM_MAX_OUTPUT_BYTES
+        )
+    );
+    assert_eq!(p.transforms[1].name(), "wasm");
+    assert!(!p.transforms[1].removes("id"));
+    let SinkModule::Wasm(k) = &p.sinks[0].sink else {
+        panic!("{:?}", p.sinks[0].sink)
+    };
+    assert_eq!(p.sinks[0].sink.name(), "wasm");
+    assert_eq!(
+        (k.path.as_str(), k.max_response_bytes(), k.timeout()),
+        ("k.wasm", 1024, DEFAULT_WASM_CONNECTOR_TIMEOUT)
+    );
+    assert!(k.allow_hosts.is_empty());
+
+    let src = |params: &str| {
+        format!(
+            r#"[{{"name": "a", "source": {{"module": "wasm", "params": {params}}}, "sinks": [{SINK}]}}]"#
+        )
+    };
+    let tr = |params: &str| {
+        format!(
+            r#"[{{"name": "a", "source": {{"module": "generate"}}, "transforms": [{{"module": "wasm", "params": {params}}}], "sinks": [{SINK}]}}]"#
+        )
+    };
+    for (doc, want) in [
+        (
+            src(r#"{"path": "s.wasm", "allow_hosts": ["example.com", "*"]}"#),
+            r#"sync.pipelines[0].source.params.allow_hosts[1]: "*" names no host"#,
+        ),
+        (
+            src(r#"{"path": "s.wasm", "allow_hosts": [""]}"#),
+            r#"allow_hosts[0]: "" names no host"#,
+        ),
+        (
+            src(r#"{"path": "s.wasm", "max_output_bytes": 4294967297}"#),
+            "max_output_bytes: is more than 4 GiB",
+        ),
+        (
+            src("{}"),
+            "sync.pipelines[0].source.params.path: missing required field",
+        ),
+        (
+            r#"[{"name": "a", "source": {"module": "wasm"}, "sinks": [{"name": "m", "sink": {"module": "memory"}}]}]"#.into(),
+            "sync.pipelines[0].source.params.path: missing required field",
+        ),
+        (tr(r#"{"path": ""}"#), "the plugin's path is empty"),
+        (tr(r#"{"path": "t.wasm", "instances": 17}"#), "instances"),
+        (
+            tr(r#"{"path": "t.wasm", "batch_records": 100001}"#),
+            "batch_records",
+        ),
+        (
+            tr(r#"{"path": "t.wasm", "allow_hosts": ["x"]}"#),
+            "allow_hosts: unknown field",
+        ),
+        (tr(r#"{"path": "t.wasm", "timeout": "soon"}"#), "timeout"),
+        (
+            r#"[{"name": "a", "source": {"module": "generate"}, "sinks": [{"name": "w", "sink": {"module": "wasm", "params": {"path": "k.wasm", "max_output_bytes": 1}}}]}]"#.into(),
+            "max_output_bytes: unknown field",
+        ),
+    ] {
+        match load(&doc) {
+            Ok(_) => panic!("{doc}: loads, want {want:?}"),
+            Err(e) => assert!(e.contains(want), "{doc}: {e}, want {want:?}"),
+        }
+    }
+}

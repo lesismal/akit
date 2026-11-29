@@ -47,7 +47,7 @@ pub(crate) fn build(t: &Conf) -> Option<Result<Box<dyn Transform>, (String, Stri
         Conf::Cast(c) => Cast::new(c).map(|c| Box::new(c) as Box<dyn Transform>),
         Conf::Mask(m) => Mask::new(m).map(|m| Box::new(m) as Box<dyn Transform>),
         Conf::Envelope(e) => Ok(Box::new(Envelope(e.clone()))),
-        Conf::Module(_) => return None,
+        Conf::Wasm(_) | Conf::Module(_) => return None,
     })
 }
 

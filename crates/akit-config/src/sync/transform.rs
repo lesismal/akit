@@ -61,6 +61,8 @@ pub enum Transform {
     Mask(Mask),
     /// `envelope`.
     Envelope(Envelope),
+    /// `wasm` (I172): a WebAssembly plugin.
+    Wasm(super::WasmTransform),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -77,6 +79,7 @@ impl Transform {
             Transform::Cast(_) => "cast",
             Transform::Mask(_) => "mask",
             Transform::Envelope(_) => "envelope",
+            Transform::Wasm(_) => "wasm",
             Transform::Module(m) => &m.name,
         }
     }
@@ -386,7 +389,7 @@ pub(super) fn read(
         Transform::Cast(_) => SYNC_CAST_FIELDS,
         Transform::Mask(_) => SYNC_MASK_FIELDS,
         Transform::Envelope(_) => SYNC_ENVELOPE_FIELDS,
-        Transform::Module(_) => &[],
+        Transform::Wasm(_) | Transform::Module(_) => &[],
     };
     o.finish(d, known, &[]);
     (t, fields_off)

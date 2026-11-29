@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1535 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1570 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -421,7 +421,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/s3`](#fields-sync-sinks-s3) | 36 | 0 | 36 |
 | [`sync.sinks/stdout`](#fields-sync-sinks-stdout) | 4 | 4 | 0 |
 | [`sync.sinks/tdengine`](#fields-sync-sinks-tdengine) | 42 | 0 | 42 |
-| [`sync.sinks/wasm`](#fields-sync-sinks-wasm) | 16 | 0 | 16 |
+| [`sync.sinks/wasm`](#fields-sync-sinks-wasm) | 16 | 16 | 0 |
 | [`sync.sources/clickhouse`](#fields-sync-sources-clickhouse) | 22 | 0 | 22 |
 | [`sync.sources/doris`](#fields-sync-sources-doris) | 21 | 0 | 21 |
 | [`sync.sources/elasticsearch`](#fields-sync-sources-elasticsearch) | 21 | 0 | 21 |
@@ -440,7 +440,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sources/redis`](#fields-sync-sources-redis) | 19 | 0 | 19 |
 | [`sync.sources/s3`](#fields-sync-sources-s3) | 22 | 0 | 22 |
 | [`sync.sources/tidb`](#fields-sync-sources-tidb) | 39 | 0 | 39 |
-| [`sync.sources/wasm`](#fields-sync-sources-wasm) | 10 | 0 | 10 |
+| [`sync.sources/wasm`](#fields-sync-sources-wasm) | 10 | 10 | 0 |
 | [`sync.transforms/cast`](#fields-sync-transforms-cast) | 3 | 3 | 0 |
 | [`sync.transforms/embed`](#fields-sync-transforms-embed) | 17 | 0 | 17 |
 | [`sync.transforms/envelope`](#fields-sync-transforms-envelope) | 5 | 5 | 0 |
@@ -449,12 +449,12 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.transforms/key`](#fields-sync-transforms-key) | 5 | 5 | 0 |
 | [`sync.transforms/mask`](#fields-sync-transforms-mask) | 5 | 5 | 0 |
 | [`sync.transforms/route`](#fields-sync-transforms-route) | 7 | 7 | 0 |
-| [`sync.transforms/wasm`](#fields-sync-transforms-wasm) | 9 | 0 | 9 |
+| [`sync.transforms/wasm`](#fields-sync-transforms-wasm) | 9 | 9 | 0 |
 | [`telemetry`](#fields-telemetry) | 14 | 14 | 0 |
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 1535 | 2286 |
+| **合计** | 3821 | 1570 | 2251 |
 
 <a id="fields-access"></a>
 
@@ -4092,22 +4092,22 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<wasm>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<wasm>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<wasm>.params.allow_hosts` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<wasm>.params.max_memory_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<wasm>.params.max_response_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<wasm>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<wasm>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<wasm>.params.allow_hosts` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<wasm>.params.max_memory_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<wasm>.params.max_response_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<wasm>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<wasm>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<wasm>.params.allow_hosts` | `array<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<wasm>.params.config` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<wasm>.params.max_memory_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<wasm>.params.max_response_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<wasm>.params.path` | `string, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<wasm>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<wasm>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<wasm>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<wasm>.params.allow_hosts` | `array<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<wasm>.params.config` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<wasm>.params.max_memory_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<wasm>.params.max_response_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<wasm>.params.path` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<wasm>.params.timeout` | `duration` | 已支持 |
 
 <a id="fields-sync-sources-clickhouse"></a>
 
@@ -4658,16 +4658,16 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].source<wasm>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<wasm>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<wasm>.params.allow_hosts` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<wasm>.params.max_memory_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<wasm>.params.max_response_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<wasm>.params.poll_interval` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<wasm>` | `module` | 已支持 |
+| `sync.pipelines[].source<wasm>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<wasm>.params.allow_hosts` | `array<string>` | 已支持 |
+| `sync.pipelines[].source<wasm>.params.config` | `string` | 已支持 |
+| `sync.pipelines[].source<wasm>.params.max_memory_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].source<wasm>.params.max_output_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].source<wasm>.params.max_response_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].source<wasm>.params.path` | `string, required` | 已支持 |
+| `sync.pipelines[].source<wasm>.params.poll_interval` | `duration` | 已支持 |
+| `sync.pipelines[].source<wasm>.params.timeout` | `duration` | 已支持 |
 
 <a id="fields-sync-transforms-cast"></a>
 
@@ -4794,15 +4794,15 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].transforms[]<wasm>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<wasm>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<wasm>.params.batch_records` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<wasm>.params.instances` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<wasm>.params.max_memory_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
+| `sync.pipelines[].transforms[]<wasm>` | `module` | 已支持 |
+| `sync.pipelines[].transforms[]<wasm>.params` | `object` | 已支持 |
+| `sync.pipelines[].transforms[]<wasm>.params.batch_records` | `integer` | 已支持 |
+| `sync.pipelines[].transforms[]<wasm>.params.config` | `string` | 已支持 |
+| `sync.pipelines[].transforms[]<wasm>.params.instances` | `integer` | 已支持 |
+| `sync.pipelines[].transforms[]<wasm>.params.max_memory_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].transforms[]<wasm>.params.max_output_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].transforms[]<wasm>.params.path` | `string, required` | 已支持 |
+| `sync.pipelines[].transforms[]<wasm>.params.timeout` | `duration` | 已支持 |
 
 <a id="fields-telemetry"></a>
 

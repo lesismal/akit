@@ -4,8 +4,8 @@
 //!
 //! Connectors and transforms are modules of the namespaces `sync.sources`, `sync.sinks` and
 //! `sync.transforms`. The ones akit has (the source `generate`, the sinks `memory` and `stdout`,
-//! the built-in transforms of [`Transform`], I171) have their params read here, as strictly as a
-//! handler's; fit's other connectors and transforms are refused as not supported yet; any other
+//! the built-in transforms of [`Transform`], I171, and the `wasm` transform, source and sink,
+//! I172) have their params read here, as strictly as a handler's; fit's other connectors and transforms are refused as not supported yet; any other
 //! name is kept with its params for the sync runtime's registry to find (`akit-sync`), which
 //! reports one it has not.
 //!
@@ -21,11 +21,18 @@ use crate::roles::{bytes, count, duration, text_at};
 use crate::value::Value;
 
 mod transform;
+mod wasm;
 
 pub use transform::{
     CAST_TYPES, Cast, Condition, Deletes, Envelope, Fields, Filter, Key, KeyFormat, META_NAMES,
     Mask, MaskWith, Nest, OP_NAMES, Route, RouteRule, Shape, Test, TplPart, Transform,
     parse_template,
+};
+pub use wasm::{
+    DEFAULT_WASM_BATCH_RECORDS, DEFAULT_WASM_CONNECTOR_TIMEOUT, DEFAULT_WASM_MAX_OUTPUT_BYTES,
+    DEFAULT_WASM_MAX_RESPONSE_BYTES, DEFAULT_WASM_POLL_INTERVAL, DEFAULT_WASM_SYNC_INSTANCES,
+    DEFAULT_WASM_SYNC_TIMEOUT, MAX_WASM_BATCH_RECORDS, MAX_WASM_SYNC_BYTES,
+    MAX_WASM_SYNC_INSTANCES, WasmCodec, WasmSink, WasmSource, WasmTransform,
 };
 
 /// fit's `DefaultSyncQueueRecords`.
@@ -172,6 +179,8 @@ impl Pipeline {
 pub enum Source {
     /// `generate`, with its params.
     Generate(Generate),
+    /// `wasm` (I172), with its params.
+    Wasm(WasmSource),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -188,6 +197,7 @@ impl Source {
     pub fn name(&self) -> &str {
         match self {
             Source::Generate(_) => "generate",
+            Source::Wasm(_) => "wasm",
             Source::Module(m) => &m.name,
         }
     }
@@ -259,6 +269,8 @@ pub enum SinkModule {
     /// `stdout`, which takes no params.
     #[default]
     Stdout,
+    /// `wasm` (I172), with its params.
+    Wasm(WasmSink),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -270,6 +282,7 @@ impl SinkModule {
         match self {
             SinkModule::Memory(_) => "memory",
             SinkModule::Stdout => "stdout",
+            SinkModule::Wasm(_) => "wasm",
             SinkModule::Module(m) => &m.name,
         }
     }
@@ -327,7 +340,6 @@ const FIT_SYNC_SOURCES: &[&str] = &[
     "redis",
     "s3",
     "tidb",
-    "wasm",
 ];
 /// fit's sinks (`sync.sinks`) akit does not have yet.
 const FIT_SYNC_SINKS: &[&str] = &[
@@ -354,10 +366,9 @@ const FIT_SYNC_SINKS: &[&str] = &[
     "redis",
     "s3",
     "tdengine",
-    "wasm",
 ];
 /// fit's transforms (`sync.transforms`) akit does not have yet (I165 and I168 bring them).
-const FIT_SYNC_TRANSFORMS: &[&str] = &["embed", "wasm"];
+const FIT_SYNC_TRANSFORMS: &[&str] = &["embed"];
 
 fn bad_name(s: &str) -> String {
     crate::model::bad_name(s)
@@ -420,7 +431,11 @@ fn pipeline(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Pipeline> {
         let mut at_of = Vec::new();
         p.transforms = d.array(v, &o.at("transforms"), |d, n, at| {
             let (name, params, off, pp) = module_ref(d, n, at, "transform", FIT_SYNC_TRANSFORMS)?;
-            let (t, fields_off) = transform::read(d, name, params, off, &pp);
+            let (t, fields_off) = if name == "wasm" {
+                (Transform::Wasm(wasm::transform(d, params, off, &pp)), off)
+            } else {
+                transform::read(d, name, params, off, &pp)
+            };
             at_of.push((at.to_owned(), fields_off));
             Some(t)
         });
@@ -591,7 +606,10 @@ fn params<'n>(d: &mut Decoder<'_>, params: Option<&'n Node>, path: &str) -> Opti
 }
 
 fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
-    let (name, p, _, pp) = module_ref(d, n, path, "source", FIT_SYNC_SOURCES)?;
+    let (name, p, off, pp) = module_ref(d, n, path, "source", FIT_SYNC_SOURCES)?;
+    if name == "wasm" {
+        return Some(Source::Wasm(wasm::source(d, p, off, &pp)));
+    }
     if name != "generate" {
         return Some(Source::Module(Module {
             name,
@@ -650,8 +668,9 @@ fn sink(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Sink> {
 }
 
 fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> {
-    let (name, p, _, pp) = module_ref(d, n, path, "sink", FIT_SYNC_SINKS)?;
+    let (name, p, off, pp) = module_ref(d, n, path, "sink", FIT_SYNC_SINKS)?;
     match name.as_str() {
+        "wasm" => Some(SinkModule::Wasm(wasm::sink(d, p, off, &pp))),
         "memory" => {
             let mut m = Memory::default();
             if let Some(mut o) = params(d, p, &pp) {
