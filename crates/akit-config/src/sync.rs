@@ -27,6 +27,7 @@ mod codec;
 pub mod cron;
 mod elasticsearch;
 mod file;
+mod redis;
 mod transform;
 mod wasm;
 
@@ -41,6 +42,11 @@ pub use file::{
     DEFAULT_FILE_POLL_INTERVAL, DEFAULT_FILE_SCAN_INTERVAL, FilePart, FileSink, FileSource,
     MAX_FILE_FILES, MAX_FILE_FINGERPRINT_BYTES, MAX_FILE_LINE_BYTES, MAX_FILE_MULTILINE_LINES,
     MAX_FILE_OPEN_FILES, Multiline, parse_file_template,
+};
+pub use redis::{
+    DEFAULT_REDIS_ADDRESS, DEFAULT_REDIS_BLOCK, DEFAULT_REDIS_COUNT, DEFAULT_REDIS_MAX_PIPELINE,
+    DEFAULT_REDIS_TIMEOUT, MAX_REDIS_COUNT, MAX_REDIS_PIPELINE, REDIS_CLIENT_NAME, RedisConn,
+    RedisForm, RedisPart, RedisSink, RedisSource, RedisValue, parse_redis_template,
 };
 pub use transform::{
     CAST_TYPES, Cast, Condition, Deletes, Envelope, Fields, Filter, Key, KeyFormat, META_NAMES,
@@ -248,6 +254,8 @@ pub enum Source {
     Wasm(WasmSource),
     /// `file` (I173), with its params; the module is `akit-sync-file`'s.
     File(FileSource),
+    /// `redis` (I193), with its params; the module is `akit-sync-redis`'s.
+    Redis(RedisSource),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -266,6 +274,7 @@ impl Source {
             Source::Generate(_) => "generate",
             Source::Wasm(_) => "wasm",
             Source::File(_) => "file",
+            Source::Redis(_) => "redis",
             Source::Module(m) => &m.name,
         }
     }
@@ -346,6 +355,8 @@ pub enum SinkModule {
     File(FileSink),
     /// `elasticsearch` (I175), with its params; the module is `akit-sync-elasticsearch`'s.
     Elasticsearch(ElasticsearchSink),
+    /// `redis` (I193), with its params; the module is `akit-sync-redis`'s.
+    Redis(RedisSink),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -360,6 +371,7 @@ impl SinkModule {
             SinkModule::Wasm(_) => "wasm",
             SinkModule::File(_) => "file",
             SinkModule::Elasticsearch(_) => "elasticsearch",
+            SinkModule::Redis(_) => "redis",
             SinkModule::Module(m) => &m.name,
         }
     }
@@ -417,7 +429,6 @@ const FIT_SYNC_SOURCES: &[&str] = &[
     "postgres",
     "pulsar",
     "rabbitmq",
-    "redis",
     "s3",
     "tidb",
 ];
@@ -441,7 +452,6 @@ const FIT_SYNC_SINKS: &[&str] = &[
     "pulsar",
     "qdrant",
     "rabbitmq",
-    "redis",
     "s3",
     "tdengine",
 ];
@@ -730,6 +740,9 @@ fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
     if name == "file" {
         return Some(Source::File(file::source(d, p, off, &pp)));
     }
+    if name == "redis" {
+        return Some(Source::Redis(redis::source(d, p, off, &pp)));
+    }
     if name != "generate" {
         return Some(Source::Module(Module {
             name,
@@ -793,6 +806,7 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
         "elasticsearch" => Some(SinkModule::Elasticsearch(elasticsearch::sink(
             d, p, off, &pp,
         ))),
+        "redis" => Some(SinkModule::Redis(redis::sink(d, p, off, &pp))),
         "memory" => {
             let mut m = Memory::default();
             if let Some(mut o) = params(d, p, &pp) {

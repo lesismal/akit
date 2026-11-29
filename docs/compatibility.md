@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 1706 supported.
+3821 fields in 121 sections, at fit `7daee573`; 1771 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -487,7 +487,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/pulsar`](#fields-sync-sinks-pulsar) | 38 | 0 | 38 |
 | [`sync.sinks/qdrant`](#fields-sync-sinks-qdrant) | 28 | 0 | 28 |
 | [`sync.sinks/rabbitmq`](#fields-sync-sinks-rabbitmq) | 48 | 0 | 48 |
-| [`sync.sinks/redis`](#fields-sync-sinks-redis) | 46 | 0 | 46 |
+| [`sync.sinks/redis`](#fields-sync-sinks-redis) | 46 | 46 | 0 |
 | [`sync.sinks/s3`](#fields-sync-sinks-s3) | 36 | 0 | 36 |
 | [`sync.sinks/stdout`](#fields-sync-sinks-stdout) | 4 | 4 | 0 |
 | [`sync.sinks/tdengine`](#fields-sync-sinks-tdengine) | 42 | 0 | 42 |
@@ -507,7 +507,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sources/postgres`](#fields-sync-sources-postgres) | 24 | 0 | 24 |
 | [`sync.sources/pulsar`](#fields-sync-sources-pulsar) | 21 | 0 | 21 |
 | [`sync.sources/rabbitmq`](#fields-sync-sources-rabbitmq) | 26 | 0 | 26 |
-| [`sync.sources/redis`](#fields-sync-sources-redis) | 19 | 0 | 19 |
+| [`sync.sources/redis`](#fields-sync-sources-redis) | 19 | 19 | 0 |
 | [`sync.sources/s3`](#fields-sync-sources-s3) | 22 | 0 | 22 |
 | [`sync.sources/tidb`](#fields-sync-sources-tidb) | 39 | 0 | 39 |
 | [`sync.sources/wasm`](#fields-sync-sources-wasm) | 10 | 10 | 0 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 1706 | 2115 |
+| **Total** | 3821 | 1771 | 2050 |
 
 <a id="fields-access"></a>
 
@@ -4006,52 +4006,52 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<redis>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.address` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.db` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.entry_id` | `enum(auto\|key)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.form` | `enum(fields\|record)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.key` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.max_len` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.max_pipeline` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.mode` | `enum(stream\|keys)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.op_field` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.protocol` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.stream` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.ttl` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.username` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<redis>.params.value` | `enum(json\|record\|hash)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.address` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.db` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.entry_id` | `enum(auto\|key)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.form` | `enum(fields\|record)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.key` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.max_len` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.max_pipeline` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.mode` | `enum(stream\|keys)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.op_field` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.protocol` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.stream` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.ttl` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.username` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<redis>.params.value` | `enum(json\|record\|hash)` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<redis>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.address` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.db` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.entry_id` | `enum(auto\|key)` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.form` | `enum(fields\|record)` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.key` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.key_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.max_len` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.max_pipeline` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.mode` | `enum(stream\|keys)` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.op_field` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.password_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.protocol` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.server_name` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.stream` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.tls` | `boolean` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.ttl` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.username` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<redis>.params.value` | `enum(json\|record\|hash)` | supported |
+| `sync.pipelines[].sinks[].sink<redis>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.address` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.db` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.entry_id` | `enum(auto\|key)` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.form` | `enum(fields\|record)` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.key` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.key_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.max_len` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.max_pipeline` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.mode` | `enum(stream\|keys)` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.op_field` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.password_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.protocol` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.server_name` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.stream` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.tls` | `boolean` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.ttl` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.username` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<redis>.params.value` | `enum(json\|record\|hash)` | supported |
 
 <a id="fields-sync-sinks-s3"></a>
 
@@ -4627,25 +4627,25 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].source<redis>` | `module` | not supported yet |
-| `sync.pipelines[].source<redis>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<redis>.params.address` | `string` | not supported yet |
-| `sync.pipelines[].source<redis>.params.block` | `duration` | not supported yet |
-| `sync.pipelines[].source<redis>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].source<redis>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].source<redis>.params.count` | `integer` | not supported yet |
-| `sync.pipelines[].source<redis>.params.db` | `integer` | not supported yet |
-| `sync.pipelines[].source<redis>.params.form` | `enum(fields\|record)` | not supported yet |
-| `sync.pipelines[].source<redis>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].source<redis>.params.namespace` | `string` | not supported yet |
-| `sync.pipelines[].source<redis>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].source<redis>.params.protocol` | `integer` | not supported yet |
-| `sync.pipelines[].source<redis>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].source<redis>.params.snapshot` | `enum(initial\|never)` | not supported yet |
-| `sync.pipelines[].source<redis>.params.streams` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].source<redis>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].source<redis>.params.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].source<redis>.params.username` | `string` | not supported yet |
+| `sync.pipelines[].source<redis>` | `module` | supported |
+| `sync.pipelines[].source<redis>.params` | `object` | supported |
+| `sync.pipelines[].source<redis>.params.address` | `string` | supported |
+| `sync.pipelines[].source<redis>.params.block` | `duration` | supported |
+| `sync.pipelines[].source<redis>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].source<redis>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].source<redis>.params.count` | `integer` | supported |
+| `sync.pipelines[].source<redis>.params.db` | `integer` | supported |
+| `sync.pipelines[].source<redis>.params.form` | `enum(fields\|record)` | supported |
+| `sync.pipelines[].source<redis>.params.key_file` | `string` | supported |
+| `sync.pipelines[].source<redis>.params.namespace` | `string` | supported |
+| `sync.pipelines[].source<redis>.params.password_env` | `string` | supported |
+| `sync.pipelines[].source<redis>.params.protocol` | `integer` | supported |
+| `sync.pipelines[].source<redis>.params.server_name` | `string` | supported |
+| `sync.pipelines[].source<redis>.params.snapshot` | `enum(initial\|never)` | supported |
+| `sync.pipelines[].source<redis>.params.streams` | `array<string>, required` | supported |
+| `sync.pipelines[].source<redis>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].source<redis>.params.tls` | `boolean` | supported |
+| `sync.pipelines[].source<redis>.params.username` | `string` | supported |
 
 <a id="fields-sync-sources-s3"></a>
 

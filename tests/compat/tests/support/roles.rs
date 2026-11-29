@@ -2303,6 +2303,59 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
                 f("max_response_bytes", "1", "2"),
             ],
         );
+        // I193: the sink redis.
+        let redis =
+            |params: &str| in_sink(&format!(r#"{{"module": "redis", "params": {{{params}}}}}"#));
+        out.push((
+            format!("{path}.sink<redis>"),
+            redis(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<redis>.params"),
+            redis(""),
+            Read::Differs(redis(r#""db": 1"#)),
+        ));
+        let rp = |m: &str| in_sink(&format!(r#"{{"module": "redis", "params": {m}}}"#));
+        emit(
+            out,
+            &format!("{path}.sink<redis>.params"),
+            &rp,
+            &[],
+            vec![
+                f("address", q("a:1"), q("b:1")),
+                fx("username", q("a"), q("b"), &[("password_env", "\"P\"")]),
+                f("password_env", q("A"), q("B")),
+                f("db", "1", "2"),
+                f("protocol", "2", "3"),
+                f("tls", "false", "true"),
+                fx("ca_file", q("a"), q("b"), &[("tls", "true")]),
+                fx(
+                    "cert_file",
+                    q("a"),
+                    q("b"),
+                    &[("tls", "true"), ("key_file", "\"k\"")],
+                ),
+                fx(
+                    "key_file",
+                    q("a"),
+                    q("b"),
+                    &[("tls", "true"), ("cert_file", "\"c\"")],
+                ),
+                fx("server_name", q("a"), q("b"), &[("tls", "true")]),
+                f("timeout", q("1s"), q("2s")),
+                f("mode", q("stream"), q("keys")),
+                f("stream", q("a"), q("b")),
+                f("form", q("fields"), q("record")),
+                f("op_field", q("a"), q("b")),
+                f("entry_id", q("auto"), q("key")),
+                f("max_len", "1", "2"),
+                fx("key", q("a"), q("b"), &[("mode", "\"keys\"")]),
+                fx("value", q("json"), q("hash"), &[("mode", "\"keys\"")]),
+                fx("ttl", q("1s"), q("2s"), &[("mode", "\"keys\"")]),
+                f("max_pipeline", "1", "2"),
+            ],
+        );
         // I173: the sink file.
         let file = |params: &str| {
             in_sink(&format!(
@@ -2477,6 +2530,58 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             f("max_memory_bytes", "1", "2"),
             f("max_output_bytes", "1", "2"),
             f("max_response_bytes", "1", "2"),
+        ],
+    );
+    // I193: the source redis.
+    let redis = |params: &str| {
+        sw(&format!(
+            r#"{{"module": "redis", "params": {{"streams": ["a"]{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].source<redis>".into(),
+        redis(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<redis>.params".into(),
+        redis(""),
+        Read::Differs(redis(r#", "count": 2"#)),
+    ));
+    let rp = |m: &str| sw(&format!(r#"{{"module": "redis", "params": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<redis>.params",
+        &rp,
+        &[("streams", r#"["a"]"#.to_owned())],
+        vec![
+            f("address", q("a:1"), q("b:1")),
+            fx("username", q("a"), q("b"), &[("password_env", "\"P\"")]),
+            f("password_env", q("A"), q("B")),
+            f("db", "1", "2"),
+            f("protocol", "2", "3"),
+            f("tls", "false", "true"),
+            fx("ca_file", q("a"), q("b"), &[("tls", "true")]),
+            fx(
+                "cert_file",
+                q("a"),
+                q("b"),
+                &[("tls", "true"), ("key_file", "\"k\"")],
+            ),
+            fx(
+                "key_file",
+                q("a"),
+                q("b"),
+                &[("tls", "true"), ("cert_file", "\"c\"")],
+            ),
+            fx("server_name", q("a"), q("b"), &[("tls", "true")]),
+            f("timeout", q("1s"), q("2s")),
+            f("streams", r#"["a"]"#, r#"["b"]"#),
+            f("form", q("fields"), q("record")),
+            f("namespace", q("a"), q("b")),
+            f("snapshot", q("initial"), q("never")),
+            f("count", "1", "2"),
+            f("block", q("1s"), q("2s")),
         ],
     );
     // I173: the source file.

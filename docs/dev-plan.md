@@ -3414,7 +3414,7 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
 - **Touches**: `akit-sync-redis` (new), `akit-sync-net`, `akit-config` (`sync/redis.rs`), `akit`,
   `tests/compat`, `docs/reference`.
 - **fit**: `sync/redis`; I186.
-- **Status**: in progress (2026-11-30).
+- **Status**: done (2026-11-30); see the progress log.
 
 ### I202 Sync XVII: RabbitMQ as a source and a sink
 

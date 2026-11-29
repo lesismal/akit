@@ -18,11 +18,36 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
-| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）和 I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）已完成；连接器按 fit 的顺序随后到来 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）和 I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）已完成；连接器按 fit 的顺序随后到来；I193（Redis，`akit-sync-redis`）已完成 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
 
 ## 日志
+
+### 2026-11-30：I193，同步 VIII：Redis 作为源和目标
+
+- `akit-sync-redis`（fit 的 `sync/redis`，I186）：RESP2 和 RESP3 客户端（`resp`、`client`）：
+  `HELLO 3 AUTH ... SETNAME akit-sync`，服务器不认识 `HELLO` 时退回 RESP2、`AUTH` 和 `CLIENT SETNAME`，`SELECT`；
+  命令在一次往返中流水线发送；RESP3 的每种类型，跳过属性，丢弃推送；应答随到随解析，界限与 fit 相同（字符串
+  64 MiB，每个应答 1<<20 个元素和 256 MiB，最多 8 层）。传输是 `akit-sync-net` 的流，在角色的引擎上（或模块自己的
+  引擎，首次拨号时才创建，所以 `akit validate` 不会启动引擎），TCP 或 TLS，写出速度不超过服务器读取的速度
+  （`flush`），流水线的 `Ctx` 结束时等待被打断；源和目标各一条连接，首次使用时拨号，断开后重新拨号。
+- 源 `redis`：用 `XREAD` 从检查点的 ID 之后一起读取各个流（每条记录带 `{"streams": {...}}`，键按 fit 的写法排序），
+  `snapshot` 为 `initial` 或 `never`（`XREVRANGE`），`form` 为 `fields`（消息记录，键是条目 ID，值不是 UTF-8 时为
+  字节）或 `record`（读回记录，丢弃其事务，不是记录的条目按字段读取），跟随时使用 `BLOCK`，作业在 `XREAD` 读不到
+  数据时结束。
+- 目标 `redis`：`mode: "stream"`（`XADD` 到 `stream` 模板，`MAXLEN ~`，`entry_id` 为 `auto` 或 `key`，不大于流
+  顶部的 ID 视为已写入，`op_field`）或 `mode: "keys"`（`json` 或 `record` 的 `SET`，`hash` 为
+  `MULTI`/`DEL`/`HSET`/`PEXPIRE`/`EXEC`，删除时 `DEL`，`ttl`），每次往返最多 `max_pipeline` 条命令；fit 认为可以
+  重试的服务器错误（`LOADING`、`OOM`、`READONLY` ……）之外的错误都归该记录且永久失败。
+- akit-config：`Source::Redis`、`SinkModule::Redis`（`sync/redis.rs`），字段、默认值和检查同 fit；密码的环境变量和
+  TLS 文件在模块加载时读取。`redis` 已从 `FIT_SYNC_SOURCES` 和 `FIT_SYNC_SINKS` 中移除；`akit::sync_registry`
+  注册该模块；参考文档的三张表、兼容性清单和 v1 新增项已重新生成。
+- 测试：移植 fit 的 `sync/redis` 和 `sync/redis/wire` 测试（`akit_sync_redis::tests`，20 个）：每种应答类型、
+  流水线、握手、界限、目标在每种模式下的命令及其错误、源在 RESP3 和 RESP2 下的读取、等待和错误、连接测试、在每个
+  崩溃点被杀的流水线复制后每个条目恰好一次，针对逐字节讲 RESP 的进程内服务器，以及经 akio 走 TCP 的同一服务器。
+  互通（`tests/interop.rs`，在基准主机的 Docker 中）：Redis 7.4.12 和 Valkey 8.1.12，在 RESP3 和 RESP2 下经多次
+  杀进程恰好一次复制 3000 个条目，keys 模式与 fit 相同（哈希整体替换、TTL、删除）。决定 156。
 
 ### 2026-11-30：I175，数据同步 VI：Elasticsearch 和 OpenSearch 作为目标
 

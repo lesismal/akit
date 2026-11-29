@@ -1,0 +1,18 @@
+[package]
+name = "akit-sync-redis"
+description = "The sync role's Redis: the source redis, which reads streams with XREAD from the checkpoint's entry IDs, and the sink redis, which adds records to streams or keeps one key per record, pipelined, over RESP2 or RESP3."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+akit-config = { workspace = true }
+akit-sync = { workspace = true }
+# The connections: akio's, on the role's engine, over TCP or TLS.
+akit-sync-net = { workspace = true }
+
+[lints]
+workspace = true

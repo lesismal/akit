@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1706** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 264 objects akit reads, each has its table below.
+akit reads **1771** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 267 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -3787,6 +3787,32 @@ sync {
 | `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<redis>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<redis>.params -->
+<a id="cfg-sync-pipelines-source-redis-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `streams` | list of string | required | The streams read, by their keys, together, in one XREAD. |
+| `address` | string | `"127.0.0.1:6379"` | The server's host and port, a standalone server or a primary (not Redis Cluster). 127.0.0.1:6379 when left out. |
+| `block` | duration | `"5s"` | How long one XREAD waits for new entries before asking again. 5s when left out or 0. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots, for a CA of its own; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one (tls-auth-clients); needs tls and key_file. |
+| `count` | integer, 0 to 100000 | `1000` | The most entries one XREAD reads of each stream. 1000 when left out or 0. |
+| `db` | integer, 0 or more |  | The database selected. 0 when left out. |
+| `form` | string: `fields`, `record` | `"fields"` | What an entry is: fields, a message record whose row is the entry's fields, its key the entry's ID; record, the record held in its record field in canonical JSON, as the sink redis writes with form record, with its operation, key, namespace and rows (an entry without one is read as fields). fields when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `namespace` | string |  | The records' namespace. The stream's key when left out, or, for form record, the record's own. |
+| `password_env` | string |  | The environment variable holding the password, read when the pipeline loads; no authentication when left out. |
+| `protocol` | integer, 0 to 3 |  | The RESP version spoken, 2 or 3. When left out, 3 if the server knows HELLO (Redis 6 and later, Valkey), 2 otherwise. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; address's host when left out. |
+| `snapshot` | string: `initial`, `never` | `"initial"` | Where a pipeline without a checkpoint starts: initial, at each stream's first entry; never, after its last entry now, reading only what comes after. initial when left out. |
+| `timeout` | duration | `"10s"` | How long connecting, and each command but XREAD's wait, may take. 10s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the server's certificate checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `username` | string |  | The ACL user to authenticate as, with password_env; the default user when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].transforms[]`
 
 <!-- BEGIN GENERATED: sync.pipelines[].transforms[] -->
@@ -4094,6 +4120,36 @@ sync {
 | `username` | string |  | The user for basic authentication, with password_env. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<redis>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<redis>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-redis-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `address` | string | `"127.0.0.1:6379"` | The server's host and port, a standalone server or a primary (not Redis Cluster). 127.0.0.1:6379 when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots, for a CA of its own; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one (tls-auth-clients); needs tls and key_file. |
+| `db` | integer, 0 or more |  | The database selected. 0 when left out. |
+| `entry_id` | string: `auto`, `key` | `"auto"` | With mode stream, the entry's ID: auto, the server's (XADD *), so that a batch written again after a crash adds its entries again; key, the record's key (its id field, or the key itself), an ID as ms-seq as the source redis gives, so that a replay's entries, at or below the stream's last, are refused by the server and counted as written: a stream copied exactly once. auto when left out. |
+| `form` | string: `fields`, `record` | `"fields"` | With mode stream, what an entry holds: fields, the row's fields (after, or before for a delete), each value as text, maps and arrays as JSON, nulls left out; record, one field, record, holding the whole record in its canonical JSON, which the source redis reads back with every type, the operation and the key. fields when left out. |
+| `key` | string | `"{namespace}:{key}"` | With mode keys, the key a record is written to: text with {namespace}, the record's namespace, and {key}, its key's text, a key of several fields their values joined by ':'. A record without a key fails. {namespace}:{key} when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_len` | integer, 0 or more |  | With mode stream, trim each stream to about this many entries as they are added (XADD MAXLEN ~). Not trimmed when left out or 0. |
+| `max_pipeline` | integer, 0 to 100000 | `1000` | The most commands sent in one round trip; a batch with more is sent in several, in order. 1000 when left out or 0. |
+| `mode` | string: `stream`, `keys` | `"stream"` | How records are written: stream, each an entry added to a stream with XADD; keys, each the value of a key of its own, set, replaced or deleted. stream when left out. |
+| `op_field` | string |  | With mode stream and form fields, a field set to the record's operation (insert, update, delete, message) before the row's fields, so that a delete can be told from an insert. None when left out. |
+| `password_env` | string |  | The environment variable holding the password, read when the pipeline loads; no authentication when left out. |
+| `protocol` | integer, 0 to 3 |  | The RESP version spoken, 2 or 3. When left out, 3 if the server knows HELLO (Redis 6 and later, Valkey), 2 otherwise. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; address's host when left out. |
+| `stream` | string | `"{namespace}"` | With mode stream, the stream's key: text with {namespace}, the record's namespace, and {key}, its key's text. {namespace} when left out. |
+| `timeout` | duration | `"10s"` | How long connecting, and each round trip of a batch's commands, may take. 10s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the server's certificate checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `ttl` | duration |  | With mode keys, how long a key written lives (SET PX, PEXPIRE). For ever when left out or 0. |
+| `username` | string |  | The ACL user to authenticate as, with password_env; the default user when left out. |
+| `value` | string: `json`, `record`, `hash` | `"json"` | With mode keys, what a key holds: json, the row as a plain JSON object (SET); record, the whole record in its canonical JSON (SET); hash, the row's fields as a hash (HSET), each value as text, maps and arrays as JSON, nulls left out, the key deleted and set in one MULTI so that no field of an earlier row stays. A delete deletes the key (DEL). json when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].batch`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].batch -->
@@ -4262,6 +4318,36 @@ sync {
 | `time_zone` | string |  | The zone index's dates are in: UTC when left out, local, or an IANA name such as Asia/Shanghai. |
 | `timeout` | duration | `"60s"` | How long one request may take, from connecting to the end of its answer. 60s when left out or 0. |
 | `username` | string |  | The user for basic authentication, with password_env. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<redis>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<redis>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-redis-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `address` | string | `"127.0.0.1:6379"` | The server's host and port, a standalone server or a primary (not Redis Cluster). 127.0.0.1:6379 when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots, for a CA of its own; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one (tls-auth-clients); needs tls and key_file. |
+| `db` | integer, 0 or more |  | The database selected. 0 when left out. |
+| `entry_id` | string: `auto`, `key` | `"auto"` | With mode stream, the entry's ID: auto, the server's (XADD *), so that a batch written again after a crash adds its entries again; key, the record's key (its id field, or the key itself), an ID as ms-seq as the source redis gives, so that a replay's entries, at or below the stream's last, are refused by the server and counted as written: a stream copied exactly once. auto when left out. |
+| `form` | string: `fields`, `record` | `"fields"` | With mode stream, what an entry holds: fields, the row's fields (after, or before for a delete), each value as text, maps and arrays as JSON, nulls left out; record, one field, record, holding the whole record in its canonical JSON, which the source redis reads back with every type, the operation and the key. fields when left out. |
+| `key` | string | `"{namespace}:{key}"` | With mode keys, the key a record is written to: text with {namespace}, the record's namespace, and {key}, its key's text, a key of several fields their values joined by ':'. A record without a key fails. {namespace}:{key} when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_len` | integer, 0 or more |  | With mode stream, trim each stream to about this many entries as they are added (XADD MAXLEN ~). Not trimmed when left out or 0. |
+| `max_pipeline` | integer, 0 to 100000 | `1000` | The most commands sent in one round trip; a batch with more is sent in several, in order. 1000 when left out or 0. |
+| `mode` | string: `stream`, `keys` | `"stream"` | How records are written: stream, each an entry added to a stream with XADD; keys, each the value of a key of its own, set, replaced or deleted. stream when left out. |
+| `op_field` | string |  | With mode stream and form fields, a field set to the record's operation (insert, update, delete, message) before the row's fields, so that a delete can be told from an insert. None when left out. |
+| `password_env` | string |  | The environment variable holding the password, read when the pipeline loads; no authentication when left out. |
+| `protocol` | integer, 0 to 3 |  | The RESP version spoken, 2 or 3. When left out, 3 if the server knows HELLO (Redis 6 and later, Valkey), 2 otherwise. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; address's host when left out. |
+| `stream` | string | `"{namespace}"` | With mode stream, the stream's key: text with {namespace}, the record's namespace, and {key}, its key's text. {namespace} when left out. |
+| `timeout` | duration | `"10s"` | How long connecting, and each round trip of a batch's commands, may take. 10s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the server's certificate checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `ttl` | duration |  | With mode keys, how long a key written lives (SET PX, PEXPIRE). For ever when left out or 0. |
+| `username` | string |  | The ACL user to authenticate as, with password_env; the default user when left out. |
+| `value` | string: `json`, `record`, `hash` | `"json"` | With mode keys, what a key holds: json, the row as a plain JSON object (SET); record, the whole record in its canonical JSON (SET); hash, the row's fields as a hash (HSET), each value as text, maps and arrays as JSON, nulls left out, the key deleted and set in one MULTI so that no field of an earlier row stays. A delete deletes the key (DEL). json when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.batch`

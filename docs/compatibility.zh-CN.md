@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1706 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1771 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -417,7 +417,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/pulsar`](#fields-sync-sinks-pulsar) | 38 | 0 | 38 |
 | [`sync.sinks/qdrant`](#fields-sync-sinks-qdrant) | 28 | 0 | 28 |
 | [`sync.sinks/rabbitmq`](#fields-sync-sinks-rabbitmq) | 48 | 0 | 48 |
-| [`sync.sinks/redis`](#fields-sync-sinks-redis) | 46 | 0 | 46 |
+| [`sync.sinks/redis`](#fields-sync-sinks-redis) | 46 | 46 | 0 |
 | [`sync.sinks/s3`](#fields-sync-sinks-s3) | 36 | 0 | 36 |
 | [`sync.sinks/stdout`](#fields-sync-sinks-stdout) | 4 | 4 | 0 |
 | [`sync.sinks/tdengine`](#fields-sync-sinks-tdengine) | 42 | 0 | 42 |
@@ -437,7 +437,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sources/postgres`](#fields-sync-sources-postgres) | 24 | 0 | 24 |
 | [`sync.sources/pulsar`](#fields-sync-sources-pulsar) | 21 | 0 | 21 |
 | [`sync.sources/rabbitmq`](#fields-sync-sources-rabbitmq) | 26 | 0 | 26 |
-| [`sync.sources/redis`](#fields-sync-sources-redis) | 19 | 0 | 19 |
+| [`sync.sources/redis`](#fields-sync-sources-redis) | 19 | 19 | 0 |
 | [`sync.sources/s3`](#fields-sync-sources-s3) | 22 | 0 | 22 |
 | [`sync.sources/tidb`](#fields-sync-sources-tidb) | 39 | 0 | 39 |
 | [`sync.sources/wasm`](#fields-sync-sources-wasm) | 10 | 10 | 0 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 1706 | 2115 |
+| **合计** | 3821 | 1771 | 2050 |
 
 <a id="fields-access"></a>
 
@@ -3936,52 +3936,52 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<redis>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.address` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.db` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.entry_id` | `enum(auto\|key)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.form` | `enum(fields\|record)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.key` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.max_len` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.max_pipeline` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.mode` | `enum(stream\|keys)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.op_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.protocol` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.stream` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.ttl` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<redis>.params.value` | `enum(json\|record\|hash)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.address` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.db` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.entry_id` | `enum(auto\|key)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.form` | `enum(fields\|record)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.key` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.max_len` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.max_pipeline` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.mode` | `enum(stream\|keys)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.op_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.protocol` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.stream` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.ttl` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<redis>.params.value` | `enum(json\|record\|hash)` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<redis>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.address` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.db` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.entry_id` | `enum(auto\|key)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.form` | `enum(fields\|record)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.key` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.max_len` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.max_pipeline` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.mode` | `enum(stream\|keys)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.op_field` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.protocol` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.stream` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.ttl` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<redis>.params.value` | `enum(json\|record\|hash)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.address` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.db` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.entry_id` | `enum(auto\|key)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.form` | `enum(fields\|record)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.key` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.max_len` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.max_pipeline` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.mode` | `enum(stream\|keys)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.op_field` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.protocol` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.stream` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.ttl` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<redis>.params.value` | `enum(json\|record\|hash)` | 已支持 |
 
 <a id="fields-sync-sinks-s3"></a>
 
@@ -4557,25 +4557,25 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].source<redis>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params.address` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params.block` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params.count` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params.db` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params.form` | `enum(fields\|record)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params.namespace` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params.protocol` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params.snapshot` | `enum(initial\|never)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params.streams` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<redis>.params.username` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<redis>` | `module` | 已支持 |
+| `sync.pipelines[].source<redis>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<redis>.params.address` | `string` | 已支持 |
+| `sync.pipelines[].source<redis>.params.block` | `duration` | 已支持 |
+| `sync.pipelines[].source<redis>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].source<redis>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].source<redis>.params.count` | `integer` | 已支持 |
+| `sync.pipelines[].source<redis>.params.db` | `integer` | 已支持 |
+| `sync.pipelines[].source<redis>.params.form` | `enum(fields\|record)` | 已支持 |
+| `sync.pipelines[].source<redis>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].source<redis>.params.namespace` | `string` | 已支持 |
+| `sync.pipelines[].source<redis>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].source<redis>.params.protocol` | `integer` | 已支持 |
+| `sync.pipelines[].source<redis>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].source<redis>.params.snapshot` | `enum(initial\|never)` | 已支持 |
+| `sync.pipelines[].source<redis>.params.streams` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].source<redis>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].source<redis>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].source<redis>.params.username` | `string` | 已支持 |
 
 <a id="fields-sync-sources-s3"></a>
 

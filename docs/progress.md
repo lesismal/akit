@@ -19,11 +19,45 @@ done and where the work differs from the plan.
 | akio requests | A1–A24, A29, A30, A32, A33, A35–A38, A45, A48, A49, A51–A54, A57, A58, A63–A66, A75, A78, A79, A90–A94, A105, A108, A109, A111–A113, A117, A132–A135, A148, A165–A172, A180, A200, A214, A215, A220, A230–A238, A245 and A247–A249 on akio's main and pinned; A225 (an external review, L15) requested ([akio API requests](akio-api-requests.md)) |
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
-| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) and I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) done; the connectors come by fit's order |
+| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) and I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) done; the connectors come by fit's order, on `akit-sync-net`: I193 (Redis, `akit-sync-redis`) done |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
 | BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing), I157 (the Admin API, events, `akit bt`, metrics) and I159 (passkeys, RSS auto-download, the tracker's shared store in Redis) and I158 (the pages: their endpoints behind the console, the assistant's BitTorrent tools) done, on akio's A283–A288 since `575ab8fe` |
 
 ## Log
+
+### 2026-11-30: I193, Sync VIII: Redis as a source and a sink
+
+- `akit-sync-redis` (fit's `sync/redis`, I186): a RESP2 and RESP3 client (`resp`, `client`):
+  `HELLO 3 AUTH ... SETNAME akit-sync`, falling back to RESP2, `AUTH` and `CLIENT SETNAME` when the
+  server does not know `HELLO`, `SELECT`; commands pipelined in one round trip; every RESP3 type,
+  attributes skipped, pushes dropped; replies parsed as they arrive and bounded as fit's (a string
+  64 MiB, 1<<20 elements and 256 MiB a reply, 8 deep). Its transport is `akit-sync-net`'s stream
+  on the role's engine (or one of the module's own, made at the first dial, so `akit validate`
+  starts none), TCP or TLS, written no faster than the server reads (`flush`), the pipeline's
+  `Ctx` ending a wait; one connection for the source and one for the sink, dialled at first use
+  and again once it breaks.
+- The source `redis`: streams read together with `XREAD` after the checkpoint's IDs
+  (`{"streams": {...}}` on every record, keys sorted as fit writes them), `snapshot` `initial` or
+  `never` (`XREVRANGE`), `form` `fields` (a message record, its key the entry's ID, bytes when a
+  value is not UTF-8) or `record` (the record back, its transaction dropped, an entry that is not
+  one read as fields), `BLOCK` while following, a job ending when `XREAD` finds nothing.
+- The sink `redis`: `mode: "stream"` (`XADD` to the `stream` template, `MAXLEN ~`, `entry_id`
+  `auto` or `key`, an ID at or below the stream's top counted as written, `op_field`) or
+  `mode: "keys"` (`SET` of `json` or `record`, `hash` as `MULTI`/`DEL`/`HSET`/`PEXPIRE`/`EXEC`,
+  `DEL` on a delete, `ttl`), at most `max_pipeline` commands a round trip; fit's server errors
+  that may pass (`LOADING`, `OOM`, `READONLY` ...), every other one the record's for good.
+- akit-config: `Source::Redis`, `SinkModule::Redis` (`sync/redis.rs`), fit's fields, defaults and
+  checks; the password's variable and the TLS files read when the module loads. `redis` left
+  `FIT_SYNC_SOURCES` and `FIT_SYNC_SINKS`; `akit::sync_registry` registers the module; the
+  reference's three tables, the compatibility inventory and the v1 additions regenerated.
+- Tests: fit's `sync/redis` and `sync/redis/wire` tests ported (`akit_sync_redis::tests`, 20):
+  every reply type, pipelines, the handshakes, the limits, the sink's commands in each mode and
+  its errors, the source's reads in RESP3 and RESP2, its waits and errors, a connection test, a
+  copy across a pipeline killed at each crash point holding every entry once, against an
+  in-process server speaking RESP byte for byte, and the same server over TCP through akio.
+  Interop (`tests/interop.rs`, on the benchmark host in Docker): Redis 7.4.12 and Valkey 8.1.12,
+  3000 entries copied exactly once across kills in RESP3 and in RESP2, keys mode as fit's (a hash
+  replaced whole, its TTL, a delete). Decision 156.
 
 ### 2026-11-30: I175, Sync VI: Elasticsearch and OpenSearch as a sink
 

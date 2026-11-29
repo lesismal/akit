@@ -385,6 +385,7 @@ dependencies = [
  "akit-sync",
  "akit-sync-elasticsearch",
  "akit-sync-file",
+ "akit-sync-redis",
  "akit-tls",
  "akit-tunnel",
  "akit-webrtc",
@@ -784,6 +785,15 @@ dependencies = [
  "akio-crypto",
  "akio-x509",
  "akit-observe",
+ "akit-sync",
+ "akit-sync-net",
+]
+
+[[package]]
+name = "akit-sync-redis"
+version = "0.0.1"
+dependencies = [
+ "akit-config",
  "akit-sync",
  "akit-sync-net",
 ]

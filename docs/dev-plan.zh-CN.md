@@ -2811,7 +2811,7 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
 - **涉及**：`akit-sync-redis`（新）、`akit-sync-net`、`akit-config`（`sync/redis.rs`）、`akit`、`tests/compat`、
   `docs/reference`。
 - **fit**：`sync/redis`；I186。
-- **状态**：进行中（2026-11-30）。
+- **状态**：已完成（2026-11-30）；见进展日志。
 
 ### I202 同步 XVII：RabbitMQ 作为源和目标
 
