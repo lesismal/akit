@@ -557,14 +557,22 @@ impl Inner {
                 if !announce {
                     limit = limit.saturating_mul(3) / 4;
                 }
-                if self
-                    .entries
-                    .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
-                        (n < limit).then(|| n.saturating_add(1))
-                    })
-                    .is_err()
-                {
-                    return None;
+                // A place taken with a compare-and-swap loop: `fetch_update` is deprecated from
+                // Rust 1.100 on, and `try_update` is newer than akit's oldest Rust.
+                let mut n = self.entries.load(Ordering::Acquire);
+                loop {
+                    if n >= limit {
+                        return None;
+                    }
+                    match self.entries.compare_exchange_weak(
+                        n,
+                        n.saturating_add(1),
+                        Ordering::AcqRel,
+                        Ordering::Acquire,
+                    ) {
+                        Ok(_) => break,
+                        Err(now) => n = now,
+                    }
                 }
                 let mut sh = self
                     .cshard(h)
