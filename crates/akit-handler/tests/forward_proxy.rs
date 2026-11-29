@@ -398,3 +398,38 @@ fn slow_peers_and_cut() {
     assert_eq!(status, 200);
     assert_eq!(expect_closed(&mut c, Duration::from_secs(5)), b"bye");
 }
+
+/// A client that sends its request and half-closes the tunnel gets the backend's reply whole: the
+/// end of its stream reaches the backend as a FIN after what was relayed, and the backend's
+/// answer, made only once it saw that FIN, comes back before both sides close (akio's ADR-191
+/// phase 3, once akio-socks's CONNECT tunnel takes it: akio API request A312).
+#[test]
+#[ignore = "waits for akio API request A312: akio-socks's CONNECT tunnel does not half-close yet"]
+fn half_closed_client_gets_the_reply() {
+    const REPLY: usize = 4 << 20;
+    let target = backend(|mut s| {
+        let mut req = Vec::new();
+        // Reads to the client's FIN, then answers.
+        if s.read_to_end(&mut req).is_err() {
+            return;
+        }
+        let mut out = Vec::with_capacity(REPLY);
+        while out.len() < REPLY {
+            out.extend_from_slice(&req);
+        }
+        out.truncate(REPLY);
+        let _ = s.write_all(&out);
+    });
+    let port = target.port();
+    let proxy = serve(&format!(
+        r#"{{"clients": ["127.0.0.0/8"], "allow": ["127.0.0.0/8"], "ports": [{port}]}}"#
+    ));
+    let (mut c, status) = connect(proxy.addr, &target.to_string());
+    assert_eq!(status, 200);
+    c.write_all(b"0123456789abcdef").unwrap();
+    c.shutdown(std::net::Shutdown::Write).unwrap();
+    let mut got = Vec::new();
+    c.read_to_end(&mut got).unwrap();
+    assert_eq!(got.len(), REPLY, "the reply was cut after the client's FIN");
+    assert!(got.chunks(16).all(|p| p == &b"0123456789abcdef"[..p.len()]));
+}

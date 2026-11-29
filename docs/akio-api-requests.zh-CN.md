@@ -140,6 +140,7 @@
 | A305 | 普通（plain）WebSocket 的迟到队列（其处理器的批次打开期间其他线程发送的内容）计入 `WsSender::queued_bytes` 并由 `on_drain` 等待，以连接的 `max_queued_bytes` 而不是固定的 4 MiB 为上限，并且在批次结束时绝不静默丢弃 | 已进入 akio 的 main 并锁定（自 `2575a253` 起）：akio 的 ADR-189；`large_transfers_both_ways` 在负载下通过；加密的 WebSocket 在发送被拒时仍会结束 | 8, 9 | I103b |
 | A306 | 由 `akio_http::Service` 回答在进程内构造的请求：用方法、路径、头字段和请求体构造请求来运行其处理器，其回答（或分离后的回答）交给回调 | 已在 akio 的 main（`e28f7d08`，akio 的 ADR-194），尚未固定；固定前的临时方案：回环一跳 | 93 | I139b |
 | A311 | akio-http 为 Go 的 `net/http` 命名的每个状态码给出原因短语：现在 412、428、422、410、416 等发出的是 `Unknown` | 已在 akio 主线并已固定（自 `659417fd` 起）：Go 的 `http.StatusText` 命名的每个状态码都有原因短语，如 `412 Precondition Failed` | — | I163 |
+| A312 | akio-socks 的中继像 `akio::relay::Peer` 一样半关闭（ADR-191 第三阶段）：HTTP/1 CONNECT 的原始隧道（`RawHandler` 增加 `on_eof`）和 SOCKS 会话把一侧的流结束在已中继的数据之后作为 FIN 传给另一侧，另一侧的回复仍会送回 | 已提出；没有功能等待它（隧道仍在第一个流结束时关闭两侧，与之前相同） | 9 | I55, I52 |
 
 ## A1 运行中引擎上的 TCP 监听器
 
@@ -2720,3 +2721,21 @@ body 读入。流式服务把 body 作为一个分块收到。akit
 
 **akit 如何使用。** akit 无需改动。
 
+
+## A312 akio-socks 的中继半关闭
+
+**问题。** akio 的 ADR-191 第三阶段（`d0fd5f47`）为 `Handler` 增加了 `on_eof`，为 `Relay` 增加了 `eof`，使中继在已中继的
+数据之后把一侧的流结束作为 FIN 传给另一侧，同时继续传送另一侧的回复；`akio::relay::Peer` 覆盖 `on_eof` 来做到这一点。
+akio-socks 的中继没有使用 `Peer`：HTTP/1 CONNECT 的隧道是 `RawHandler`，它没有 `on_eof`；SOCKS 会话及其上游
+（`SocksSession`、`Upstream`）保留默认实现。因此发送请求后半关闭的客户端（如 `nc -N`，或 CONNECT 代理后的
+HTTP/1.0 客户端）会丢失回复：两侧在它的 FIN 处都关闭了。
+
+**证据。** 在 akio `14866da8` 的 `akio-socks/src/lib.rs` 中，`impl RawHandler for Tunnel`、`impl Handler for
+SocksSession` 和 `impl Handler for Upstream` 都没有定义 `on_eof`；`akio-http/src/raw.rs` 的 `RawHandler` 也没有可定义的
+`on_eof`。akit 的 `crates/akit-handler/tests/forward_proxy.rs` 中 `half_closed_client_gets_the_reply`（在此之前被忽略）
+收到 4 MiB 中的 0 字节。
+
+**建议的 API。** `RawHandler::on_eof`（默认：关闭，与现在相同），akio-socks 的隧道、SOCKS 会话和上游在各自的
+`on_eof` 中调用 `Relay::eof`，受 `RelayConfig::half_close`（或 `ProxyConfig::half_close`）控制。
+
+**akit 如何使用。** forward_proxy 的 CONNECT 和 SOCKS 监听器直接受益；被忽略的测试开始运行。

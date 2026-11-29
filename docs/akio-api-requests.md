@@ -141,6 +141,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A305 | A plain WebSocket's late queue (what other threads send while its handler's batch is open) counted in `WsSender::queued_bytes` and waited for by `on_drain`, bounded by the connection's `max_queued_bytes` rather than a fixed 4 MiB, and never dropped silently when the batch ends | on akio's main and pinned (since `2575a253`): akio's ADR-189; `large_transfers_both_ways` passes under load; a sealed WebSocket still ends on a refused send | 8, 9 | I103b |
 | A306 | A request made in process answered by an `akio_http::Service`: its handler run with a request built from a method, a path, header fields and a body, its answer (or its detached one) given to a callback | on akio's main (`e28f7d08`, akio's ADR-194), not pinned yet; stopgap until the pin moves: the loopback hop | 93 | I139b |
 | A311 | akio-http's reason phrases for every status Go's `net/http` names: today 412, 428, 422, 410, 416 and others go out as `Unknown` | on akio's main and pinned (since `659417fd`): every status Go's `http.StatusText` names has its phrase, as `412 Precondition Failed` | — | I163 |
+| A312 | akio-socks's relays half-close as `akio::relay::Peer` does (ADR-191 phase 3): HTTP/1 CONNECT's raw tunnel (`RawHandler` gaining `on_eof`) and SOCKS sessions pass a side's end of stream on as a FIN after what was relayed, the other side's reply still coming back | requested; nothing waits for it (a tunnel closes both sides at the first end of stream, as before) | 9 | I55, I52 |
 
 ## A1 TCP listeners on a running engine
 
@@ -3416,3 +3417,26 @@ nothing breaks; a browser's developer tools and logs show `Unknown`.
 
 **How akit would use it.** Nothing changes in akit.
 
+
+## A312 akio-socks's relays half-close
+
+**Problem.** akio's ADR-191 phase 3 (`d0fd5f47`) gave `Handler` an `on_eof` and `Relay` an `eof`,
+so that a relay passes a side's end of stream on as a FIN after what it relayed and keeps carrying
+the other side's reply; `akio::relay::Peer` overrides `on_eof` to do so. akio-socks's relays do not
+use `Peer`: HTTP/1 CONNECT's tunnel is a `RawHandler`, which has no `on_eof`, and the SOCKS
+session and its upstream (`SocksSession`, `Upstream`) keep the default, so a client that sends its
+request and half-closes, as `nc -N` or an HTTP/1.0 client behind a CONNECT proxy does, loses the
+reply: both sides close at its FIN.
+
+**Evidence.** At akio `14866da8`, `akio-socks/src/lib.rs`: `impl RawHandler for Tunnel`,
+`impl Handler for SocksSession` and `impl Handler for Upstream` define no `on_eof`;
+`akio-http/src/raw.rs`'s `RawHandler` has none to define. akit's
+`crates/akit-handler/tests/forward_proxy.rs` `half_closed_client_gets_the_reply` (ignored until
+then) gets 0 of 4 MiB.
+
+**Suggested API.** `RawHandler::on_eof` (default: close, as now), and akio-socks's tunnel, SOCKS
+session and upstream calling `Relay::eof` from their `on_eof`, under `RelayConfig::half_close`
+(or a `ProxyConfig::half_close`).
+
+**How akit would use it.** forward_proxy's CONNECT and the SOCKS listeners take it as is; the
+ignored test runs.
