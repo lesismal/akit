@@ -22,6 +22,19 @@
 
 ## 日志
 
+### 2026-11-29：替换 A268、A277、A296 和 A306 的临时方案
+
+- A268：端口 0 上的 streaming.webrtc 和 webrtc.media 在监听器绑定后才把 host 候选交给 `RtcServer`
+  （`set_host_candidates`）；探测套接字（在监听器绑定端口前可能被其他进程占用）已移除。
+- A277：集群管理端从每次调用保留成员的证书（`ClientResponse::peer_certificates`），被拒绝的证书来自
+  `ClientError::Tls`（pin 不匹配或不受信任），带指纹供人固定；不验证任何东西的 TLS 连接 `Transport::probe` 已移除。
+- A296：`vod` 和 media_tokens 的挂起请求通过 `Suspended::deadline` 在超时后应答 503 和 504，频道的挂钟用
+  `akio::timer::after_send` 安排调用；akit-media 的截止时间线程已移除。超时的应答没有单独的测试：没有办法让媒体池为此卡住。
+- A306：成员的链接由其 Admin API 在进程内应答（`Server::local_call`、`linkmember::local_api`），转交线程池的 handler
+  运行在 API 自己的有界线程池上；回环一跳已移除，API 也不再必须监听 TCP（决定 93）。`members_linking_out` 经链接读取日志
+  列表并检查一次变更，由此发现请求需要 `Content-Length` 才能带上 body。
+- akio 需求 A312：akio-socks 的中继像 `akio::relay::Peer` 一样半关闭；在此之前 forward_proxy 对此的测试被忽略。
+
 ### 2026-11-29：akio 固定到 `14866da8`：ADR-191 至 195
 
 - akio：akio main 上的 `14866da8`（原为 `659417fd`）。akit 的 `rev` 和 `akit_runtime::AKIO_REV` 随之更新；akit 无需

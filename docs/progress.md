@@ -23,6 +23,27 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-29: the stopgaps of A268, A277, A296 and A306 replaced
+
+- A268: streaming.webrtc and webrtc.media on port 0 give their `RtcServer` its host candidates
+  once the listener has bound (`set_host_candidates`); the probe sockets, which another process
+  could take before the listener bound the port, are gone.
+- A277: the cluster manager keeps a member's certificate from every call
+  (`ClientResponse::peer_certificates`), and a refused one from `ClientError::Tls`, pin mismatch
+  or untrusted, with its fingerprint for a person to pin; `Transport::probe`, a TLS connection
+  that verified nothing, is gone.
+- A296: `vod`'s and media_tokens' suspended requests answer 503 and 504 past their timeouts
+  through `Suspended::deadline`, and the channels' wall clock arranges its calls with
+  `akio::timer::after_send`; akit-media's deadline thread is gone. The timeout's answer has no
+  test of its own: none holds the media pool up for it.
+- A306: a member's link is answered by its Admin API in process (`Server::local_call`,
+  `linkmember::local_api`), its pool-detaching handlers on a bounded pool of the API's own;
+  the loopback hop is gone, and with it the need for the API on TCP (decision 93).
+  `members_linking_out` reads the log list and checks a change through the link, which found
+  the request's `Content-Length` needed for its body.
+- akio request A312: akio-socks's relays half-close as `akio::relay::Peer` does; the
+  forward_proxy test of it is ignored until then.
+
 ### 2026-11-29: akio pinned at `14866da8`: ADR-191 to 195
 
 - akio: `14866da8` on akio's main (from `659417fd`). akit's `rev` and `akit_runtime::AKIO_REV` move
