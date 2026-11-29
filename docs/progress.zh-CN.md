@@ -22,6 +22,35 @@
 
 ## 日志
 
+### 2026-11-29：替换 akio-media 的临时方案：A263–A267、A295、A297、A298
+
+- A263：读取并传递 `streaming.rtmp.max_message_bytes`（8 MiB，与 fit 相同），`handshake_timeout` 同时作为 akio-media 的
+  `start_timeout`；拒绝带有 fit 的状态。
+- A264：把 fit 的 `rtspauth.go` 移植到 RTSP 的请求钩子上（`streaming::rtspauth`）：Digest（MD5，nonce 含时间和 MAC，告知
+  过期）、Basic 或 URL 查询，按 fit 检查每个 RTSP 方法；读取 `auth_methods`、`realm` 和 `idle_timeout`。realm 默认值保持
+  fit 的 `fit`（决定 120）。不带凭据的推流现在得到带质询的 401。
+- A265：fit 的 `#!::r=live/cam?token=T` 以查询中的凭据推流。
+- A266：`httpflv` 和 `hls` 把前缀交给 akio-media，不再改写请求路径；普通流的 HLS 由一个提供两种格式的服务完成。加密频道仍
+  每种格式一个服务：akio-media 的密钥提供者不知道格式。
+- A267：遵守 `streaming.webrtc.play_wait`（最多 1024 个请求），观众等待重新发布 10 秒，fib 的默认值。
+- A295：媒体库用 `mp4::Prober` 探测，每个文件若干 KB，并按表的估算接纳电影；媒体数据被截断的文件被列出，提供时被拒绝，与
+  fit 相同。
+- A297：`rtmps://` 推送目标，默认端口 443。
+- A298：RTMP 推送目标跟随其客户端的状态（`on_state`），按自己的退避重试（包括因凭据被拒），并计入字节数；对 hub 的监视已移除。
+- 各自一个提交，各请求标为已固定并使用。测试：`rtmp_max_message_bytes`、`rtsp_digest_and_basic`、钩子的单元测试、
+  `whep_waits_for_a_publisher`、`push_targets` 的字节数和被拒后的重试、基于探测的 `odd_files` 和 `movies`。未做端到端测试：
+  `rtmps://` 推送（测试中没有 TLS 的 RTMP 服务器）、`vod` 的超时应答（A296，较早）。
+
+### 2026-11-29：akio 固定到 `4e6ee715`：ADR-196 和 ADR-197
+
+- akio：akio main 上的 `4e6ee715`（原为 `14866da8`）。akit 的 `rev` 和 `akit_runtime::AKIO_REV` 随之更新；akit 无需
+  改动即可构建。这一区间带来 akio-bittorrent 的 A283–A288（akio 的 ADR-196）和 akio-media 的 A263–A267、A295、A297、
+  A298（ADR-197）；它们所替代的临时方案在本提交之后的提交中移除。
+- 自行改变的行为：fit 语法的 SRT stream ID `#!::r=live/cam?token=T` 以资源的查询作为凭据发布 `live/cam`（A265），
+  此前 akit 以 1400 拒绝；`srt_with_stream_ids` 用它发布。akio-media 的 RTMP 服务器以 fit 的代码拒绝
+  （`NetStream.Publish.Unauthorized`、`NetStream.Play.Failed`，被拒的播放没有 `Play.Start`），并关闭 30 秒内既不发布也不
+  播放的连接（A263）。
+
 ### 2026-11-29：替换 A268、A277、A296 和 A306 的临时方案
 
 - A268：端口 0 上的 streaming.webrtc 和 webrtc.media 在监听器绑定后才把 host 候选交给 `RtcServer`

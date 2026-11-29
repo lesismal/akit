@@ -23,6 +23,43 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-29: akio-media's stopgaps replaced: A263–A267, A295, A297, A298
+
+- A263: `streaming.rtmp.max_message_bytes` read and passed on (8 MiB, fit's), `handshake_timeout`
+  also akio-media's `start_timeout`; refusals carry fit's statuses.
+- A264: fit's `rtspauth.go` ported onto RTSP's request hook (`streaming::rtspauth`): Digest
+  (MD5, nonces of their time and a MAC, stale told), Basic or the URL's query, each RTSP method
+  checked as fit's; `auth_methods`, `realm` and `idle_timeout` read. The realm's default stays
+  fit's `fit` (decision 120). A push without credentials is now 401 with a challenge.
+- A265: fit's `#!::r=live/cam?token=T` publishes with the query's credentials.
+- A266: `httpflv` and `hls` hand akio-media their prefix, the request's path no longer
+  rewritten; a plain stream's HLS is one service of both formats. An encrypted channel keeps a
+  service a format: akio-media's key provider is not told the format.
+- A267: `streaming.webrtc.play_wait` held (1024 offers at most), viewers wait 10 s for a
+  republish, fib's defaults.
+- A295: the library probes with `mp4::Prober`, kilobytes a file, and admits a movie by its
+  tables' estimate; a file cut short in its media data is listed and refused when served, as
+  fit's.
+- A297: `rtmps://` push targets, on 443 by default.
+- A298: an RTMP push target follows its client's states (`on_state`), retried on its own
+  backoff, a refusal for credentials included, and counts its bytes; its hub watch is gone.
+- Each in its own commit, its request marked pinned and used. Tests: `rtmp_max_message_bytes`,
+  `rtsp_digest_and_basic`, the hook's units, `whep_waits_for_a_publisher`, `push_targets`'s
+  bytes and refused retries, `odd_files` and `movies` on the probe. Not tested end to end: an
+  `rtmps://` push (no TLS RTMP server in the tests), `vod`'s timeout answer (A296, earlier).
+
+### 2026-11-29: akio pinned at `4e6ee715`: ADR-196 and ADR-197
+
+- akio: `4e6ee715` on akio's main (from `14866da8`). akit's `rev` and `akit_runtime::AKIO_REV` move
+  with it; akit builds unchanged. The range brings akio-bittorrent's A283–A288 (akio's ADR-196)
+  and akio-media's A263–A267, A295, A297 and A298 (ADR-197); the stopgaps they replace go in
+  the commits after this one.
+- What changes on its own: an SRT stream ID in fit's syntax, `#!::r=live/cam?token=T`, publishes
+  `live/cam` with the resource's query as its credentials (A265), where akit refused it 1400;
+  `srt_with_stream_ids` publishes through it. akio-media's RTMP server refuses with fit's codes
+  (`NetStream.Publish.Unauthorized`, `NetStream.Play.Failed`, no `Play.Start` for a refused play)
+  and closes a connection that neither publishes nor plays within 30 s (A263).
+
 ### 2026-11-29: the stopgaps of A268, A277, A296 and A306 replaced
 
 - A268: streaming.webrtc and webrtc.media on port 0 give their `RtcServer` its host candidates
