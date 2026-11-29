@@ -146,7 +146,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A326 | akio-regex reads what Go's RE2 syntax has beyond it: Unicode classes (`\p{Han}`, `\pL`, `\P{...}`), POSIX classes in brackets (`[[:alpha:]]`), `\Q...\E` and octal escapes | on akio's main and pinned (since `2c175238`), akio's ADR-200: Go's Unicode classes (Unicode 16.0), POSIX classes, `\Q...\E` and octal escapes; an RSS rule's `re:` pattern with them loads | 19 | I159 |
 | A327 | One job of an `InstancePool` stopped while it runs: a handle `submit` returns (or an interrupt the job's budget takes besides the pool's) that interrupts that call alone, as closing the pool interrupts them all | requested (2026-11-29) | 1, 10 | I172 |
 | A328 | A TLS handshake begun on an established connection (STARTTLS), client side, and server side if it falls out: the bytes exchanged in clear before it stay the caller's, and after it the connection's handler sends and receives plaintext as under `Tls::client` | on akio's main and pinned (since `1174dbf2`, akio's ADR-201): `akio_tls::BlockingTls`, a TLS client over the caller's blocking transport, answers it as its alternative; `akit-sync-net`'s `Io` is that transport | 1, 15, 21 | I179, I184, I190, I191, I203, I206 |
-| A329 | RSA encryption with OAEP (SHA-1 and SHA-256, MGF1 of the same hash) of a public key read from SPKI DER or PEM | requested (2026-11-30) | 15, 21 | I179 |
+| A329 | RSA encryption with OAEP (SHA-1 and SHA-256, MGF1 of the same hash) of a public key read from SPKI DER or PEM | on akio's main (since `476a6c28`), akio's ADR-203: `rsa::PublicKey::encrypt_oaep(hash, msg, label)` and `max_oaep_len`, `rsa::PublicKey::from_pem` (`PUBLIC KEY` or `RSA PUBLIC KEY`) and `from_spki_der`, `rsa::PrivateKey::decrypt_oaep`; akit's pin not moved yet | 15, 21 | I179 |
 | A330 | LZ4 (frame and block formats, xxHash32) and Snappy (raw and xerial's framing) codecs, compression and bounded decompression | requested (2026-11-30) | 7, 21 | I191, I204 |
 | A331 | MD4 (RFC 1320) in akio-crypto, for NTLM's NT hash | on akio's main (since `b59aedfa`), akio's ADR-202; pinned with I206b, which uses it | 21 | I206b |
 | A314 | A socket's buffer sizes set and read (akio-sys): `SO_SNDBUF` and `SO_RCVBUF`, safely, so that akit's tests of a peer that stops reading pin their own sockets instead of depending on the host's TCP autotuning | on akio's main and pinned (since `a7ef6314`): `akio_sys::set_buffer_sizes` and `akio_sys::buffer_sizes`; the stalled-peer tests pin their sockets to 64 KiB (`crates/akit-listener/tests/support/stall.rs`) | 14, 18 | — |
@@ -3597,7 +3597,10 @@ clients send their `SSLRequest`, call it, and go on with the handshake's packets
 
 ## A329 RSA encryption with OAEP
 
-**Status.** Requested by akit (2026-11-30) for I179 (the MySQL client). Until then
+**Status.** Requested by akit (2026-11-30) for I179 (the MySQL client). **On akio's main** since
+`476a6c28`, akio's ADR-203: `rsa::PublicKey::encrypt_oaep(hash, msg, label)` and `max_oaep_len`, `rsa::PublicKey::from_pem` (`PUBLIC KEY` or `RSA PUBLIC KEY`) and `from_spki_der`, `rsa::PrivateKey::decrypt_oaep` (any `HashAlg`, MGF1 over the same hash; checked
+against Go's `rsa.EncryptOAEP` byte for byte and Wycheproof's OAEP vectors). Until akit's pin
+moves,
 `caching_sha2_password`'s and `sha256_password`'s full authentication works over TLS (after
 A328) or a Unix socket only, and without them fails, naming this request; the fast path (a
 password the server has cached) and `mysql_native_password` work.
