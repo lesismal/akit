@@ -52,6 +52,37 @@ pub(crate) struct Entry {
     pub(crate) other: Vec<(String, Value)>,
 }
 
+/// fib's highest file priority: a priority is 0 (not downloaded) to 7.
+pub(crate) const MAX_PRIORITY: i64 = 7;
+
+impl Entry {
+    /// Its files' priorities, fit's member `priorities` (fib's 0 to 7, by the index in the info
+    /// dictionary's file list), which akit keeps among the members it writes back as read.
+    pub(crate) fn priorities(&self) -> Vec<i64> {
+        match self.other.iter().find(|(k, _)| k == "priorities") {
+            Some((_, Value::Array(a))) => a
+                .iter()
+                .map(|v| match v {
+                    Value::Number(n) => n.parse::<i64>().unwrap_or(4).clamp(0, MAX_PRIORITY),
+                    _ => 4,
+                })
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Sets its files' priorities; none removes the member.
+    pub(crate) fn set_priorities(&mut self, p: &[i64]) {
+        let v = Value::Array(p.iter().map(|x| Value::Number(x.to_string())).collect());
+        match self.other.iter_mut().find(|(k, _)| k == "priorities") {
+            Some(slot) if !p.is_empty() => slot.1 = v,
+            Some(_) => self.other.retain(|(k, _)| k != "priorities"),
+            None if !p.is_empty() => self.other.push(("priorities".to_owned(), v)),
+            None => {}
+        }
+    }
+}
+
 /// `torrents.json`: its torrents and the members of the document akit does not read
 /// (`alt_speed`).
 #[derive(Debug, Clone, Default, PartialEq)]

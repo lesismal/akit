@@ -170,6 +170,41 @@ pub struct AddRequest {
     pub category: String,
     /// Its own limits (I154), over its category's.
     pub limits: BitTorrentTorrentLimits,
+    /// Its files' priorities (akio's A287), fib's 0 (not downloaded) to 7, by their index in
+    /// the info dictionary's file list; none downloads every file.
+    pub priorities: Vec<i64>,
+}
+
+/// The most file priorities a magnet link's torrent is added with, before its info tells how
+/// many files it has.
+const MAX_PRIORITIES: usize = 1 << 16;
+
+/// akio-bittorrent's priority of fib's `p`: 0 skips the file, 1 to 4 (fib's normal) download
+/// it rarest first, 5 to 7 before the normal files.
+pub(crate) fn file_priority(p: i64) -> akio_bittorrent::client::FilePriority {
+    use akio_bittorrent::client::FilePriority;
+    match p {
+        i64::MIN..=0 => FilePriority::Skip,
+        1..=4 => FilePriority::Normal,
+        _ => FilePriority::High,
+    }
+}
+
+/// Checks fib's priorities `p` for a torrent of `files` files, if known.
+pub(crate) fn check_priorities(p: &[i64], files: Option<usize>) -> Result<(), ApiError> {
+    if let Some(x) = p.iter().find(|x| !(0..=state::MAX_PRIORITY).contains(*x)) {
+        return Err(ApiError::BadRequest(format!(
+            "a priority is 0 to 7, not {x}"
+        )));
+    }
+    let max = files.unwrap_or(MAX_PRIORITIES);
+    if p.len() > max {
+        return Err(ApiError::BadRequest(format!(
+            "{} priorities for {max} files",
+            p.len()
+        )));
+    }
+    Ok(())
 }
 
 /// A torrent as the API reports it, fit's `bittorrent.Status` but for what later iterations add
@@ -547,6 +582,12 @@ fn start(client: &Client, rec: &mut Rec, seed: SeedLimits) {
     };
     match added {
         Ok(t) => {
+            // Its files' priorities: a magnet link's apply once its info comes (A287).
+            let p = rec.entry.priorities();
+            if !p.is_empty() {
+                let p: Vec<_> = p.into_iter().map(file_priority).collect();
+                t.set_file_priorities(&p);
+            }
             rec.torrent = Some(t);
             rec.err.clear();
         }
@@ -644,6 +685,7 @@ impl Run {
             }
         };
         {
+            check_priorities(&req.priorities, mi.as_ref().map(|m| m.info.files.len()))?;
             if run.recs.len() >= run.cfg.torrents() {
                 return Err(ApiError::TooMany);
             }
@@ -685,6 +727,7 @@ impl Run {
                 last_state: String::new(),
                 counted: metrics::Counted::default(),
             };
+            rec.entry.set_priorities(&req.priorities);
             let seed = run.seed();
             start(&run.client, &mut rec, seed);
             let Some(t) = rec.torrent.clone() else {
@@ -810,7 +853,10 @@ impl Run {
         }
         s.pieces = st.pieces_total;
         s.pieces_have = st.pieces_have;
-        s.complete = s.complete || (st.pieces_total > 0 && st.pieces_have == st.pieces_total);
+        // With files skipped (A287), complete once it has every piece it wants.
+        s.complete = s.complete
+            || (st.pieces_total > 0 && st.pieces_have == st.pieces_total)
+            || (st.pieces_total > 0 && t.is_wanted_complete());
         s.downloaded = st.total_downloaded;
         s.uploaded = st.total_uploaded;
         s.peers = st.peers;
@@ -838,7 +884,12 @@ impl Run {
                 .filter(|(h, _)| *h == ih)
                 .map(|(_, n)| n.clone())
                 .collect();
-            if (all || noted.contains(&Note::Completed)) && t.is_complete() && !r.entry.completed {
+            let complete = t.is_complete() || (t.info().is_some() && t.is_wanted_complete());
+            // akio tells a completion of every piece; one of the pieces wanted, files skipped,
+            // is looked for at each look.
+            let skips = !r.entry.completed && r.entry.priorities().contains(&0);
+            if (all || skips || noted.contains(&Note::Completed)) && complete && !r.entry.completed
+            {
                 r.entry.completed = true;
                 changed = true;
                 hub.emit(r.event(events::COMPLETED));

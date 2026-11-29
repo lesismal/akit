@@ -126,7 +126,7 @@
 | A284 | BitTorrent 客户端按地址拒绝 peer、限制其连接数和同时拨号数、在运行时修改其限制（fib 的 A77、A78） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：重载原地设置 `max_conns_per_torrent` 和 `upload_slots`（`Client::set_limits`），保留 peer：此类变化所建立的新客户端已移除；客户端的 `access`、其连接限制以及种子的 `max_conns` 和 `upload_slots` 属于 I154b | 11 | I152, I154 |
 | A285 | tracker 服务器的存储：所有 peer 的上限、原地修改上限和 TTL、列出并计数其种子（fib 的 A85） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；tracker 角色（akit-bittorrent）使用它：读取 `max_peers`（`max_total_peers`），重载原地设置上限（`set_config`），统计和指标中有 `peers`，列出公开 tracker 的种子（`range`）：上限变化时新建存储和对 `max_peers` 的拒绝已移除；其 HTTP 和 UDP 仍为 akit 自己的实现（决定第 110 行） | 11 | I151 |
 | A286 | 磁力链接的种子在其 info 到达后使用自己的存储目录（fib 的 `StorageOpener`） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：每个种子以 `AddOptions::dir`（其目录或其分类的目录）添加，磁力链接的存储在其 info 到达后在那里建立：元数据到达后移除并重新添加磁力链接种子的做法已移除 | — | I153 |
-| A287 | 等待分片并优先请求它们的种子字节读取器，以及文件优先级 | 已进入 akio 的 main，尚未锁定（akio `906253d3`，ADR-196）：`Torrent::reader`、`Reader::read_at`、`set_file_priorities` | 1 | I155 |
+| A287 | 等待分片并优先请求它们的种子字节读取器，以及文件优先级 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色（akit-bittorrent）使用它：添加时和 Admin API 的 PATCH 中的文件优先级（fib 的 0 到 7，保存在 `torrents.json` 中，以 `set_file_priorities` 设置），种子在有了想要的分片后即完成：其 501 已移除；`bt_stream` 基于 `Torrent::reader` 读取（I155）；顺序下载和文件已有的字节数属于 A320 | 1 | I155 |
 | A288 | 种子的 tracker 及其 announce、peer 来源和 web seed 的状态，以及原地重新校验（fib 的 A87、A88）；构建选定文件、可停止的构建器 | 已进入 akio 的 main，尚未锁定（akio `8f165a95`，ADR-196）：`Torrent::trackers`、`web_seeds`、`recheck`、`PeerInfo::source`；`Builder::build_path_files`、`stop_flag` | — | I157, I156 |
 | A277 | 客户端响应所在连接的对端证书链，以及能把被拒绝的证书留给调用方查看的客户端 TLS 校验 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-193；集群管理端的传输（akit-cluster）使用它：每次调用保留其连接验证过的证书链，被拒绝的证书来自 `ClientError::Tls`；探测已移除 | 1, 15 | I132–I139c |
 | A295 | akio-media 的 MP4 读取器：跳过样本表的探测，以及构建之前就知道表的大小 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；媒体库的扫描（akit-media）使用它：用 `mp4::Prober` 探测文件，每个文件读取若干 KB，轨道的表在读取前由 `index_bytes_estimate` 估算大小，电影缓存据此接纳电影；为探测而整个读取 `moov` 的做法已移除。媒体数据被截断的文件会被列出，在提供时被拒绝，与 fit 相同。 | 4 | I141 |
@@ -140,6 +140,7 @@
 | A306 | 由 `akio_http::Service` 回答在进程内构造的请求：用方法、路径、头字段和请求体构造请求来运行其处理器，其回答（或分离后的回答）交给回调 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-194；成员的链接使用它（akit-cluster 的 `linkmember::local_api`、akit-admin 的 `Server::local_call`）：Admin API 在进程内应答链接的调用，转交线程池的 handler 运行在它自己的有界线程池上；回环一跳已移除 | 93 | I139b |
 | A311 | akio-http 为 Go 的 `net/http` 命名的每个状态码给出原因短语：现在 412、428、422、410、416 等发出的是 `Unknown` | 已在 akio 主线并已固定（自 `659417fd` 起）：Go 的 `http.StatusText` 命名的每个状态码都有原因短语，如 `412 Precondition Failed` | — | I163 |
 | A312 | akio-socks 的中继像 `akio::relay::Peer` 一样半关闭（ADR-191 第三阶段）：HTTP/1 CONNECT 的原始隧道（`RawHandler` 增加 `on_eof`）和 SOCKS 会话把一侧的流结束在已中继的数据之后作为 FIN 传给另一侧，另一侧的回复仍会送回 | 已提出；没有功能等待它（隧道仍在第一个流结束时关闭两侧，与之前相同） | 9 | I55, I52 |
+| A320 | 种子的顺序下载，以及它已有的每个文件的字节数（fib 的 `SetSequential`、`File.BytesCompleted`） | 已提出（2026-11-29） | — | I157 |
 | A313 | 媒体中心告知流的名额已空出：流离开流表后调用的钩子，这样在没有发布者的路径上等待的播放者放弃时，被已满的媒体中心拒绝的发布可以再试 | 已在 akio 主线并已固定（自 `575ab8fe` 起，akio 的 ADR-198）：`HubConfig::on_stream_removed` | 1, 4 | I145 |
 
 ## A1 运行中引擎上的 TCP 监听器
@@ -2413,9 +2414,9 @@ hash 和授权请求的钩子（`TrackerConfig::allow_fn`、`authorize`），其
 
 ## A287 等待分片的种子字节读取器，以及文件优先级
 
-**完成。** 已进入 akio 的 main，尚未锁定（akio `906253d3`，ADR-196）。`Torrent::reader(file) -> Option<Reader>`；`Reader::read_at(offset, len, done)` 先于其他分片请求所需分片，在分片拥有并校验后于客户端的磁盘池上调用 `done`；`set_readahead`（默认 4 MiB）接着按顺序请求其后的分片；等待中的读有上限（每个种子 1,024 个，之后 `WouldBlock`），种子被移除或客户端关闭时以 `Interrupted` 失败。`Torrent::set_file_priorities(&[FilePriority::{Skip, Normal, High}])`（可在磁力链接的 info 到达前设置，到达后生效）、`file_priorities`、`is_wanted_complete`。
+**完成。** 已进入 akio 的 main（akio `906253d3`，ADR-196），自 `4e6ee715` 起已固定。`Torrent::reader(file) -> Option<Reader>`；`Reader::read_at(offset, len, done)` 先于其他分片请求所需分片，在分片拥有并校验后于客户端的磁盘池上调用 `done`；`set_readahead`（默认 4 MiB）接着按顺序请求其后的分片；等待中的读有上限（每个种子 1,024 个，之后 `WouldBlock`），种子被移除或客户端关闭时以 `Interrupted` 失败。`Torrent::set_file_priorities(&[FilePriority::{Skip, Normal, High}])`（可在磁力链接的 info 到达前设置，到达后生效）、`file_priorities`、`is_wanted_complete`。
 
-**状态。** 由 I150 为 I155 提出（2026-11-27）。
+**状态。** 由 I150 为 I155 提出（2026-11-27）。已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-196；客户端角色使用它（2026-11-29）：添加时和 PATCH 中 fit 的文件优先级（fib 的 0 到 7：0 跳过文件，5 到 7 优先），保存在 `torrents.json` 中并映射到 akio 的三级，不再以 501 拒绝；跳过了文件的种子在有了想要的分片后即完成。`bt_stream`（I155）基于 `Torrent::reader` 读取。A287 未提供的顺序下载和文件已有的字节数另以 A320 提出。
 
 **问题。** fit 的 `bt_stream` 在种子下载期间播放其文件：一个读取器（fib 的 `Reader`），其读取先请求所需的分片并等待它们，预读有上限；
 临时种子只下载被播放的文件（文件优先级）。
@@ -2763,3 +2764,15 @@ SocksSession` 和 `impl Handler for Upstream` 都没有定义 `on_eof`；`akio-h
 
 **akit 如何使用。** streaming 角色把它设为与 `on_unpublish` 相同的频道钩子（`channels::unpublish_hook`）：
 每个在等待其流或等待名额的频道都在其时钟线程上重新认领。测试 `channels::tests::hub_full_waits_for_a_slot`。
+## A320 种子的顺序下载，以及它已有的每个文件的字节数
+
+**状态。** 由 akit 为 I157 提出（2026-11-29）。在此之前 Admin API 以 501 拒绝 `sequential` 并指明 A320，文件已有的字节数只在种子的数据能说明时给出（单个文件、全部分片或没有分片）。
+
+**问题。** fit 的客户端可以按要求依次下载种子的分片（`sequential`，保存在 `torrents.json` 中；fib 的 `Torrent.SetSequential`），其 Admin API 列出每个文件已有的字节数（fib 的 `File.BytesCompleted`）。akio-bittorrent 的 A287 提供了优先请求所读分片的 `Reader` 和文件优先级，但没有按顺序而不是最稀有优先选择分片的模式，也无法读出种子已有哪些分片。
+
+**证据。** 在 akio `4e6ee715` 上，`crates/akio-bittorrent/src/client/mod.rs`：`Torrent` 有 `set_file_priorities`、`reader` 和 `stats`（`pieces_have`，一个计数），没有顺序模式，也没有位图或按文件的进度。
+
+**建议的 API。** `Torrent::set_sequential(bool)`（以及 `AddOptions::sequential`），按顺序选择想要的分片；`Torrent::file_progress() -> Vec<u64>`（按 `Info::files` 顺序给出每个文件已有的字节数）或 `Torrent::have() -> Vec<bool>`。
+
+**akit 如何使用。** Admin API 添加和 PATCH 时的 `sequential`，像 fit 一样保存在 `torrents.json` 中；`/bittorrent/torrents/{id}/files` 中每个文件的 `completed`。
+

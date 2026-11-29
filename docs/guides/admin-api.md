@@ -172,8 +172,9 @@ akit bt alt -c akit.json on
 akit bt rm -c akit.json -delete-data ubuntu
 ```
 
-What akio cannot do yet is refused by name, 501: a sequential download and file priorities
-(akio's A287), a torrent's `max_conns` and `upload_slots` (A284). Until akio's A288 a torrent's
+What akio cannot do yet is refused by name, 501: a sequential download (akio's A320), a torrent's
+`max_conns` and `upload_slots` (A284). Files' priorities are fib's 0 to 7 (akio's A287: 0 skips a
+file, 1 to 4 are normal, 5 to 7 come first). Until akio's A288 a torrent's
 trackers are listed with their state unknown, and a recheck adds the torrent again without its
 resume data: it checks every piece, and dials its peers again. fit's `fit bt rss` comes with RSS.
 

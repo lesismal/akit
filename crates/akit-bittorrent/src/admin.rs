@@ -35,8 +35,9 @@
 //! A torrent's `{id}` is its v1 info hash in hex, or its v2 hash, whose first 20 bytes are the
 //! ID. The client's API reads and writes its state files: every call but the event stream's is
 //! made on akio's logical pool, the request detached meanwhile, never on the API's I/O thread.
-//! What akio cannot do yet is refused by name, 501: a sequential download and file priorities
-//! (akio's A287), a torrent's `max_conns` and `upload_slots` (A284). A torrent's trackers are
+//! What akio cannot do yet is refused by name, 501: a sequential download (akio's A320), a
+//! torrent's `max_conns` and `upload_slots` (A284). Files' priorities are fib's 0 to 7, set on
+//! akio's A287 (0 skips a file, 5 to 7 come first). A torrent's trackers are
 //! listed with their state unknown and a recheck adds the torrent again, until akio's A288
 //! ([`crate::client`]'s `inspect`).
 
@@ -158,6 +159,12 @@ fn api_error(e: &ApiError) -> Response {
     }
     r
 }
+
+/// What a sequential download is refused with: akio-bittorrent has none (akio's A320).
+const SEQUENTIAL: &str = "a sequential download is not supported yet: it needs akio's A320";
+
+/// The most file priorities a PATCH sets.
+const MAX_PATCH_PRIORITIES: usize = 1 << 16;
 
 fn not_supported(what: &str) -> ApiError {
     ApiError::NotSupported(what.to_owned())
@@ -521,7 +528,7 @@ struct AddBody {
     category: String,
     paused: bool,
     sequential: bool,
-    priorities: bool,
+    priorities: Vec<i64>,
     peers: Vec<SocketAddr>,
     limits: Option<BitTorrentTorrentLimits>,
 }
@@ -706,7 +713,17 @@ fn add_json(data: &[u8]) -> Result<AddBody, String> {
     }
     match v.get("priorities") {
         None | Some(Value::Null) => {}
-        Some(Value::Array(a)) => out.priorities = !a.is_empty(),
+        Some(Value::Array(a)) => {
+            for p in a {
+                match p {
+                    Value::Number(n) => out.priorities.push(
+                        n.parse::<i64>()
+                            .map_err(|_| format!("the body: a priority is 0 to 7, not {n}"))?,
+                    ),
+                    _ => return Err("the body: priorities is a list of numbers".into()),
+                }
+            }
+        }
         Some(_) => return Err("the body: priorities is a list".into()),
     }
     match v.get("peers") {
@@ -810,14 +827,7 @@ fn add_form(data: &[u8], boundary: &str) -> Result<AddBody, (u16, String)> {
 /// Adds what `b` asks for, on the pool.
 fn add_now(api: ClientApi, ctx: &mut Context, b: AddBody) {
     if b.sequential {
-        return ctx.respond(api_error(&not_supported(
-            "a sequential download is not supported yet: it needs akio's A287",
-        )));
-    }
-    if b.priorities {
-        return ctx.respond(api_error(&not_supported(
-            "file priorities are not supported yet: they need akio's A287",
-        )));
+        return ctx.respond(api_error(&not_supported(SEQUENTIAL)));
     }
     let given = [
         !b.magnet.is_empty(),
@@ -835,6 +845,7 @@ fn add_now(api: ClientApi, ctx: &mut Context, b: AddBody) {
         peers: b.peers,
         category: b.category,
         limits: b.limits.unwrap_or_default(),
+        priorities: b.priorities,
     };
     on_pool(ctx, move || {
         let added = if !b.url.is_empty() {
@@ -899,9 +910,7 @@ fn patch(api: ClientApi, ctx: &mut Context, id: String) {
             let bad = ApiError::BadRequest;
             let paused = bool_of("paused").map_err(bad)?;
             if bool_of("sequential").map_err(bad)? == Some(true) {
-                return Err(not_supported(
-                    "a sequential download is not supported yet: it needs akio's A287",
-                ));
+                return Err(not_supported(SEQUENTIAL));
             }
             let category = match v.get("category") {
                 None | Some(Value::Null) => None,
@@ -922,18 +931,31 @@ fn patch(api: ClientApi, ctx: &mut Context, id: String) {
                 ),
                 Some(_) => return Err(bad("the body: queue_position is a number".into())),
             };
+            // fit's `[{"index", "priority"}]`, each set in turn.
+            let mut prios = Vec::new();
             match v.get("priorities") {
                 None | Some(Value::Null) => {}
-                Some(Value::Array(a)) if a.is_empty() => {}
-                Some(_) => {
-                    return Err(not_supported(
-                        "file priorities are not supported yet: they need akio's A287",
-                    ));
+                Some(Value::Array(a)) => {
+                    let int = |p: &Value, k: &str| match p.get(k) {
+                        Some(Value::Number(n)) => n.parse::<i64>().map_err(|_| {
+                            bad(format!("the body: a priority's {k} is a whole number"))
+                        }),
+                        _ => Err(bad(format!("the body: a priority's {k} is a number"))),
+                    };
+                    for p in a.iter().take(MAX_PATCH_PRIORITIES.saturating_add(1)) {
+                        prios.push((int(p, "index")?, int(p, "priority")?));
+                    }
+                    if prios.len() > MAX_PATCH_PRIORITIES {
+                        return Err(bad(format!(
+                            "the body: at most {MAX_PATCH_PRIORITIES} priorities"
+                        )));
+                    }
                 }
+                Some(_) => return Err(bad("the body: priorities is a list".into())),
             }
-            Ok((paused, category, limits, pos))
+            Ok((paused, category, limits, pos, prios))
         })();
-        let (paused, category, limits, pos) = match parsed {
+        let (paused, category, limits, pos, prios) = match parsed {
             Ok(p) => p,
             Err(e) => return ctx.respond(api_error(&e)),
         };
@@ -950,6 +972,9 @@ fn patch(api: ClientApi, ctx: &mut Context, id: String) {
                 }
                 if let Some(p) = pos {
                     api.set_queue_position(&id, p)?;
+                }
+                for (i, p) in &prios {
+                    api.set_file_priority(&id, *i, *p)?;
                 }
                 Ok(())
             };

@@ -1333,17 +1333,31 @@ fn the_admin_api() {
     assert!(b.contains("A284"), "{b}");
     let (s, _, b) = send("PATCH", &path, json, br#"{"sequential": true}"#);
     assert_eq!(s, 501, "{b}");
-    assert!(b.contains("A287"), "{b}");
-    assert_eq!(
-        send(
-            "PATCH",
-            &path,
-            json,
-            br#"{"priorities": [{"index": 0, "priority": 0}]}"#
-        )
-        .0,
-        501
+    assert!(b.contains("A320"), "{b}");
+    // A file's priority (akio's A287), fib's 0 to 7, kept in torrents.json.
+    let (s, _, b) = send(
+        "PATCH",
+        &path,
+        json,
+        br#"{"priorities": [{"index": 0, "priority": 7}]}"#,
     );
+    assert_eq!(s, 200, "{b}");
+    let (_, b) = get(&format!("/bittorrent/torrents/{id}/files"));
+    assert!(compact(&b).contains(r#""priority":7"#), "{b}");
+    for bad in [
+        br#"{"priorities": [{"index": 1, "priority": 1}]}"#.as_slice(),
+        br#"{"priorities": [{"index": 0, "priority": 8}]}"#,
+        br#"{"priorities": [{"index": 0}]}"#,
+    ] {
+        assert_eq!(send("PATCH", &path, json, bad).0, 400);
+    }
+    let (s, _, b) = send(
+        "PATCH",
+        &path,
+        json,
+        br#"{"priorities": [{"index": 0, "priority": 4}]}"#,
+    );
+    assert_eq!(s, 200, "{b}");
     assert_eq!(
         send("PATCH", &path, json, br#"{"category": "films"}"#).0,
         400
@@ -1537,4 +1551,136 @@ fn the_admin_api() {
         "{b}"
     );
     api_server.shutdown();
+}
+
+/// A torrent of two files, `two/a.bin` and `two/b.bin`, and their bytes.
+fn two_files(seed: u32) -> (MetaInfo, Vec<u8>, Vec<u8>) {
+    let (a, b) = (data(150_000, seed), data(150_000, seed + 1));
+    let mi = Builder::new("two")
+        .piece_length(16 * 1024)
+        .build_files(&[
+            (vec!["a.bin".to_owned()], a.clone()),
+            (vec!["b.bin".to_owned()], b.clone()),
+        ])
+        .unwrap();
+    (MetaInfo::parse(&mi.to_bytes()).unwrap(), a, b)
+}
+
+/// fit's `TestFilePrioritiesBeforeInfo` and the priorities of its `TestTemporary` and
+/// `TestAddRefusals` (akio's A287): a magnet link's refused before its info; too many, or one
+/// past 7, refused; one given of two files leaves the other normal; a file skipped is not
+/// downloaded and the torrent completes once it has the other, its priorities kept in
+/// `torrents.json`.
+#[test]
+fn file_priorities() {
+    let (mi, a, b) = two_files(91);
+    // The seeder of both files.
+    let sdir = tmp("prio-seed");
+    let seed = Env::start(&sdir, ANY, "");
+    let root = seed.downloads().join("two");
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("a.bin"), &a).unwrap();
+    std::fs::write(root.join("b.bin"), &b).unwrap();
+    let sapi = seed.api();
+    let id = sapi
+        .add(Source::Torrent(mi.to_bytes()), AddRequest::default())
+        .unwrap()
+        .id;
+    wait_for("the seeder's check", 20, || {
+        sapi.get(&id).is_ok_and(|s| s.state == "seeding")
+    });
+    let peer = sapi.listen_addr().unwrap();
+
+    let dir = tmp("prio-leech");
+    let env = Env::start(&dir, ANY, "");
+    let api = env.api();
+    // A magnet link's: not before its info.
+    let m = api
+        .add(
+            Source::Magnet(format!("magnet:?xt=urn:btih:{}", "cd".repeat(20))),
+            AddRequest {
+                paused: true,
+                ..AddRequest::default()
+            },
+        )
+        .unwrap();
+    for e in [
+        api.set_file_priority(&m.id, 0, 7).unwrap_err(),
+        api.set_file_priorities(&m.id, &[1]).unwrap_err(),
+    ] {
+        assert!(
+            matches!(&e, ApiError::BadRequest(w) if w.contains("not known yet")),
+            "{e}"
+        );
+    }
+    let one = torrent(&data(64 << 10, 92));
+    let e = api
+        .add(
+            Source::Torrent(one.to_bytes()),
+            AddRequest {
+                priorities: vec![1, 1],
+                ..AddRequest::default()
+            },
+        )
+        .unwrap_err();
+    assert!(
+        matches!(&e, ApiError::BadRequest(w) if w.contains("2 priorities for 1 files")),
+        "{e}"
+    );
+    let e = api
+        .add(
+            Source::Torrent(one.to_bytes()),
+            AddRequest {
+                priorities: vec![9],
+                ..AddRequest::default()
+            },
+        )
+        .unwrap_err();
+    assert!(
+        matches!(&e, ApiError::BadRequest(w) if w.contains("0 to 7")),
+        "{e}"
+    );
+
+    // The second file only: the first skipped (fib's 0).
+    let last = mi.info.files.len() - 1;
+    let first = mi.info.files.iter().position(|f| !f.padding).unwrap();
+    let mut prios = vec![4i64; mi.info.files.len()];
+    prios[first] = 0;
+    let s = api
+        .add(
+            Source::Torrent(mi.to_bytes()),
+            AddRequest {
+                peers: vec![peer],
+                priorities: prios.clone(),
+                ..AddRequest::default()
+            },
+        )
+        .unwrap();
+    let files = api.files(&s.id).unwrap();
+    assert_eq!(files.len(), 2);
+    assert_eq!((files[0].priority, files[1].priority), (0, 4));
+    assert_eq!(files[1].index, last);
+    wait_for("the wanted file", 60, || {
+        api.get(&s.id).is_ok_and(|s| s.complete)
+    });
+    assert_eq!(std::fs::read(env.downloads().join("two/b.bin")).unwrap(), b);
+    let st = api.get(&s.id).unwrap();
+    assert!(st.pieces_have < st.pieces, "{st:?}");
+    // Kept: written in torrents.json as fit writes them, read back at a restart.
+    api.save_now();
+    let doc = std::fs::read_to_string(dir.join("data/torrents.json")).unwrap();
+    assert!(compact(&doc).contains(r#""priorities":[0,4]"#), "{doc}");
+    // Every file again; one of them first.
+    api.set_file_priorities(&s.id, &vec![4; mi.info.files.len()])
+        .unwrap();
+    api.set_file_priority(&s.id, i64::try_from(last).unwrap(), 7)
+        .unwrap();
+    let files = api.files(&s.id).unwrap();
+    assert_eq!((files[0].priority, files[1].priority), (4, 7));
+    assert!(api.set_file_priority(&s.id, 99, 1).is_err());
+    wait_for("every file", 60, || {
+        api.get(&s.id)
+            .is_ok_and(|s| s.complete && s.pieces_have == s.pieces)
+    });
+    assert_eq!(std::fs::read(env.downloads().join("two/a.bin")).unwrap(), a);
 }

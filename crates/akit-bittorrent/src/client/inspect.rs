@@ -9,8 +9,9 @@
 //! for a torrent its client does not run; and a recheck in place, which is done by adding the
 //! torrent again without its resume data: it checks every piece, but its peers are dialed again
 //! and its session's counters start from zero. A file's bytes had are known only where the
-//! torrent's are (one file, every piece, or none) until akio's A287 gives the pieces had, and
-//! every file is wanted at the normal priority: akio-bittorrent downloads them all.
+//! torrent's are (one file, every piece, or none) until akio gives the pieces had (akio's A320).
+//! Files' priorities are fib's 0 to 7, kept in `torrents.json` as fit keeps them and set in
+//! akio-bittorrent's three (akio's A287): 0 skips a file, 1 to 4 are normal, 5 to 7 come first.
 
 use std::sync::Arc;
 
@@ -23,7 +24,7 @@ use super::events::{Hub, Refused};
 use super::publish::EntryStatus;
 use super::{ApiError, ClientApi, Status, lock, metrics, start, state};
 
-/// fib's normal priority, which every file has: akio-bittorrent downloads them all.
+/// fib's normal priority, which a file has unless one is set.
 pub const PRIORITY_NORMAL: u8 = 4;
 
 /// A file of a torrent, fit's `FileStatus`.
@@ -36,9 +37,9 @@ pub struct FileStatus {
     /// Its size in bytes.
     pub length: u64,
     /// Its bytes had, where known: `None` for a file of a torrent of several, part had, until
-    /// akio's A287.
+    /// akio gives the pieces had (akio's A320).
     pub completed: Option<u64>,
-    /// Its priority, fib's 0 to 7: [`PRIORITY_NORMAL`].
+    /// Its priority, fib's 0 to 7: [`PRIORITY_NORMAL`] unless one is set.
     pub priority: u8,
 }
 
@@ -141,6 +142,30 @@ fn listed(mi: Option<&MetaInfo>, magnet: &str) -> Trackers {
     out
 }
 
+/// The files of `r`'s info dictionary, once known.
+fn info_files(r: &super::Rec) -> Result<usize, ApiError> {
+    r.mi.as_ref()
+        .map(|m| m.info.files.len())
+        .or_else(|| {
+            r.torrent
+                .as_ref()
+                .and_then(Torrent::info)
+                .map(|i| i.files.len())
+        })
+        .ok_or_else(|| ApiError::BadRequest("its info is not known yet".into()))
+}
+
+/// Sets `r`'s priorities, in its entry and its torrent (A287). It may want pieces it lacks now:
+/// its next completion counts, as fit's.
+fn set_priorities(r: &mut super::Rec, p: &[i64]) {
+    r.entry.set_priorities(p);
+    r.entry.completed = false;
+    if let Some(t) = &r.torrent {
+        let p: Vec<_> = p.iter().copied().map(super::file_priority).collect();
+        t.set_file_priorities(&p);
+    }
+}
+
 impl ClientApi {
     /// Whether the client runs.
     #[must_use]
@@ -172,6 +197,7 @@ impl ClientApi {
                 .filter(|(_, f)| !f.padding)
                 .collect();
             let one = wanted.len() == 1;
+            let prios = r.entry.priorities();
             Ok(wanted
                 .into_iter()
                 .map(|(index, f)| FileStatus {
@@ -191,7 +217,10 @@ impl ClientApi {
                     } else {
                         None
                     },
-                    priority: PRIORITY_NORMAL,
+                    priority: prios
+                        .get(index)
+                        .and_then(|p| u8::try_from(*p).ok())
+                        .unwrap_or(PRIORITY_NORMAL),
                 })
                 .collect())
         })
@@ -229,6 +258,57 @@ impl ClientApi {
                 peer_choking: p.peer_choking,
             })
             .collect())
+    }
+
+    /// Sets the priority of torrent `id`'s file `index` (its index in the info dictionary's file
+    /// list), fib's 0 to 7, once its info is known, as fit's `SetFilePriority`; saved at once.
+    ///
+    /// # Errors
+    ///
+    /// Not running, no such torrent, its info not known, a bad index or priority, the state not
+    /// written.
+    pub fn set_file_priority(&self, id: &str, index: i64, priority: i64) -> Result<(), ApiError> {
+        self.with(|run| {
+            let i = run.find(id).ok_or(ApiError::NotFound)?;
+            let r = run.recs.get_mut(i).ok_or(ApiError::NotFound)?;
+            let n = info_files(r)?;
+            super::check_priorities(&[priority], None)?;
+            let at = usize::try_from(index)
+                .ok()
+                .filter(|x| *x < n)
+                .ok_or_else(|| ApiError::BadRequest(format!("file {index} of {n}")))?;
+            let mut p = r.entry.priorities();
+            p.resize(n, i64::from(PRIORITY_NORMAL));
+            if let Some(slot) = p.get_mut(at) {
+                *slot = priority;
+            }
+            set_priorities(r, &p);
+            run.save().map_err(ApiError::Io)
+        })
+    }
+
+    /// Sets the priorities of every file of torrent `id`, one a file, once its info is known,
+    /// as fit's `SetFilePriorities` (`bt_stream` downloads only the files it streams); saved
+    /// at once.
+    ///
+    /// # Errors
+    ///
+    /// As [`set_file_priority`](Self::set_file_priority), and as many priorities as files.
+    pub fn set_file_priorities(&self, id: &str, priorities: &[i64]) -> Result<(), ApiError> {
+        self.with(|run| {
+            let i = run.find(id).ok_or(ApiError::NotFound)?;
+            let r = run.recs.get_mut(i).ok_or(ApiError::NotFound)?;
+            let n = info_files(r)?;
+            if priorities.len() != n {
+                return Err(ApiError::BadRequest(format!(
+                    "{} priorities for {n} files",
+                    priorities.len()
+                )));
+            }
+            super::check_priorities(priorities, Some(n))?;
+            set_priorities(r, priorities);
+            run.save().map_err(ApiError::Io)
+        })
     }
 
     /// Torrent `id`'s trackers and web seeds as its .torrent file and magnet link name them,
