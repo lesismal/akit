@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 1364 supported.
+3821 fields in 121 sections, at fit `7daee573`; 1365 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -456,7 +456,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`routes`](#fields-routes) | 24 | 24 | 0 |
 | [`schema_version`](#fields-schema-version) | 1 | 1 | 0 |
 | [`services`](#fields-services) | 13 | 13 | 0 |
-| [`streaming`](#fields-streaming) | 76 | 70 | 6 |
+| [`streaming`](#fields-streaming) | 76 | 71 | 5 |
 | [`sync`](#fields-sync) | 42 | 0 | 42 |
 | [`sync.codecs/canal_json`](#fields-sync-codecs-canal-json) | 87 | 0 | 87 |
 | [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 0 | 116 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 1364 | 2457 |
+| **Total** | 3821 | 1365 | 2456 |
 
 <a id="fields-access"></a>
 
@@ -2055,7 +2055,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `streaming.rtmp.idle_timeout` | `duration` | supported |
 | `streaming.rtmp.listen` | `string, required` | supported |
 | `streaming.rtmp.max_conns` | `integer` | supported |
-| `streaming.rtmp.max_message_bytes` | `integer` | not supported yet |
+| `streaming.rtmp.max_message_bytes` | `integer` | supported |
 | `streaming.rtmp.mptcp` | `boolean` | not supported yet |
 | `streaming.rtmp.play_wait` | `duration` | supported |
 | `streaming.rtsp` | `object` | supported |

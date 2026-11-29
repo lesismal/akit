@@ -717,7 +717,10 @@ impl Server {
     fn start_rtmp(&self, hub: &Hub, c: &StreamRtmp) -> Result<Bound<StreamRtmp>, String> {
         let mut rc = RtmpConfig::default();
         rc.handshake_timeout = c.handshake();
+        // fit's handshake_timeout runs from connecting to publishing or playing (akio A263).
+        rc.start_timeout = c.handshake();
         rc.idle_timeout = c.idle();
+        rc.max_message_bytes = c.max_message();
         rc.play_wait = wait(c.play_wait);
         let srv = Limited {
             inner: RtmpServer::new(hub.clone(), rc),

@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1364 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1365 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -386,7 +386,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`routes`](#fields-routes) | 24 | 24 | 0 |
 | [`schema_version`](#fields-schema-version) | 1 | 1 | 0 |
 | [`services`](#fields-services) | 13 | 13 | 0 |
-| [`streaming`](#fields-streaming) | 76 | 70 | 6 |
+| [`streaming`](#fields-streaming) | 76 | 71 | 5 |
 | [`sync`](#fields-sync) | 42 | 0 | 42 |
 | [`sync.codecs/canal_json`](#fields-sync-codecs-canal-json) | 87 | 0 | 87 |
 | [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 0 | 116 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 1364 | 2457 |
+| **合计** | 3821 | 1365 | 2456 |
 
 <a id="fields-access"></a>
 
@@ -1985,7 +1985,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `streaming.rtmp.idle_timeout` | `duration` | 已支持 |
 | `streaming.rtmp.listen` | `string, required` | 已支持 |
 | `streaming.rtmp.max_conns` | `integer` | 已支持 |
-| `streaming.rtmp.max_message_bytes` | `integer` | 尚不支持（not supported yet） |
+| `streaming.rtmp.max_message_bytes` | `integer` | 已支持 |
 | `streaming.rtmp.mptcp` | `boolean` | 尚不支持（not supported yet） |
 | `streaming.rtmp.play_wait` | `duration` | 已支持 |
 | `streaming.rtsp` | `object` | 已支持 |

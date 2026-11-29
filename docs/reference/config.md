@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1364** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 204 objects akit reads, each has its table below.
+akit reads **1365** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 204 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -2915,7 +2915,7 @@ signs plays on akit given the same secret and policy name, and the other way rou
 one media hub, on akio-media, where a stream is published once by its path, over RTMP, RTSP, SRT
 or WHIP, and played over any of them and over HTTP-FLV, HLS and WHEP. akit reads and checks the
 role as fit does (I120), and `akit run` runs it (I122; its `webrtc` port from I124; its `channels`
-from I145, its `push` from I146). Not read yet: Multipath TCP, RTMP's `max_message_bytes` (akio API request A263),
+from I145, its `push` from I146). Not read yet: Multipath TCP,
 and RTSP's `auth_methods` and `realm`, Digest and Basic, and its `idle_timeout` (A264): RTSP takes credentials in the
 URL's query until then.
 
@@ -2955,11 +2955,11 @@ streaming {
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `listen` | string | required | The TCP address RTMP clients connect to, as in ":1935". A change of any field but auth starts the listener again, closing its connections. |
-| `auth` | string |  | The media_auth policy a publish and a play must satisfy, by the stream's path, app/stream: credentials go in the query of the stream name or the app, as rtmp://host/live/cam?token=T or ?user=U&pass=P. A refusal is answered with NetStream.Publish.Unauthorized or NetStream.Play.Failed and the connection closed. Everyone may publish and play when left out. A change applies to the next publish and play. **akit:** A refusal closes the connection with akio-media's statuses until akio A263: `NetStream.Publish.Denied` for a publish (its description says when the password is still being checked: try again), `NetStream.Play.StreamNotFound` for a play. |
-| `handshake_timeout` | duration | `"10s"` | How long a client may take from connecting to publishing or playing. 10s when left out. **akit:** akio-media's deadline ends with the RTMP handshake (C2); from then `idle_timeout` bounds a client that neither publishes nor plays (akio A263). |
+| `auth` | string |  | The media_auth policy a publish and a play must satisfy, by the stream's path, app/stream: credentials go in the query of the stream name or the app, as rtmp://host/live/cam?token=T or ?user=U&pass=P. A refusal is answered with NetStream.Publish.Unauthorized or NetStream.Play.Failed and the connection closed. Everyone may publish and play when left out. A change applies to the next publish and play. **akit:** A refusal is answered with fit's statuses, `NetStream.Publish.Unauthorized` for a publish (its description says when the password is still being checked: try again) and `NetStream.Play.Failed` for a play, with no `Play.Start` (akio A263). |
+| `handshake_timeout` | duration | `"10s"` | How long a client may take from connecting to publishing or playing. 10s when left out. **akit:** Bounds both the RTMP handshake (C0 to C2) and the time to a first accepted publish or play (akio-media's `start_timeout`, akio A263). |
 | `idle_timeout` | duration | `"30s"` | How long a publisher may send nothing, and a player's output not move, before its connection is closed. 30s when left out. |
 | `max_conns` | integer, 0 or more | `1024` | The most connections at once; one more is closed as it opens. 1024 when left out or 0. |
-| `max_message_bytes` | integer, 0 or more | `8388608` | **Not supported yet**: refused by name. The largest RTMP message a client may send, a video frame among them; a larger one closes its connection. 8 MiB when left out or 0. |
+| `max_message_bytes` | integer, 0 or more | `8388608` | The largest RTMP message a client may send, a video frame among them; a larger one closes its connection. 8 MiB when left out or 0. |
 | `mptcp` | boolean |  | **Not supported yet**: refused by name. Listen the RTMP connections with Multipath TCP where the kernel offers it (Linux 5.6+, net.mptcp.enabled), falling back to plain TCP where it does not. Off by default. |
 | `play_wait` | duration |  | How long a player may wait for a stream with no publisher yet, or for the next one after its publisher leaves. A play of a stream without a publisher fails at once when left out. |
 <!-- END GENERATED -->

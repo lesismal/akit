@@ -1358,6 +1358,7 @@ fn media(out: &mut Vec<(String, String, Read)>) {
             vec![
                 f("handshake_timeout", q("1s"), q("2s")),
                 f("idle_timeout", q("1s"), q("2s")),
+                f("max_message_bytes", "2048", "4096"),
             ],
         ),
         ("rtsp", 8554, vec![f("session_timeout", q("1s"), q("2s"))]),

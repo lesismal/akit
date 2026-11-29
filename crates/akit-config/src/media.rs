@@ -7,8 +7,8 @@
 //! (a string), zero (a number, a duration) or `None`; the methods give fit's defaults for it.
 //! A policy's `keys` and `url_signing` are read since I143 and I144, the role's `channels` since
 //! I145 and its `push` since I146 ([`crate::channels`]). What fit reads here and akit does not run
-//! yet is refused as not supported yet: Multipath TCP, RTMP's `max_message_bytes` and RTSP's
-//! `auth_methods`, `realm` and `idle_timeout` (akio requests A263 and A264).
+//! yet is refused as not supported yet: Multipath TCP, and RTSP's `auth_methods`, `realm` and
+//! `idle_timeout` (akio request A264).
 
 use std::time::Duration;
 
@@ -422,6 +422,8 @@ pub const DEFAULT_STREAM_MAX_CONNS: usize = 1024;
 pub const DEFAULT_RTMP_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 /// fit's `DefaultRTMPIdleTimeout`.
 pub const DEFAULT_RTMP_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
+/// RTMP's largest message a client may send, a video frame among them (fit's).
+pub const DEFAULT_RTMP_MAX_MESSAGE_BYTES: usize = 8 << 20;
 /// fit's `DefaultRTSPSessionTimeout`.
 pub const DEFAULT_RTSP_SESSION_TIMEOUT: Duration = Duration::from_secs(60);
 /// fit's `DefaultSRTLatency`.
@@ -509,9 +511,18 @@ pub struct StreamRtmp {
     pub idle_timeout: Duration,
     /// `play_wait`: how long a player may wait for a publisher; none when 0.
     pub play_wait: Duration,
+    /// `max_message_bytes`: the largest message a client may send;
+    /// [`DEFAULT_RTMP_MAX_MESSAGE_BYTES`] when 0.
+    pub max_message_bytes: usize,
 }
 
 impl StreamRtmp {
+    /// `max_message_bytes`, or its default.
+    #[must_use]
+    pub fn max_message(&self) -> usize {
+        or_count(self.max_message_bytes, DEFAULT_RTMP_MAX_MESSAGE_BYTES)
+    }
+
     /// `max_conns`, or its default.
     #[must_use]
     pub fn conns(&self) -> usize {
@@ -699,9 +710,10 @@ const STREAM_RTMP_FIELDS: &[&str] = &[
     "handshake_timeout",
     "idle_timeout",
     "play_wait",
+    "max_message_bytes",
 ];
-// Multipath TCP is not offered by akio's listeners; max_message_bytes waits for akio A263.
-const STREAM_RTMP_FIT_ONLY: &[&str] = &["mptcp", "max_message_bytes"];
+// Multipath TCP is not offered by akio's listeners.
+const STREAM_RTMP_FIT_ONLY: &[&str] = &["mptcp"];
 const STREAM_RTSP_FIELDS: &[&str] = &[
     "listen",
     "auth",
@@ -1060,6 +1072,7 @@ pub(crate) fn streaming(
                 handshake_timeout: duration(d, &mut r, "handshake_timeout"),
                 idle_timeout: duration(d, &mut r, "idle_timeout"),
                 play_wait: duration(d, &mut r, "play_wait"),
+                max_message_bytes: count(d, &mut r, "max_message_bytes", i64::MAX),
             });
             r.finish(d, STREAM_RTMP_FIELDS, STREAM_RTMP_FIT_ONLY);
         }

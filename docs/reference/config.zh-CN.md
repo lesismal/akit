@@ -14,7 +14,7 @@ akit 配置的每个字段：配置的每一部分是做什么的、一个示例
 akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1364** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 204 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1365** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 204 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -3073,7 +3073,7 @@ fit 签发的 URL 能在 akit 上播放，反之亦然。
 `streaming` 是 fit 的流媒体角色（[fit 的指南](https://github.com/lesismal/fit/blob/main/docs/streaming.zh-CN.md)）：
 一个基于 akio-media 的媒体中心，一路流按其路径通过 RTMP、RTSP、SRT 或 WHIP 推送一次，即可通过其中任一协议以及 HTTP-FLV、
 HLS 和 WHEP 播放。akit 像 fit 一样读取并检查该角色（I120），`akit run` 运行它（I122；其 `webrtc` 端口从 I124 起；其 `channels` 从 I145 起，其 `push` 从 I146 起）。尚不读取：
-Multipath TCP、RTMP 的 `max_message_bytes`（akio API 请求 A263），以及 RTSP 的 `auth_methods` 和
+Multipath TCP，以及 RTSP 的 `auth_methods` 和
 `realm`（即 Digest 和 Basic）及其 `idle_timeout`（A264）：在此之前 RTSP 从 URL 的查询参数中取凭据。
 
 ```fit
@@ -3116,11 +3116,11 @@ streaming {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `listen` | 字符串 | 必填 |  |
-| `auth` | 字符串 |  | **akit：**在 akio A263 之前，拒绝时以 akio-media 的状态关闭连接：推流为 `NetStream.Publish.Denied`（密码仍在检查时其描述会说明：再试一次），播放为 `NetStream.Play.StreamNotFound`。 |
-| `handshake_timeout` | 时长 | `"10s"` | **akit：**akio-media 的期限在 RTMP 握手（C2）结束时结束；此后由 `idle_timeout` 约束既不推流也不播放的客户端（akio A263）。 |
+| `auth` | 字符串 |  | **akit：**拒绝时以 fit 的状态应答：推流为 `NetStream.Publish.Unauthorized`（密码仍在检查时其描述会说明：再试一次），播放为 `NetStream.Play.Failed`，且没有 `Play.Start`（akio A263）。 |
+| `handshake_timeout` | 时长 | `"10s"` | **akit：**同时约束 RTMP 握手（C0 到 C2）和到第一次被接受的推流或播放的时间（akio-media 的 `start_timeout`，akio A263）。 |
 | `idle_timeout` | 时长 | `"30s"` |  |
 | `max_conns` | 整数，≥ 0 | `1024` |  |
-| `max_message_bytes` | 整数，≥ 0 | `8388608` | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `max_message_bytes` | 整数，≥ 0 | `8388608` |  |
 | `mptcp` | 布尔值 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
 | `play_wait` | 时长 |  |  |
 <!-- END GENERATED -->

@@ -558,3 +558,26 @@ fn auth_changed_in_place() {
     assert!(hub.stream_info("c/d").is_none_or(|s| !s.publishing));
     open.close();
 }
+
+/// RTMP's `max_message_bytes` (akio A263): a publisher whose messages pass it is cut off, never
+/// publishing; one under it publishes.
+#[test]
+fn rtmp_max_message_bytes() {
+    let role = Role::start(&format!(
+        r#"{{"media_auth": [{}], "streaming": {{"rtmp": {{"listen": "127.0.0.1:0", "auth": "live", "max_message_bytes": 1024}}}}}}"#,
+        policy(true)
+    ));
+    let addr = role.addr("rtmp");
+    let hub = role.hub();
+    let (src, _p, _videos) = source("src");
+    let big = rtmp::push(
+        &role.clients,
+        &format!("rtmp://{addr}/live/cam?token={TOKEN}"),
+        &src,
+        "src",
+        RtmpClientConfig::default(),
+    )
+    .unwrap();
+    wait_for("the push of large frames cut off", || big.is_closed());
+    assert!(hub.stream_info("live/cam").is_none_or(|s| !s.publishing));
+}

@@ -239,12 +239,12 @@
       "zh": "由 `akit run` 应用（I121），每个策略在重载时就地修改。token 的 cookie 为 `akit_media_token`，401 的质询为 `Bearer realm=\"akit\"`（决定 037）；akit 签发的 token 采用 fit 的格式，fit 和 akit 都接受（决定 040）。"
     },
     "streaming.rtmp.auth": {
-      "en": "A refusal closes the connection with akio-media's statuses until akio A263: `NetStream.Publish.Denied` for a publish (its description says when the password is still being checked: try again), `NetStream.Play.StreamNotFound` for a play.",
-      "zh": "在 akio A263 之前，拒绝时以 akio-media 的状态关闭连接：推流为 `NetStream.Publish.Denied`（密码仍在检查时其描述会说明：再试一次），播放为 `NetStream.Play.StreamNotFound`。"
+      "en": "A refusal is answered with fit's statuses, `NetStream.Publish.Unauthorized` for a publish (its description says when the password is still being checked: try again) and `NetStream.Play.Failed` for a play, with no `Play.Start` (akio A263).",
+      "zh": "拒绝时以 fit 的状态应答：推流为 `NetStream.Publish.Unauthorized`（密码仍在检查时其描述会说明：再试一次），播放为 `NetStream.Play.Failed`，且没有 `Play.Start`（akio A263）。"
     },
     "streaming.rtmp.handshake_timeout": {
-      "en": "akio-media's deadline ends with the RTMP handshake (C2); from then `idle_timeout` bounds a client that neither publishes nor plays (akio A263).",
-      "zh": "akio-media 的期限在 RTMP 握手（C2）结束时结束；此后由 `idle_timeout` 约束既不推流也不播放的客户端（akio A263）。"
+      "en": "Bounds both the RTMP handshake (C0 to C2) and the time to a first accepted publish or play (akio-media's `start_timeout`, akio A263).",
+      "zh": "同时约束 RTMP 握手（C0 到 C2）和到第一次被接受的推流或播放的时间（akio-media 的 `start_timeout`，akio A263）。"
     },
     "streaming.rtsp.auth": {
       "en": "Until akio A264, credentials go in the URL's query alone (no Digest or Basic) and a refusal is 403 without challenges: a publish whose client names the track before the query (akio's) takes them, ffmpeg's, which names it after (`.../cam?token=T/streamid=0`), is answered 404; a play needs the policy's public play, akio-media's DESCRIBE leaving the query out of `Content-Base`.",

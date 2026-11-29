@@ -229,6 +229,7 @@ fn streaming() {
     assert_eq!(s.gop_cache(), DEFAULT_STREAM_GOP_CACHE_BYTES);
     assert_eq!(rtmp.idle(), Duration::from_secs(5));
     assert_eq!(rtmp.handshake(), DEFAULT_RTMP_HANDSHAKE_TIMEOUT);
+    assert_eq!(rtmp.max_message(), DEFAULT_RTMP_MAX_MESSAGE_BYTES);
     assert_eq!(rtmp.conns(), DEFAULT_STREAM_MAX_CONNS);
     assert_eq!(rtmp.auth, "live");
     assert_eq!(rtsp.session(), DEFAULT_RTSP_SESSION_TIMEOUT);
@@ -293,14 +294,10 @@ fn streaming() {
             "65536",
         ),
         (r#"{"rtmp": {}}"#, "listen"),
-        // Not run by akit yet: Multipath TCP, RTMP's message bound (akio A263), RTSP's Digest
-        // and Basic (akio A264), and the media library's channels and push targets.
+        // Not run by akit yet: Multipath TCP, RTSP's Digest and Basic (akio A264), and the media
+        // library's channels and push targets.
         (
             r#"{"rtmp": {"listen": ":1935", "mptcp": true}}"#,
-            "not supported yet",
-        ),
-        (
-            r#"{"rtmp": {"listen": ":1935", "max_message_bytes": 1024}}"#,
             "not supported yet",
         ),
         (
