@@ -3914,7 +3914,7 @@ route flv { match { path /live/* }; handler httpflv { auth live; cors * } }
 | --- | --- | --- | --- |
 | `auth` | string |  | The media_auth policy a player must satisfy, play on the stream's path: a bearer token, Basic, the token query parameter (/live/cam.flv?token=T) or the fit_media_token cookie. 401 with a Bearer challenge without credentials, 403 when they do not allow it. With the policy's url_signing, a signed URL of the stream plays too. Everyone may play when left out, as the route's middleware allow. |
 | `cors` | string |  | Sent as Access-Control-Allow-Origin, which a web player on another origin (flv.js, mpegts.js) needs, as "*". None when left out. |
-| `prefix` | string |  | The part of the path before the stream's: with /flv/, /flv/live/cam.flv plays live/cam. / when left out: /live/cam.flv plays live/cam, the stream rtmp://host/live/cam publishes. **akit:** akio-media's service reads the stream from the request's path: with a prefix other than `/`, akit hands it the path without the prefix, which the access log then writes (akio A266). |
+| `prefix` | string |  | The part of the path before the stream's: with /flv/, /flv/live/cam.flv plays live/cam. / when left out: /live/cam.flv plays live/cam, the stream rtmp://host/live/cam publishes. |
 | `wait` | duration |  | How long a player may wait for a stream with no publisher yet, or for the next one after its publisher leaves. 404 at once for a stream without a publisher when left out. |
 <!-- END GENERATED -->
 
@@ -3938,13 +3938,13 @@ route hls { match { path /hls/* }; handler hls { prefix /hls/; auth live } }
 | --- | --- | --- | --- |
 | `auth` | string |  | The media_auth policy every request, playlist and segment, must satisfy, play on the stream's path: a bearer token, Basic, the token query parameter or the fit_media_token cookie. A playlist fetched with a token in its query names its playlists, segments and parts with the token too, so that a player that sends no header (Safari, ffmpeg) plays on. With the policy's url_signing, a signed URL of the stream plays too, and its playlists hand what they name a grant of their own. Everyone may play when left out. |
 | `cors` | string |  | Sent as Access-Control-Allow-Origin, as "*", for players on other origins. None when left out. |
-| `format` | string: `fmp4`, `ts` |  | The segment format of a playlist's URL without a format query parameter: fmp4, fragmented MP4 for H.264, H.265, AV1, AAC and Opus, or ts, MPEG-TS for H.264, H.265, AAC and Opus. The other is played with ?format=ts or ?format=fmp4. fmp4 when left out. **akit:** Two akio-media `Hls` services, one a format, share the handler's segments' bounds (akio A266: one `Hls` serving both). |
+| `format` | string: `fmp4`, `ts` |  | The segment format of a playlist's URL without a format query parameter: fmp4, fragmented MP4 for H.264, H.265, AV1, AAC and Opus, or ts, MPEG-TS for H.264, H.265, AAC and Opus. The other is played with ?format=ts or ?format=fmp4. fmp4 when left out. |
 | `idle_timeout` | duration | `"30s"` | How long a stream's segmenting runs without a request before it stops. 30s when left out. |
 | `max_bytes` | integer, 0 or more | `33554432` | The bytes of segments one stream and format holds; the oldest go first. 32 MiB when left out or 0. |
 | `part_duration` | duration |  | Turns on Low-Latency HLS with parts this long, 200ms to 1s being usual: blocking playlist reloads, EXT-X-PART and preload hints. Off when left out. |
 | `play_wait` | duration |  | How long a playlist request may wait for a stream with no publisher yet. 404 at once when left out. |
 | `playlist_size` | integer, 0 to 100 | `6` | How many segments a playlist lists. 6 when left out or 0. |
-| `prefix` | string |  | The part of the path before the stream's: with /hls/, /hls/live/cam/index.m3u8 is the playlist of live/cam. / when left out. **akit:** akio-media's service reads the stream from the request's path: with a prefix other than `/`, akit hands it the path without the prefix, which the access log then writes (akio A266). |
+| `prefix` | string |  | The part of the path before the stream's: with /hls/, /hls/live/cam/index.m3u8 is the playlist of live/cam. / when left out. |
 | `target_duration` | duration | `"2s"` | How long segments are: a stream with video is cut at the first key frame after it. Set it to the key frame interval. 2s when left out. |
 <!-- END GENERATED -->
 

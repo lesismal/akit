@@ -11,10 +11,11 @@
 //! what it lists with the token too, so that a player that sends no header (Safari, ffmpeg) plays
 //! on.
 //!
-//! akio-media's services read the stream from the request's path: a handler with a `prefix`
-//! hands them the path without it (the access log then writes the path so), and `hls` keeps one
-//! `Hls` a format (akio request A266). An `hls` handler's segments are shared by the handlers of
-//! the same params, so that a reload that keeps them keeps its segments and their numbering.
+//! akio-media's services take the handler's `prefix` and read the stream after it, the request's
+//! path left as it came (akio request A266); one `Hls` serves both segment formats, the
+//! handler's by default and the other by `?format=` or a segment's extension. An `hls` handler's
+//! segments are shared by the handlers of the same params, so that a reload that keeps them keeps
+//! its segments and their numbering.
 //!
 //! A channel with `encrypt` (I147) is served by `Hls` services of its own, whose segments and
 //! parts are encrypted with AES-128 (akio-media's `HlsEncryption`) under keys of the channel's
@@ -35,9 +36,7 @@ use akio_media::hls::{
 };
 use akio_media::httpflv::{HttpFlv as AkioFlv, HttpFlvConfig};
 use akit_config::media::HlsFormat;
-use akit_runtime::{
-    Handler, HandlerParams, Info, Provision, ProvisionError, Provisioned, set_request_path,
-};
+use akit_runtime::{Handler, HandlerParams, Info, Provision, ProvisionError, Provisioned};
 
 use crate::auth::registry;
 use crate::http::{Access, HandlerAuth, redact};
@@ -166,6 +165,7 @@ fn new_flv(p: &Provision<'_, HandlerParams>) -> Result<Provisioned<dyn Handler>,
         ));
     };
     let mut cfg = HttpFlvConfig::default();
+    cfg.prefix.clone_from(&h.prefix);
     cfg.play_wait = (!h.wait.is_zero()).then_some(h.wait);
     cfg.cors_origin = (!h.cors.is_empty()).then(|| h.cors.clone());
     let base = Base::new(p, &h.prefix, &h.cors, (&h.auth, h.policy.as_ref()), None)?;
@@ -213,7 +213,6 @@ impl Service for Flv {
             return text(ctx, 503, "the streaming role is not running");
         };
         let flv = self.service(hub_no, &hub);
-        let unprefixed = self.base.prefix != "/";
         let checked = stream.clone();
         // The stream's resource, as a signed URL is signed for: /live/cam/ for /live/cam.flv.
         let path = ctx.path();
@@ -223,12 +222,7 @@ impl Service for Flv {
             &checked,
             &resource,
             &self.base.cors,
-            move |ctx, _: Access| {
-                if unprefixed {
-                    set_request_path(ctx, &format!("/{stream}.flv"));
-                }
-                flv.call(ctx);
-            },
+            move |ctx, _: Access| flv.call(ctx),
         );
     }
 }
@@ -244,8 +238,8 @@ struct HlsShared {
     cfg: HlsConfig,
     def: SegmentFormat,
     refs: Mutex<usize>,
-    /// akio-media's services of the role's current hub, by the hub's number: fMP4 and MPEG-TS.
-    cur: Swap<(u64, AkioHls, AkioHls)>,
+    /// akio-media's service of the role's current hub, by the hub's number: both formats.
+    cur: Swap<(u64, AkioHls)>,
     make: Mutex<()>,
     /// The services of the channels with `encrypt` (I147), by stream: the encryption they were
     /// made with, and the two services.
@@ -348,29 +342,34 @@ fn release(sh: &HlsShared) {
     }
 }
 
+/// The service that plays a stream: one for both formats, or, for an encrypted channel, one a
+/// format (fMP4, MPEG-TS), each with keys of its own: akio-media's key provider is not told the
+/// format, and the two muxers' keys must never meet.
+enum Services {
+    Both(AkioHls),
+    Each(AkioHls, AkioHls),
+}
+
 impl HlsShared {
-    fn services(&self, hub_no: u64, hub: &akio_media::Hub) -> (AkioHls, AkioHls) {
-        let have = self.cur.with(|c| {
-            c.filter(|(g, _, _)| *g == hub_no)
-                .map(|(_, a, b)| (a.clone(), b.clone()))
-        });
+    fn services(&self, hub_no: u64, hub: &akio_media::Hub) -> AkioHls {
+        let have = self
+            .cur
+            .with(|c| c.filter(|(g, _)| *g == hub_no).map(|(_, a)| a.clone()));
         if let Some(s) = have {
             return s;
         }
         let _g = self.make.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(s) = self.cur.get().filter(|c| c.0 == hub_no) {
-            return (s.1.clone(), s.2.clone());
+            return s.1.clone();
         }
-        let mut fmp4 = self.cfg.clone();
-        fmp4.format = SegmentFormat::Fmp4;
-        let mut ts = self.cfg.clone();
-        ts.format = SegmentFormat::MpegTs;
-        let s = (
-            AkioHls::new(hub.clone(), fmp4),
-            AkioHls::new(hub.clone(), ts),
-        );
-        self.cur
-            .set(Some(Arc::new((hub_no, s.0.clone(), s.1.clone()))));
+        let mut cfg = self.cfg.clone();
+        cfg.format = self.def;
+        cfg.formats = vec![match self.def {
+            SegmentFormat::MpegTs => SegmentFormat::Fmp4,
+            _ => SegmentFormat::MpegTs,
+        }];
+        let s = AkioHls::new(hub.clone(), cfg);
+        self.cur.set(Some(Arc::new((hub_no, s.clone()))));
         s
     }
 
@@ -383,7 +382,7 @@ impl HlsShared {
         hub: &akio_media::Hub,
         channels: Option<&Arc<crate::channels::Manager>>,
         stream: &str,
-    ) -> Result<(AkioHls, AkioHls), &'static str> {
+    ) -> Result<Services, &'static str> {
         let enc = channels.and_then(|m| m.encryption(stream));
         let Some((library, rotation)) = enc else {
             let mut m = self.enc.lock().unwrap_or_else(PoisonError::into_inner);
@@ -392,7 +391,7 @@ impl HlsShared {
                 m.remove(stream);
             }
             drop(m);
-            return Ok(self.services(hub_no, hub));
+            return Ok(Services::Both(self.services(hub_no, hub)));
         };
         let keys = crate::library::lookup(self.key.0, &library)
             .and_then(|l| l.keys())
@@ -406,7 +405,7 @@ impl HlsShared {
         let mut m = self.enc.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some((w, a, b)) = m.get(stream) {
             if *w == want {
-                return Ok((a.clone(), b.clone()));
+                return Ok(Services::Each(a.clone(), b.clone()));
             }
         }
         let make = |format: SegmentFormat| {
@@ -423,7 +422,7 @@ impl HlsShared {
         };
         let s = (make(SegmentFormat::Fmp4), make(SegmentFormat::MpegTs));
         m.insert(stream.to_owned(), (want, s.0.clone(), s.1.clone()));
-        Ok(s)
+        Ok(Services::Each(s.0, s.1))
     }
 }
 
@@ -454,6 +453,7 @@ fn new_hls(p: &Provision<'_, HandlerParams>) -> Result<Provisioned<dyn Handler>,
     cfg.play_wait = (!h.play_wait.is_zero()).then_some(h.play_wait);
     cfg.idle_timeout = h.idle();
     cfg.cors_origin = (!h.cors.is_empty()).then(|| h.cors.clone());
+    cfg.prefix.clone_from(&h.prefix);
     let def = match h.format {
         HlsFormat::Fmp4 => SegmentFormat::Fmp4,
         HlsFormat::Ts => SegmentFormat::MpegTs,
@@ -581,7 +581,6 @@ impl Service for HlsHandler {
                 "the keys of an encrypted channel are served only by an hls handler with auth",
             );
         }
-        let unprefixed = self.base.prefix != "/";
         let checked = stream.clone();
         // The stream's resource, as a signed URL is signed for: the path up to the playlist's or
         // segment's name.
@@ -596,7 +595,7 @@ impl Service for HlsHandler {
             &resource,
             &self.base.cors,
             move |ctx, access: Access| {
-                let (fmp4, ts) = match sh.services_of(hub_no, &hub, channels.as_ref(), &stream) {
+                let services = match sh.services_of(hub_no, &hub, channels.as_ref(), &stream) {
                     Ok(s) => s,
                     Err(why) => {
                         redact(ctx);
@@ -646,12 +645,10 @@ impl Service for HlsHandler {
                         }
                     });
                 }
-                if unprefixed {
-                    set_request_path(ctx, &format!("/{stream}/{name}"));
-                }
-                match format {
-                    SegmentFormat::MpegTs => ts.call(ctx),
-                    _ => fmp4.call(ctx),
+                match (services, format) {
+                    (Services::Both(s), _) => s.call(ctx),
+                    (Services::Each(_, ts), SegmentFormat::MpegTs) => ts.call(ctx),
+                    (Services::Each(fmp4, _), _) => fmp4.call(ctx),
                 }
             },
         );

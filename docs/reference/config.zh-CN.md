@@ -4122,7 +4122,7 @@ route flv { match { path /live/* }; handler httpflv { auth live; cors * } }
 | --- | --- | --- | --- |
 | `auth` | 字符串 |  |  |
 | `cors` | 字符串 |  |  |
-| `prefix` | 字符串 |  | **akit：**akio-media 的服务从请求路径中读取流：前缀不是 `/` 时，akit 把去掉前缀的路径交给它，访问日志随后写的也是这个路径（akio A266）。 |
+| `prefix` | 字符串 |  |  |
 | `wait` | 时长 |  |  |
 <!-- END GENERATED -->
 
@@ -4147,13 +4147,13 @@ route hls { match { path /hls/* }; handler hls { prefix /hls/; auth live } }
 | --- | --- | --- | --- |
 | `auth` | 字符串 |  |  |
 | `cors` | 字符串 |  |  |
-| `format` | 字符串：`fmp4`、`ts` |  | **akit：**两个 akio-media `Hls` 服务各管一种格式，共用处理器分片的上限（akio A266：一个 `Hls` 同时提供两种格式）。 |
+| `format` | 字符串：`fmp4`、`ts` |  |  |
 | `idle_timeout` | 时长 | `"30s"` |  |
 | `max_bytes` | 整数，≥ 0 | `33554432` |  |
 | `part_duration` | 时长 |  |  |
 | `play_wait` | 时长 |  |  |
 | `playlist_size` | 整数，0 到 100 | `6` |  |
-| `prefix` | 字符串 |  | **akit：**akio-media 的服务从请求路径中读取流：前缀不是 `/` 时，akit 把去掉前缀的路径交给它，访问日志随后写的也是这个路径（akio A266）。 |
+| `prefix` | 字符串 |  |  |
 | `target_duration` | 时长 | `"2s"` |  |
 <!-- END GENERATED -->
 
