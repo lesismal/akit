@@ -148,6 +148,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A328 | A TLS handshake begun on an established connection (STARTTLS), client side, and server side if it falls out: the bytes exchanged in clear before it stay the caller's, and after it the connection's handler sends and receives plaintext as under `Tls::client` | on akio's main and pinned (since `1174dbf2`, akio's ADR-201): `akio_tls::BlockingTls`, a TLS client over the caller's blocking transport, answers it as its alternative; `akit-sync-net`'s `Io` is that transport | 1, 15, 21 | I179, I184, I190, I191, I203, I206 |
 | A329 | RSA encryption with OAEP (SHA-1 and SHA-256, MGF1 of the same hash) of a public key read from SPKI DER or PEM | requested (2026-11-30) | 15, 21 | I179 |
 | A330 | LZ4 (frame and block formats, xxHash32) and Snappy (raw and xerial's framing) codecs, compression and bounded decompression | requested (2026-11-30) | 7, 21 | I191, I204 |
+| A331 | MD4 (RFC 1320) in akio-crypto, for NTLM's NT hash | on akio's main (since `b59aedfa`), akio's ADR-202; pinned with I206b, which uses it | 21 | I206b |
 | A314 | A socket's buffer sizes set and read (akio-sys): `SO_SNDBUF` and `SO_RCVBUF`, safely, so that akit's tests of a peer that stops reading pin their own sockets instead of depending on the host's TCP autotuning | on akio's main and pinned (since `a7ef6314`): `akio_sys::set_buffer_sizes` and `akio_sys::buffer_sizes`; the stalled-peer tests pin their sockets to 64 KiB (`crates/akit-listener/tests/support/stall.rs`) | 14, 18 | — |
 
 ## A1 TCP listeners on a running engine
@@ -3648,3 +3649,23 @@ xerial-framed).
 
 **How akit would use it.** `akit-sync-kafka` reads and writes every Kafka codec, as fit's client
 does, and `akit-sync-pulsar` reads and writes Pulsar's LZ4 and Snappy payloads.
+
+## A331 MD4 in akio-crypto
+
+**Status.** Requested by akit (2026-11-30) for I206b (SQL Server's Windows logins by NTLMv2). On
+akio's main since `b59aedfa`, akio's ADR-202: `akio_crypto::hash::Md4`, shaped as `Md5`. akit
+pins it with I206b, which uses it; until then the TDS codecs of I206 carry a private MD4 marked as
+this request's stopgap, checked against RFC 1320's vectors.
+
+**Problem.** NTLMv2's key starts from the NT hash, MD4 of the password in UTF-16LE (MS-NLMP,
+NTOWFv2), which fit takes from `golang.org/x/crypto/md4`. akit writes no cryptography of its own
+(rule 21), and akio-crypto had MD5, not MD4.
+
+**Evidence.** At akio `1174dbf2`, `crates/akio-crypto/src/hash/mod.rs` exports SHA-1, SHA-2, MD5,
+BLAKE2b and SHAKE, no MD4; fit's `sync/mssql/wire/ntlm.go` imports `x/crypto/md4`.
+
+**Suggested API.** `akio_crypto::hash::Md4` with `new`, `update`, `finalize`, `digest` and the
+`Hash` trait, as `Md5`.
+
+**How akit would use it.** `akit-sync-mssql`'s NTLMv2 (`wire/ntlm.rs`) hashes the password with
+it and drops its own MD4.

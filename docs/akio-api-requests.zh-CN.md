@@ -147,6 +147,7 @@
 | A328 | 在已建立的连接上开始 TLS 握手（STARTTLS），客户端一侧，服务端一侧若顺带可得也要：握手前明文交换的字节仍归调用方，握手后连接的处理器像在 `Tls::client` 下一样收发明文 | 已在 akio 的 main 上并已固定（自 `1174dbf2` 起，akio 的 ADR-201）：`akio_tls::BlockingTls` 是基于调用方阻塞传输的 TLS 客户端，以其备选方案满足本请求；`akit-sync-net` 的 `Io` 就是这一传输 | 1, 15, 21 | I179, I184, I190, I191, I203, I206 |
 | A329 | 用 OAEP（SHA-1 和 SHA-256，MGF1 用同一散列）以从 SPKI DER 或 PEM 读出的公钥做 RSA 加密 | 已请求（2026-11-30） | 15, 21 | I179 |
 | A330 | LZ4（帧格式和块格式、xxHash32）与 Snappy（原始格式和 xerial 的分帧）编解码：压缩，以及有界的解压 | 已请求（2026-11-30） | 7, 21 | I191, I204 |
+| A331 | akio-crypto 中的 MD4（RFC 1320），用于 NTLM 的 NT 散列 | 已在 akio 的 main（自 `b59aedfa` 起），akio 的 ADR-202；随使用它的 I206b 固定 | 21 | I206b |
 | A314 | 设置和读取套接字的缓冲区大小（akio-sys）：安全地设置 `SO_SNDBUF` 和 `SO_RCVBUF`，让 akit 中对端停止读取的测试固定自己的套接字，而不依赖主机的 TCP 自动调整 | 已在 akio 主线并已固定（自 `a7ef6314` 起）：`akio_sys::set_buffer_sizes` 和 `akio_sys::buffer_sizes`；对端停滞的测试把自己的套接字固定为 64 KiB（`crates/akit-listener/tests/support/stall.rs`） | 14, 18 | — |
 
 ## A1 运行中引擎上的 TCP 监听器
@@ -2922,3 +2923,19 @@ Result<Vec<u8>, Error>`（任意块大小、相连的块、存在时校验各项
 
 **akit 如何使用。** `akit-sync-kafka` 像 fit 的客户端一样读写 Kafka 的每种编解码器，`akit-sync-pulsar` 读写 Pulsar
 的 LZ4 和 Snappy 载荷。
+
+## A331 akio-crypto 中的 MD4
+
+**状态。** 由 akit 为 I206b（SQL Server 以 NTLMv2 进行的 Windows 登录）提出（2026-11-30）。自 `b59aedfa` 起已在
+akio 的 main，akio 的 ADR-202：`akio_crypto::hash::Md4`，形状与 `Md5` 相同。akit 随使用它的 I206b 固定该版本；在此
+之前 I206 的 TDS 编解码自带一个私有 MD4，标记为本请求的临时方案，以 RFC 1320 的向量校验。
+
+**问题。** NTLMv2 的密钥从 NT 散列开始，即 UTF-16LE 密码的 MD4（MS-NLMP，NTOWFv2），fit 取自
+`golang.org/x/crypto/md4`。akit 不自己写密码学代码（规则 21），而 akio-crypto 只有 MD5，没有 MD4。
+
+**证据。** 在 akio `1174dbf2`，`crates/akio-crypto/src/hash/mod.rs` 导出 SHA-1、SHA-2、MD5、BLAKE2b 和 SHAKE，
+没有 MD4；fit 的 `sync/mssql/wire/ntlm.go` 导入 `x/crypto/md4`。
+
+**建议的 API。** `akio_crypto::hash::Md4`，带 `new`、`update`、`finalize`、`digest` 和 `Hash` trait，与 `Md5` 相同。
+
+**akit 将如何使用。** `akit-sync-mssql` 的 NTLMv2（`wire/ntlm.rs`）用它对密码求散列，并去掉自带的 MD4。
