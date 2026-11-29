@@ -1,0 +1,28 @@
+[package]
+name = "akit-sync-elasticsearch"
+description = "The sync role's Elasticsearch and OpenSearch: the sink elasticsearch, which writes records with the _bulk API through akio's asynchronous HTTP client."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# The engine the HTTP client runs on: the role's, or one of the sink's own (`akit sync run`).
+akio = { workspace = true }
+# The _id of bytes keys, and basic authentication's credentials, in base64.
+akio-crypto = { workspace = true }
+# The cluster's requests: akio's asynchronous client.
+akio-http = { workspace = true }
+akit-config = { workspace = true }
+# The sync logger, the index's time zone, the client engine's stop.
+akit-observe = { workspace = true }
+akit-sync = { workspace = true }
+
+[dev-dependencies]
+# The TLS test's certificates.
+akio-x509 = { workspace = true }
+
+[lints]
+workspace = true

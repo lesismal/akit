@@ -1982,3 +1982,41 @@ sync.pipelines[].source<file>.params.multiline.start
 sync.pipelines[].source<file>.params.paths
 sync.pipelines[].source<file>.params.poll_interval
 sync.pipelines[].source<file>.params.scan_interval
+
+# I175: Elasticsearch and OpenSearch as a sink (fit's I168): the elasticsearch sink
+# (akit-sync-elasticsearch), its params read strictly with fit's defaults and checks; the
+# elasticsearch source is I176's, refused as not supported yet until then.
+sync.pipelines[].dead_letter.sink<elasticsearch>
+sync.pipelines[].dead_letter.sink<elasticsearch>.params
+sync.pipelines[].dead_letter.sink<elasticsearch>.params.action
+sync.pipelines[].dead_letter.sink<elasticsearch>.params.api_key_env
+sync.pipelines[].dead_letter.sink<elasticsearch>.params.ca_file
+sync.pipelines[].dead_letter.sink<elasticsearch>.params.cert_file
+sync.pipelines[].dead_letter.sink<elasticsearch>.params.index
+sync.pipelines[].dead_letter.sink<elasticsearch>.params.key_file
+sync.pipelines[].dead_letter.sink<elasticsearch>.params.max_request_bytes
+sync.pipelines[].dead_letter.sink<elasticsearch>.params.password_env
+sync.pipelines[].dead_letter.sink<elasticsearch>.params.pipeline
+sync.pipelines[].dead_letter.sink<elasticsearch>.params.routing
+sync.pipelines[].dead_letter.sink<elasticsearch>.params.server_name
+sync.pipelines[].dead_letter.sink<elasticsearch>.params.time_zone
+sync.pipelines[].dead_letter.sink<elasticsearch>.params.timeout
+sync.pipelines[].dead_letter.sink<elasticsearch>.params.urls
+sync.pipelines[].dead_letter.sink<elasticsearch>.params.username
+sync.pipelines[].sinks[].sink<elasticsearch>
+sync.pipelines[].sinks[].sink<elasticsearch>.params
+sync.pipelines[].sinks[].sink<elasticsearch>.params.action
+sync.pipelines[].sinks[].sink<elasticsearch>.params.api_key_env
+sync.pipelines[].sinks[].sink<elasticsearch>.params.ca_file
+sync.pipelines[].sinks[].sink<elasticsearch>.params.cert_file
+sync.pipelines[].sinks[].sink<elasticsearch>.params.index
+sync.pipelines[].sinks[].sink<elasticsearch>.params.key_file
+sync.pipelines[].sinks[].sink<elasticsearch>.params.max_request_bytes
+sync.pipelines[].sinks[].sink<elasticsearch>.params.password_env
+sync.pipelines[].sinks[].sink<elasticsearch>.params.pipeline
+sync.pipelines[].sinks[].sink<elasticsearch>.params.routing
+sync.pipelines[].sinks[].sink<elasticsearch>.params.server_name
+sync.pipelines[].sinks[].sink<elasticsearch>.params.time_zone
+sync.pipelines[].sinks[].sink<elasticsearch>.params.timeout
+sync.pipelines[].sinks[].sink<elasticsearch>.params.urls
+sync.pipelines[].sinks[].sink<elasticsearch>.params.username

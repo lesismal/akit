@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 1672 supported.
+3821 fields in 121 sections, at fit `7daee573`; 1706 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -469,7 +469,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 0 | 38 |
 | [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 0 | 12 |
 | [`sync.sinks/doris`](#fields-sync-sinks-doris) | 40 | 0 | 40 |
-| [`sync.sinks/elasticsearch`](#fields-sync-sinks-elasticsearch) | 34 | 0 | 34 |
+| [`sync.sinks/elasticsearch`](#fields-sync-sinks-elasticsearch) | 34 | 34 | 0 |
 | [`sync.sinks/file`](#fields-sync-sinks-file) | 30 | 30 | 0 |
 | [`sync.sinks/http`](#fields-sync-sinks-http) | 42 | 0 | 42 |
 | [`sync.sinks/influxdb`](#fields-sync-sinks-influxdb) | 48 | 0 | 48 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 1672 | 2149 |
+| **Total** | 3821 | 1706 | 2115 |
 
 <a id="fields-access"></a>
 
@@ -3122,40 +3122,40 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.action` | `enum(index\|create)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.api_key_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.index` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.pipeline` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.routing` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.urls` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.username` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<elasticsearch>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.action` | `enum(index\|create)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.api_key_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.index` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.pipeline` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.routing` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.urls` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.username` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.action` | `enum(index\|create)` | supported |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.api_key_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.index` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.key_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.password_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.pipeline` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.routing` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.server_name` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.urls` | `array<string>, required` | supported |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.username` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<elasticsearch>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.action` | `enum(index\|create)` | supported |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.api_key_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.index` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.key_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.password_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.pipeline` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.routing` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.server_name` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.urls` | `array<string>, required` | supported |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.username` | `string` | supported |
 
 <a id="fields-sync-sinks-file"></a>
 

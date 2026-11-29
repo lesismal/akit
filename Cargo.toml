@@ -33,6 +33,7 @@ members = [
     "crates/akit-sync-mysql",
     "crates/akit-sync-net",
     "crates/akit-sync-postgres",
+    "crates/akit-sync-elasticsearch",
     "tests/compat",
 ]
 
@@ -121,6 +122,7 @@ akit-sync-file = { path = "crates/akit-sync-file" }
 akit-sync-mysql = { path = "crates/akit-sync-mysql" }
 akit-sync-net = { path = "crates/akit-sync-net" }
 akit-sync-postgres = { path = "crates/akit-sync-postgres" }
+akit-sync-elasticsearch = { path = "crates/akit-sync-elasticsearch" }
 
 [workspace.lints.rust]
 # No unsafe in akit (rules.md rule 14); every crate also says #![forbid(unsafe_code)].

@@ -3537,6 +3537,8 @@ fn akit_config_lists_match_the_inventory() {
         // I173: the file source and sink, and the codecs.
         "sync/codec.rs",
         "sync/file.rs",
+        // I175: the elasticsearch sink.
+        "sync/elasticsearch.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3552,7 +3554,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 261] = [
+    let objects: [(&str, &str, Option<&str>); 263] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4243,6 +4245,17 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_WASM_CODEC_FIELDS",
             None,
         ),
+        // I175: the elasticsearch sink (crate::sync::elasticsearch).
+        (
+            "sync.pipelines[].sinks[].sink<elasticsearch>.params",
+            "SYNC_ES_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<elasticsearch>.params",
+            "SYNC_ES_SINK_FIELDS",
+            None,
+        ),
     ];
     let mapped: BTreeSet<&str> = objects
         .iter()
@@ -4403,7 +4416,7 @@ fn akit_config_lists_match_the_inventory() {
         (
             "sync.pipelines[].sinks[].sink",
             "FIT_SYNC_SINKS",
-            &["memory", "stdout", "wasm", "file"][..],
+            &["memory", "stdout", "wasm", "file", "elasticsearch"][..],
         ),
         (
             "sync.pipelines[].transforms[]",

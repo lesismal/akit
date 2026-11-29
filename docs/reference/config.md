@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1672** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 262 objects akit reads, each has its table below.
+akit reads **1706** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 264 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -4070,6 +4070,30 @@ sync {
 | `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<elasticsearch>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<elasticsearch>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-elasticsearch-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `urls` | list of string | required | The cluster's HTTP endpoints, as https://es1:9200, each a node or a load balancer: the one that answered last is used, and the next in turn when it fails to (a connection's error, a timeout, a 502, 503 or 504). akio's client does not follow redirects. |
+| `action` | string: `index`, `create` | `"index"` | How inserts and updates are written: index replaces the document of the _id, so a replay converges; create writes it only when there is none, as a data stream needs, and a document already there (409) counts as written, so an update to it is lost. index when left out. |
+| `api_key_env` | string |  | The environment variable holding an Elasticsearch API key as its create API key call returns it encoded (base64 of id:key), sent as Authorization: ApiKey, read when the pipeline loads. Not with username. OpenSearch has no API keys: it answers one with 401. |
+| `ca_file` | string |  | A PEM file of the certificates the cluster's is checked against, in place of the system's roots, for a CA of its own (Elasticsearch's http_ca.crt, OpenSearch's root-ca.pem). The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a cluster that asks for one; needs key_file. |
+| `index` | string | `"{namespace}"` | The index a record goes to: text with placeholders, {namespace} the record's namespace and any other a date of the record's commit time (the time it is written when the source gives none) in time_zone, written with yyyy, yy, MM, dd and HH and the separators '.', '-' and '_': logs-{yyyy.MM.dd}; {{ is a brace. Index names are lowercase; one the cluster refuses fails its record. {namespace} when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_request_bytes` | integer, 0 or more | `8388608` | The most bytes of one _bulk request; a batch larger is sent in several, in order, and a document larger fails its record. 8 MiB when left out or 0. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |
+| `pipeline` | string |  | The ingest pipeline inserts and updates go through. None when left out, or the index's default. |
+| `routing` | string |  | A field of the row (after, or before, or the key's for a delete) whose value routes the document to its shard; a record without it fails. None when left out. |
+| `server_name` | string |  | The name the cluster's certificate must have, and the TLS server name sent; each URL's host when left out. |
+| `time_zone` | string |  | The zone index's dates are in: UTC when left out, local, or an IANA name such as Asia/Shanghai. |
+| `timeout` | duration | `"60s"` | How long one request may take, from connecting to the end of its answer. 60s when left out or 0. |
+| `username` | string |  | The user for basic authentication, with password_env. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].batch`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].batch -->
@@ -4214,6 +4238,30 @@ sync {
 | `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
 | `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
 | `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<elasticsearch>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<elasticsearch>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-elasticsearch-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `urls` | list of string | required | The cluster's HTTP endpoints, as https://es1:9200, each a node or a load balancer: the one that answered last is used, and the next in turn when it fails to (a connection's error, a timeout, a 502, 503 or 504). akio's client does not follow redirects. |
+| `action` | string: `index`, `create` | `"index"` | How inserts and updates are written: index replaces the document of the _id, so a replay converges; create writes it only when there is none, as a data stream needs, and a document already there (409) counts as written, so an update to it is lost. index when left out. |
+| `api_key_env` | string |  | The environment variable holding an Elasticsearch API key as its create API key call returns it encoded (base64 of id:key), sent as Authorization: ApiKey, read when the pipeline loads. Not with username. OpenSearch has no API keys: it answers one with 401. |
+| `ca_file` | string |  | A PEM file of the certificates the cluster's is checked against, in place of the system's roots, for a CA of its own (Elasticsearch's http_ca.crt, OpenSearch's root-ca.pem). The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a cluster that asks for one; needs key_file. |
+| `index` | string | `"{namespace}"` | The index a record goes to: text with placeholders, {namespace} the record's namespace and any other a date of the record's commit time (the time it is written when the source gives none) in time_zone, written with yyyy, yy, MM, dd and HH and the separators '.', '-' and '_': logs-{yyyy.MM.dd}; {{ is a brace. Index names are lowercase; one the cluster refuses fails its record. {namespace} when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_request_bytes` | integer, 0 or more | `8388608` | The most bytes of one _bulk request; a batch larger is sent in several, in order, and a document larger fails its record. 8 MiB when left out or 0. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |
+| `pipeline` | string |  | The ingest pipeline inserts and updates go through. None when left out, or the index's default. |
+| `routing` | string |  | A field of the row (after, or before, or the key's for a delete) whose value routes the document to its shard; a record without it fails. None when left out. |
+| `server_name` | string |  | The name the cluster's certificate must have, and the TLS server name sent; each URL's host when left out. |
+| `time_zone` | string |  | The zone index's dates are in: UTC when left out, local, or an IANA name such as Asia/Shanghai. |
+| `timeout` | duration | `"60s"` | How long one request may take, from connecting to the end of its answer. 60s when left out or 0. |
+| `username` | string |  | The user for basic authentication, with password_env. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.batch`

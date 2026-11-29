@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1672 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1706 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -399,7 +399,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 0 | 38 |
 | [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 0 | 12 |
 | [`sync.sinks/doris`](#fields-sync-sinks-doris) | 40 | 0 | 40 |
-| [`sync.sinks/elasticsearch`](#fields-sync-sinks-elasticsearch) | 34 | 0 | 34 |
+| [`sync.sinks/elasticsearch`](#fields-sync-sinks-elasticsearch) | 34 | 34 | 0 |
 | [`sync.sinks/file`](#fields-sync-sinks-file) | 30 | 30 | 0 |
 | [`sync.sinks/http`](#fields-sync-sinks-http) | 42 | 0 | 42 |
 | [`sync.sinks/influxdb`](#fields-sync-sinks-influxdb) | 48 | 0 | 48 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 1672 | 2149 |
+| **合计** | 3821 | 1706 | 2115 |
 
 <a id="fields-access"></a>
 
@@ -3052,40 +3052,40 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.action` | `enum(index\|create)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.api_key_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.index` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.pipeline` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.routing` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.urls` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<elasticsearch>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.action` | `enum(index\|create)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.api_key_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.index` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.pipeline` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.routing` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.urls` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<elasticsearch>.params.username` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.action` | `enum(index\|create)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.api_key_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.index` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.pipeline` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.routing` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.urls` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<elasticsearch>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<elasticsearch>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.action` | `enum(index\|create)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.api_key_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.index` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.pipeline` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.routing` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.urls` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<elasticsearch>.params.username` | `string` | 已支持 |
 
 <a id="fields-sync-sinks-file"></a>
 

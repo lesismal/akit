@@ -421,7 +421,12 @@ pub(super) fn check_chain(d: &mut Decoder<'_>, ts: &[Transform], at: &[(String, 
 }
 
 /// An enum member: one of `values`, or `None` when left out.
-fn one_of(d: &mut Decoder<'_>, o: &mut Obj<'_>, key: &str, values: &[&str]) -> Option<usize> {
+pub(super) fn one_of(
+    d: &mut Decoder<'_>,
+    o: &mut Obj<'_>,
+    key: &str,
+    values: &[&str],
+) -> Option<usize> {
     let (s, off) = text_at(d, o, key)?;
     let i = values.iter().position(|v| *v == s);
     if i.is_none() {
@@ -737,7 +742,7 @@ fn cast(d: &mut Decoder<'_>, o: &mut Obj<'_>) -> Cast {
 }
 
 /// Whether `s` is an environment variable's name: `[A-Za-z_][A-Za-z0-9_]*`.
-fn env_name(s: &str) -> bool {
+pub(super) fn env_name(s: &str) -> bool {
     let mut b = s.bytes();
     b.next()
         .is_some_and(|c| c.is_ascii_alphabetic() || c == b'_')

@@ -19,12 +19,77 @@ done and where the work differs from the plan.
 | akio requests | A1–A24, A29, A30, A32, A33, A35–A38, A45, A48, A49, A51–A54, A57, A58, A63–A66, A75, A78, A79, A90–A94, A105, A108, A109, A111–A113, A117, A132–A135, A148, A165–A172, A180, A200, A214, A215, A220, A230–A238, A245 and A247–A249 on akio's main and pinned; A225 (an external review, L15) requested ([akio API requests](akio-api-requests.md)) |
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
-| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate) and I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) done; the connectors come by fit's order |
+| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) and I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) done; the connectors come by fit's order |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
 | BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing), I157 (the Admin API, events, `akit bt`, metrics) and I159 (passkeys, RSS auto-download, the tracker's shared store in Redis) and I158 (the pages: their endpoints behind the console, the assistant's BitTorrent tools) done, on akio's A283–A288 since `575ab8fe` |
 
 ## Log
 
+### 2026-11-30: I175, Sync VI: Elasticsearch and OpenSearch as a sink
+
+- fit's I168 in a new crate, `akit-sync-elasticsearch` (`conn.rs`, `sink.rs`), the second
+  connector crate, by I173's recipe: `register` adds the sink `elasticsearch`
+  (`Registry::sink_of`), its params read by akit-config (`sync/elasticsearch.rs`,
+  `SinkModule::Elasticsearch`), one line in `akit::sync_registry`. The source `elasticsearch`
+  stays refused as not supported yet until I176.
+- The connection (`Conn`, `ConnParams`, which I176's source will share): `urls` in turn from the
+  one that answered last, a connection's error, a timeout, 502, 503 or 504 moving on; basic
+  authentication (`username`, `password_env`) or an API key (`api_key_env`), read from the
+  environment when the pipeline loads; TLS with `ca_file`, `cert_file` and `key_file`,
+  `server_name`, the check never off; what the cluster is (`Info`: Elasticsearch or OpenSearch
+  by the root's `version.distribution`) asked at the first write and again after a failure,
+  OpenSearch refused an API key. Requests go through akio's asynchronous client
+  (`akio_http::client::Client`): on the role's engine (`Registry::engine`), or, when there is
+  none (`akit sync run`, the tests), on an engine of the connection's own, one client thread,
+  made at the first request and stopped (`akit_observe::stop_client_engine`) when the sink is
+  dropped (fit's decision 13). The writer's thread waits for the answer on a channel, a hook on
+  its `Ctx` (taken back with `Ctx::forget`) cancelling the request and waking it when the
+  pipeline stops; every request bounded by `timeout` (60 s), its head by the same, connecting by
+  10 s at most, the answer by 64 MiB, no redirects followed.
+- The sink: `_bulk` bodies byte for byte fit's (the action line as Go's `json.Marshal` writes
+  fit's map, keys sorted and `<`, `>`, `&` escaped; the row as plain JSON, `append_plain`; the
+  query as `url.Values.Encode`, `filter_path` and `pipeline`); `index` or `create` (a 409
+  written) for inserts, updates and messages, `delete` for deletes (a 404 written), DDL
+  acknowledged; `_id` from the key (`doc_id`), the index from `{namespace}` and the commit
+  time's `yyyy`, `yy`, `MM`, `dd`, `HH` in `time_zone` (UTC by default), `routing` from the row
+  or the key. Records it cannot make an item of fail for good before any request (an update or
+  delete without a key, an `_id` past 512 bytes, a row not a map, NaN, a document past
+  `max_request_bytes`, no routing field). Bulks of at most `max_request_bytes`, in order; each
+  item's result read: 429 and 5xx sent again alone with a backoff (200 ms doubling to 30 s),
+  taking the later items of the same document with them, a 429 for as long as it lasts, a 5xx
+  five times (`ITEM_ATTEMPTS`); any other refusal permanent (`WriteError::permanent`), which
+  `on_error` takes without the pipeline's retries; a whole bulk's 429 waited out the same; a
+  write failing names the first record not written. A 429 that lasts is warned of every 30 s
+  with the cluster's answer. The sink takes parallel writes (`Sink::parallel_writes`, I174).
+- The tests: fit's `sink_test.go`, `client_test.go` and the sink's part of `edges_test.go`
+  ported (`crates/akit-sync-elasticsearch/src/tests.rs`) against a stand-in cluster on a port of
+  127.0.0.1 (`tests/stand.rs`, a thread a connection): `_id`s, index templates, the params'
+  refusals, writes replayed, `create`, one bad document, items sent again in order, a 5xx that
+  lasts, a busy cluster waited out and stopped, the warnings, failover and bulks split, OpenSearch,
+  a pipeline skipping a refused document without retries, the root's and the bulk's failures,
+  requests stopped by their `Ctx`. New: the bulk's bytes against fit's, the role's engine used,
+  and the TLS options against an akio TLS server asking for a client certificate
+  (`tests/tls.rs`; fit's tests only refuse the files). fit's interop tests
+  (`test/sync/elasticsearch_test.go`: convergence after replays, a mapping's refusal, 429s from a
+  write pool of one thread with a job of eight writers, API keys) ported as `#[ignore]`d tests
+  (`tests/interop.rs`), run with `--ignored` when `AKIT_SYNC_ES_URL` / `AKIT_SYNC_OS_URL` (and
+  their `_CA` and `_PASSWORD`) name real clusters; fit's `run.sh` that starts them in Docker is
+  not ported. Backoffs in the tests are 1 to 5 ms, as fit's; a test that stops the sink cancels
+  its `Ctx` on a condition the stand-in sees, never after a time. akit-config's sync tests and
+  the gate's samples cover the params.
+- The compatibility gate: `sync-files-to-elasticsearch`, `sync-postgres-to-nats` and
+  `sync-pulsar-to-elasticsearch` are refused no longer for the `elasticsearch` sink (25 fields
+  refused, 26 before); its two tables in the config reference and the v1 additions follow.
+- Where it differs from fit: the secrets are read once when the sink is made (fit's
+  `Provision`), the tests reading them through a function since `set_var` is `unsafe`; the
+  params' form is checked by akit-config, the files and variables by the sink's load
+  (`akit validate` loads it); a record without an operation is refused as "a record of operation
+  none"; a URL is checked by form (http or https, a host, no user, query or fragment), not by Go's
+  `url.Parse`; fit's `Test` is `Conn::test`, with no `Tester` until akit's I195b. No akio request,
+  no new dependency. Decision rows 150-155.
+- Left for a benchmark task (rule 30): the sink's documents a second into Elasticsearch 8 and
+  OpenSearch 2 against fit's, and MySQL to Elasticsearch against Canal and Debezium (with I181),
+  in the Sync row of the dev plan's benchmark table.
 ### 2026-11-30: I184, a PostgreSQL client
 
 - As fit's I177, in a new crate, `akit-sync-postgres`, its module `wire`, on `akit-sync-net`'s

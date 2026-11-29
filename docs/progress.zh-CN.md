@@ -18,12 +18,58 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
-| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）和 I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）已完成；连接器按 fit 的顺序随后到来 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）和 I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）已完成；连接器按 fit 的顺序随后到来 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
 
 ## 日志
 
+### 2026-11-30：I175，数据同步 VI：Elasticsearch 和 OpenSearch 作为目标
+
+- fit 的 I168，放在新 crate `akit-sync-elasticsearch`（`conn.rs`、`sink.rs`）里，第二个连接器 crate，按 I173
+  的做法：`register` 加入目标 `elasticsearch`（`Registry::sink_of`），参数由 akit-config 读取
+  （`sync/elasticsearch.rs`，`SinkModule::Elasticsearch`），`akit::sync_registry` 中一行。源 `elasticsearch`
+  在 I176 之前仍以“尚不支持”拒绝。
+- 连接（`Conn`、`ConnParams`，I176 的源会共用）：`urls` 从上次应答的那个开始轮流使用，连接错误、超时、502、503
+  或 504 时换下一个；基本认证（`username`、`password_env`）或 API key（`api_key_env`），在流水线加载时从环境变量
+  读取；TLS 支持 `ca_file`、`cert_file` 和 `key_file`、`server_name`，校验不能关闭；集群是什么（`Info`：按根端点
+  的 `version.distribution` 区分 Elasticsearch 和 OpenSearch）在首次写入时询问，失败后再次询问，OpenSearch 拒绝
+  API key。请求经过 akio 的异步客户端（`akio_http::client::Client`）：在角色的引擎上（`Registry::engine`），没有
+  引擎时（`akit sync run`、测试）在连接自己的引擎上，一个客户端线程，首次请求时创建，目标被丢弃时停止
+  （`akit_observe::stop_client_engine`，fit 的决定 13）。写入者的线程在通道上等待应答，`Ctx` 上的一个钩子（用
+  `Ctx::forget` 收回）在流水线停止时取消请求并唤醒它；每个请求受 `timeout`（60 s）限制，响应头同样，连接最多
+  10 s，应答最多 64 MiB，不跟随重定向。
+- 目标：`_bulk` 请求体与 fit 的逐字节相同（动作行按 Go 的 `json.Marshal` 写 fit 的 map 的方式写出，键排序，
+  `<`、`>`、`&` 转义；行写成普通 JSON，即 `append_plain`；查询串按 `url.Values.Encode`，`filter_path` 和
+  `pipeline`）；插入、更新和消息用 `index` 或 `create`（409 算已写入），删除用 `delete`（404 算已写入），DDL
+  被确认；`_id` 来自键（`doc_id`），索引来自 `{namespace}` 和提交时间在 `time_zone`（默认 UTC）中的 `yyyy`、
+  `yy`、`MM`、`dd`、`HH`，`routing` 来自行或键。无法构成项的记录在任何请求之前永久失败（没有键的更新或删除、超过
+  512 字节的 `_id`、不是 map 的行、NaN、超过 `max_request_bytes` 的文档、没有路由字段）。bulk 最多
+  `max_request_bytes`，按顺序发送；读取每一项的结果：429 和 5xx 单独重发，退避从 200 ms 翻倍到 30 s，同一文档
+  后面的项随之重发，429 持续多久就等多久，5xx 五次（`ITEM_ATTEMPTS`）；其他拒绝是永久的
+  （`WriteError::permanent`），`on_error` 不经流水线的重试直接处理；整个 bulk 的 429 同样等过去；写入失败时指出
+  第一条未写入的记录。持续的 429 每 30 s 带着集群的应答警告一次。目标接受并行写入（`Sink::parallel_writes`，
+  I174）。
+- 测试：fit 的 `sink_test.go`、`client_test.go` 和 `edges_test.go` 中目标的部分移植
+  （`crates/akit-sync-elasticsearch/src/tests.rs`），对着 127.0.0.1 某端口上的替身集群（`tests/stand.rs`，每个
+  连接一个线程）：`_id`、索引模板、参数的拒绝、重放的写入、`create`、一个坏文档、按顺序重发的项、持续的 5xx、
+  等过去并被停止的繁忙集群、警告、故障转移和切分的 bulk、OpenSearch、流水线不重试地跳过被拒绝的文档、根端点和
+  bulk 的失败、被 `Ctx` 停止的请求。新增：bulk 的字节对照 fit 的、使用角色的引擎、TLS 选项对着要求客户端证书的
+  akio TLS 服务器（`tests/tls.rs`；fit 的测试只检查文件被拒绝）。fit 的互操作测试
+  （`test/sync/elasticsearch_test.go`：重放后收敛、映射的拒绝、一个线程的写线程池对八个写入者的作业返回 429、
+  API key）移植为 `#[ignore]` 的测试（`tests/interop.rs`），在 `AKIT_SYNC_ES_URL` / `AKIT_SYNC_OS_URL`（及其
+  `_CA` 和 `_PASSWORD`）指定真实集群时用 `--ignored` 运行；fit 在 Docker 中启动它们的 `run.sh` 未移植。测试中的
+  退避是 1 到 5 ms，与 fit 的相同；停止目标的测试在替身看到的条件上取消 `Ctx`，从不按时间。akit-config 的同步
+  测试和门禁的样例覆盖这些参数。
+- 兼容性门禁：`sync-files-to-elasticsearch`、`sync-postgres-to-nats` 和 `sync-pulsar-to-elasticsearch` 不再因
+  `elasticsearch` 目标被拒绝（被拒绝的字段 25 个，之前 26 个）；配置参考中的两张表和 v1 新增随之更新。
+- 与 fit 的不同：秘密在目标创建时读取一次（fit 的 `Provision`），由于 `set_var` 是 `unsafe`，测试通过一个函数读取
+  它们；参数的形式由 akit-config 检查，文件和变量由目标的加载检查（`akit validate` 会加载它）；没有操作的记录以
+  “a record of operation none”拒绝；URL 按形式检查（http 或 https、有主机、没有用户、查询或片段），不用 Go 的
+  `url.Parse`；fit 的 `Test` 是 `Conn::test`，在 akit 的 I195b 之前没有 `Tester`。没有 akio 请求，没有新依赖。
+  决定行 150-155。
+- 留给基准任务（规则 30）：目标写入 Elasticsearch 8 和 OpenSearch 2 每秒的文档数对照 fit 的，以及 MySQL 到
+  Elasticsearch 对照 Canal 和 Debezium（与 I181 一起），见开发计划基准表的数据同步一行。
 ### 2026-11-30：I184，PostgreSQL 客户端
 
 - 同 fit 的 I177，在新 crate `akit-sync-postgres` 的模块 `wire` 中，基于 `akit-sync-net` 的 `Io`：带参数的

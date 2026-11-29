@@ -650,3 +650,140 @@ fn job() {
     };
     assert_eq!((g.records, g.chunk_records), (100, 10));
 }
+
+/// The sink `elasticsearch`'s params (I175, fit's I168); the source waits for I176.
+#[test]
+fn elasticsearch_sink() {
+    let sk = |params: &str| {
+        format!(
+            r#"[{{"name": "a", "source": {{"module": "generate"}}, "sinks": [{{"name": "es", "sink": {{"module": "elasticsearch", "params": {params}}}}}]}}]"#
+        )
+    };
+    let c = load(&sk(
+        r#"{"urls": ["https://es1:9200/", "http://es2:9200"], "username": "elastic", "password_env": "ES_PW",
+        "ca_file": "ca.pem", "cert_file": "c.pem", "key_file": "c.key", "server_name": "es", "timeout": "5s",
+        "index": "logs-{namespace}-{yyyy.MM.dd}{{", "time_zone": "Asia/Shanghai", "action": "create",
+        "routing": "tenant", "pipeline": "p1", "max_request_bytes": 1024}"#,
+    ))
+    .unwrap();
+    let SinkModule::Elasticsearch(e) = &c.sync.as_ref().unwrap().pipelines[0].sinks[0].sink else {
+        panic!("not elasticsearch");
+    };
+    assert_eq!(e.urls, ["https://es1:9200", "http://es2:9200"]);
+    assert_eq!(
+        (
+            e.username.as_str(),
+            e.password_env.as_str(),
+            e.server_name.as_str()
+        ),
+        ("elastic", "ES_PW", "es")
+    );
+    assert_eq!(e.timeout(), Duration::from_secs(5));
+    assert_eq!(e.max_request_bytes(), 1024);
+    assert_eq!(e.action, EsAction::Create);
+    assert_eq!(
+        e.index,
+        [
+            EsIndexPart::Text("logs-".into()),
+            EsIndexPart::Namespace,
+            EsIndexPart::Text("-".into()),
+            EsIndexPart::Date(vec![
+                EsDate::Year,
+                EsDate::Sep(b'.'),
+                EsDate::Month,
+                EsDate::Sep(b'.'),
+                EsDate::Day
+            ]),
+            EsIndexPart::Text("{".into()),
+        ]
+    );
+    assert_eq!(SinkModule::Elasticsearch(e.clone()).name(), "elasticsearch");
+    let c = load(&sk(r#"{"urls": ["http://x"]}"#)).unwrap();
+    let SinkModule::Elasticsearch(e) = &c.sync.as_ref().unwrap().pipelines[0].sinks[0].sink else {
+        panic!("not elasticsearch");
+    };
+    assert_eq!(e.index, [EsIndexPart::Namespace]);
+    assert_eq!(e.action, EsAction::Index);
+    assert_eq!(
+        (e.timeout(), e.max_request_bytes()),
+        (DEFAULT_ES_TIMEOUT, DEFAULT_ES_MAX_REQUEST_BYTES)
+    );
+    for (doc, want) in [
+        (sk("{}"), "params.urls: missing required field"),
+        (sk(r#"{"urls": []}"#), "no URLs"),
+        (
+            sk(r#"{"urls": ["ftp://x"]}"#),
+            "urls[0]: \"ftp://x\" is not an http or https URL",
+        ),
+        (
+            sk(r#"{"urls": ["http://"]}"#),
+            "is not an http or https URL",
+        ),
+        (
+            sk(r##"{"urls": ["http://x#a"]}"##),
+            "is not an http or https URL",
+        ),
+        (
+            sk(r#"{"urls": ["http://x"], "username": "u"}"#),
+            "username and password_env go together",
+        ),
+        (
+            sk(r#"{"urls": ["http://x"], "password_env": "P"}"#),
+            "username and password_env go together",
+        ),
+        (
+            sk(
+                r#"{"urls": ["http://x"], "username": "u", "password_env": "P", "api_key_env": "K"}"#,
+            ),
+            "an API key or a username, not both",
+        ),
+        (
+            sk(r#"{"urls": ["http://x"], "api_key_env": "1X"}"#),
+            "is not an environment variable's name",
+        ),
+        (
+            sk(r#"{"urls": ["http://x"], "username": "a\nb", "password_env": "P"}"#),
+            "a username has no ':' or line breaks",
+        ),
+        (
+            sk(r#"{"urls": ["http://x"], "key_file": "k"}"#),
+            "cert_file and key_file go together",
+        ),
+        (
+            sk(r#"{"urls": ["http://x"], "index": "{x}"}"#),
+            "is neither {namespace} nor a date",
+        ),
+        (
+            sk(r#"{"urls": ["http://x"], "index": "{namespace"}"#),
+            "is not closed",
+        ),
+        (
+            sk(r#"{"urls": ["http://x"], "action": "update"}"#),
+            "\"update\" is not one of \"index\", \"create\"",
+        ),
+        (
+            sk(r#"{"urls": ["http://x"], "time_zone": "not a zone"}"#),
+            "is not a time zone",
+        ),
+        (
+            sk(r#"{"urls": ["http://x"], "max_request_bytes": -1}"#),
+            "max_request_bytes",
+        ),
+        (
+            sk(r#"{"urls": ["http://x"], "insecure": true}"#),
+            "insecure: unknown field",
+        ),
+        // The source is I176's.
+        (
+            format!(
+                r#"[{{"name": "a", "source": {{"module": "elasticsearch"}}, "sinks": [{SINK}]}}]"#
+            ),
+            r#"sync.pipelines[0].source.module: not supported yet: the "elasticsearch" source"#,
+        ),
+    ] {
+        match load(&doc) {
+            Ok(_) => panic!("{doc}: loads, want {want:?}"),
+            Err(e) => assert!(e.contains(want), "{doc}: {e}, want {want:?}"),
+        }
+    }
+}

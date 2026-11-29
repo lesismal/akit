@@ -2350,6 +2350,56 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
         );
         let cw = |m: &str| file(&format!(r#", "codec": {m}"#));
         codecs(out, &format!("{path}.sink<file>.params"), &cw);
+        // I175: the sink elasticsearch.
+        let es = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "elasticsearch", "params": {{"urls": ["http://a:9200"]{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<elasticsearch>"),
+            es(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<elasticsearch>.params"),
+            es(""),
+            Read::Differs(es(r#", "routing": "b""#)),
+        ));
+        let ep = |m: &str| in_sink(&format!(r#"{{"module": "elasticsearch", "params": {m}}}"#));
+        emit(
+            out,
+            &format!("{path}.sink<elasticsearch>.params"),
+            &ep,
+            &[("urls", r#"["http://a:9200"]"#.to_owned())],
+            vec![
+                f("urls", r#"["http://a:9200"]"#, r#"["https://b:9200"]"#),
+                fx("username", q("a"), q("b"), &[("password_env", r#""P""#)]),
+                fx("password_env", q("A"), q("B"), &[("username", r#""u""#)]),
+                f("api_key_env", q("A"), q("B")),
+                f("ca_file", q("a.pem"), q("b.pem")),
+                fx(
+                    "cert_file",
+                    q("a.pem"),
+                    q("b.pem"),
+                    &[("key_file", r#""k""#)],
+                ),
+                fx(
+                    "key_file",
+                    q("a.key"),
+                    q("b.key"),
+                    &[("cert_file", r#""c""#)],
+                ),
+                f("server_name", q("a"), q("b")),
+                f("timeout", q("1s"), q("2s")),
+                f("index", q("a"), q("b-{yyyy}")),
+                f("time_zone", q("utc"), q("local")),
+                f("action", q("index"), q("create")),
+                f("routing", q("a"), q("b")),
+                f("pipeline", q("a"), q("b")),
+                f("max_request_bytes", "1", "2"),
+            ],
+        );
     }
     let qw = |m: &str| with("queue", m);
     emit(

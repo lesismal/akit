@@ -383,6 +383,7 @@ dependencies = [
  "akit-roles",
  "akit-runtime",
  "akit-sync",
+ "akit-sync-elasticsearch",
  "akit-sync-file",
  "akit-tls",
  "akit-tunnel",
@@ -724,6 +725,19 @@ dependencies = [
  "akit-observe",
  "akit-plugin",
  "akit-roles",
+]
+
+[[package]]
+name = "akit-sync-elasticsearch"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-crypto",
+ "akio-http",
+ "akio-x509",
+ "akit-config",
+ "akit-observe",
+ "akit-sync",
 ]
 
 [[package]]

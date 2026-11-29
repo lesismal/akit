@@ -96,7 +96,9 @@ pub const ROLES: &[akit_roles::host::Info] = &[
 pub fn sync_registry() -> akit_sync::Registry {
     let r = akit_sync::Registry::standard();
     // I173: the source and the sink `file`.
-    akit_sync_file::register(r)
+    let r = akit_sync_file::register(r);
+    // I175: the sink `elasticsearch`.
+    akit_sync_elasticsearch::register(r)
 }
 
 /// The role `sync` (I170) with [`sync_registry`]'s modules.

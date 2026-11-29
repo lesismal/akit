@@ -5,7 +5,7 @@
 //! Connectors and transforms are modules of the namespaces `sync.sources`, `sync.sinks` and
 //! `sync.transforms`. The ones akit has (the source `generate`, the sinks `memory` and `stdout`,
 //! the built-in transforms of [`Transform`], I171, the `wasm` transform, source and sink, I172,
-//! and the `file` source and sink with their `codec`, I173) have their params read here, as
+//! the `file` source and sink with their `codec`, I173, and the `elasticsearch` sink, I175) have their params read here, as
 //! strictly as a handler's; fit's other connectors, transforms and codecs are refused as not
 //! supported yet; any other
 //! name is kept with its params for the sync runtime's registry to find (`akit-sync`), which
@@ -25,11 +25,16 @@ use crate::value::Value;
 
 mod codec;
 pub mod cron;
+mod elasticsearch;
 mod file;
 mod transform;
 mod wasm;
 
 pub use codec::{Codec, CsvCodec, JsonCodec, JsonForm, LineCodec};
+pub use elasticsearch::{
+    DEFAULT_ES_MAX_REQUEST_BYTES, DEFAULT_ES_TIMEOUT, ElasticsearchSink, EsAction, EsDate,
+    EsIndexPart, parse_es_index,
+};
 pub use file::{
     DEFAULT_FILE_CLOSE_AFTER, DEFAULT_FILE_FINGERPRINT_BYTES, DEFAULT_FILE_MAX_FILES,
     DEFAULT_FILE_MAX_LINE_BYTES, DEFAULT_FILE_MAX_OPEN_FILES, DEFAULT_FILE_MULTILINE_LINES,
@@ -339,6 +344,8 @@ pub enum SinkModule {
     Wasm(WasmSink),
     /// `file` (I173), with its params; the module is `akit-sync-file`'s.
     File(FileSink),
+    /// `elasticsearch` (I175), with its params; the module is `akit-sync-elasticsearch`'s.
+    Elasticsearch(ElasticsearchSink),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -352,6 +359,7 @@ impl SinkModule {
             SinkModule::Stdout => "stdout",
             SinkModule::Wasm(_) => "wasm",
             SinkModule::File(_) => "file",
+            SinkModule::Elasticsearch(_) => "elasticsearch",
             SinkModule::Module(m) => &m.name,
         }
     }
@@ -418,7 +426,6 @@ const FIT_SYNC_SINKS: &[&str] = &[
     "clickhouse",
     "dead_letters",
     "doris",
-    "elasticsearch",
     "http",
     "influxdb",
     "kafka",
@@ -783,6 +790,9 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
     match name.as_str() {
         "wasm" => Some(SinkModule::Wasm(wasm::sink(d, p, off, &pp))),
         "file" => Some(SinkModule::File(file::sink(d, p, off, &pp))),
+        "elasticsearch" => Some(SinkModule::Elasticsearch(elasticsearch::sink(
+            d, p, off, &pp,
+        ))),
         "memory" => {
             let mut m = Memory::default();
             if let Some(mut o) = params(d, p, &pp) {
