@@ -106,7 +106,7 @@ pub use configs::{
 };
 pub use dashboard::DASHBOARD_CSP;
 pub use server::{
-    CLUSTER_PREFIX, DRY_RUN_HEADER, Endpoint, Job, Live, LocalEndpoint, LocalRequest,
+    CLUSTER_PREFIX, DRY_RUN_HEADER, Endpoint, Job, Live, LocalCall, LocalEndpoint, LocalRequest,
     METRICS_CONTENT_TYPE, MediaOrigins, Metrics, Options, Server, Submit, VERSION_HEADER,
 };
 pub use text::STORE_PASSWORD_HEADER;

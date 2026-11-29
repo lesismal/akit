@@ -2395,9 +2395,16 @@ fn members_linking_out() {
     let (st, _, v) = b.call("GET", "/api/m/cluster/nodes/edge/read/status", "");
     assert_eq!(st, 200, "{v}");
     assert!(v.contains("\"reloads\""), "{v}");
-    let (st, _, v) = b.call("GET", "/api/n/edge/m/admin/config", "");
+    let (st, _, cfg) = b.call("GET", "/api/n/edge/m/admin/config", "");
+    assert_eq!(st, 200, "{cfg}");
+    assert!(cfg.contains("cluster_member"), "{cfg}");
+    // The member's Admin API answers in process (akio A306): a handler that detaches to a pool,
+    // the log files' list, too, and a change checked on the member's control thread.
+    let (st, _, v) = b.call("GET", "/api/n/edge/m/admin/logs", "");
     assert_eq!(st, 200, "{v}");
-    assert!(v.contains("cluster_member"), "{v}");
+    let (st, head, v) = b.call("PUT", "/api/n/edge/m/admin/config?dry_run=1", &cfg);
+    assert_eq!(st, 200, "{v}");
+    assert_eq!(header_of(&head, "Akit-Dry-Run"), "1", "{head}");
     // Restarted, it links with its credential; its token is spent.
     let (code, _, err) = edge.stop();
     assert_eq!(code, Some(0), "{err}");

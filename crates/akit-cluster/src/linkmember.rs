@@ -8,8 +8,8 @@
 //! jitter, as fit's: the reconnection's time. A token or credential the manager refuses for good
 //! is not tried again.
 //!
-//! The Admin API answers the link's calls through a hop to its own listener on loopback until
-//! akio serves a request made in process (akio's A306): the API must listen on TCP.
+//! The Admin API answers the link's calls in process, as fit's `admin.LinkAPI` (akio's A306,
+//! `serve_local`): a request made as its listener would read it, through its guard.
 
 #![allow(clippy::type_complexity)]
 
@@ -158,38 +158,17 @@ pub struct Answer {
 /// The Admin API, called for the manager: its answer, or why none.
 pub type Api = Arc<dyn Fn(Request, Box<dyn FnOnce(Result<Answer, String>) + Send>) + Send + Sync>;
 
-/// The Admin API reached on its own listener at `addr` (`tls` for one over TLS, this process's
-/// own, its certificate not checked), with `token` when it asks for one: the stopgap until
-/// akio's A306 serves a request made in process.
+/// The Admin API answering a request made in process (akio's A306, `serve_local`), as `serve`
+/// answers one; `reply` is called once, on whichever thread.
+pub type Serve =
+    Arc<dyn Fn(akio_http::Request, Box<dyn FnOnce(akio_http::Response) + Send>) + Send + Sync>;
+
+/// The Admin API, `serve`, answering the manager's calls in process, as fit's `admin.LinkAPI`:
+/// each call made a request as the API's listener would read it, from loopback, with `token`
+/// when the API asks for one and the body's `Content-Length`; the call's own `Host`,
+/// `Authorization`, `Connection`, `Content-Length` and `Origin` are not passed on. Only the methods a manager calls are.
 #[must_use]
-pub fn loopback_api(
-    engine: &Arc<akio::Engine>,
-    addr: std::net::SocketAddr,
-    tls: bool,
-    token: Option<String>,
-) -> Api {
-    let mut opts = akio_http::client::ClientOptions::default();
-    opts.max_idle_per_host = 2;
-    opts.max_idle = 2;
-    let mut client = akio_http::client::Client::new(Arc::clone(engine)).with_options(opts);
-    if tls {
-        if let Ok(cfg) = akio::tls::ClientConfig::builder()
-            .resumption(false)
-            .insecure_skip_verify()
-            .build()
-        {
-            client = client.with_tls(cfg);
-        }
-    }
-    let host = if addr.ip().is_unspecified() {
-        match addr {
-            std::net::SocketAddr::V4(_) => format!("127.0.0.1:{}", addr.port()),
-            std::net::SocketAddr::V6(_) => format!("[::1]:{}", addr.port()),
-        }
-    } else {
-        addr.to_string()
-    };
-    let base = format!("{}://{host}", if tls { "https" } else { "http" });
+pub fn local_api(serve: Serve, token: Option<String>) -> Api {
     Arc::new(move |r: Request, done| {
         let method = match r.method.as_str() {
             "GET" => akio_http::Method::Get,
@@ -200,8 +179,7 @@ pub fn loopback_api(
             "DELETE" => akio_http::Method::Delete,
             other => return done(Err(format!("the method {other} is not passed on"))),
         };
-        let mut req = akio_http::client::ClientRequest::new(method, &format!("{base}{}", r.path))
-            .timeout(r.timeout);
+        let mut req = akio_http::Request::new(method, r.path);
         for (n, v) in &r.headers {
             if ![
                 "host",
@@ -213,29 +191,34 @@ pub fn loopback_api(
             .iter()
             .any(|x| x.eq_ignore_ascii_case(n))
             {
-                req = req.header(n, v);
+                req.headers.append(n, v);
             }
         }
+        req.headers.set("Host", "127.0.0.1");
         if let Some(t) = &token {
-            req = req.header("Authorization", &format!("Bearer {t}"));
+            req.headers.set("Authorization", format!("Bearer {t}"));
         }
+        // As a client sends it: the API reads a body by its length.
         if !r.body.is_empty() || !matches!(r.method.as_str(), "GET" | "HEAD") {
-            req = req.body(r.body);
+            req.headers.set("Content-Length", r.body.len().to_string());
         }
-        client.request(req, move |res| {
-            done(match res {
-                Ok(resp) => Ok(Answer {
+        req.body = r.body;
+        req.peer = std::net::SocketAddr::from(([127, 0, 0, 1], 0));
+        req.local = req.peer;
+        serve(
+            req,
+            Box::new(move |resp| {
+                done(Ok(Answer {
                     status: resp.status,
                     headers: resp
                         .headers
                         .iter()
-                        .map(|(n, v)| (n.to_owned(), v.to_owned()))
+                        .map(|(n, v)| (n.to_string(), v.to_string()))
                         .collect(),
                     body: resp.body,
-                }),
-                Err(e) => Err(e.to_string()),
-            });
-        });
+                }));
+            }),
+        );
     })
 }
 

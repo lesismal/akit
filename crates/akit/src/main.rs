@@ -1845,12 +1845,7 @@ fn run(args: &[String]) -> ExitCode {
                 let o = akit_cluster::linkmember::Options {
                     engine: Arc::clone(&engine),
                     settings: cm.clone(),
-                    api: akit_cluster::linkmember::loopback_api(
-                        &engine,
-                        s.addr(),
-                        a.cert_file.is_some(),
-                        token,
-                    ),
+                    api: akit_cluster::linkmember::local_api(s.local_call(), token),
                     max_request_bytes: a.max_config_bytes.max(4 << 20),
                     keeper,
                     node_id: configs.node().id.clone(),

@@ -601,7 +601,23 @@ pub struct Server {
     certs: Option<Reloader>,
     /// The console's assistant, when `admin.assistant` is set (I160).
     assistant: Option<akit_assistant::Assistant>,
+    /// The API for requests made in process (I139b, A306).
+    local: Arc<LocalApiCalls>,
 }
+
+/// The Admin API's service and the pool of [`Server::local_call`].
+struct LocalApiCalls {
+    api: Arc<Api>,
+    pool: Arc<akio::Pool>,
+}
+
+/// The threads and the queue of [`Server::local_call`]'s pool.
+const LOCAL_POOL_THREADS: usize = 2;
+const LOCAL_POOL_QUEUE: usize = 64;
+
+/// What answers a request made in process as the Admin API's listener would: see
+/// [`Server::local_call`].
+pub type LocalCall = Arc<dyn Fn(Request, Box<dyn FnOnce(Response) + Send>) + Send + Sync>;
 
 impl fmt::Debug for Server {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -748,7 +764,18 @@ impl Server {
         };
         // `GET /node` lists the console when it runs (I131).
         shared.configs.set_console_running(console.is_some());
-        let api = Api(Arc::new(shared));
+        let shared = Arc::new(shared);
+        let api = Api(Arc::clone(&shared));
+        // The same API, for the requests made in process (I139b's link, akio A306), with a pool
+        // of its own for the handlers that detach to one: a link's calls have no connection's.
+        let mut pc = akio::PoolConfig::default();
+        pc.min_threads = 0;
+        pc.max_threads = LOCAL_POOL_THREADS;
+        pc.queue_capacity = LOCAL_POOL_QUEUE;
+        let local = LocalApiCalls {
+            api: Arc::new(Api(shared)),
+            pool: akio::Pool::new(pc),
+        };
         let mut http = HttpConfig::default();
         // HTTP/1.1 alone: one request at a time on each of the connections max_conns counts.
         http.h2 = None;
@@ -812,6 +839,23 @@ impl Server {
             console,
             certs,
             assistant,
+            local: Arc::new(local),
+        })
+    }
+
+    /// The Admin API answering a request made in process as its listener would answer it (a
+    /// member's link to its manager, I139b; akio A306's `serve_local`): the request goes through
+    /// the API's guard as any other, its token and `Host` as the caller sets them; `reply` is
+    /// called once, on whichever thread the answer is made. The handlers that detach to a pool run
+    /// on a bounded one of the API's own; a full one answers 503.
+    #[must_use]
+    pub fn local_call(&self) -> LocalCall {
+        let l = Arc::clone(&self.local);
+        Arc::new(move |req, reply| {
+            let pool = Arc::clone(&l.pool);
+            let run: akio_http::LocalPool =
+                Arc::new(move |job| pool.try_execute(job).map_err(|akio::Rejected(j)| j));
+            akio_http::serve_local_with(&*l.api, req, Some(run), reply);
         })
     }
 
