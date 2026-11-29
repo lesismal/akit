@@ -109,6 +109,9 @@ struct Meters {
     refused: [[AtomicU64; 3]; 3],
 }
 
+/// A policy's users' plaintext passwords, for RTSP's Digest.
+type PasswordOf = Box<dyn Fn(&str) -> Option<String>>;
+
 /// What the hooks of the hub and the listeners share with the role.
 #[derive(Debug, Default)]
 struct Shared {
@@ -153,15 +156,14 @@ impl Shared {
     }
 
     /// Whether RTSP's listener names a policy, and its users' plaintext passwords, for Digest.
-    fn rtsp_policy(&self) -> (bool, Box<dyn Fn(&str) -> Option<String>>) {
+    fn rtsp_policy(&self) -> (bool, PasswordOf) {
         let Some(g) = self.auth.get(RTSP) else {
             return (false, Box::new(|_: &str| None));
         };
         g.with(|g| match g {
             Some(g) if !g.name.is_empty() => {
                 let p = g.policy.clone();
-                let f: Box<dyn Fn(&str) -> Option<String>> =
-                    Box::new(move |u| p.as_ref().and_then(|p| p.password(u)));
+                let f: PasswordOf = Box::new(move |u| p.as_ref().and_then(|p| p.password(u)));
                 (true, f)
             }
             _ => (
