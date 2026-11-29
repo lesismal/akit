@@ -274,7 +274,7 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | I156 | BitTorrent VII: publishing a directory as torrents, `bt_publish` | I152 | done |
 | I157 | BitTorrent VIII: the Admin API's `/bittorrent/...`, events, `akit bt`, metrics | I153 | done |
 | I158 | BitTorrent IX: the client's and the tracker's pages | I157, I109 | todo |
-| I159 | BitTorrent X: RSS auto-download, the tracker store instances share, private trackers' passkeys | I153, I151 | todo |
+| I159 | BitTorrent X: RSS auto-download, the tracker store instances share, private trackers' passkeys | I153, I151 | done |
 | **After 1.0: cluster management** | | | |
 | I130 | Cluster I: `admin.node_id`, `admin.cluster` and `admin.cluster_member` in the config | I93c | done |
 | I131 | Cluster II: what a member needs: `GET /node`, the node ID kept, `GET /schema` | I130 | done |
@@ -370,6 +370,7 @@ commit and result.
 | The assistant: model calls and the chat's stream | I160–I169 | no | no (control plane) | Control plane (rule 24), but its model calls and chats share the listeners' engine. Same-run A/B, alternating rounds, of the fixed and proxy scenarios while 4 chats stream from a stand-in model as fast as it can (one browser reading slowly) against none: requests a second and p99 should not move. For the record: a chat's memory while its browser stops reading (bounded by the watermark, decision row 102); the time to the first event of a chat with a stand-in that answers at once; MCP calls a second of one token at `max_concurrent_calls`. |
 | akio requests moved off their stopgaps (A12, A79, A45, A117, A30, A54, A29, A75, A78, A22, A170, A24, A49, A35, A148) | — (akio requests) | no | no (built, not measured) | Same-run A/B of the fixed and proxy scenarios, HTTP/1.1, h2c and h3, against main before these commits: the access log and metrics through the listener's response observer (`set_observed`, no allocation) against the boxed filter, and `limit_body` called on every request; the proxy's downloads framed by their length on HTTP/1.1 against chunked; layer 4 relays timed out by akio's per-connection idle timeout against akit's sweep (many idle connections); the sockmap relay through `akio::ebpf::Tunnel` (TCP throughput as root, as I51b's row); a health-check probe load on `akio::timer::after_send` against akit's old timer thread. |
 | BitTorrent: client and tracker, `bt_stream` | I151, I152, I154b, I155 | no | no (built, not measured) | Against fit's roles (fit with fit, akit with akit, and mixed), on loopback and between two hosts: one torrent's download in MiB a second from one seeder and from several (TCP and uTP, encrypted and plain), the disk pool's queue under a slow disk, a restart's time to seeding with resume data and without, memory per torrent and per peer; the tracker's announces a second over HTTP and UDP with 100,000 torrents and 500,000 peers, and its memory; fit's `bench/bt.sh` against anacrolix and libtorrent as fit's I205 ran it. `bt_stream` (I155): a downloaded torrent's file streamed whole and by ranges, in MiB a second and requests a second, against fit's `bt_stream` and nginx serving the same file; a file streamed while it downloads (time to first byte of a range whose pieces are missing, from one seeder); the memory and slots held by 1,000 slow clients. |
+| BitTorrent: the tracker's shared `store` | I159 | no | no (built, not measured) | Same-run A/B of the tracker's announces a second with and without `store` (Redis on loopback), and the cost of one round trip against a real Redis 6.2+, two instances sharing it. |
 | Listener scheduling: akio's default (work stealing on epoll) against event loops | — (akio's A303, decision 91) | yes (2026-11-28, `e3473df3`, [`bench/results/ab-scheduling-2026-11-28`](../bench/results/ab-scheduling-2026-11-28/report.md)) | no | One binary, `AKIO_DEFAULT_SCHEDULING=event-loops` against unset, HTTP/1.1, 5 alternating rounds (`bench/ab.sh -env-a`): under work stealing `static` served 6.0% fewer requests a second (730k against 776k, every round), 1.8% more CPU a request, p50 0.36 ms against 0.16 but p99 0.58 ms against 1.25; the proxy served as many (+1.5%, within noise) at 18% more CPU a request (25.2 µs against 21.4), p99 1.09 ms against 3.83; peak anonymous memory alike (2.6–2.8 and 6.9–7.4 MiB). akit follows akio's default; the cost is for akio's work stealing to bring down, or for the maintainer to choose event loops. Left: h2c and TLS, and the full harness. |
 
 ## M0, foundations
@@ -2495,8 +2496,8 @@ waits for the Cluster management track.
   a private tracker's passkeys once `media_auth` is read (the Streaming and media auth track).
 - **Touches**: `akit-bittorrent`, `akit-config`.
 - **fit**: `bittorrent/rss*.go`, `bittorrent/tracker/sharedstore`; I207, I208.
-- **Status**: begun (2026-11-28): a private tracker's passkeys (`auth`) are done; RSS and the
-  shared `store` are still to do. See the progress log.
+- **Status**: done (2026-11-29): a private tracker's passkeys (`auth`, 2026-11-28), RSS
+  auto-download and the tracker's shared `store` in Redis. See the progress log.
 
 ### Cluster management
 
