@@ -140,7 +140,7 @@
 | A306 | 由 `akio_http::Service` 回答在进程内构造的请求：用方法、路径、头字段和请求体构造请求来运行其处理器，其回答（或分离后的回答）交给回调 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-194；成员的链接使用它（akit-cluster 的 `linkmember::local_api`、akit-admin 的 `Server::local_call`）：Admin API 在进程内应答链接的调用，转交线程池的 handler 运行在它自己的有界线程池上；回环一跳已移除 | 93 | I139b |
 | A311 | akio-http 为 Go 的 `net/http` 命名的每个状态码给出原因短语：现在 412、428、422、410、416 等发出的是 `Unknown` | 已在 akio 主线并已固定（自 `659417fd` 起）：Go 的 `http.StatusText` 命名的每个状态码都有原因短语，如 `412 Precondition Failed` | — | I163 |
 | A312 | akio-socks 的中继像 `akio::relay::Peer` 一样半关闭（ADR-191 第三阶段）：HTTP/1 CONNECT 的原始隧道（`RawHandler` 增加 `on_eof`）和 SOCKS 会话把一侧的流结束在已中继的数据之后作为 FIN 传给另一侧，另一侧的回复仍会送回 | 已在 akio 的 main 并已固定（自 `ddeac74c` 起），akio 的 ADR-191（"隧道把半关闭传下去"）：`RawHandler::on_eof`，akio-socks 的 CONNECT 隧道、SOCKS 会话和上游在 `ProxyConfig::half_close` / `Socks::half_close`（默认 `true`）下调用 `Relay::eof`；forward_proxy 的 CONNECT 和 SOCKS 监听器直接使用，`half_closed_client_gets_the_reply` 不再忽略 | 9 | I55, I52 |
-| A320 | 种子的顺序下载，以及它已有的每个文件的字节数（fib 的 `SetSequential`、`File.BytesCompleted`） | 已提出（2026-11-29） | — | I157 |
+| A320 | 种子的顺序下载，以及它已有的每个文件的字节数（fib 的 `SetSequential`、`File.BytesCompleted`） | 已在 akio 的 main 并已固定（自 `9b58364a` 起），akio 的 ADR-199；客户端角色使用它：添加和 PATCH 时的 `sequential`，保存在 `torrents.json` 中，501 已移除；每个文件的 `completed` 来自 `Torrent::file_progress` | 1 | I157 |
 | A313 | 媒体中心告知流的名额已空出：流离开流表后调用的钩子，这样在没有发布者的路径上等待的播放者放弃时，被已满的媒体中心拒绝的发布可以再试 | 已在 akio 主线并已固定（自 `575ab8fe` 起，akio 的 ADR-198）：`HubConfig::on_stream_removed` | 1, 4 | I145 |
 | A326 | akio-regex 读取 Go 的 RE2 语法中它尚不支持的部分：Unicode 类（`\p{Han}`、`\pL`、`\P{...}`）、方括号中的 POSIX 类（`[[:alpha:]]`）、`\Q...\E` 和八进制转义 | 已请求（2026-11-29） | 19 | I159 |
 | A327 | 在 `InstancePool` 的单个任务运行时停止它：`submit` 返回的句柄（或任务的预算在池的中断之外再接受一个中断），只中断这一次调用，就像关闭池会中断所有调用一样 | 已请求（2026-11-29） | 1, 10 | I172 |
@@ -2792,7 +2792,7 @@ SocksSession` 和 `impl Handler for Upstream` 都没有定义 `on_eof`；`akio-h
 
 ## A320 种子的顺序下载，以及它已有的每个文件的字节数
 
-**状态。** 由 akit 为 I157 提出（2026-11-29）。在此之前 Admin API 以 501 拒绝 `sequential` 并指明 A320，文件已有的字节数只在种子的数据能说明时给出（单个文件、全部分片或没有分片）。
+**状态。** 由 akit 为 I157 提出（2026-11-29）。**完成。** 已在 akio 的 main 并已固定（自 `9b58364a` 起），akio 的 ADR-199：`Torrent::set_sequential`、`is_sequential` 和 `AddOptions::sequential` 在读取等待的分片和高优先级文件的分片之后按顺序选取需要的分片（被 choke 时仍取对方的 allowed-fast 分片）；`Torrent::pieces()` 与 `Torrent::file_progress()` 给出已有的分片和每个文件已有的字节数。客户端角色使用它（2026-11-30）：Admin API 在添加和 PATCH 时接受 `sequential`，与 fit 一样保存在 `torrents.json` 中，501 已移除；种子运行时 `/bittorrent/torrents/{id}/files` 给出每个文件的 `completed`。
 
 **问题。** fit 的客户端可以按要求依次下载种子的分片（`sequential`，保存在 `torrents.json` 中；fib 的 `Torrent.SetSequential`），其 Admin API 列出每个文件已有的字节数（fib 的 `File.BytesCompleted`）。akio-bittorrent 的 A287 提供了优先请求所读分片的 `Reader` 和文件优先级，但没有按顺序而不是最稀有优先选择分片的模式，也无法读出种子已有哪些分片。
 

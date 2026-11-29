@@ -25,6 +25,15 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: akio's A320, a sequential download and each file's bytes had
+
+- akio pinned at `9b58364a` (its own commit). The Admin API's `sequential` on an add (JSON, a form, a
+  .torrent's query) and a PATCH (after `paused`, fit's order) is kept in `torrents.json` as fit's
+  member `sequential` and set on the torrent (`AddOptions::sequential`, `Torrent::set_sequential`);
+  the 501 that named A320 is gone, and a torrent's status gives `sequential` as it is.
+- `/bittorrent/torrents/{id}/files`' `completed` is the file's bytes had (`Torrent::file_progress`)
+  while the torrent runs; one not running gives it where its own tell it, as before.
+
 ### 2026-11-29: I172, Sync III: WASM plugins
 
 - fit's I165, and what of its I165b is not a benchmark, in `akit-sync` (`wasm.rs`, `wasm/host.rs`,

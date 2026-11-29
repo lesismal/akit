@@ -87,6 +87,26 @@ impl Entry {
         }
     }
 
+    /// Whether it downloads its pieces in order (akio's A320): fit's member `sequential`, written
+    /// only when true as fit's `omitempty`.
+    pub(crate) fn sequential(&self) -> bool {
+        self.other
+            .iter()
+            .any(|(k, v)| k == "sequential" && matches!(v, Value::Bool(true)))
+    }
+
+    /// Sets whether it downloads in order; false removes the member.
+    pub(crate) fn set_sequential(&mut self, on: bool) {
+        match self.other.iter_mut().find(|(k, _)| k == "sequential") {
+            Some(slot) if on => slot.1 = Value::Bool(true),
+            Some(_) => self.other.retain(|(k, _)| k != "sequential"),
+            None if on => self
+                .other
+                .push(("sequential".to_owned(), Value::Bool(true))),
+            None => {}
+        }
+    }
+
     /// Sets its files' priorities; none removes the member.
     pub(crate) fn set_priorities(&mut self, p: &[i64]) {
         let v = Value::Array(p.iter().map(|x| Value::Number(x.to_string())).collect());

@@ -177,7 +177,8 @@ akit bt rss poll -c akit.json shows    # then: akit bt rss items -c akit.json -o
 akit bt rm -c akit.json -delete-data ubuntu
 ```
 
-What akio cannot do yet is refused by name, 501: a sequential download (akio's A320). A torrent's
+A torrent downloads its pieces in order when asked (`sequential` on an add or a PATCH, akio's
+A320), kept in `torrents.json` as fit keeps it, and each file's `completed` is its bytes had. A torrent's
 `max_conns` and `upload_slots` are set with its limits (akio's A284). Files' priorities are fib's 0 to 7 (akio's A287: 0 skips a
 file, 1 to 4 are normal, 5 to 7 come first). A torrent's trackers come with
 the state of their announces, its peers by source and its web seeds' state, and a recheck checks

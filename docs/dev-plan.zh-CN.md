@@ -2066,7 +2066,7 @@ fit 的 I196–I210（其 [BitTorrent 指南](https://github.com/lesismal/fit/bl
 - **涉及**：`akit-bittorrent`、`akit-admin`、`akit`、`akit-observe`。
 - **fit**：`admin/bittorrent.go`、`admin/btevents.go`、`cli/bt.go`、`bittorrent/{events,inspect,
   metrics}.go`；I203、I210。
-- **状态**：done（2026-11-28）。见进度日志。自 akio 的 A287 和 A288 起（2026-11-29），种子的 tracker 带有其状态，重新校验原地进行，文件有优先级；顺序下载等待 akio 的 A320；`akit bt rss` 随 I159 提供。
+- **状态**：done（2026-11-28）。见进度日志。自 akio 的 A287 和 A288 起（2026-11-29），种子的 tracker 带有其状态，重新校验原地进行，文件有优先级；自 akio 的 A320 起有顺序下载和每个文件已有的字节数；`akit bt rss` 随 I159 提供。
 
 ### I158 BitTorrent IX：页面
 

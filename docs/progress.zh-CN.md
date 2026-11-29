@@ -24,6 +24,15 @@
 
 ## 日志
 
+### 2026-11-30：akio 的 A320，顺序下载与每个文件已有的字节数
+
+- akio 固定在 `9b58364a`（单独的提交）。Admin API 在添加（JSON、表单、.torrent 的查询参数）和 PATCH（在 `paused`
+  之后，与 fit 的顺序相同）时的 `sequential` 作为 fit 的成员 `sequential` 保存在 `torrents.json` 中，并设置到
+  种子上（`AddOptions::sequential`、`Torrent::set_sequential`）；指明 A320 的 501 已移除，种子的状态给出实际的
+  `sequential`。
+- 种子运行时，`/bittorrent/torrents/{id}/files` 的 `completed` 为文件已有的字节数（`Torrent::file_progress`）；
+  未运行的种子与之前一样，只在其数据能说明时给出。
+
 ### 2026-11-29：I172，数据同步 III：WASM 插件
 
 - fit 的 I165，以及其 I165b 中不属于基准的部分，放在 `akit-sync` 中（`wasm.rs`、`wasm/host.rs`、`wasm/pool.rs`、

@@ -2482,8 +2482,8 @@ waits for the Cluster management track.
 - **fit**: `admin/bittorrent.go`, `admin/btevents.go`, `cli/bt.go`, `bittorrent/{events,inspect,
   metrics}.go`; I203, I210.
 - **Status**: done (2026-11-28). See the progress log. Since akio's A287 and A288 (2026-11-29) a
-  torrent's trackers come with their state, a recheck is in place and files have priorities; a
-  sequential download waits for akio's A320; `akit bt rss` comes with I159.
+  torrent's trackers come with their state, a recheck is in place and files have priorities; since
+  akio's A320 a sequential download and each file's bytes had; `akit bt rss` comes with I159.
 
 ### I158 BitTorrent IX: the pages
 

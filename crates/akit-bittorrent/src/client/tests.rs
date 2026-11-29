@@ -1348,9 +1348,17 @@ fn the_admin_api() {
     assert_eq!(s, 200, "{b}");
     assert!(b.contains(r#""max_conns":3,"upload_slots":-1"#), "{b}");
     assert_eq!(api.torrent_bounds(&id), Some((Some(3), Some(200))));
+    // In order (akio's A320), kept in torrents.json as fit's `sequential`.
     let (s, _, b) = send("PATCH", &path, json, br#"{"sequential": true}"#);
-    assert_eq!(s, 501, "{b}");
-    assert!(b.contains("A320"), "{b}");
+    assert_eq!(s, 200, "{b}");
+    assert!(b.contains(r#""sequential":true"#), "{b}");
+    assert!(api.get(&id).unwrap().sequential);
+    let saved = std::fs::read_to_string(dir.join("data/torrents.json")).unwrap();
+    assert!(compact(&saved).contains(r#""sequential":true"#), "{saved}");
+    let (s, _, b) = send("PATCH", &path, json, br#"{"sequential": false}"#);
+    assert_eq!(s, 200, "{b}");
+    assert!(b.contains(r#""sequential":false"#), "{b}");
+    assert_eq!(send("PATCH", &path, json, br#"{"sequential": 1}"#).0, 400);
     // A file's priority (akio's A287), fib's 0 to 7, kept in torrents.json.
     let (s, _, b) = send(
         "PATCH",
@@ -1462,22 +1470,19 @@ fn the_admin_api() {
     let other = torrent(&data(100_000, 72));
     let mut body = String::from(r#"{"paused": true, "torrent": ""#);
     body.push_str(&akio_crypto::base64::STANDARD.encode(other.to_bytes()));
-    body.push_str(r#"", "peers": ["127.0.0.1:1"], "limits": {"download_rate": 100}}"#);
+    body.push_str(
+        r#"", "peers": ["127.0.0.1:1"], "limits": {"download_rate": 100}, "sequential": true}"#,
+    );
     let (s, _, b) = send("POST", "/bittorrent/torrents", json, body.as_bytes());
     assert_eq!(s, 201, "{b}");
     assert!(
-        b.contains(r#""paused":true"#) && b.contains(r#""download_rate":100"#),
+        b.contains(r#""paused":true"#)
+            && b.contains(r#""download_rate":100"#)
+            && b.contains(r#""sequential":true"#),
         "{b}"
     );
     let (s, _, b) = send("POST", "/bittorrent/torrents", json, body.as_bytes());
     assert_eq!(s, 409, "{b}");
-    let (s, _, b) = send(
-        "POST",
-        "/bittorrent/torrents",
-        json,
-        br#"{"magnet": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567", "sequential": true}"#,
-    );
-    assert_eq!(s, 501, "{b}");
     let (s, _, b) = send(
         "POST",
         "/bittorrent/torrents",

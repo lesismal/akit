@@ -45,8 +45,8 @@
 //! A torrent's `{id}` is its v1 info hash in hex, or its v2 hash, whose first 20 bytes are the
 //! ID. The client's API reads and writes its state files: every call but the event stream's is
 //! made on akio's logical pool, the request detached meanwhile, never on the API's I/O thread.
-//! What akio cannot do yet is refused by name, 501: a sequential download (akio's A320). Files' priorities are fib's 0 to 7, set on
-//! akio's A287 (0 skips a file, 5 to 7 come first). A torrent's trackers, peer sources and web
+//! A sequential download is akio's A320, kept in `torrents.json` as fit keeps it. Files'
+//! priorities are fib's 0 to 7, set on akio's A287 (0 skips a file, 5 to 7 come first). A torrent's trackers, peer sources and web
 //! seeds come with their state, and a recheck is in place (akio's A288, [`crate::client`]'s
 //! `inspect`).
 
@@ -178,15 +178,8 @@ fn api_error(e: &ApiError) -> Response {
     r
 }
 
-/// What a sequential download is refused with: akio-bittorrent has none (akio's A320).
-const SEQUENTIAL: &str = "a sequential download is not supported yet: it needs akio's A320";
-
 /// The most file priorities a PATCH sets.
 const MAX_PATCH_PRIORITIES: usize = 1 << 16;
-
-fn not_supported(what: &str) -> ApiError {
-    ApiError::NotSupported(what.to_owned())
-}
 
 /// A query parameter, `+` and percent-escapes decoded as Go's `Query` does; `None` when absent.
 fn query(ctx: &Context, key: &str) -> Option<String> {
@@ -1003,9 +996,6 @@ fn add_form(data: &[u8], boundary: &str) -> Result<AddBody, (u16, String)> {
 
 /// Adds what `b` asks for, on the pool.
 fn add_now(api: ClientApi, ctx: &mut Context, b: AddBody) {
-    if b.sequential {
-        return ctx.respond(api_error(&not_supported(SEQUENTIAL)));
-    }
     let given = [
         !b.magnet.is_empty(),
         !b.url.is_empty(),
@@ -1023,6 +1013,7 @@ fn add_now(api: ClientApi, ctx: &mut Context, b: AddBody) {
         category: b.category,
         limits: b.limits.unwrap_or_default(),
         priorities: b.priorities,
+        sequential: b.sequential,
     };
     on_pool(ctx, move || {
         let added = if !b.url.is_empty() {
@@ -1086,9 +1077,7 @@ fn patch(api: ClientApi, ctx: &mut Context, id: String) {
         let parsed = (|| -> Result<_, ApiError> {
             let bad = ApiError::BadRequest;
             let paused = bool_of("paused").map_err(bad)?;
-            if bool_of("sequential").map_err(bad)? == Some(true) {
-                return Err(not_supported(SEQUENTIAL));
-            }
+            let sequential = bool_of("sequential").map_err(bad)?;
             let category = match v.get("category") {
                 None | Some(Value::Null) => None,
                 Some(Value::String(c)) => Some(c.clone()),
@@ -1130,9 +1119,9 @@ fn patch(api: ClientApi, ctx: &mut Context, id: String) {
                 }
                 Some(_) => return Err(bad("the body: priorities is a list".into())),
             }
-            Ok((paused, category, limits, pos, prios))
+            Ok((paused, sequential, category, limits, pos, prios))
         })();
-        let (paused, category, limits, pos, prios) = match parsed {
+        let (paused, sequential, category, limits, pos, prios) = match parsed {
             Ok(p) => p,
             Err(e) => return ctx.respond(api_error(&e)),
         };
@@ -1140,6 +1129,9 @@ fn patch(api: ClientApi, ctx: &mut Context, id: String) {
             let steps = || -> Result<(), ApiError> {
                 if let Some(p) = paused {
                     api.set_paused(&id, p)?;
+                }
+                if let Some(s) = sequential {
+                    api.set_sequential(&id, s)?;
                 }
                 if let Some(c) = &category {
                     api.set_category(&id, c)?;

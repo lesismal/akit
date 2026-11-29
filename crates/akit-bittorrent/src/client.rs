@@ -195,6 +195,8 @@ pub struct AddRequest {
     /// Its files' priorities (akio's A287), fib's 0 (not downloaded) to 7, by their index in
     /// the info dictionary's file list; none downloads every file.
     pub priorities: Vec<i64>,
+    /// Downloads its pieces in order (akio's A320, fib's `Sequential`), kept in `torrents.json`.
+    pub sequential: bool,
 }
 
 /// The most file priorities a magnet link's torrent is added with, before its info tells how
@@ -247,6 +249,8 @@ pub struct Status {
     pub error: String,
     /// Paused by the API or its seed limit.
     pub paused: bool,
+    /// It downloads its pieces in order (akio's A320).
+    pub sequential: bool,
     /// When it was added, RFC 3339.
     pub added: String,
     /// It has every piece.
@@ -623,6 +627,7 @@ fn start(client: &Client, rec: &mut Rec, seed: SeedLimits) {
         .collect();
     o.seed_limits = Some(seed);
     o.dir = Some(PathBuf::from(&rec.entry.dir));
+    o.sequential = rec.entry.sequential();
     let added = match &rec.mi {
         Some(mi) => client.add_torrent(mi.clone(), o),
         None if !rec.entry.magnet.is_empty() => client.add_magnet(&rec.entry.magnet, o),
@@ -806,6 +811,7 @@ impl Run {
                 counted: metrics::Counted::default(),
             };
             rec.entry.set_priorities(&req.priorities);
+            rec.entry.set_sequential(req.sequential);
             rec.entry.set_temporary(max_temp > 0);
             let seed = run.seed();
             start(&run.client, &mut rec, seed);
@@ -864,6 +870,7 @@ impl Run {
             state: "stopped".into(),
             error: r.err.clone(),
             paused: e.paused,
+            sequential: e.sequential(),
             added: e.added.clone(),
             complete: e.completed,
             size: 0,
@@ -1420,6 +1427,28 @@ impl Run {
 }
 
 impl ClientApi {
+    /// Turns torrent `id`'s sequential download on or off (akio's A320, fit's `SetSequential`);
+    /// saved at once.
+    ///
+    /// # Errors
+    ///
+    /// Not running, no such torrent, the state not written.
+    pub fn set_sequential(&self, id: &str, on: bool) -> Result<Status, ApiError> {
+        self.with(|run| {
+            let i = run.find(id).ok_or(ApiError::NotFound)?;
+            let r = run.recs.get_mut(i).ok_or(ApiError::NotFound)?;
+            r.entry.set_sequential(on);
+            if let Some(t) = &r.torrent {
+                t.set_sequential(on);
+            }
+            run.save().map_err(ApiError::Io)?;
+            run.recs
+                .get(i)
+                .map(|r| run.status(r))
+                .ok_or(ApiError::NotFound)
+        })
+    }
+
     /// Pauses torrent `id`, or resumes it; saved at once.
     ///
     /// # Errors

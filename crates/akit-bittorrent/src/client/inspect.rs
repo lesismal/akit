@@ -4,8 +4,9 @@
 //! entries, the event stream.
 //!
 //! A torrent's trackers with their announces, its peer sources and its web seeds' state, and a
-//! recheck in place, are akio-bittorrent's (akio's A288). A file's bytes had are known only where the
-//! torrent's are (one file, every piece, or none) until akio gives the pieces had (akio's A320).
+//! recheck in place, are akio-bittorrent's (akio's A288). A file's bytes had are its torrent's
+//! `file_progress` (akio's A320); a torrent not running gives them where its own tell them (one
+//! file, every piece, or none).
 //! Files' priorities are fib's 0 to 7, kept in `torrents.json` as fit keeps them and set in
 //! akio-bittorrent's three (akio's A287): 0 skips a file, 1 to 4 are normal, 5 to 7 come first.
 
@@ -32,8 +33,8 @@ pub struct FileStatus {
     pub path: String,
     /// Its size in bytes.
     pub length: u64,
-    /// Its bytes had, where known: `None` for a file of a torrent of several, part had, until
-    /// akio gives the pieces had (akio's A320).
+    /// Its bytes had, where known: from its torrent's pieces had (akio's A320); `None` for a
+    /// file of a torrent of several, part had, that does not run.
     pub completed: Option<u64>,
     /// Its priority, fib's 0 to 7: [`PRIORITY_NORMAL`] unless one is set.
     pub priority: u8,
@@ -378,6 +379,11 @@ impl ClientApi {
                 .collect();
             let one = wanted.len() == 1;
             let prios = r.entry.priorities();
+            let progress = r
+                .torrent
+                .as_ref()
+                .map(Torrent::file_progress)
+                .filter(|p| p.len() == mi.info.files.len());
             Ok(wanted
                 .into_iter()
                 .map(|(index, f)| FileStatus {
@@ -388,7 +394,9 @@ impl ClientApi {
                         f.path.join("/")
                     },
                     length: f.length,
-                    completed: if st.complete {
+                    completed: if let Some(p) = &progress {
+                        p.get(index).copied()
+                    } else if st.complete {
                         Some(f.length)
                     } else if st.pieces_have == 0 {
                         Some(0)
