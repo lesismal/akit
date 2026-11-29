@@ -2559,3 +2559,112 @@ akio 的异步客户端）；线协议用 Rust 自己实现，不用驱动（需
 - **fit**：`sync/job.go`、`sync/connector.go`（`Chunker`、`ParallelSink`）、`internal/cron`、`cli/sync.go`；
   I167。
 - **状态**：done（2026-11-30）；见进展日志。
+
+### 消息系统的网络（I191 至 I205）
+
+消息系统的源和目标通过 akit 的一层客户端 `akit-sync-net` 连接服务器，它为这些连接器先写出，由它们的 crate 共用：
+由角色的 akio 引擎（`Registry::engine`；测试中用 crate 自己的引擎）拨号的 TCP 或 TLS 连接，带 happy eyeballs
+和连接超时；连接的 I/O 线程只把收到的数据追加到连接的收件箱（有界），超过水位时暂停读取，直到连接器的线程取走
+其中的数据（规则 8）；连接器的线程（流水线的线程，从不是 I/O 线程）写出请求并在截止时间内从收件箱解析应答，
+`Ctx` 结束时等待被打断。akit-tls 的 Redis 客户端（I62）就是这样工作的，这里把它做成通用的。每种协议的线路格式
+都在各自的 crate 中用 Rust 写出，与 fit 自己写的一样（没有驱动，没有异步运行时，规则 16）。互通测试在基准主机上
+的 Docker 中运行，使用自己的目录，遵守主机的锁规则；单元测试针对每种服务器的进程内模拟运行，与 fit 的相同。
+
+### I191 同步 VI：Kafka 客户端
+
+- **做什么**：fit 的 I184，在 `akit-sync-kafka` 的 `wire` 中：fit 使用的非弹性 API 版本（Produce 3–8、
+  Fetch 4–11、ListOffsets 1–5、Metadata 1–8、CreateTopics 2–4、DeleteTopics 1–3、SaslHandshake 1、
+  SaslAuthenticate 1、ApiVersions 0），连接时选双方都支持的最高版本；v2 记录批次，支持 gzip、snappy、lz4 和
+  zstd（akio 有的用 akio 的编解码器，没有的提 akio API 需求）；SASL PLAIN 和 SCRAM-SHA-256/512、TLS；按 fit 的
+  退避重试以跟随 leader；Java 客户端的 murmur2 分区器；每个 broker 一条连接用于生产、元数据和偏移量，一条用于
+  拉取；应答有界（`max_response_bytes`），解压在分配内存前就有界。不是消费者组：偏移量保存在检查点中。
+- **完成标准**：fit 的 `sync/kafka/wire` 测试移植后针对进程内模拟集群通过；在基准主机的 Docker 中与 Kafka 3.9
+  （三个 KRaft broker）和 Redpanda 互通：每种压缩双向可用，SASL 和 TLS，拉取和生产途中停掉 leader 不丢数据。
+- **涉及**：`akit-sync-kafka`（新）、`akit-sync-net`（新）。
+- **fit**：`sync/kafka/wire`；I184。
+- **状态**：进行中（2026-11-30）。
+
+### I192 同步 VII：Kafka 作为源和目标；经 TiCDC 的 TiDB
+
+- **做什么**：fit 的 I185：源 `kafka`（从检查点的偏移量读取主题和分区，`{"offsets": {topic: {partition: next}}}`
+  放在每条消息的最后一条记录上，一条消息的记录是一个事务；`start`、`offset_reset`，默认只读已提交消息，每分钟
+  发现新增分区，报告延迟；作业在每个分区开始时的末尾停止），目标 `kafka`（记录的键作为消息键，murmur2 的分区，
+  一批中无键的记录写到同一分区，`max_batch_bytes` 的批次，`acks: "all"`，`compression: "lz4"`，带键的删除写成
+  墓碑，`MESSAGE_TOO_LARGE` 先拆分再永久失败），以及编解码器 `raw`、`canal_json`、`debezium` 和 `ticdc_simple`，
+  与 fit 的逐字节相同；MySQL 客户端（I179）进入 main 后再加源 `tidb`（TiCDC 到 Kafka 的 changefeed，以及按某个
+  TS 经 MySQL 协议读取的快照）。
+- **完成标准**：fit 的 `sync/kafka` 测试移植后针对模拟集群通过；fit 的 TiCDC 测试数据解码结果与 fit 的相同；
+  在基准主机上互通：带键消息的 Kafka 到 Kafka 复制在多次杀进程后保持每个键的顺序且不丢数据，在 Kafka 和
+  Redpanda 上；记录经目标写出再经源读回，每种编解码器各一遍。
+- **涉及**：`akit-sync-kafka`、`akit-config`（`sync/kafka.rs`）、`akit`、`tests/compat`、`docs/reference`。
+- **fit**：`sync/kafka`、`sync/tidb`；I185。
+- **状态**：计划中。
+
+### I193 同步 VIII：Redis 作为源和目标
+
+- **做什么**：fit 的 I186：`akit-sync-redis` 中的 RESP2 和 RESP3 客户端（`HELLO 3 AUTH ... SETNAME`，不支持时
+  退回 RESP2 和 `AUTH`，`SELECT`，TLS，流水线，RESP3 的每种类型，跳过属性，丢弃推送，应答有界：字符串 64 MiB，
+  每个应答 1<<20 个元素和 256 MiB，最多 8 层），源和目标各一条连接，首次使用时拨号，断开后重新拨号。源 `redis`
+  用 `XREAD` 从检查点的 ID 之后读取流（每条记录带 `{"streams": {...}}`），`snapshot` 为 `initial` 或 `never`，
+  `form` 为 `fields` 或 `record`；目标 `redis` 用 `XADD` 写到由命名空间决定的流（`entry_id` 为 `auto` 或 `key`，
+  不大于流顶部的 ID 视为已写入），或每条记录一个键（`json` 或 `record` 的 `SET`，`hash` 为
+  `MULTI`/`DEL`/`HSET`/`PEXPIRE`/`EXEC`，删除时 `DEL`，`ttl`），流水线最多 `max_pipeline` 条；重试的服务器错误
+  列表与默认值同 fit。
+- **完成标准**：fit 的 `sync/redis` 和 `sync/redis/wire` 测试移植后针对进程内模拟通过；在基准主机的 Docker 中与
+  Redis 7 和 Valkey 8 互通：使用 `entry_id: "key"` 时，经多次杀进程复制的流中每个条目恰好一次。
+- **涉及**：`akit-sync-redis`（新）、`akit-sync-net`、`akit-config`（`sync/redis.rs`）、`akit`、`tests/compat`、
+  `docs/reference`。
+- **fit**：`sync/redis`；I186。
+- **状态**：进行中（2026-11-30）。
+
+### I202 同步 XVII：RabbitMQ 作为源和目标
+
+- **做什么**：fit 的 I211：`akit-sync-rabbitmq` 中的 AMQP 0-9-1 客户端（协商、PLAIN 和 EXTERNAL、TLS、心跳、
+  `connection.blocked`、`channel.flow`、`basic.qos`、消费、ack 和 nack、发布确认、`basic.return`，帧受
+  `frame_max` 限制，消息体受 `max_message_bytes` 限制）；源 `rabbitmq`（带预取地消费队列，每条投递在每个目标都
+  拿到后才确认，位置由 broker 保存，stream 队列的偏移量在检查点中），目标 `rabbitmq`（用路由键模板发布到交换机，
+  持久化，一批在确认后才算写入，消息 ID 来自记录的位置）。
+- **完成标准**：fit 的 `sync/rabbitmq` 测试移植后针对进程内 broker 通过；在基准主机的 Docker 中与 RabbitMQ 3.13
+  和 4.1 互通：经多次杀进程消费完的 quorum 队列不丢数据，stream 队列从其偏移量继续，TLS 上的确认使一批等到
+  broker 拿到。
+- **涉及**：`akit-sync-rabbitmq`（新）、`akit-config`（`sync/rabbitmq.rs`）、`akit`、`tests/compat`、
+  `docs/reference`。
+- **fit**：`sync/rabbitmq`；I211。
+- **状态**：计划中。
+
+### I203 同步 XVIII：NATS JetStream 作为源和目标
+
+- **做什么**：fit 的 I212：`akit-sync-nats` 中的 NATS 客户端（文本协议、TLS、token、用户名和密码、用 Ed25519
+  签名的 NKey 和 JWT 凭据、在服务器和 INFO 的 `connect_urls` 之间重连、lame duck 模式、保活；通过其主题访问的
+  JetStream API）；源 `nats`（持久的拉取消费者，需要时创建，消息在目标拿到后确认，流序号在记录和检查点中；核心
+  主题至多一次）；目标 `nats`（JetStream 发布，`Nats-Msg-Id` 来自记录的位置；可选核心发布）。
+- **完成标准**：fit 的 `sync/nats` 测试移植后针对进程内服务器通过；在基准主机上与 nats-server 2.10 和 2.11
+  （三个 JetStream 节点）互通：经多次杀进程和一个节点重启复制的流最终相等；发送两次的一批只存一次。
+- **涉及**：`akit-sync-nats`（新）、`akit-config`（`sync/nats.rs`）、`akit`、`tests/compat`、`docs/reference`。
+- **fit**：`sync/nats`；I212。
+- **状态**：计划中。
+
+### I204 同步 XIX：Apache Pulsar 作为源和目标
+
+- **做什么**：fit 的 I213：`akit-sync-pulsar` 中 Pulsar 的二进制协议（protobuf 命令手工编码；带重定向和代理的
+  lookup、分区元数据、生产者、reader 和订阅、flow 许可、批次、LZ4、zlib、zstd 和 snappy、TLS 和 token、保活）；
+  源 `pulsar`（每个分区一个 reader，从检查点的消息 ID 开始，或在目标拿到后累积确认的持久订阅）；目标 `pulsar`
+  （序列 ID 来自记录的位置并开启 broker 去重，用键路由，成批写入）。
+- **完成标准**：fit 的 `sync/pulsar` 测试移植后针对进程内 broker 通过；在基准主机上与 Pulsar 3.0 和 4.0
+  standalone 互通：经多次杀进程复制的分区主题包含每条消息，每个键的顺序不变；开启去重时发送两次的一批只存一次。
+- **涉及**：`akit-sync-pulsar`（新）、`akit-config`（`sync/pulsar.rs`）、`akit`、`tests/compat`、`docs/reference`。
+- **fit**：`sync/pulsar`；I213。
+- **状态**：计划中。
+
+### I205 同步 XX：MQTT 作为源和目标
+
+- **做什么**：fit 的 I214 及其后续：`akit-sync-mqtt` 中的 MQTT 3.1.1 和 5 客户端（TLS、用户名和密码、保活、
+  clean start 或带过期时间的会话、QoS 0/1/2、主题过滤器和 `$share`、版本 5 的双向属性、主题别名、receive
+  maximum、包大小和在途消息上限、遗嘱、`UNSUBSCRIBE`、SCRAM-SHA-1/256/512 的增强认证）；源 `mqtt`（持久会话中的
+  订阅，QoS 1 和 2 只在目标拿到后确认，主题作为命名空间，已订阅的过滤器在位置中，从 `topics` 中去掉的取消订阅）；
+  目标 `mqtt`（按 QoS 发布到主题模板，可保留，在途消息有界）。
+- **完成标准**：fit 的 `sync/mqtt` 测试移植后针对进程内 broker 通过；在基准主机上以 3.1.1 和 5 与 Mosquitto 2
+  和 EMQX 5 互通：流水线被杀期间发布的 QoS 1 消息在重启后全部到达，QoS 2 每条一次。
+- **涉及**：`akit-sync-mqtt`（新）、`akit-config`（`sync/mqtt.rs`）、`akit`、`tests/compat`、`docs/reference`。
+- **fit**：`sync/mqtt`；I214。
+- **状态**：计划中。

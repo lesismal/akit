@@ -3088,3 +3088,143 @@ iterations port the harness and leave the runs to those tasks.
 - **fit**: `sync/job.go`, `sync/connector.go` (`Chunker`, `ParallelSink`), `internal/cron`,
   `cli/sync.go`; I167.
 - **Status**: done (2026-11-30); see the progress log.
+
+### The message systems' network (I191 to I205)
+
+The message systems' sources and sinks reach their servers through one client layer of akit's,
+`akit-sync-net`, written for them first and shared by their crates: a TCP or TLS connection
+dialled by the role's akio engine (`Registry::engine`; an engine of the crate's own in tests),
+with happy eyeballs and a connect timeout; its I/O thread only appends what arrives to the
+connection's inbox, bounded, and holds the connection's reads past a mark until the connector's
+thread has taken what is there (rule 8); the connector's thread (a pipeline's, never an I/O
+thread) writes requests and parses replies from the inbox within a deadline, and a `Ctx` that ends
+interrupts the wait. akit-tls's Redis client (I62) works this way; this is it, made general. Each
+protocol's wire is written in Rust in its crate, as fit writes its own (no drivers, no async
+runtime, rule 16). Interop runs on the benchmark host in Docker, in a directory of its own, under
+the host's lock rules; unit tests run against in-process fakes of each server, as fit's do.
+
+### I191 Sync VI: a Kafka client
+
+- **Do**: fit's I184 in `akit-sync-kafka`'s `wire`: the non-flexible API versions fit speaks
+  (Produce 3–8, Fetch 4–11, ListOffsets 1–5, Metadata 1–8, CreateTopics 2–4, DeleteTopics 1–3,
+  SaslHandshake 1, SaslAuthenticate 1, ApiVersions 0), the highest both sides speak picked at
+  connect; record batches v2 with gzip, snappy, lz4 and zstd (akio's codecs where akio has them,
+  an akio API request where it does not); SASL PLAIN and SCRAM-SHA-256/512, TLS; leaders followed
+  by retrying with fit's backoff; the Java client's murmur2 partitioner; one connection per broker
+  for produce, metadata and offsets and one for fetches; responses bounded (`max_response_bytes`),
+  decompression bounded before it allocates. Not a consumer group: offsets are the checkpoint's.
+- **Done when**: fit's `sync/kafka/wire` tests pass ported, against an in-process fake cluster;
+  interop with Kafka 3.9 (three KRaft brokers) and Redpanda in Docker on the benchmark host: every
+  compression both ways, SASL and TLS, a leader stopped mid-fetch and mid-produce losing nothing.
+- **Touches**: `akit-sync-kafka` (new), `akit-sync-net` (new).
+- **fit**: `sync/kafka/wire`; I184.
+- **Status**: in progress (2026-11-30).
+
+### I192 Sync VII: Kafka as a source and a sink; TiDB through TiCDC
+
+- **Do**: fit's I185: the source `kafka` (topics and partitions from the checkpoint's offsets,
+  `{"offsets": {topic: {partition: next}}}` on the last record of each message, a message's records
+  a transaction; `start`, `offset_reset`, committed messages only by default, partitions added found
+  each minute, lag reported; a job stops at each partition's end as it was when it started), the sink
+  `kafka` (the record's key as the message key, murmur2's partition, keyless records of a batch to
+  one partition, batches of `max_batch_bytes`, `acks: "all"`, `compression: "lz4"`, tombstones for
+  keyed deletes, `MESSAGE_TOO_LARGE` split then failed for good), and the codecs `raw`,
+  `canal_json`, `debezium` and `ticdc_simple`, fit's byte for byte; the source `tidb` (TiCDC's
+  changefeed to Kafka, and the snapshot over the MySQL protocol at a TS) once the MySQL client
+  (I179) is on main.
+- **Done when**: fit's `sync/kafka` tests pass ported, against the fake cluster; fit's TiCDC
+  testdata decodes as fit's does; interop on the benchmark host: a Kafka-to-Kafka copy of keyed
+  messages across kills keeps each key's order and loses nothing, on Kafka and Redpanda; records
+  through the sink and back through the source in each codec.
+- **Touches**: `akit-sync-kafka`, `akit-config` (`sync/kafka.rs`), `akit`, `tests/compat`,
+  `docs/reference`.
+- **fit**: `sync/kafka`, `sync/tidb`; I185.
+- **Status**: planned.
+
+### I193 Sync VIII: Redis as a source and a sink
+
+- **Do**: fit's I186: a RESP2 and RESP3 client in `akit-sync-redis` (`HELLO 3 AUTH ... SETNAME`,
+  falling back to RESP2 and `AUTH`, `SELECT`, TLS, pipelining, every RESP3 type, attributes
+  skipped, pushes dropped, replies bounded: a string 64 MiB, 1<<20 elements and 256 MiB a reply,
+  8 deep), one connection for the source and one for the sink, dialled at first use and again after
+  it breaks. The source `redis` reads streams with `XREAD` after the checkpoint's IDs
+  (`{"streams": {...}}` on every record), `snapshot` `initial` or `never`, `form` `fields` or
+  `record`; the sink `redis` writes `XADD` to a stream from the namespace (`entry_id` `auto` or
+  `key`, an ID at or below the stream's top counted as written) or one key per record (`SET` of
+  `json` or `record`, `hash` as `MULTI`/`DEL`/`HSET`/`PEXPIRE`/`EXEC`, `DEL` on a delete, `ttl`),
+  pipelined up to `max_pipeline`; fit's list of retried server errors; fit's defaults.
+- **Done when**: fit's `sync/redis` and `sync/redis/wire` tests pass ported, against an
+  in-process fake; interop with Redis 7 and Valkey 8 in Docker on the benchmark host: a stream
+  copied across kills holds every entry once with `entry_id: "key"`.
+- **Touches**: `akit-sync-redis` (new), `akit-sync-net`, `akit-config` (`sync/redis.rs`), `akit`,
+  `tests/compat`, `docs/reference`.
+- **fit**: `sync/redis`; I186.
+- **Status**: in progress (2026-11-30).
+
+### I202 Sync XVII: RabbitMQ as a source and a sink
+
+- **Do**: fit's I211: an AMQP 0-9-1 client in `akit-sync-rabbitmq` (negotiation, PLAIN and
+  EXTERNAL, TLS, heartbeats, `connection.blocked`, `channel.flow`, `basic.qos`, consume, ack and
+  nack, publisher confirms, `basic.return`, frames bounded by `frame_max` and bodies by
+  `max_message_bytes`); the source `rabbitmq` (queues consumed with a prefetch, each delivery
+  acknowledged once every sink has it, the broker's position, a stream queue's offset in the
+  checkpoint), the sink `rabbitmq` (publish to an exchange with a routing key template,
+  persistent, a batch confirmed before it is acknowledged, a message ID from the record's
+  position).
+- **Done when**: fit's `sync/rabbitmq` tests pass ported against an in-process broker; interop with
+  RabbitMQ 3.13 and 4.1 in Docker on the benchmark host: a quorum queue drained across kills loses
+  nothing, a stream queue resumes from its offset, confirms hold a batch over TLS.
+- **Touches**: `akit-sync-rabbitmq` (new), `akit-config` (`sync/rabbitmq.rs`), `akit`,
+  `tests/compat`, `docs/reference`.
+- **fit**: `sync/rabbitmq`; I211.
+- **Status**: planned.
+
+### I203 Sync XVIII: NATS JetStream as a source and a sink
+
+- **Do**: fit's I212: a NATS client in `akit-sync-nats` (the text protocol, TLS, token, user and
+  password, NKey and JWT credentials signed with Ed25519, reconnects across the servers and INFO's
+  `connect_urls`, lame duck mode, keep-alive; JetStream's API over its subjects); the source `nats`
+  (a durable pull consumer, created when asked, messages acknowledged once the sinks have them, the
+  stream sequence in the record and the checkpoint; core subjects at most once); the sink `nats`
+  (JetStream publish with `Nats-Msg-Id` from the record's position; core publish as an option).
+- **Done when**: fit's `sync/nats` tests pass ported against an in-process server; interop with
+  nats-server 2.10 and 2.11, three JetStream nodes, on the benchmark host: a stream copied across
+  kills and a node's restart ends equal; a batch sent twice is stored once.
+- **Touches**: `akit-sync-nats` (new), `akit-config` (`sync/nats.rs`), `akit`, `tests/compat`,
+  `docs/reference`.
+- **fit**: `sync/nats`; I212.
+- **Status**: planned.
+
+### I204 Sync XIX: Apache Pulsar as a source and a sink
+
+- **Do**: fit's I213: Pulsar's binary protocol in `akit-sync-pulsar` (its protobuf commands encoded
+  by hand; lookup with redirects and the proxy, partitioned metadata, producers, readers and
+  subscriptions, flow permits, batches, LZ4, zlib, zstd and snappy, TLS and tokens, keep-alive);
+  the source `pulsar` (a reader per partition from the checkpoint's message IDs, or a durable
+  subscription acknowledged cumulatively after the sinks); the sink `pulsar` (sequence IDs from the
+  record's position with broker deduplication, the key for routing, batched).
+- **Done when**: fit's `sync/pulsar` tests pass ported against an in-process broker; interop with
+  Pulsar 3.0 and 4.0 standalone on the benchmark host: a partitioned topic copied across kills ends
+  with every message, each key's in order; a batch sent twice is stored once with deduplication.
+- **Touches**: `akit-sync-pulsar` (new), `akit-config` (`sync/pulsar.rs`), `akit`, `tests/compat`,
+  `docs/reference`.
+- **fit**: `sync/pulsar`; I213.
+- **Status**: planned.
+
+### I205 Sync XX: MQTT as a source and a sink
+
+- **Do**: fit's I214 and its follow-up: an MQTT 3.1.1 and 5 client in `akit-sync-mqtt` (TLS, user
+  and password, keep-alive, clean start or a session with its expiry, QoS 0, 1 and 2, topic filters
+  and `$share`, version 5's properties both ways, topic aliases, receive maximum, packet size and
+  in-flight bounds, will, `UNSUBSCRIBE`, enhanced authentication with SCRAM-SHA-1/256/512); the
+  source `mqtt` (subscriptions in a persistent session, QoS 1 and 2 acknowledged only once the
+  sinks have them, the topic as the namespace, the filters subscribed in the position, those
+  dropped from `topics` unsubscribed); the sink `mqtt` (publish to a topic template at a QoS,
+  retain, in-flight bounded).
+- **Done when**: fit's `sync/mqtt` tests pass ported against an in-process broker; interop with
+  Mosquitto 2 and EMQX 5 in 3.1.1 and 5 on the benchmark host: QoS 1 messages published while the
+  pipeline is killed all arrive after its restart, QoS 2 once each.
+- **Touches**: `akit-sync-mqtt` (new), `akit-config` (`sync/mqtt.rs`), `akit`, `tests/compat`,
+  `docs/reference`.
+- **fit**: `sync/mqtt`; I214.
+- **Status**: planned.
