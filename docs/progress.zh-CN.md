@@ -24,6 +24,28 @@
 
 ## 日志
 
+### 2026-11-30：I184，PostgreSQL 客户端
+
+- 同 fit 的 I177，在新 crate `akit-sync-postgres` 的模块 `wire` 中，基于 `akit-sync-net` 的 `Io`：带参数的
+  启动；`SSLRequest` 之后基于 akio `BlockingTls`（A328）的 TLS，`sslmode` 为 `disable`、`prefer`、`require`、
+  `verify-ca`（用 akio-x509 检查证书链而不检查名称，akio 的校验器无法单独略去名称检查）和 `verify-full`（使用
+  TLS 时的默认）；带通道绑定（`tls-server-end-point`，按证书签名选散列，取自 `BlockingTls` 报告的对端证书链；
+  Ed25519 证书没有散列：`prefer` 下跳过，`require` 下报错）和不带通道绑定的 SCRAM-SHA-256；MD5 除非启用否则
+  拒绝；简单和扩展查询协议、命名语句、事务状态；`COPY FROM STDIN` 和 `COPY TO`；复制连接的命令
+  （`IDENTIFY_SYSTEM`、导出快照的槽、用 `pgoutput` `START_REPLICATION`、standby 状态及其结束）；类型转为
+  akit-sync 的值（`numeric` 为 `Decimal`，`json` 和 `jsonb` 为 `Json`，`date` 为 `Date`，时间戳为 UTC；无穷和
+  `uuid` 为字符串）。
+- 与 fit 的不同：连接在连接时取一个 `Ctx`，它能结束任何调用（在单独的连接上发送 CancelRequest，至多 5 秒）；
+  `Config.timeout`（60 秒，同 fit 的 MySQL 客户端）约束每次等待服务端，符合规则 10，超时的等待取消查询并中断
+  连接；行和复制借用连接，因此除复制流外忙检查由编译器完成；至多保留 256 个参数状态；standby 状态在两次接收
+  之间发送，从不与接收并行。
+- 测试：移植 fit 的 `sync/postgres/wire` 测试，针对进程内模拟服务器（带 TLS、SCRAM 服务端和通道绑定，用
+  akio-x509 生成的 P-256 和 Ed25519 证书）；`tests/interop.rs` 和 `tests/sync/postgres.sh`（fit 的
+  `test/sync/postgres.sh` 和 `postgres_test.go`）：基准主机 Docker 中的 PostgreSQL 13 至 17，每种常见类型经扩展
+  协议往返，`COPY` 一百万行，带与不带通道绑定的 SCRAM 和每种 `sslmode`，推进 `confirmed_flush_lsn` 的复制命令，
+  取消；全部通过。互通测试发现了 `akit-sync-net` 中的一个竞争（服务端应答并关闭后的写入在读到应答之前失败），
+  已在那里修复。
+
 ### 2026-11-30：I180，MySQL binlog：事件和值
 
 - 同 fit 的 I173，在新 crate `akit-sync-mysql` 的模块 `binlog` 中：整事件的 `Decoder`，保留格式描述和表映射

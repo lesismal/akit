@@ -2691,6 +2691,7 @@ TLS 是基于流的 akio `BlockingTls`（A328，akio 的 ADR-201，自 `1174dbf2
   经扩展协议往返，`COPY` 一百万行，带与不带通道绑定的 SCRAM。
 - **涉及**：`akit-sync-postgres`（新）、`akit-sync-net`。
 - **fit**：`sync/postgres/wire`；I177。
+- **状态**：done（2026-11-30）；见进度日志。
 
 ### I185 同步 VI h：PostgreSQL 作为源
 

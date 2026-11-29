@@ -3259,6 +3259,7 @@ fit's do. fit's decisions pending review in each section bind as they stand.
   SCRAM with and without channel binding.
 - **Touches**: `akit-sync-postgres` (new), `akit-sync-net`.
 - **fit**: `sync/postgres/wire`; I177.
+- **Status**: done (2026-11-30); see the progress log.
 
 ### I185 Sync VI h: PostgreSQL as a source
 

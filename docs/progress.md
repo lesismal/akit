@@ -25,6 +25,35 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: I184, a PostgreSQL client
+
+- As fit's I177, in a new crate, `akit-sync-postgres`, its module `wire`, on `akit-sync-net`'s
+  `Io`: startup with its parameters; TLS after `SSLRequest` on akio's `BlockingTls` (A328), with
+  `sslmode` `disable`, `prefer`, `require`, `verify-ca` (the chain checked with akio-x509 without
+  the name, which akio's verifier cannot leave out alone) and `verify-full` (the default where TLS
+  is used); SCRAM-SHA-256 with channel binding (`tls-server-end-point`, the hash by the
+  certificate's signature, from the peer chain `BlockingTls` reports; an Ed25519 certificate has
+  none: skipped under `prefer`, an error under `require`) and without; MD5 refused unless enabled;
+  the simple and extended query protocols, named statements, transaction status; `COPY FROM
+  STDIN` and `COPY TO`; the replication connection's commands (`IDENTIFY_SYSTEM`, slots that
+  export a snapshot, `START_REPLICATION` with `pgoutput`, standby status, its end); types as
+  akit-sync's values (`numeric` a `Decimal`, `json` and `jsonb` `Json`, `date` a `Date`,
+  timestamps in UTC; the infinities and `uuid` strings).
+- Differences from fit: a connection takes one `Ctx` when it connects, which ends any call (a
+  CancelRequest sent on a connection of its own, at most 5 s); `Config.timeout` (60 s, as fit's
+  MySQL client) bounds every wait for the server, as rule 10 asks, and a wait past it cancels the
+  query and breaks the connection; rows and a copy borrow the connection, so the busy check is
+  the compiler's but for a replication stream; 256 parameter statuses kept at most; a standby
+  status is sent between receives, never beside one.
+- Tests: fit's `sync/postgres/wire` tests ported against an in-process fake server (with TLS,
+  SCRAM's server side and channel binding, P-256 and Ed25519 certificates made by akio-x509);
+  `tests/interop.rs` and `tests/sync/postgres.sh` (fit's `test/sync/postgres.sh` and
+  `postgres_test.go`): PostgreSQL 13 to 17 in Docker on the benchmark host, every common type
+  through the extended protocol, a million rows by `COPY`, SCRAM with and without channel binding
+  and each `sslmode`, the replication commands moving `confirmed_flush_lsn`, a cancel; all pass.
+  The interop found a race in `akit-sync-net` (a write after the server answered and closed
+  failed before the answer was read), fixed there.
+
 ### 2026-11-30: I180, the MySQL binlog: events and values
 
 - As fit's I173, in a new crate, `akit-sync-mysql`, its module `binlog`: a `Decoder` of whole
