@@ -146,7 +146,10 @@ fn api_error(e: &ApiError) -> Response {
         ApiError::NotFound => 404,
         ApiError::Exists(_) | ApiError::CannotCheck => 409,
         ApiError::TooMany => 429,
-        ApiError::Busy | ApiError::NotRunning | ApiError::TooManySubscribers => 503,
+        ApiError::Busy
+        | ApiError::NotRunning
+        | ApiError::TooManySubscribers
+        | ApiError::TooManyTemporary => 503,
         ApiError::BadRequest(_) => 400,
         ApiError::Fetch(_) => 502,
         ApiError::NotSupported(_) => 501,

@@ -20,7 +20,7 @@ use akit_roles::host::Manager;
 
 use super::{AddRequest, ApiError, CLIENT, ClientApi, Source};
 
-fn data(n: usize, seed: u32) -> Vec<u8> {
+pub(crate) fn data(n: usize, seed: u32) -> Vec<u8> {
     let mut x = seed | 1;
     (0..n)
         .map(|_| {
@@ -33,11 +33,11 @@ fn data(n: usize, seed: u32) -> Vec<u8> {
 }
 
 /// JSON without its whitespace.
-fn compact(s: &str) -> String {
+pub(crate) fn compact(s: &str) -> String {
     s.split_whitespace().collect()
 }
 
-fn tmp(name: &str) -> PathBuf {
+pub(crate) fn tmp(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("akit-bt-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
@@ -45,13 +45,13 @@ fn tmp(name: &str) -> PathBuf {
 }
 
 /// The client listening on port 0: where it listens is asked (`ClientApi::listen_addr`).
-const ANY: &str = "127.0.0.1:0";
+pub(crate) const ANY: &str = "127.0.0.1:0";
 
 /// The role on an engine of the test's own, which the client joins (akio's A283) as it joins the
 /// listeners' engine under `akit run`: UDP threads for its socket, client threads for URLs.
-struct Env {
-    engine: Arc<akio::Engine>,
-    roles: Manager,
+pub(crate) struct Env {
+    pub(crate) engine: Arc<akio::Engine>,
+    pub(crate) roles: Manager,
     dir: PathBuf,
 }
 
@@ -83,7 +83,7 @@ pub(crate) fn engine() -> Arc<akio::Engine> {
 }
 
 impl Env {
-    fn start(dir: &Path, listen: &str, extra: &str) -> Env {
+    pub(crate) fn start(dir: &Path, listen: &str, extra: &str) -> Env {
         // Client threads for .torrent URLs, UDP threads for the client's socket.
         let engine = engine();
         let mut env = Env {
@@ -95,7 +95,7 @@ impl Env {
         env
     }
 
-    fn apply(&mut self, listen: &str, extra: &str) -> Result<(), String> {
+    pub(crate) fn apply(&mut self, listen: &str, extra: &str) -> Result<(), String> {
         let doc = member(&self.dir, listen, extra);
         let config = akit_config::from_json(&doc, None).unwrap_or_else(|e| panic!("{doc}\n{e}"));
         let errs = self.roles.apply(&config);
@@ -106,16 +106,16 @@ impl Env {
         }
     }
 
-    fn api(&self) -> ClientApi {
+    pub(crate) fn api(&self) -> ClientApi {
         ClientApi::of(&self.roles.api(super::ID).unwrap()).unwrap()
     }
 
-    fn downloads(&self) -> PathBuf {
+    pub(crate) fn downloads(&self) -> PathBuf {
         self.dir.join("data").join("downloads")
     }
 }
 
-fn wait_for(what: &str, secs: u64, mut cond: impl FnMut() -> bool) {
+pub(crate) fn wait_for(what: &str, secs: u64, mut cond: impl FnMut() -> bool) {
     let deadline = Instant::now() + Duration::from_secs(secs);
     while !cond() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");

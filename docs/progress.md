@@ -20,9 +20,48 @@ done and where the work differs from the plan.
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
-| BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I156 (publishing) and I157 (the Admin API, events, `akit bt`, metrics) done, on akio's A283–A288 since `4e6ee715`; I155 (`bt_stream`), I158 (the pages) and I159 (RSS, the shared store; passkeys done) to do |
+| BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing) and I157 (the Admin API, events, `akit bt`, metrics) done, on akio's A283–A288 since `4e6ee715`; I158 (the pages) and I159 (RSS, the shared store; passkeys done) to do |
 
 ## Log
+
+### 2026-11-29: I155, `bt_stream`
+
+- As fit's I200 (`handler/btstream`) on akio's A287: the handler `bt_stream`
+  (`akit_bittorrent::client::stream`, akit-config's `BtStream` with fit's params, checks and
+  defaults) serves a file of a torrent of the client role by `<prefix><info hash>/<path>`, by its
+  index, or the largest, with Range (one range; several, malformed or of another unit answer the
+  whole file), `If-None-Match`, `If-Range`, HEAD, 416, fit's Content-Types, `cache_control` and
+  `cors`; `auth` is a `media_auth` policy (`play` on `bt/<info hash>`, a signed URL for
+  `<prefix><info hash>/`). A request takes a slot of `max_streams` (503 past it) and is detached
+  to akio's logical pool, where the role's API is called, a magnet link's info waited for
+  (`Torrent::wait_metadata`, `info_timeout`) and the file picked; the body is read 64 KiB at a
+  time by akio-bittorrent's `Reader` (its pieces first, `readahead_bytes` after), each read
+  completing on the client's disk pool and written without waiting, the next waiting for the
+  client's queue to drain past 64 KiB (`BodyStream::on_drain`): no thread waits on a client or a
+  piece. A read waits at most `read_timeout` (akio's timer): 504 before the body, cut after.
+- `magnet` (which needs `auth` and `publish` on `bt/<info hash>`): a URL whose `magnet` query is
+  a magnet link of the path's torrent adds it temporary (`ClientApi::add_temporary`, marked
+  `temporary` in `torrents.json` as fit marks it): it downloads only the files streamed (fib's
+  priorities, A287), is never queued, is bounded by `max_temporary` (503) and
+  `max_temporary_bytes` (507, removed), and is removed with its data `temporary_ttl` after its
+  last stream ended, by the role's manager (the streams of each torrent are counted in the role,
+  `ClientApi::hold`), and at start. A torrent added by hand after is kept as any other.
+- Where it differs from fit: a reload leaves the streams running until they end (akit's handlers
+  have no drain; the old config is held by them meanwhile), where fit's `Drain` ends them; the
+  linger is looked at by the manager's second-long look, not a timer of each torrent's; a client
+  that stops reading is cut by the engine's write timeout (`limits.write_stall_timeout`), which
+  akio applies to every connection.
+- Tests: `client::stream::tests` (fit's `TestRangeWhileDownloading`, `TestServing`,
+  `TestRoleNotRunning`, `TestCutConnection`, `TestMaxStreams`, `TestReadTimeout`,
+  `TestTemporaryLifecycle`, `TestTemporaryBytes`, `TestParseRange`, `TestNoneMatchAndTypes`);
+  akit-config's `bt_stream_params` (fit's `TestProvisionErrors`); the gate's samples, its report
+  (`examples/bittorrent` no longer refused for `bt_stream`), the reference and the v1 freeze's
+  additions. Not ported: `TestSlowReader`'s count of the bytes handed on (the handler keeps the
+  count, `sent`, but no test reads it), `TestAuth` (the policy's checks are `media_auth`'s,
+  tested there), the drain tests.
+- Benchmark: the BitTorrent row of the dev plan's benchmark table now names `bt_stream`, not
+  benchmarked: a file streamed whole and by ranges against fit and nginx, a range while
+  downloading, 1,000 slow clients.
 
 ### 2026-11-29: I154b, the client's access and connection limits
 

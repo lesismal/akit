@@ -1670,3 +1670,18 @@ bittorrent.client.limits.max_conns
 bittorrent.client.limits.max_half_open
 bittorrent.client.categories[].limits.max_conns
 bittorrent.client.categories[].limits.upload_slots
+# I155: the bt_stream handler (akit-bittorrent), a torrent's file streamed while it downloads.
+routes[].handler<bt_stream>
+routes[].handler<bt_stream>.params
+routes[].handler<bt_stream>.params.prefix
+routes[].handler<bt_stream>.params.auth
+routes[].handler<bt_stream>.params.max_streams
+routes[].handler<bt_stream>.params.read_timeout
+routes[].handler<bt_stream>.params.readahead_bytes
+routes[].handler<bt_stream>.params.magnet
+routes[].handler<bt_stream>.params.info_timeout
+routes[].handler<bt_stream>.params.max_temporary
+routes[].handler<bt_stream>.params.max_temporary_bytes
+routes[].handler<bt_stream>.params.temporary_ttl
+routes[].handler<bt_stream>.params.cache_control
+routes[].handler<bt_stream>.params.cors

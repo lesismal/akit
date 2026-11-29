@@ -30,7 +30,7 @@ pub(super) fn unregister(key: usize, shared: &Arc<Shared>) {
     lock(&BOARD).retain(|(k, w)| !(*k == key && w.ptr_eq(&Arc::downgrade(shared))));
 }
 
-fn shared_of(key: usize) -> Option<Arc<Shared>> {
+pub(super) fn shared_of(key: usize) -> Option<Arc<Shared>> {
     lock(&BOARD)
         .iter()
         .find(|(k, _)| *k == key)

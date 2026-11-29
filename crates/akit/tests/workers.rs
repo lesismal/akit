@@ -369,6 +369,9 @@ fn cases(w: &World) -> Vec<Case> {
             503,
             true,
         ),
+        // I155: bt_stream answers 404 at once for a path with no torrent; its slow parts (the
+        // pieces, the client's drain) are akit-bittorrent's `client::stream::tests`.
+        handler("bt_stream", r#"{"module": "bt_stream"}"#.into(), 404, true),
         // The streaming role's handlers (I123), without the role: answered at once, as fit's
         // (no stream in the path, and the role not running). Their slow part, a bcrypt check
         // with the request suspended, is akit-media's `tests/guard.rs`.

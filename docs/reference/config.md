@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1379** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 205 objects akit reads, each has its table below.
+akit reads **1393** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 206 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -3498,7 +3498,7 @@ the same way, its params checked by the module.
 | Module | Status |
 | --- | --- |
 | `bt_publish` | supported: [params](#cfg-routes-handler-bt-publish-params) |
-| `bt_stream` | **not supported yet**: refused by name |
+| `bt_stream` | supported: [params](#cfg-routes-handler-bt-stream-params) |
 | `bt_tracker` | supported: [params](#cfg-routes-handler-bt-tracker-params) |
 | `fastcgi` | supported: [params](#cfg-routes-handler-fastcgi-params) |
 | `forward_proxy` | supported: [params](#cfg-routes-handler-forward-proxy-params) |
@@ -3690,6 +3690,46 @@ route torrents { match { path /torrents/* }; handler bt_publish { publish releas
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `publish` | list of string |  | The publish entries of the bittorrent.client served, by name; a name the client has not is listed in the index with its error. Every entry when left out. |
+<!-- END GENERATED -->
+
+### `bt_stream`
+
+A file of a torrent of the [`bittorrent.client`](#cfg-bittorrent-client), served with Range while
+it downloads, so that a browser or a player plays it as it streams in (I155):
+`<prefix><info hash>/<file path>` (the path as the torrent lists it, its name first),
+`<prefix><info hash>/<file index>`, or `<prefix><info hash>/` for the torrent's largest file. A
+range's pieces are asked for before any other, the next `readahead_bytes` after them, and a read
+waits at most `read_timeout` for them: 504 before the body began, the body cut after. With
+`magnet` (which needs `auth`, its `publish` on `bt/<info hash>`), a URL whose `magnet` query is a
+magnet link of the path's torrent adds it on the fly, temporary: it downloads only the files
+streamed, `max_temporary` and `max_temporary_bytes` bound such torrents, and it is removed with
+its data `temporary_ttl` after its last stream ended. 503 while the client does not run, or past
+`max_streams`.
+
+```fit
+listener web :8080
+media_auth site { public play; tokens studio { token 0123456789abcdef-studio; publish bt/* } }
+
+route films { match { path /bt/* }; handler bt_stream { auth site; magnet true } }
+```
+
+<!-- BEGIN GENERATED: routes[].handler<bt_stream>.params -->
+<a id="cfg-routes-handler-bt-stream-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `auth` | string |  | The media_auth policy every request must satisfy, play on the stream bt/<info hash>: a bearer token, Basic, the token query parameter or the fit_media_token cookie, or, with the policy's url_signing, a URL signed for <prefix><info hash>/. Adding a torrent by magnet link takes publish on the same stream as well. Everyone may play when left out; magnet needs it. |
+| `cache_control` | string |  | Sent as Cache-Control with every file. None when left out. |
+| `cors` | string |  | Sent as Access-Control-Allow-Origin, as "*", for players on other origins. None when left out. |
+| `info_timeout` | duration | `"60s"` | How long a request waits for the info of a torrent added from a magnet link to arrive from peers; past it the answer is 504. 60s when left out. |
+| `magnet` | boolean |  | Lets a request add the torrent its path names when the role does not have it, from the magnet link in its magnet query parameter, which must be of that torrent: /bt/<info hash>/?magnet=<link>, escaped. Such torrents are temporary: they download only the files streamed, are bounded by max_temporary and max_temporary_bytes, and are removed with their data temporary_ttl after their last stream ended, and when akit starts. Needs auth, whose publish on bt/<info hash> the request must have. Off when left out. |
+| `max_streams` | integer, 0 or more | `32` | The most responses the handler streams at once, each with a thread of its own while it reads; past it a request is answered 503. At most 4096. 32 when left out or 0. |
+| `max_temporary` | integer, 0 or more | `4` | The most temporary torrents, added by magnet link on the fly, the role holds at once; past it adding one is answered 503. At most 1000. 4 when left out or 0. |
+| `max_temporary_bytes` | integer, 0 or more | `17179869184` | The most bytes the temporary torrents may want of the disk together: a torrent whose files streamed would take it past this is answered 507, and removed when it was just added. 16 GiB when left out or 0. |
+| `prefix` | string | `"/bt/"` | The part of the path before a torrent's info hash: with /bt/, /bt/<info hash>/<file path> is a file of the torrent by its path as the torrent lists it, its name first, /bt/<info hash>/<n> its file of index n, and /bt/<info hash>/ its largest file. The info hash is the bittorrent.client role's torrent ID, 40 hex digits. /bt/ when left out. |
+| `read_timeout` | duration | `"60s"` | How long a read waits for the piece it needs to arrive: past it a response not begun is answered 504, and one begun is cut short. 60s when left out. |
+| `readahead_bytes` | integer, 0 or more | `8388608` | How far past what a response reads the pieces are fetched before all others, nearest first. 64 KiB to 256 MiB. 8 MiB when left out or 0. |
+| `temporary_ttl` | duration | `"10m"` | How long a temporary torrent stays after its last stream ended, for the next range a player asks: then it is removed with its data. At most 7 days. 10m when left out. |
 <!-- END GENERATED -->
 
 ### `bt_tracker`

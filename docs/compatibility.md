@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 1379 supported.
+3821 fields in 121 sections, at fit `7daee573`; 1393 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -411,7 +411,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`bittorrent`](#fields-bittorrent) | 160 | 117 | 43 |
 | [`engine`](#fields-engine) | 11 | 8 | 3 |
 | [`http.handlers/bt_publish`](#fields-http-handlers-bt-publish) | 3 | 3 | 0 |
-| [`http.handlers/bt_stream`](#fields-http-handlers-bt-stream) | 14 | 0 | 14 |
+| [`http.handlers/bt_stream`](#fields-http-handlers-bt-stream) | 14 | 14 | 0 |
 | [`http.handlers/bt_tracker`](#fields-http-handlers-bt-tracker) | 2 | 2 | 0 |
 | [`http.handlers/fastcgi`](#fields-http-handlers-fastcgi) | 18 | 18 | 0 |
 | [`http.handlers/forward_proxy`](#fields-http-handlers-forward-proxy) | 8 | 8 | 0 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 1379 | 2442 |
+| **Total** | 3821 | 1393 | 2428 |
 
 <a id="fields-access"></a>
 
@@ -934,20 +934,20 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `routes[].handler<bt_stream>` | `module` | not supported yet |
-| `routes[].handler<bt_stream>.params` | `object` | not supported yet |
-| `routes[].handler<bt_stream>.params.auth` | `string` | not supported yet |
-| `routes[].handler<bt_stream>.params.cache_control` | `string` | not supported yet |
-| `routes[].handler<bt_stream>.params.cors` | `string` | not supported yet |
-| `routes[].handler<bt_stream>.params.info_timeout` | `duration` | not supported yet |
-| `routes[].handler<bt_stream>.params.magnet` | `boolean` | not supported yet |
-| `routes[].handler<bt_stream>.params.max_streams` | `integer` | not supported yet |
-| `routes[].handler<bt_stream>.params.max_temporary` | `integer` | not supported yet |
-| `routes[].handler<bt_stream>.params.max_temporary_bytes` | `integer` | not supported yet |
-| `routes[].handler<bt_stream>.params.prefix` | `string` | not supported yet |
-| `routes[].handler<bt_stream>.params.read_timeout` | `duration` | not supported yet |
-| `routes[].handler<bt_stream>.params.readahead_bytes` | `integer` | not supported yet |
-| `routes[].handler<bt_stream>.params.temporary_ttl` | `duration` | not supported yet |
+| `routes[].handler<bt_stream>` | `module` | supported |
+| `routes[].handler<bt_stream>.params` | `object` | supported |
+| `routes[].handler<bt_stream>.params.auth` | `string` | supported |
+| `routes[].handler<bt_stream>.params.cache_control` | `string` | supported |
+| `routes[].handler<bt_stream>.params.cors` | `string` | supported |
+| `routes[].handler<bt_stream>.params.info_timeout` | `duration` | supported |
+| `routes[].handler<bt_stream>.params.magnet` | `boolean` | supported |
+| `routes[].handler<bt_stream>.params.max_streams` | `integer` | supported |
+| `routes[].handler<bt_stream>.params.max_temporary` | `integer` | supported |
+| `routes[].handler<bt_stream>.params.max_temporary_bytes` | `integer` | supported |
+| `routes[].handler<bt_stream>.params.prefix` | `string` | supported |
+| `routes[].handler<bt_stream>.params.read_timeout` | `duration` | supported |
+| `routes[].handler<bt_stream>.params.readahead_bytes` | `integer` | supported |
+| `routes[].handler<bt_stream>.params.temporary_ttl` | `duration` | supported |
 
 <a id="fields-http-handlers-bt-tracker"></a>
 

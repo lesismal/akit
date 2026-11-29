@@ -1049,6 +1049,21 @@ config	added	supported	bittorrent.client.categories[].limits.upload_slots
 config	added	supported	bittorrent.client.disk_queue_bytes
 config	added	supported	bittorrent.client.limits.max_conns
 config	added	supported	bittorrent.client.limits.max_half_open
+config	added	supported	routes[].handler<bt_stream>
+config	added	supported	routes[].handler<bt_stream>.params
+config	added	supported	routes[].handler<bt_stream>.params.auth
+config	added	supported	routes[].handler<bt_stream>.params.cache_control
+config	added	supported	routes[].handler<bt_stream>.params.cors
+config	added	supported	routes[].handler<bt_stream>.params.info_timeout
+config	added	supported	routes[].handler<bt_stream>.params.magnet
+config	added	supported	routes[].handler<bt_stream>.params.max_streams
+config	added	supported	routes[].handler<bt_stream>.params.max_temporary
+config	added	supported	routes[].handler<bt_stream>.params.max_temporary_bytes
+config	added	supported	routes[].handler<bt_stream>.params.prefix
+config	added	supported	routes[].handler<bt_stream>.params.read_timeout
+config	added	supported	routes[].handler<bt_stream>.params.readahead_bytes
+config	added	supported	routes[].handler<bt_stream>.params.temporary_ttl
+
 
 
 config	added	supported	streaming.rtmp.max_message_bytes

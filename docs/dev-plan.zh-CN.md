@@ -258,7 +258,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | I153 | BitTorrent IV：通过 URL 和 `watch_dir` 添加、分类、队列、磁盘检查 | I152 | done |
 | I154 | BitTorrent V：`alt_speed` 时间表、单个种子的限制、客户端的 `access` 和连接限制（akio A284） | I152 | done |
 | I154b | BitTorrent V b：客户端的 `access`、其连接限制、种子的 `max_conns` 和 `upload_slots`，基于 akio 的 A284 | I154 | done |
-| I155 | BitTorrent VI：`bt_stream`，边下载边播放文件 | I152 | todo |
+| I155 | BitTorrent VI：`bt_stream`，边下载边播放文件 | I152 | done |
 | I156 | BitTorrent VII：把目录发布为种子，`bt_publish` | I152 | done |
 | I157 | BitTorrent VIII：Admin API 的 `/bittorrent/...`、事件、`akit bt`、指标 | I153 | done |
 | I158 | BitTorrent IX：客户端和 tracker 的页面 | I157, I109 | todo |
@@ -351,7 +351,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | 集群管理：管理端的轮询器和对成员的调用 | I132–I139c | 否 | 否（控制面） | 控制面（规则 24），但与数据面共用主机。同轮 A/B、交替进行：在每秒轮询 256 个替身成员（`max_concurrency` 8，各读 `/node` 和 `/status`）的管理端上跑 fixed 和 proxy 场景，与不轮询相比；在每秒被轮询的成员上跑，与未被轮询相比：每秒请求数和 p99 不应变化。记录：256 个成员一轮轮询的耗时；50 个成员、每批 10 个、门槛 5 s 的滚动发布从头到尾的耗时；有 256 个成员及其状态时管理端的内存。 |
 | 助手：模型调用和对话的流 | I160–I169 | 否 | 否（控制面） | 控制面（规则 24），但其模型调用和对话与监听器共用 engine。同轮 A/B、交替进行：在 4 个对话以模型替身所能的最快速度流式输出（其中一个浏览器读得慢）时跑 fixed 和 proxy 场景，与没有对话相比：每秒请求数和 p99 不应变化。记录：浏览器停止读取时一个对话的内存（受水位约束，待定决定第 102 行）；替身立即应答时对话首个事件的耗时；一个令牌在 `max_concurrent_calls` 下每秒的 MCP 调用数。 |
 | akio 请求替换掉的权宜实现（A12、A79、A45、A117、A30、A54、A29、A75、A78、A22、A170、A24、A49、A35、A148） | —（akio 请求） | 否 | 否（已实现，未测量） | 对照这些提交之前的 main，同一轮 A/B 测 fixed 和 proxy 场景，HTTP/1.1、h2c 和 h3：访问日志和指标走监听器的响应观察者（`set_observed`，不分配）对比装箱的过滤器，以及每个请求都调用 `limit_body`；代理在 HTTP/1.1 上按长度成帧的下载对比 chunked；第 4 层转发由 akio 的每连接空闲超时关闭对比 akit 的扫描（大量空闲连接）；sockmap 转发经 `akio::ebpf::Tunnel`（以 root 测 TCP 吞吐，同 I51b 一行）；健康检查探测负载走 `akio::timer::after_send` 对比 akit 原来的定时线程。 |
-| BitTorrent：客户端和 tracker | I151, I152 | no | no（尚未构建） | 对照 fit 的角色（fit 对 fit、akit 对 akit 以及混合），在回环地址上和两台主机之间：从一个做种者和从多个做种者下载一个种子的 MiB/s（TCP 和 uTP，加密和明文）、慢磁盘下磁盘池的队列、有和没有 resume 数据时重启到做种的时间、每个种子和每个 peer 的内存；tracker 在 100,000 个种子和 500,000 个 peer 下 HTTP 和 UDP 每秒的 announce 数及其内存；如 fit 的 I205 那样以 fit 的 `bench/bt.sh` 对照 anacrolix 和 libtorrent。 |
+| BitTorrent：客户端和 tracker、`bt_stream` | I151, I152, I154b, I155 | no | no（已实现，未测） | 对照 fit 的角色（fit 对 fit、akit 对 akit 以及混合），在回环地址上和两台主机之间：从一个做种者和从多个做种者下载一个种子的 MiB/s（TCP 和 uTP，加密和明文）、慢磁盘下磁盘池的队列、有和没有 resume 数据时重启到做种的时间、每个种子和每个 peer 的内存；tracker 在 100,000 个种子和 500,000 个 peer 下 HTTP 和 UDP 每秒的 announce 数及其内存；如 fit 的 I205 那样以 fit 的 `bench/bt.sh` 对照 anacrolix 和 libtorrent。 `bt_stream`（I155）：已下载种子的文件整体和按范围流式传输，以 MiB/s 和请求数/秒计，对比 fit 的 `bt_stream` 和提供同一文件的 nginx；边下载边播放的文件（缺少分片的范围的首字节时间，单个做种者）；1,000 个慢客户端占用的内存和槽位。 |
 | 监听器的调度：akio 的默认（epoll 上的工作窃取）对比事件循环 | —（akio 的 A303，决定 91） | 是（2026-11-28，`e3473df3`，[`bench/results/ab-scheduling-2026-11-28`](../bench/results/ab-scheduling-2026-11-28/report.md)） | 否 | 同一个二进制，`AKIO_DEFAULT_SCHEDULING=event-loops` 对比不设置，HTTP/1.1，交替 5 轮（`bench/ab.sh -env-a`）：工作窃取下 `static` 每秒请求少 6.0%（730k 对 776k，每一轮都如此），每个请求的 CPU 多 1.8%，p50 0.36 ms 对 0.16，但 p99 0.58 ms 对 1.25；代理每秒请求相当（+1.5%，在噪声内），每个请求的 CPU 多 18%（25.2 µs 对 21.4），p99 1.09 ms 对 3.83；匿名内存峰值相近（2.6–2.8 和 6.9–7.4 MiB）。akit 跟随 akio 的默认；这部分开销留给 akio 的工作窃取去降低，或由维护者选择事件循环。剩下：h2c 和 TLS，以及完整测试框架。 |
 
 ## M0 基础
@@ -2043,6 +2043,7 @@ fit 的 I196–I210（其 [BitTorrent 指南](https://github.com/lesismal/fit/bl
   路线之后）。
 - **涉及**：`akit-bittorrent`。
 - **fit**：`handler/btstream`；I200。
+- **状态**：done（2026-11-29）。见进度日志。流在重载后继续直到结束，而 fit 的 drain 会结束它们。
 
 ### I156 BitTorrent VII：发布
 

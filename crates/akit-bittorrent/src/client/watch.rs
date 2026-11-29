@@ -135,7 +135,7 @@ pub(crate) fn look(run: &mut Run) -> bool {
         };
         match source(&p)
             .map_err(ApiError::BadRequest)
-            .and_then(|src| run.add(src, req))
+            .and_then(|src| run.add(src, req, 0))
         {
             Ok(_) | Err(ApiError::Exists(_)) => {
                 changed = true;

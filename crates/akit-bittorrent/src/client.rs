@@ -31,6 +31,8 @@ pub(crate) mod pages;
 pub mod publish;
 pub mod publish_handler;
 pub(crate) mod state;
+pub mod stream;
+pub mod temporary;
 mod watch;
 
 use std::fmt;
@@ -128,6 +130,9 @@ pub enum ApiError {
     NotSupported(String),
     /// As many event subscribers as allowed listen already (fit's `ErrTooManySubscribers`).
     TooManySubscribers,
+    /// As many temporary torrents as `bt_stream` may add are held already (fit's
+    /// `ErrTooManyTemporary`, I155).
+    TooManyTemporary,
     /// The torrent's data cannot be checked now: a check runs, or it is not in the client
     /// (fit's `ErrCannotCheck`).
     CannotCheck,
@@ -149,6 +154,9 @@ impl fmt::Display for ApiError {
             ApiError::NotSupported(why) => write!(f, "bittorrent: {why}"),
             ApiError::TooManySubscribers => f.write_str(
                 "bittorrent: as many event subscribers as allowed are listening already",
+            ),
+            ApiError::TooManyTemporary => f.write_str(
+                "bittorrent: max_temporary torrents added by magnet link are held already",
             ),
             ApiError::CannotCheck => {
                 f.write_str("bittorrent: the torrent's data cannot be checked now")
@@ -276,6 +284,8 @@ pub struct Status {
     pub limits: Option<BitTorrentTorrentLimits>,
     /// What it goes by, its own over its category's, if any.
     pub effective_limits: Option<BitTorrentTorrentLimits>,
+    /// `bt_stream` added it on the fly (I155): removed once no stream reads it.
+    pub temporary: bool,
 }
 
 /// A torrent the role holds.
@@ -400,6 +410,9 @@ struct Shared {
     events: Arc<events::Hub>,
     /// What the metrics count across clients, and their last look (I157).
     meters: Mutex<metrics::Meters>,
+    /// The torrents `bt_stream` reads (I155): how many streams each, and when a temporary one
+    /// no stream reads is removed.
+    streams: Mutex<Vec<temporary::Streamed>>,
 }
 
 impl fmt::Debug for Shared {
@@ -692,7 +705,9 @@ impl Run {
             .map_err(|e| format!("{}: {e}", path.display()))
     }
 
-    fn add(&mut self, src: Source, req: AddRequest) -> Result<Status, ApiError> {
+    /// Adds `src` as `req` asks; temporary (`bt_stream`'s, I155) unless `max_temp` is 0, when
+    /// fewer than `max_temp` temporary torrents are held.
+    fn add(&mut self, src: Source, req: AddRequest, max_temp: usize) -> Result<Status, ApiError> {
         let run = self;
         let (mi, magnet) = match src {
             Source::Torrent(b) => {
@@ -718,6 +733,31 @@ impl Run {
         };
         {
             check_priorities(&req.priorities, mi.as_ref().map(|m| m.info.files.len()))?;
+            let pre = match &mi {
+                Some(m) => hex(&m.info_hash.0),
+                None => Magnet::parse(&magnet)
+                    .map(|m| hex(&m.info_hash.0))
+                    .unwrap_or_default(),
+            };
+            if let Some(i) = run.find(&pre) {
+                // A torrent bt_stream added on the fly, added by hand now: kept as any other.
+                let temp = run.recs.get(i).is_some_and(|r| r.entry.temporary());
+                if max_temp == 0 && temp {
+                    if let Some(r) = run.recs.get_mut(i) {
+                        r.entry.set_temporary(false);
+                    }
+                    run.save().map_err(ApiError::Io)?;
+                    return run
+                        .recs
+                        .get(i)
+                        .map(|r| run.status(r))
+                        .ok_or(ApiError::NotFound);
+                }
+                return Err(ApiError::Exists(pre));
+            }
+            if max_temp > 0 && run.recs.iter().filter(|r| r.entry.temporary()).count() >= max_temp {
+                return Err(ApiError::TooManyTemporary);
+            }
             if run.recs.len() >= run.cfg.torrents() {
                 return Err(ApiError::TooMany);
             }
@@ -760,6 +800,7 @@ impl Run {
                 counted: metrics::Counted::default(),
             };
             rec.entry.set_priorities(&req.priorities);
+            rec.entry.set_temporary(max_temp > 0);
             let seed = run.seed();
             start(&run.client, &mut rec, seed);
             let Some(t) = rec.torrent.clone() else {
@@ -841,6 +882,7 @@ impl Run {
             info_hash_v2: String::new(),
             limits: (!e.limits.is_zero()).then(|| e.limits.clone()),
             effective_limits: Some(self.effective(e)).filter(|l| !l.is_zero()),
+            temporary: e.temporary(),
         };
         if let Some(v2) =
             r.mi.as_ref()
@@ -1003,6 +1045,7 @@ impl ClientRole {
             pubs: Mutex::new(Vec::new()),
             events: events::Hub::new(),
             meters: Mutex::new(metrics::Meters::default()),
+            streams: Mutex::new(Vec::new()),
         });
         publish_handler::register(tracker_key(&host.engine), &shared);
         ClientRole {
@@ -1041,6 +1084,8 @@ impl ClientRole {
             policy,
         };
         run.alt.open(cfg, &mut run.other)?;
+        // The temporary torrents a stop left, with their data (I155, fit's).
+        run.remove_temporaries_left(&self.shared.meters);
         let seed = run.seed();
         for r in &mut run.recs {
             if r.err.is_empty() {
@@ -1266,7 +1311,7 @@ impl ClientApi {
     ///
     /// Not running, bad input, held already, `max_torrents` reached, the state not written.
     pub fn add(&self, src: Source, req: AddRequest) -> Result<Status, ApiError> {
-        self.with(|run| run.add(src, req))
+        self.with(|run| run.add(src, req, 0))
     }
 
     /// Adds the .torrent file at `url` (http or https; a redirect to a magnet link adds that),
@@ -1311,11 +1356,31 @@ impl ClientApi {
     ///
     /// Not running, no such torrent, the state not written.
     pub fn remove(&self, id: &str, delete: bool) -> Result<(), ApiError> {
+        let meters = &self.0.meters;
         self.with(|run| {
             let i = run.find(id).ok_or(ApiError::NotFound)?;
+            run.remove_at(i, delete, meters)
+        })
+    }
+}
+
+impl Run {
+    /// Removes the torrent at `i`, its files too with `delete`, its .torrent and resume data,
+    /// and saves the list.
+    fn remove_at(
+        &mut self,
+        i: usize,
+        delete: bool,
+        meters: &Mutex<metrics::Meters>,
+    ) -> Result<(), ApiError> {
+        let run = self;
+        {
             if let Some(r) = run.recs.get_mut(i) {
                 // What it counted, kept for the metrics past it.
-                metrics::account_one(r, &mut lock(&self.0.meters));
+                metrics::account_one(r, &mut lock(meters));
+            }
+            if i >= run.recs.len() {
+                return Err(ApiError::NotFound);
             }
             let r = run.recs.remove(i);
             if let Some(t) = &r.torrent {
@@ -1336,9 +1401,11 @@ impl ClientApi {
                 }
             }
             run.save().map_err(ApiError::Io)
-        })
+        }
     }
+}
 
+impl ClientApi {
     /// Pauses torrent `id`, or resumes it; saved at once.
     ///
     /// # Errors

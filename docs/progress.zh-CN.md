@@ -19,9 +19,38 @@
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
-| BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I156（发布）和 I157（Admin API、事件、`akit bt`、指标）已完成，自 `4e6ee715` 起基于 akio 的 A283–A288；I155（`bt_stream`）、I158（页面）和 I159（RSS、共享存储；passkey 已完成）待做 |
+| BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）和 I157（Admin API、事件、`akit bt`、指标）已完成，自 `4e6ee715` 起基于 akio 的 A283–A288；I158（页面）和 I159（RSS、共享存储；passkey 已完成）待做 |
 
 ## 日志
+
+### 2026-11-29：I155，`bt_stream`
+
+- 同 fit 的 I200（`handler/btstream`），基于 akio 的 A287：处理器 `bt_stream`（`akit_bittorrent::client::stream`，
+  akit-config 的 `BtStream` 带有 fit 的参数、检查和默认值）按 `<prefix><info hash>/<path>`、按文件序号或最大文件
+  提供客户端角色中种子的文件，支持 Range（单个范围；多个、格式错误或其他单位的范围返回整个文件）、`If-None-Match`、
+  `If-Range`、HEAD、416、fit 的 Content-Type、`cache_control` 和 `cors`；`auth` 是一个 `media_auth` 策略（在
+  `bt/<info hash>` 上 `play`，或为 `<prefix><info hash>/` 签名的 URL）。请求占用 `max_streams` 的一个槽位（超过时
+  503），并分离到 akio 的逻辑池上，在那里调用角色的 API、等待磁力链接的 info（`Torrent::wait_metadata`、
+  `info_timeout`）并选择文件；正文由 akio-bittorrent 的 `Reader` 每次读取 64 KiB（先请求其分片，然后是
+  `readahead_bytes`），每次读取在客户端的磁盘池上完成并不等待地写出，客户端队列超过 64 KiB 时下一次读取等待其
+  排空（`BodyStream::on_drain`）：没有线程等待客户端或分片。一次读取最多等待 `read_timeout`（akio 的定时器）：
+  正文开始前为 504，之后截断。
+- `magnet`（需要 `auth` 以及在 `bt/<info hash>` 上的 `publish`）：`magnet` 查询参数为路径中种子的磁力链接的 URL
+  会临时添加该种子（`ClientApi::add_temporary`，像 fit 一样在 `torrents.json` 中标记为 `temporary`）：它只下载
+  所播放的文件（fib 的优先级，A287），从不排队，受 `max_temporary`（503）和 `max_temporary_bytes`（507，并删除）
+  限制，最后一个流结束 `temporary_ttl` 后由角色的管理线程连同数据删除（每个种子的流在角色中计数，
+  `ClientApi::hold`），启动时也会删除。之后手动添加的同一种子按普通种子保留。
+- 与 fit 的不同：重载后流继续运行直到结束（akit 的处理器没有 drain；旧配置在此期间被它们持有），而 fit 的
+  `Drain` 会结束它们；逗留时间由管理线程每秒一次的查看判断，而不是每个种子各自的定时器；停止读取的客户端由引擎的
+  写超时（`limits.write_stall_timeout`）切断，akio 对每个连接都适用。
+- 测试：`client::stream::tests`（fit 的 `TestRangeWhileDownloading`、`TestServing`、`TestRoleNotRunning`、
+  `TestCutConnection`、`TestMaxStreams`、`TestReadTimeout`、`TestTemporaryLifecycle`、`TestTemporaryBytes`、
+  `TestParseRange`、`TestNoneMatchAndTypes`）；akit-config 的 `bt_stream_params`（fit 的 `TestProvisionErrors`）；
+  门禁的样例和报告（`examples/bittorrent` 不再因 `bt_stream` 被拒绝）、参考文档和 v1 冻结的新增项。未移植：
+  `TestSlowReader` 对转交字节数的计数（处理器保留计数 `sent`，但没有测试读取它）、`TestAuth`（策略的检查属于
+  `media_auth`，在那里测试）、drain 的测试。
+- 基准测试：开发计划基准测试表中 BitTorrent 一行现在包含 `bt_stream`，未做基准测试：整体和按范围传输文件，对比 fit
+  和 nginx；下载中的范围；1,000 个慢客户端。
 
 ### 2026-11-29：I154b，客户端的访问控制和连接限制
 

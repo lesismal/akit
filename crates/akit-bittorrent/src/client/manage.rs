@@ -94,15 +94,19 @@ impl Run {
             let st = t.stats();
             let running = st.status != TorrentStatus::Paused;
             let complete = st.pieces_total > 0 && st.pieces_have == st.pieces_total;
+            // A torrent bt_stream added on the fly has a viewer waiting: it is not queued and
+            // takes no slot (max_temporary and max_temporary_bytes bound such torrents), but
+            // the disk check holds it as any other (fit's).
+            let queued = !r.entry.temporary();
             let mut hold = Hold::None;
             let mut msg = String::new();
             if complete {
-                if max_seed > 0 && seeds >= max_seed {
+                if queued && max_seed > 0 && seeds >= max_seed {
                     hold = Hold::Queue;
-                } else {
+                } else if queued {
                     seeds = seeds.saturating_add(1);
                 }
-            } else if max_dl > 0 && dl >= max_dl {
+            } else if queued && max_dl > 0 && dl >= max_dl {
                 hold = Hold::Queue;
             } else {
                 let dir = PathBuf::from(&r.entry.dir);
@@ -136,7 +140,7 @@ impl Run {
                         }
                     }
                 }
-                if hold == Hold::None {
+                if hold == Hold::None && queued {
                     dl = dl.saturating_add(1);
                 }
             }
@@ -162,6 +166,8 @@ impl Shared {
         let mut g = lock(&self.run);
         let Some(run) = g.as_mut() else { return };
         let mut changed = run.take_notes(notes, all || force);
+        // The temporary torrents no stream has read for their linger (I155).
+        changed |= run.remove_lingered(&self.streams, &self.meters);
         run.apply_alt();
         run.schedule();
         let now = Instant::now();

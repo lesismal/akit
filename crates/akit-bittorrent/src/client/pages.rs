@@ -107,6 +107,9 @@ pub(crate) fn status_json_with(b: &mut String, s: &Status, files: Option<&[FileS
         str_field(b, "error", &s.error);
     }
     let _ = write!(b, "\"paused\":{},\"sequential\":false,", s.paused);
+    if s.temporary {
+        b.push_str("\"temporary\":true,");
+    }
     str_field(b, "added", &s.added);
     if !s.category.is_empty() {
         str_field(b, "category", &s.category);

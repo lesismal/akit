@@ -836,6 +836,244 @@ fn dur_or(v: Duration, default: Duration) -> Duration {
     if v.is_zero() { default } else { v }
 }
 
+/// fit's `btstream.DefaultPrefix`.
+pub const DEFAULT_BT_STREAM_PREFIX: &str = "/bt/";
+/// fit's `DefaultMaxStreams`: the responses streamed at once.
+pub const DEFAULT_BT_STREAM_MAX_STREAMS: usize = 32;
+/// The most `max_streams` may be.
+pub const MAX_BT_STREAM_MAX_STREAMS: usize = 4096;
+/// fit's `DefaultReadTimeout`: how long a read waits for its piece.
+pub const DEFAULT_BT_STREAM_READ_TIMEOUT: Duration = Duration::from_secs(60);
+/// fit's `DefaultReadahead`.
+pub const DEFAULT_BT_STREAM_READAHEAD: u64 = 8 << 20;
+/// The least and the most `readahead_bytes` may be.
+pub const MIN_BT_STREAM_READAHEAD: u64 = 64 << 10;
+/// The most `readahead_bytes` may be.
+pub const MAX_BT_STREAM_READAHEAD: u64 = 256 << 20;
+/// fit's `DefaultInfoTimeout`: how long a request waits for a magnet link's info.
+pub const DEFAULT_BT_STREAM_INFO_TIMEOUT: Duration = Duration::from_secs(60);
+/// fit's `DefaultMaxTemporary`.
+pub const DEFAULT_BT_STREAM_MAX_TEMPORARY: usize = 4;
+/// The most `max_temporary` may be.
+pub const MAX_BT_STREAM_MAX_TEMPORARY: usize = 1000;
+/// fit's `DefaultMaxTemporaryBytes`: 16 GiB.
+pub const DEFAULT_BT_STREAM_MAX_TEMPORARY_BYTES: u64 = 16 << 30;
+/// fit's `DefaultTemporaryTTL`.
+pub const DEFAULT_BT_STREAM_TEMPORARY_TTL: Duration = Duration::from_secs(600);
+/// The longest `temporary_ttl` may be: 7 days.
+pub const MAX_BT_STREAM_TEMPORARY_TTL: Duration = Duration::from_secs(7 * 24 * 3600);
+
+/// The `bt_stream` handler's params (I155, fit's `handler/btstream`): a file of a torrent of the
+/// `bittorrent.client` role served with Range while it downloads.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BtStream {
+    /// `prefix`: the part of the path before a torrent's info hash, ending in `/`;
+    /// [`DEFAULT_BT_STREAM_PREFIX`] when left out.
+    pub prefix: String,
+    /// `auth`: the `media_auth` policy every request must satisfy, `play` on `bt/<info hash>`
+    /// (and `publish` to add a torrent by magnet link); empty for none.
+    pub auth: String,
+    /// `max_streams`: [`DEFAULT_BT_STREAM_MAX_STREAMS`] when 0.
+    pub max_streams: usize,
+    /// `read_timeout`: [`DEFAULT_BT_STREAM_READ_TIMEOUT`] when zero.
+    pub read_timeout: Duration,
+    /// `readahead_bytes`: [`DEFAULT_BT_STREAM_READAHEAD`] when 0.
+    pub readahead_bytes: u64,
+    /// `magnet`: a request may add the torrent its path names from its `magnet` query.
+    pub magnet: bool,
+    /// `info_timeout`: [`DEFAULT_BT_STREAM_INFO_TIMEOUT`] when zero.
+    pub info_timeout: Duration,
+    /// `max_temporary`: [`DEFAULT_BT_STREAM_MAX_TEMPORARY`] when 0.
+    pub max_temporary: usize,
+    /// `max_temporary_bytes`: [`DEFAULT_BT_STREAM_MAX_TEMPORARY_BYTES`] when 0.
+    pub max_temporary_bytes: u64,
+    /// `temporary_ttl`: [`DEFAULT_BT_STREAM_TEMPORARY_TTL`] when zero.
+    pub temporary_ttl: Duration,
+    /// `cache_control`: sent as `Cache-Control`; none when empty.
+    pub cache_control: String,
+    /// `cors`: sent as `Access-Control-Allow-Origin`; none when empty.
+    pub cors: String,
+    /// The policy `auth` names, from the config.
+    pub policy: Option<crate::media::MediaAuth>,
+}
+
+impl BtStream {
+    /// `prefix`, or its default, ending in `/`.
+    #[must_use]
+    pub fn prefix_or(&self) -> String {
+        let p = if self.prefix.is_empty() {
+            DEFAULT_BT_STREAM_PREFIX
+        } else {
+            &self.prefix
+        };
+        if p.ends_with('/') {
+            p.to_owned()
+        } else {
+            format!("{p}/")
+        }
+    }
+
+    /// `max_streams`, or its default.
+    #[must_use]
+    pub fn streams(&self) -> usize {
+        or(self.max_streams, DEFAULT_BT_STREAM_MAX_STREAMS)
+    }
+
+    /// `read_timeout`, or its default.
+    #[must_use]
+    pub fn read_timeout_or(&self) -> Duration {
+        dur_or(self.read_timeout, DEFAULT_BT_STREAM_READ_TIMEOUT)
+    }
+
+    /// `readahead_bytes`, or its default.
+    #[must_use]
+    pub fn readahead(&self) -> u64 {
+        if self.readahead_bytes == 0 {
+            DEFAULT_BT_STREAM_READAHEAD
+        } else {
+            self.readahead_bytes
+        }
+    }
+
+    /// `info_timeout`, or its default.
+    #[must_use]
+    pub fn info_timeout_or(&self) -> Duration {
+        dur_or(self.info_timeout, DEFAULT_BT_STREAM_INFO_TIMEOUT)
+    }
+
+    /// `max_temporary`, or its default.
+    #[must_use]
+    pub fn temporaries(&self) -> usize {
+        or(self.max_temporary, DEFAULT_BT_STREAM_MAX_TEMPORARY)
+    }
+
+    /// `max_temporary_bytes`, or its default.
+    #[must_use]
+    pub fn temporary_bytes(&self) -> u64 {
+        if self.max_temporary_bytes == 0 {
+            DEFAULT_BT_STREAM_MAX_TEMPORARY_BYTES
+        } else {
+            self.max_temporary_bytes
+        }
+    }
+
+    /// `temporary_ttl`, or its default.
+    #[must_use]
+    pub fn ttl(&self) -> Duration {
+        dur_or(self.temporary_ttl, DEFAULT_BT_STREAM_TEMPORARY_TTL)
+    }
+}
+
+const BT_STREAM_FIELDS: &[&str] = &[
+    "prefix",
+    "auth",
+    "max_streams",
+    "read_timeout",
+    "readahead_bytes",
+    "magnet",
+    "info_timeout",
+    "max_temporary",
+    "max_temporary_bytes",
+    "temporary_ttl",
+    "cache_control",
+    "cors",
+];
+
+/// Decodes the `bt_stream` handler's params with fit's checks (`BTStream.Provision`); the
+/// policy `auth` names is found once every file is read.
+pub(crate) fn bt_stream(
+    d: &mut Decoder<'_>,
+    params: Option<&Node>,
+    path: &str,
+) -> Option<BtStream> {
+    let mut h = BtStream::default();
+    let Some(n) = params else {
+        return Some(h);
+    };
+    let mut o = d.object(n, path)?;
+    if let Some((p, off)) = text_at(d, &mut o, "prefix") {
+        if !p.is_empty() && !p.starts_with('/') {
+            d.error(off, &o.at("prefix"), format!("{p:?} does not start with /"));
+        }
+        h.prefix = p;
+    }
+    h.auth = text(d, &mut o, "auth");
+    let streams_off = o.key_off("max_streams");
+    h.max_streams = count(d, &mut o, "max_streams", i64::MAX);
+    if h.max_streams > MAX_BT_STREAM_MAX_STREAMS {
+        d.error(
+            streams_off.unwrap_or(o.off),
+            &o.at("max_streams"),
+            format!("{} is more than {MAX_BT_STREAM_MAX_STREAMS}", h.max_streams),
+        );
+    }
+    h.read_timeout = duration(d, &mut o, "read_timeout");
+    let ra_off = o.key_off("readahead_bytes");
+    h.readahead_bytes = bytes(d, &mut o, "readahead_bytes");
+    let ra = h.readahead();
+    if !(MIN_BT_STREAM_READAHEAD..=MAX_BT_STREAM_READAHEAD).contains(&ra) {
+        d.error(
+            ra_off.unwrap_or(o.off),
+            &o.at("readahead_bytes"),
+            format!("{ra} is not between 64 KiB and 256 MiB"),
+        );
+    }
+    let magnet_off = o.key_off("magnet");
+    h.magnet = boolean(d, &mut o, "magnet");
+    if h.magnet && h.auth.is_empty() {
+        d.error(
+            magnet_off.unwrap_or(o.off),
+            &o.at("magnet"),
+            "magnet needs auth: adding a torrent downloads from the internet, so it is let only \
+             to those with publish on bt/<info hash>",
+        );
+    }
+    h.info_timeout = duration(d, &mut o, "info_timeout");
+    let temp_off = o.key_off("max_temporary");
+    h.max_temporary = count(d, &mut o, "max_temporary", i64::MAX);
+    if h.max_temporary > MAX_BT_STREAM_MAX_TEMPORARY {
+        d.error(
+            temp_off.unwrap_or(o.off),
+            &o.at("max_temporary"),
+            format!(
+                "{} is more than {MAX_BT_STREAM_MAX_TEMPORARY}",
+                h.max_temporary
+            ),
+        );
+    }
+    h.max_temporary_bytes = bytes(d, &mut o, "max_temporary_bytes");
+    let ttl_off = o.key_off("temporary_ttl");
+    h.temporary_ttl = duration(d, &mut o, "temporary_ttl");
+    if h.temporary_ttl > MAX_BT_STREAM_TEMPORARY_TTL {
+        d.error(
+            ttl_off.unwrap_or(o.off),
+            &o.at("temporary_ttl"),
+            format!(
+                "{} is more than {}",
+                crate::duration::format(h.temporary_ttl),
+                crate::duration::format(MAX_BT_STREAM_TEMPORARY_TTL)
+            ),
+        );
+    }
+    for (key, slot) in [
+        ("cache_control", &mut h.cache_control),
+        ("cors", &mut h.cors),
+    ] {
+        if let Some((s, soff)) = text_at(d, &mut o, key) {
+            if s.contains(['\r', '\n']) {
+                d.error(
+                    soff,
+                    &o.at(key),
+                    "cache_control and cors may not hold a line break",
+                );
+            }
+            *slot = s;
+        }
+    }
+    o.finish(d, BT_STREAM_FIELDS, &[]);
+    Some(h)
+}
+
 // What akit reads, and what fit reads that akit does not yet, object by object.
 
 const BITTORRENT_FIELDS: &[&str] = &["client", "tracker"];

@@ -517,3 +517,49 @@ fn access_and_connection_limits() {
         "max_conns",
     );
 }
+
+/// I155: `bt_stream`'s params, with fit's checks (`BTStream.Provision`, its
+/// `TestProvisionErrors`) and defaults.
+#[test]
+fn bt_stream_params() {
+    let route = |p: &str| {
+        format!(
+            r#"{{"listeners": [{{"name": "web", "address": ":8080"}}], "routes": [{{"handler": {{"module": "bt_stream", "params": {p}}}}}]}}"#
+        )
+    };
+    for (p, want) in [
+        (r#"{"prefix": "bt/"}"#, "does not start with /"),
+        (r#"{"max_streams": 5000}"#, "more than 4096"),
+        (r#"{"readahead_bytes": 1000}"#, "between 64 KiB and 256 MiB"),
+        (r#"{"magnet": true}"#, "magnet needs auth"),
+        (r#"{"max_temporary": 1001}"#, "more than 1000"),
+        (r#"{"temporary_ttl": "200h"}"#, "more than"),
+        (r#"{"cors": "a\nb"}"#, "line break"),
+        (r#"{"auth": "nope"}"#, "no media_auth policy named"),
+        (r#"{"nope": 1}"#, "nope"),
+    ] {
+        refused(&route(p), want);
+    }
+    let c = loads(&route(r#"{"prefix": "/s", "cors": "*"}"#));
+    let crate::model::Handler::BtStream(h) = &c.routes[0].handler else {
+        panic!("not bt_stream");
+    };
+    assert_eq!(h.prefix_or(), "/s/");
+    assert_eq!(
+        (
+            h.streams(),
+            h.readahead(),
+            h.temporaries(),
+            h.temporary_bytes()
+        ),
+        (32, 8 << 20, 4, 16 << 30)
+    );
+    assert_eq!(
+        (h.read_timeout_or(), h.info_timeout_or(), h.ttl()),
+        (
+            Duration::from_secs(60),
+            Duration::from_secs(60),
+            Duration::from_secs(600)
+        )
+    );
+}

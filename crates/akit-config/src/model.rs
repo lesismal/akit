@@ -1442,6 +1442,8 @@ pub enum Handler {
     Vod(crate::medialib::Vod),
     /// The `media_tokens` handler: tokens signed in batches, a key revoked (I143).
     MediaTokens(crate::media::MediaTokens),
+    /// The `bt_stream` handler: a torrent's file served with Range while it downloads (I155).
+    BtStream(crate::bittorrent::BtStream),
     /// A module akit's config model does not know: one built in with `akit build` (I70), its
     /// params kept as written for the module to decode. Whether the binary has it is the
     /// registry's to say, when the config is compiled, as fit's `module.Load` says.
@@ -1477,6 +1479,7 @@ impl Handler {
             Handler::MediaPages(_) => "media_pages",
             Handler::Vod(_) => "vod",
             Handler::MediaTokens(_) => "media_tokens",
+            Handler::BtStream(_) => "bt_stream",
             Handler::ForwardProxy(_) => "forward_proxy",
             Handler::Whip(_) => "whip",
             Handler::Whep(_) => "whep",
@@ -2503,7 +2506,7 @@ const MATCH_FIELDS: &[&str] = &[
 const MATCH_FIT_ONLY: &[&str] = &[];
 const MODULE_FIELDS: &[&str] = &["module", "params"];
 /// fit's handler modules (its `http.handlers` namespace) that akit does not have yet.
-const FIT_HANDLERS: &[&str] = &["bt_stream", "sync_ingest", "websockify"];
+const FIT_HANDLERS: &[&str] = &["sync_ingest", "websockify"];
 /// fit's middleware modules (its `http.middleware` namespace) that akit does not have yet.
 const FIT_MIDDLEWARE: &[&str] = &[];
 /// The fields of a `wasm` middleware's params (I71), read in `wasm.rs`.
@@ -3147,6 +3150,8 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
             // I142: vod.
             Handler::Vod(h) => Some((&h.auth, &mut h.policy)),
             Handler::MediaTokens(h) => Some((&h.auth, &mut h.policy)),
+            // I155: bt_stream.
+            Handler::BtStream(h) => Some((&h.auth, &mut h.policy)),
             _ => None,
         };
         let Some((name, policy)) = auth.filter(|(n, _)| !n.is_empty()) else {
@@ -4938,6 +4943,8 @@ fn handler(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Handler> {
         "stream_whep" => {
             crate::media::stream_rtc(d, params, &params_path, "/whep/").map(Handler::StreamWhep)
         }
+        // I155: a torrent's file streamed while it downloads.
+        "bt_stream" => crate::bittorrent::bt_stream(d, params, &params_path).map(Handler::BtStream),
         // I142: video on demand from a media library.
         "vod" => crate::medialib::vod(d, params, off, &params_path).map(Handler::Vod),
         // I143: tokens signed in batches.

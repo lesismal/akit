@@ -3532,7 +3532,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 204] = [
+    let objects: [(&str, &str, Option<&str>); 205] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -3939,6 +3939,12 @@ fn akit_config_lists_match_the_inventory() {
             "VOD_FIELDS",
             Some("VOD_FIT_ONLY"),
         ),
+        // I155: bt_stream.
+        (
+            "routes[].handler<bt_stream>.params",
+            "BT_STREAM_FIELDS",
+            None,
+        ),
         ("streaming", "STREAMING_FIELDS", Some("STREAMING_FIT_ONLY")),
         (
             "streaming.channels[]",
@@ -4085,6 +4091,7 @@ fn akit_config_lists_match_the_inventory() {
         "webrtc_proxy",
         "bt_tracker",
         "bt_publish",
+        "bt_stream",
         "httpflv",
         "hls",
         "stream_whip",
@@ -4127,6 +4134,8 @@ fn akit_config_lists_match_the_inventory() {
         // I142, I143.
         "vod",
         "media_tokens",
+        // I155.
+        "bt_stream",
     ] {
         read.insert(format!("routes[].handler<{h}>"));
         read.insert(format!("routes[].handler<{h}>.params"));

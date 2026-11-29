@@ -1607,6 +1607,7 @@ pub(crate) fn samples() -> Vec<(String, String, Read)> {
     llm(&mut out);
     webrtc(&mut out);
     bittorrent(&mut out);
+    bt_stream(&mut out);
     media(&mut out);
     media_handlers(&mut out);
     media_pages(&mut out);
@@ -1759,6 +1760,48 @@ fn vod(out: &mut Vec<(String, String, Read)>) {
             f("timeout", q("1s"), q("2s")),
             // I147: with auth, and a library with a secret.
             fx("encrypt", "false", "true", &[("auth", r#""p""#)]),
+        ],
+    );
+}
+
+/// `bt_stream` (I155).
+fn bt_stream(out: &mut Vec<(String, String, Read)>) {
+    const P: &str = r#"{"name": "p", "public": ["play"]}"#;
+    let w = |m: &str| {
+        format!(
+            r#"{{"listeners": [{{"name": "web", "address": ":8080"}}], "media_auth": [{P}], "routes": [{{"handler": {{"module": "bt_stream", "params": {m}}}}}]}}"#
+        )
+    };
+    out.push((
+        "routes[].handler<bt_stream>".into(),
+        w("{}"),
+        Read::Differs(format!(
+            r#"{{"listeners": [{{"name": "web", "address": ":8080"}}], "media_auth": [{P}], "routes": [{{"handler": {{"module": "respond"}}}}]}}"#
+        )),
+    ));
+    out.push((
+        "routes[].handler<bt_stream>.params".into(),
+        w("{}"),
+        Read::Differs(w(r#"{"prefix": "/x/"}"#)),
+    ));
+    emit(
+        out,
+        "routes[].handler<bt_stream>.params",
+        &w,
+        &[],
+        vec![
+            f("prefix", q("/a/"), q("/b/")),
+            f("auth", q("p"), q("")),
+            f("max_streams", "1", "2"),
+            f("read_timeout", q("1s"), q("2s")),
+            f("readahead_bytes", "65536", "131072"),
+            fx("magnet", "false", "true", &[("auth", r#""p""#)]),
+            f("info_timeout", q("1s"), q("2s")),
+            f("max_temporary", "1", "2"),
+            f("max_temporary_bytes", "1", "2"),
+            f("temporary_ttl", q("1m"), q("2m")),
+            f("cache_control", q("public"), q("private")),
+            f("cors", q("*"), q("https://a")),
         ],
     );
 }

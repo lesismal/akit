@@ -14,7 +14,7 @@ akit 配置的每个字段：配置的每一部分是做什么的、一个示例
 akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1379** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 205 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1393** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 206 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -3702,7 +3702,7 @@ bittorrent {
 | 模块 | 状态 |
 | --- | --- |
 | `bt_publish` | 已支持：[参数](#cfg-routes-handler-bt-publish-params) |
-| `bt_stream` | **尚不支持**：按名称拒绝 |
+| `bt_stream` | 已支持：[参数](#cfg-routes-handler-bt-stream-params) |
 | `bt_tracker` | 已支持：[参数](#cfg-routes-handler-bt-tracker-params) |
 | `fastcgi` | 已支持：[参数](#cfg-routes-handler-fastcgi-params) |
 | `forward_proxy` | 已支持：[参数](#cfg-routes-handler-forward-proxy-params) |
@@ -3899,6 +3899,44 @@ route torrents { match { path /torrents/* }; handler bt_publish { publish releas
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `publish` | 字符串的列表 |  |  |
+<!-- END GENERATED -->
+
+### `bt_stream`
+
+[`bittorrent.client`](#cfg-bittorrent-client) 的种子中的一个文件，在下载时以 Range 提供，使浏览器或播放器
+边下载边播放（I155）：`<prefix><info hash>/<file path>`（种子中列出的路径，名称在前）、`<prefix><info hash>/<file index>`，
+或表示种子最大文件的 `<prefix><info hash>/`。范围所需的分片先于其他分片请求，其后的 `readahead_bytes` 紧随其后，
+一次读取最多等待 `read_timeout`：正文开始前为 504，开始后截断正文。开启 `magnet`（需要 `auth`，即其在
+`bt/<info hash>` 上的 `publish`）时，`magnet` 查询参数为路径中种子的磁力链接的 URL 会临时添加该种子：它只下载
+所播放的文件，`max_temporary` 和 `max_temporary_bytes` 限制此类种子，最后一个流结束 `temporary_ttl` 后连同其数据
+一起删除。客户端未运行或超过 `max_streams` 时为 503。
+
+```fit
+listener web :8080
+media_auth site { public play; tokens studio { token 0123456789abcdef-studio; publish bt/* } }
+
+route films { match { path /bt/* }; handler bt_stream { auth site; magnet true } }
+```
+
+<!-- BEGIN GENERATED: routes[].handler<bt_stream>.params -->
+<a id="cfg-routes-handler-bt-stream-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-routes-handler-bt-stream-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `auth` | 字符串 |  |  |
+| `cache_control` | 字符串 |  |  |
+| `cors` | 字符串 |  |  |
+| `info_timeout` | 时长 | `"60s"` |  |
+| `magnet` | 布尔值 |  |  |
+| `max_streams` | 整数，≥ 0 | `32` |  |
+| `max_temporary` | 整数，≥ 0 | `4` |  |
+| `max_temporary_bytes` | 整数，≥ 0 | `17179869184` |  |
+| `prefix` | 字符串 | `"/bt/"` |  |
+| `read_timeout` | 时长 | `"60s"` |  |
+| `readahead_bytes` | 整数，≥ 0 | `8388608` |  |
+| `temporary_ttl` | 时长 | `"10m"` |  |
 <!-- END GENERATED -->
 
 ### `bt_tracker`

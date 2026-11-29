@@ -19,7 +19,8 @@ pub mod tracker;
 
 use akit_runtime::{HandlerParams, Info};
 
-/// The handler modules of this crate, for [`akit_runtime::Registry::new`]: `bt_tracker` (I151).
+/// The handler modules of this crate, for [`akit_runtime::Registry::new`]: `bt_tracker` (I151),
+/// `bt_publish` (I156) and `bt_stream` (I155).
 pub static MODULES: &[Info<HandlerParams>] = &[
     Info::handler(
         "http.handlers.bt_tracker",
@@ -30,6 +31,11 @@ pub static MODULES: &[Info<HandlerParams>] = &[
         "http.handlers.bt_publish",
         "Serves the bittorrent.client role's publish entries: / or index.json their index in JSON, <id>.torrent a .torrent file, <id>.magnet a magnet link; 503 while no client runs. publish names the entries served, every entry when left out.",
         client::publish_handler::new,
+    ),
+    Info::handler(
+        "http.handlers.bt_stream",
+        "Serves a file of a torrent of the bittorrent.client role with Range while it downloads, the ranges asked for first, and adds a torrent by magnet link on the fly.",
+        client::stream::new,
     ),
 ];
 

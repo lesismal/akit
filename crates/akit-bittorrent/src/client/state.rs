@@ -71,6 +71,22 @@ impl Entry {
         }
     }
 
+    /// Whether `bt_stream` added it on the fly from a magnet link (I155): fit's member
+    /// `temporary`.
+    pub(crate) fn temporary(&self) -> bool {
+        self.other
+            .iter()
+            .any(|(k, v)| k == "temporary" && matches!(v, Value::Bool(true)))
+    }
+
+    /// Marks it temporary, or keeps it as any other.
+    pub(crate) fn set_temporary(&mut self, on: bool) {
+        self.other.retain(|(k, _)| k != "temporary");
+        if on {
+            self.other.push(("temporary".to_owned(), Value::Bool(true)));
+        }
+    }
+
     /// Sets its files' priorities; none removes the member.
     pub(crate) fn set_priorities(&mut self, p: &[i64]) {
         let v = Value::Array(p.iter().map(|x| Value::Number(x.to_string())).collect());
