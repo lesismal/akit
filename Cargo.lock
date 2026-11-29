@@ -755,12 +755,15 @@ dependencies = [
 name = "akit-sync-mysql"
 version = "0.0.1"
 dependencies = [
+ "akio",
  "akio-crypto",
  "akio-deflate",
+ "akio-x509",
  "akio-zstd",
  "akit-config",
  "akit-observe",
  "akit-sync",
+ "akit-sync-net",
 ]
 
 [[package]]

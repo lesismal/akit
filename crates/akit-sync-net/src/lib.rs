@@ -257,6 +257,9 @@ impl fmt::Debug for Dial {
 struct Inbox {
     data: Vec<u8>,
     conn: Option<Conn<Handle>>,
+    /// It opened: a connection that opened, sent its bytes and closed before its dialler
+    /// looked is a dial that succeeded, its bytes there to read.
+    opened: bool,
     /// Why it closed, once it has.
     closed: Option<String>,
     /// Its dialler gave up waiting for it to open: it is closed once it does.
@@ -364,6 +367,7 @@ impl Acceptor for Opener {
             c.close();
         } else {
             ib.conn = Some(c.clone());
+            ib.opened = true;
             drop(ib);
         }
         self.wire.cv.notify_all();
@@ -456,7 +460,7 @@ impl Stream {
         }
         let mut ib = wire.inbox();
         loop {
-            if ib.conn.is_some() {
+            if ib.conn.is_some() || ib.opened {
                 return Ok(s);
             }
             if let Some(why) = &ib.closed {

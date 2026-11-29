@@ -1,6 +1,6 @@
 [package]
 name = "akit-sync-mysql"
-description = "The sync role's MySQL and MariaDB connectors: the binlog decoder (events, table maps and rows as the sync role's values)."
+description = "The sync role's MySQL and MariaDB: a client of their protocol (connections, authentication, queries, prepared statements, multi-row inserts and the replica's commands) and the binlog decoder (events, table maps and rows as the sync role's values)."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,18 +9,25 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
-# CRC32 (IEEE) of every event the format description says carries one.
+# TLS begun after MySQL's SSLRequest on the same connection (BlockingTls, A328).
+akio = { workspace = true }
+# The password plugins' SHA-1 and SHA-256, the server's RSA key read from PEM, and the CRC32
+# (IEEE) of every binlog event the format description says carries one.
 akio-crypto = { workspace = true }
 # MariaDB's compressed query and rows events (zlib), uncompressed within a bound.
 akio-deflate = { workspace = true }
 # MySQL's Transaction_payload (binlog_transaction_compression, ZSTD), uncompressed within a bound.
 akio-zstd = { workspace = true }
-# DATETIME values in the decoder's time zone; the date arithmetic.
+# The zone of a time parameter (Config::location) and of DATETIME values; civil dates.
 akit-observe = { workspace = true }
-# The record's typed values the rows decode to.
+# A pipeline's Ctx, which ends a connection's waits; the record's typed values the rows decode to.
 akit-sync = { workspace = true }
+# The connection: dialled by akio, read and written as a blocking stream within a timeout.
+akit-sync-net = { workspace = true }
 
 [dev-dependencies]
+# The fake server's self-signed certificate.
+akio-x509 = { workspace = true }
 # The captured binlogs' workload description (testdata/workload.json), parsed as JSON.
 akit-config = { workspace = true }
 

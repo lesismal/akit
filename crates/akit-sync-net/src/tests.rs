@@ -79,6 +79,18 @@ fn request_and_reply() {
     assert!(st.send(b"x").is_err());
 }
 
+/// A server that answers and closes at once, maybe before the dialler looks: the dial
+/// succeeds, and what it sent is read.
+#[test]
+fn a_server_that_answers_and_closes_at_once() {
+    let net = Net::own().unwrap();
+    for _ in 0..20 {
+        let addr = server(|mut s| s.write_all(b"hello\n").unwrap());
+        let st = dial(&net, addr, Limits::default());
+        assert_eq!(st.read(&Ctx::new(), soon(10), line).unwrap(), "hello");
+    }
+}
+
 #[test]
 fn refused_and_bad_addresses() {
     let net = Net::own().unwrap();
