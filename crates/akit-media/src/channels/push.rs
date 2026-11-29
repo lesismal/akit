@@ -252,7 +252,7 @@ impl Push {
             }
             return self.retry(&mut st, PUSH_RETRYING, NO_ENGINE.into(), true);
         }
-        if self.url.protocol == "rtmp" {
+        if self.url.protocol != "srt" {
             // The watch of the stream starts a client whenever a publisher comes.
             self.set(&mut st, PUSH_WAITING, NOT_PUBLISHED.into());
             let me = self.me.clone();

@@ -132,7 +132,7 @@
 | A277 | 客户端响应所在连接的对端证书链，以及能把被拒绝的证书留给调用方查看的客户端 TLS 校验 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-193；集群管理端的传输（akit-cluster）使用它：每次调用保留其连接验证过的证书链，被拒绝的证书来自 `ClientError::Tls`；探测已移除 | 1, 15 | I132–I139c |
 | A295 | akio-media 的 MP4 读取器：跳过样本表的探测，以及构建之前就知道表的大小 | 已进入 akio 的 main，尚未锁定（akio `ea3516d1`，ADR-197）：`mp4::Prober`（`ProbedMovie`、`TableCounts`）、`SampleIndex::estimate_bytes`、`index_bytes_estimate` | 4 | I141 |
 | A296 | 处理器可在其引擎上设置的定时器 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-195；akit-media 使用它：`vod` 和 media_tokens 撤销的挂起请求使用 `Suspended::deadline`，频道的挂钟使用 `akio::timer::after_send`；截止时间线程已移除 | 1, 4 | I142, I145, I146 |
-| A297 | akio-media 的基于 TLS 的 RTMP 客户端（`rtmps://`） | 已进入 akio 的 main，尚未锁定（akio `b49bb0da`，ADR-197）：`rtmps://`（`RtmpUrl::tls`、`RtmpClientConfig::tls`） | — | I146 |
+| A297 | akio-media 的基于 TLS 的 RTMP 客户端（`rtmps://`） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；流媒体角色的推送目标（akit-config、akit-media）使用它：接受 `rtmps://` URL（未给端口时为 443），通过 TLS 推送；作为尚不支持而拒绝的做法已移除。 | — | I146 |
 | A298 | akio-media 的 RTMP 和 SRT 客户端在会话上线和结束时告诉其所有者，并给出其发送量 | 已进入 akio 的 main，尚未锁定（akio `b3cfa610`，ADR-197）：`RtmpClientConfig::on_state`、`RtmpClient::stats`；`srt::push_with`（`SrtPushConfig { on_connect, on_close, source_wait }`） | 1 | I146 |
 | A301 | `H2Client` 在引擎优雅关闭时结束其连接（`GOAWAY`；没有打开的流时立即关闭，否则在最后一个流结束后关闭），如同 HTTP/1 客户端关闭其空闲连接 | 已进入 akio 的 main 并锁定（自 `db34bfd7` 起）：`H2Acceptor::on_shutdown`；akit 的权宜做法（`EngineSlot::shutdown`）已去掉 | 4, 10 | I18, I18b |
 | A302 | io_uring 上的 `Conn::close` 像 epoll 上一样重置一个收到了未交付数据的 TCP 连接（或提供以重置方式关闭的 `Conn::abort`）：目前进行中的接收在 shutdown 之后取走数据，面对零窗口的对端永远收不到重置 | 已进入 akio 的 main 并锁定（自 `5893a0ed` 起）：建议 (a)，akio 的 ADR-188（未交付输入时以 `SO_LINGER` 0 关闭；`akio_sys::reset_on_close`）；fastcgi.rs 的 `cut_connections` 在 io_uring 上通过 | — | I75 |
@@ -2525,7 +2525,9 @@ akit-media 的计时线程已去掉（由 I142 提出，2026-11-28）。
 
 ## A297 akio-media 的基于 TLS 的 RTMP 客户端
 
-**完成。** 已进入 akio 的 main，尚未锁定（自 `b49bb0da` 起，akio 的 ADR-197）：`rtmps://`（`RtmpUrl::tls`、`RtmpClientConfig::tls`）。
+**完成。** 已进入 akio 的 main 并锁定（akit 自 `4e6ee715` 起；自 `b49bb0da` 起，akio 的 ADR-197）：`rtmps://`（`RtmpUrl::tls`、`RtmpClientConfig::tls`）。
+
+**使用。** 流媒体角色的推送目标（akit-config、akit-media）使用它：接受 `rtmps://` URL（未给端口时为 443），通过 TLS 推送；作为尚不支持而拒绝的做法已移除。
 
 **状态。** 由 I146 提出（2026-11-28）。akit 把推送目标的 `rtmps://` URL 作为尚不支持而拒绝；fit 可以推送到 RTMPS 接入点（fib 的客户端
 通过 TLS 拨号）。

@@ -1,8 +1,8 @@
 //! The streaming role's channels (I145, fit's `config/channels.go`): items of a media library
 //! played into the hub as live streams, in order, shuffled, looped or on a schedule; and its push
 //! targets (I146), streams of the hub relayed to outside RTMP and SRT servers; and their HLS
-//! encryption (I147). A push to `rtmps://` is refused as not supported yet (akio API request
-//! A297).
+//! encryption (I147). A push to `rtmps://` runs over TLS, the system's roots checking the
+//! server's certificate (akio A297).
 //!
 //! A schedule's times are read here (`at`), and the time zone's name checked for its form; the
 //! zone itself is loaded, from the system's zoneinfo files, when the role applies the config,
@@ -687,7 +687,7 @@ pub fn push_targets(push: &[StreamPush], channels: &[StreamChannel]) -> Vec<Push
 /// A push target's URL taken apart (fit's `config.PushURL`).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct PushUrl {
-    /// `rtmp` or `srt`.
+    /// `rtmp`, `rtmps` or `srt`.
     pub protocol: String,
     /// `host:port`, the default port filled in for RTMP.
     pub host: String,
@@ -789,10 +789,9 @@ pub fn parse_push_url(raw: &str) -> Result<PushUrl, String> {
                     "an {protocol} url names an app and a stream: {protocol}://host/app/stream"
                 ));
             }
-            if protocol == "rtmps" {
-                return Err("rtmps:// is not supported yet: akio's RTMP client dials without TLS (akio API request A297)".into());
-            }
-            u.host = hostport(if port.is_empty() { "1935" } else { port });
+            // rtmps:// runs over TLS, on 443 when the URL names no port (akio A297).
+            let default = if protocol == "rtmps" { "443" } else { "1935" };
+            u.host = hostport(if port.is_empty() { default } else { port });
             app.clone_into(&mut u.app);
         }
         "srt" => {

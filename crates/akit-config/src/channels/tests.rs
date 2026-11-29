@@ -239,6 +239,8 @@ fn push_targets_read() {
     for (raw, want) in [
         ("rtmp://h/app/key?x=1", "rtmp://h:1935/app/…"),
         ("RTMP://h:1936/app/a/b", "rtmp://h:1936/app/…"),
+        ("rtmps://h/app/key", "rtmps://h:443/app/…"),
+        ("rtmps://h:4443/app/key", "rtmps://h:4443/app/…"),
         ("srt://h:9000?streamid=x", "srt://h:9000"),
     ] {
         assert_eq!(parse_push_url(raw).unwrap().redacted(), want, "{raw}");
@@ -291,10 +293,6 @@ fn push_targets_refused() {
         (
             r#"{"rtmp": {"listen": ":1935"}, "push": [{"stream": "a", "url": "rtmp://h/a"}]}"#,
             "names an app and a stream",
-        ),
-        (
-            r#"{"rtmp": {"listen": ":1935"}, "push": [{"stream": "a", "url": "rtmps://h/a/key"}]}"#,
-            "not supported yet",
         ),
         (
             r#"{"rtmp": {"listen": ":1935"}, "push": [{"stream": "a", "url": "srt://h"}]}"#,

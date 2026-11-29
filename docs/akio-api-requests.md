@@ -133,7 +133,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A277 | A client response's peer certificate chain, and a client TLS verifier that keeps a certificate it refused for the caller to see | on akio's main and pinned (since `14866da8`), akio's ADR-193; used by the cluster manager's transport (akit-cluster): every call keeps the chain its connection verified, a refused one comes from `ClientError::Tls`; the probe is gone | 1, 15 | I132–I139c |
 | A295 | akio-media's MP4 reader: a probe that skips the sample tables, and a table's size before it is built | on akio's main, not pinned yet (akio `ea3516d1`, ADR-197): `mp4::Prober` (`ProbedMovie`, `TableCounts`), `SampleIndex::estimate_bytes`, `index_bytes_estimate` | 4 | I141 |
 | A296 | A timer a handler can set on its engine | on akio's main and pinned (since `14866da8`), akio's ADR-195; used by akit-media: `vod`'s and media_tokens' revoke's suspended requests take `Suspended::deadline`, the channels' wall clock `akio::timer::after_send`; the deadline thread is gone | 1, 4 | I142, I145, I146 |
-| A297 | akio-media's RTMP client over TLS (`rtmps://`) | on akio's main, not pinned yet (akio `b49bb0da`, ADR-197): `rtmps://` (`RtmpUrl::tls`, `RtmpClientConfig::tls`) | — | I146 |
+| A297 | akio-media's RTMP client over TLS (`rtmps://`) | on akio's main and pinned (since `4e6ee715`), akio's ADR-197; used by the streaming role's push targets (akit-config, akit-media): an `rtmps://` URL is taken, on 443 when it names no port, and pushed over TLS; its refusal as not supported yet is gone. | — | I146 |
 | A298 | akio-media's RTMP and SRT clients tell their owner when a session goes live and ends, with what it sent | on akio's main, not pinned yet (akio `b3cfa610`, ADR-197): `RtmpClientConfig::on_state`, `RtmpClient::stats`; `srt::push_with` (`SrtPushConfig { on_connect, on_close, source_wait }`) | 1 | I146 |
 | A301 | `H2Client` ends its connection at the engine's graceful shutdown (`GOAWAY`; closed now with no stream open, else after its last), as the HTTP/1 client closes its idle ones | on akio's main and pinned (since `db34bfd7`): `H2Acceptor::on_shutdown`; akit's stopgap (`EngineSlot::shutdown`) removed | 4, 10 | I18, I18b |
 | A302 | `Conn::close` on io_uring resets a TCP connection whose received data it did not deliver, as on epoll (or a `Conn::abort` that closes with a reset): today a receive in flight takes the data after the shutdown, so the peer, facing a zero window, is never reset | on akio's main and pinned (since `5893a0ed`): suggestion (a), akio's ADR-188 (`SO_LINGER` 0 when input was not delivered; `akio_sys::reset_on_close`); fastcgi.rs `cut_connections` passes on io_uring | — | I75 |
@@ -3150,7 +3150,9 @@ deadline thread.
 
 ## A297 akio-media's RTMP client over TLS
 
-**Done.** On akio's main, not pinned yet (since `b49bb0da`, akio's ADR-197): `rtmps://` (`RtmpUrl::tls`, `RtmpClientConfig::tls`).
+**Done.** On akio's main and pinned since `4e6ee715` (since `b49bb0da`, akio's ADR-197): `rtmps://` (`RtmpUrl::tls`, `RtmpClientConfig::tls`).
+
+**Used.** the streaming role's push targets (akit-config, akit-media): an `rtmps://` URL is taken, on 443 when it names no port, and pushed over TLS; its refusal as not supported yet is gone.
 
 **Status.** Requested by I146 (2026-11-28). akit refuses a push target's `rtmps://` URL as not
 supported yet; fit pushes to RTMPS ingests (fib's client dials TLS).

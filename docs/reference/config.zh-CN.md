@@ -3239,7 +3239,7 @@ streaming {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `library` | 字符串 | 必填 |  |
-| `name` | 字符串 | 必填 | **akit：**由 `akit run` 运行（I145）：在 akio 给处理器提供其引擎的计时器（A296）之前，每个频道在 akit-media 的计时线程上控制节奏，其样本在其媒体库的文件池上读取。`/metrics` 有 fit 的频道指标族，名为 `akit_streaming_channel*`；Admin API 提供 `/streaming/channels`。 |
+| `name` | 字符串 | 必填 | **akit：**由 `akit run` 运行（I145）：每个频道在 akio 的计时线程上控制节奏（`akio::timer::after_send`，A296），其样本在其媒体库的文件池上读取。`/metrics` 有 fit 的频道指标族，名为 `akit_streaming_channel*`；Admin API 提供 `/streaming/channels`。 |
 | `encrypt` | 布尔值 |  | **akit：**由 `akit run` 运行（I147）：akio-media 的 HLS 复用器加密频道的分片和部分分片，每 `key_rotation` 个分片换一把密钥，每把密钥按 fit 的方式从媒体库的 secret 派生，派生自 `<stream>/<session>` 及其编号，重新启动的复用器有自己的会话。其密钥在分片旁命名为 `key-<n>.key`（MPEG-TS 为 `key-<n>.key?format=ts`），而 fit 命名为 `key-<session>-<n>.key`：两种方式下播放器都按播放列表取用（决定 043）。 |
 | `items` | 字符串的列表 |  |  |
 | `key_rotation` | 整数，0 到 100000 | `10` |  |
@@ -3280,7 +3280,7 @@ streaming {
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `url` | 字符串 | 必填 | **akit：**在 akio 的 RTMP 客户端能通过 TLS 拨号之前（akio API 请求 A297），`rtmps://` 作为尚不支持而拒绝。在 akio 告诉其所有者会话结束之前（A298），RTMP 推流的重试由其客户端自己完成（akio-media 的 `Reconnect`），使用 `retry_min` 和 `retry_max`；因凭据被拒会结束它，直到其流再次发布或 Admin API 重启它。 |
+| `url` | 字符串 | 必填 | **akit：**`rtmps://` 通过 TLS 进行，URL 未给端口时为 443，服务器证书用系统根证书检查（akio A297）。在 akio 告诉其所有者会话结束之前（A298），RTMP 推流的重试由其客户端自己完成（akio-media 的 `Reconnect`），使用 `retry_min` 和 `retry_max`；因凭据被拒会结束它，直到其流再次发布或 Admin API 重启它。 |
 | `connect_timeout` | 时长 | `"10s"` |  |
 | `name` | 字符串 |  |  |
 | `retry_max` | 时长 | `"30s"` |  |
@@ -3292,7 +3292,7 @@ streaming {
 
 推送目标（I146）：把媒体中心的流转推到外部的 RTMP 或 SRT 服务器（如 CDN 的接入点），断开时按退避重新连接；其状态在 Admin API 的
 `/streaming/push`。SRT 目标在角色的引擎上拨号，其流封装为 MPEG-TS；RTMP 目标是 akio-media 的 RTMP 推流，在 akio 告诉其所有者会话
-结束之前（akio API 请求 A298），由客户端自己重试。`rtmps://` 等待 akio 的基于 TLS 的 RTMP 客户端（A297）。
+结束之前（akio API 请求 A298），由客户端自己重试。`rtmps://` 通过 TLS 进行，URL 未给端口时为 443（A297）。
 
 ```fit
 streaming {
@@ -3308,7 +3308,7 @@ streaming {
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `url` | 字符串 | 必填 | **akit：**在 akio 的 RTMP 客户端能通过 TLS 拨号之前（akio API 请求 A297），`rtmps://` 作为尚不支持而拒绝。在 akio 告诉其所有者会话结束之前（A298），RTMP 推流的重试由其客户端自己完成（akio-media 的 `Reconnect`），使用 `retry_min` 和 `retry_max`；因凭据被拒会结束它，直到其流再次发布或 Admin API 重启它。 |
+| `url` | 字符串 | 必填 | **akit：**`rtmps://` 通过 TLS 进行，URL 未给端口时为 443，服务器证书用系统根证书检查（akio A297）。在 akio 告诉其所有者会话结束之前（A298），RTMP 推流的重试由其客户端自己完成（akio-media 的 `Reconnect`），使用 `retry_min` 和 `retry_max`；因凭据被拒会结束它，直到其流再次发布或 Admin API 重启它。 |
 | `connect_timeout` | 时长 | `"10s"` |  |
 | `name` | 字符串 |  |  |
 | `retry_max` | 时长 | `"30s"` |  |
