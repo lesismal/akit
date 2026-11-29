@@ -2612,6 +2612,114 @@ akio `BlockingTls`（akit 的 A328，akio 的 ADR-201）：MongoDB 从一开始�
 - **fit**：`sync/mongo/sink.go`、`sync/mongo/conn.go`；I183、I183b。
 - **状态**：计划中。
 
+### 数据库的线路格式（I179 至 I187）
+
+MySQL 和 PostgreSQL 的客户端在各自的 crate（`akit-sync-mysql`、`akit-sync-postgres`）中用 Rust 写出，与 fit
+自己写的一样（`sync/mysql/wire`、`sync/postgres/wire`），基于 `akit-sync-net` 的 `Io`：由角色的 akio 引擎
+拨号的连接，流水线的线程在超时之内把它当作阻塞流读写，I/O 线程只填充其有界的收件箱。fit 关于数据库连接是在
+自己的 goroutine 上的阻塞连接的决定照样成立：流水线的线程就是那个 goroutine。两者都在明文交换之后开始 TLS，
+TLS 是基于流的 akio `BlockingTls`（A328，akio 的 ADR-201，自 `1174dbf2` 起在 akio 的 main 上）。没有 TLS 时，MySQL 的 `caching_sha2_password` 完整认证需要 RSA-OAEP（A329）：
+在此之前它在 TLS 上或用服务端已缓存的密码可用，否则失败并写明 A329。互通测试在基准主机上的 Docker 中运行
+（fit 的 `test/sync/mysql.sh` 和 `postgres.sh` 的镜像和设置），使用自己的目录，遵守主机的锁规则；单元测试针对
+服务器的进程内模拟运行，与 fit 的相同。各节中 fit 待审的决定照原样约束。
+
+### I179 同步 VI b：MySQL 客户端：连接、认证与查询
+
+- **做什么**：fit 的 I172，在 `akit-sync-mysql` 的 `wire` 中：握手；`mysql_native_password`、
+  `caching_sha2_password`（快速路径，以及在 TLS 上或用服务端 RSA 公钥的完整认证，A329）、
+  `sha256_password`、仅在 TLS 上的 `mysql_clear_password`；认证切换；文本查询和结果集；二进制协议的预处理
+  语句；在 65,535 个占位符和 `max_allowed_packet` 之内带参数的多行插入；事务；每次等待都受配置的超时约束；
+  值按列定类型，与 fit 相同（决定 6），参数与 fit 相同（决定 7）；一次一个调用；一个包至多 64 MiB，4,096 列；
+  不做压缩、`LOAD DATA LOCAL`、多语句和长数据。TLS 基于 akio 的 `BlockingTls`（A328）。
+- **完成标准**：fit 的 `sync/mysql/wire` 测试移植后针对进程内模拟服务器通过；在基准主机的 Docker 中用 MySQL
+  5.7、8.0、8.4 和 MariaDB 10.11、11：每种列类型经预处理语句往返，每种插件都能认证，服务端在结果中途关闭是
+  错误而不是挂起。
+- **涉及**：`akit-sync-mysql`（新）、`akit-sync-net`。
+- **fit**：`sync/mysql/wire`；I172。
+
+### I180 同步 VI c：MySQL binlog：事件和值
+
+- **做什么**：fit 的 I173，在 `akit-sync-mysql` 的 `binlog` 中：整事件的解码器，保留格式描述和表映射（格式
+  描述、rotate、MySQL 和 MariaDB 的 GTID 以及 8.3 的带标签 GTID、query、带可选元数据的表映射、v1 和 v2 的
+  行事件、应用部分 JSON 更新、XID、v1 和 v2 的心跳、MariaDB 的压缩事件和基于 akio 的 zstd 与 deflate 的
+  MySQL `Transaction_payload`），校验 CRC32；每种列类型按 fit 的决定 2 转为 akit-sync 的值；binlog 文件读取器；
+  fit 的上限（事件 64 MiB，一个行事件的值 64 MiB，4,096 列和表映射，JSON 100 层）。
+- **完成标准**：fit 捕获的 binlog（`testdata/*.binlog`，每种服务器版本）解码出工作负载的行；对读取器的 fuzz
+  目标既不 panic 也不超出上限分配；每个捕获的事件改变一个字节或截断后都能解码或干净地失败。
+- **涉及**：`akit-sync-mysql`。
+- **fit**：`sync/mysql/binlog`；I173。
+
+### I181 同步 VI d：MySQL 和 MariaDB 作为源
+
+- **做什么**：fit 的 I174：源 `mysql`（`server_id`、`tables` 和 `exclude` 通配、`keys`、`heartbeat`，以及
+  目标的连接参数）：以副本身份连接，检查 `log_bin`、`binlog_format = ROW` 和 `binlog_row_image = FULL`，从
+  检查点的 GTID 集合或文件与偏移开始（MySQL 的 `COM_BINLOG_DUMP_GTID`，MariaDB 的 `slave_connect_state`），
+  否则从现在开始；列名取自表映射或 `information_schema`，遇 DDL 后重新读取；改变键的更新作为删除加插入；事务的
+  记录带标记，最后一条带位置；DDL 作为 `ddl` 记录；中断的流从原处重读；以字节计的延迟。
+- **完成标准**：fit 的 `sync/mysql` 源测试移植后针对模拟服务器通过；在 Docker 中：跨表的插入、更新和删除，流
+  中途的 DDL，服务端重启和 binlog 清除（报错要求新快照）；在随机点杀死 akit 不丢失事务。
+- **涉及**：`akit-sync-mysql`、`akit-config`（`sync/mysql.rs`）、`akit`、`tests/compat`、`docs/reference`。
+- **fit**：`sync/mysql/source*.go`；I174。
+
+### I182 同步 VI e：MySQL 快照及其向 binlog 的交接
+
+- **做什么**：fit 的 I175：`snapshot` 为 `initial`、`always` 或 `never`：先读 binlog 位置，然后在带一致性
+  快照的 `REPEATABLE READ` 事务中按主键分块读取每张表，不加全局锁；之后流从先读到的位置开始；进度在检查点中；
+  没有键的表被拒绝，除非 `keys` 指定一个；快照作为 `mode: "once"` 作业（I174）的 `Chunker`。
+- **完成标准**：fit 的快照测试移植后通过；在 Docker 中，快照期间有写入的表在快照结束后目标与源的校验和相等，
+  中断的快照从下一块继续。
+- **涉及**：`akit-sync-mysql`。
+- **fit**：`sync/mysql/source_snapshot.go`；I175。
+
+### I183 同步 VI f：MySQL 和 TiDB 作为目标
+
+- **做什么**：fit 的 I176：目标 `mysql`：插入和更新作为 `INSERT ... ON DUPLICATE KEY UPDATE`，按键删除，按表
+  批量成多行语句；`transactions` 为 `source` 或 `batch`；`ddl` 为 `report` 或 `stop`；像 fit 的 `sync/tidb`
+  一样处理或拒绝 TiDB 的差异（事务大小、`AUTO_RANDOM`）；作业的并行写入。
+- **完成标准**：fit 的目标测试移植后通过；在 Docker 中，混合负载下 MySQL 到 MySQL 的流水线在重放和杀死之后
+  按校验和相等，对 TiDB 亦然。
+- **涉及**：`akit-sync-mysql`、`akit-config`、`tests/compat`、`docs/reference`。
+- **fit**：`sync/mysql/sink.go`、`sync/tidb`；I176。
+
+### I184 同步 VI g：PostgreSQL 客户端
+
+- **做什么**：fit 的 I177，在 `akit-sync-postgres` 的 `wire` 中：启动；TLS（`sslmode`，使用 TLS 时默认
+  `verify-full`；akio 的 `BlockingTls`，A328）；带与不带通道绑定的 SCRAM-SHA-256，MD5 除非启用否则拒绝；简单和扩展查询协议；
+  `COPY FROM STDIN`；复制连接的命令；PostgreSQL 13 至 17。
+- **完成标准**：fit 的 `sync/postgres/wire` 测试移植后针对模拟服务器通过；在 Docker 中对每个版本：每种常见类型
+  经扩展协议往返，`COPY` 一百万行，带与不带通道绑定的 SCRAM。
+- **涉及**：`akit-sync-postgres`（新）、`akit-sync-net`。
+- **fit**：`sync/postgres/wire`；I177。
+
+### I185 同步 VI h：PostgreSQL 作为源
+
+- **做什么**：fit 的 I178：源 `postgres`：缺少时创建发布和槽（`create`）或要求它们存在；用 `pgoutput`
+  `START_REPLICATION`（协议 2，服务端支持时流式传输大事务）；relation、insert、update、delete、truncate、
+  begin 和 commit 消息转为按类型 OID 定类型的记录；检查 `REPLICA IDENTITY`；只在目标确认后才以已刷新 LSN 发送
+  standby 状态；应答 keepalive；带警告阈值的槽延迟。
+- **完成标准**：fit 的源测试移植后通过；在 Docker 中对每个版本：跨表变更、大事务、truncate、服务端重启；
+  `confirmed_flush_lsn` 永不超过目标已有的；杀死进程不丢失事务。
+- **涉及**：`akit-sync-postgres`、`akit-config`（`sync/postgres.rs`）、`akit`、`tests/compat`、`docs/reference`。
+- **fit**：`sync/postgres/source*.go`；I178。
+
+### I186 同步 VI i：PostgreSQL 快照
+
+- **做什么**：fit 的 I179：用 `EXPORT_SNAPSHOT` 创建槽，在 `SET TRANSACTION SNAPSHOT` 到它的事务中按键并行
+  分块读取表；流从槽的一致点开始；进度在检查点中；作为作业的 `Chunker`。
+- **完成标准**：fit 的快照测试移植后通过；在 Docker 中，写入期间的快照按校验和相等；导出的快照已不存在的续读
+  快照从头读取该表并说明。
+- **涉及**：`akit-sync-postgres`。
+- **fit**：`sync/postgres/source_snapshot.go`；I179。
+
+### I187 同步 VI j：PostgreSQL 作为目标
+
+- **做什么**：fit 的 I180：目标 `postgres`：`INSERT ... ON CONFLICT (key) DO UPDATE` 和按键删除，按表批量；
+  快照时 `COPY` 到临时表再合并；需要时保留源的事务；类型从记录的值映射，映射写入文档。
+- **完成标准**：fit 的 `sync/postgres/sink` 测试移植后通过；在 Docker 中，混合负载下 PostgreSQL 到 PostgreSQL
+  和 MySQL 到 PostgreSQL 的流水线在重放和杀死之后按校验和相等。
+- **涉及**：`akit-sync-postgres`、`akit-config`、`tests/compat`、`docs/reference`。
+- **fit**：`sync/postgres/sink`；I180。
+
 ### 消息系统的网络（I191 至 I205）
 
 消息系统的源和目标通过 akit 的一层客户端 `akit-sync-net` 连接服务器，它为这些连接器先写出，由它们的 crate 共用：

@@ -3157,6 +3157,142 @@ the benchmark host in Docker, unit tests against in-process fakes of each server
 - **fit**: `sync/mongo/sink.go`, `sync/mongo/conn.go`; I183, I183b.
 - **Status**: planned.
 
+### The database wires (I179 to I187)
+
+MySQL's and PostgreSQL's clients are written in Rust in their crates (`akit-sync-mysql`,
+`akit-sync-postgres`), as fit writes its own (`sync/mysql/wire`, `sync/postgres/wire`), over
+`akit-sync-net`'s `Io`: a connection dialled by the role's akio engine, read and written by the
+pipeline's thread as a blocking stream within a timeout, the I/O thread only filling its bounded
+inbox. fit's decision that a database's connection is a blocking one on a goroutine of its own
+holds as such: the pipeline's thread is that goroutine. TLS, which both begin after a clear
+exchange, is akio's `BlockingTls` over the stream (A328, akio's ADR-201, on akio's main since
+`1174dbf2`). MySQL's `caching_sha2_password` full
+authentication without TLS needs RSA-OAEP (A329): until then it works over TLS or with a password
+the server has cached, and fails otherwise naming A329. Interop runs on the benchmark host in
+Docker (fit's `test/sync/mysql.sh` and `postgres.sh` images and settings), in a directory of its
+own, under the host's lock rules; unit tests run against in-process fakes of the servers, as
+fit's do. fit's decisions pending review in each section bind as they stand.
+
+### I179 Sync VI b: a MySQL client: connections, authentication and queries
+
+- **Do**: fit's I172 in `akit-sync-mysql`'s `wire`: the handshake; `mysql_native_password`,
+  `caching_sha2_password` (the fast path, and the full authentication over TLS or with the
+  server's RSA key, A329), `sha256_password`, `mysql_clear_password` over TLS only; an auth
+  switch; text queries and result sets; prepared statements with the binary protocol;
+  multi-row inserts with parameters within 65,535 placeholders and `max_allowed_packet`;
+  transactions; every wait bounded by the config's timeout; values typed by their column as
+  fit's (decision 6), parameters as fit's (decision 7); one call at a time; a packet at most
+  64 MiB, 4,096 columns; compression, `LOAD DATA LOCAL`, multi-statements and long data left out.
+  TLS on akio's `BlockingTls` (A328).
+- **Done when**: fit's `sync/mysql/wire` tests pass ported against an in-process fake server; in
+  Docker on the benchmark host with MySQL 5.7, 8.0, 8.4 and MariaDB 10.11 and 11: every column
+  type through a prepared statement, each plugin authenticates, a server closing mid-result is an
+  error, not a hang.
+- **Touches**: `akit-sync-mysql` (new), `akit-sync-net`.
+- **fit**: `sync/mysql/wire`; I172.
+
+### I180 Sync VI c: the MySQL binlog: events and values
+
+- **Do**: fit's I173 in `akit-sync-mysql`'s `binlog`: a decoder of whole events keeping the format
+  description and table maps (format description, rotate, MySQL's and MariaDB's GTIDs with 8.3's
+  tagged ones, query, table map with its optional metadata, rows events v1 and v2, partial JSON
+  updates applied, XID, heartbeat v1 and v2, MariaDB's compressed events and MySQL's
+  `Transaction_payload` on akio's zstd and deflate), CRC32 checked; every column type to
+  akit-sync's values as fit's decision 2; a reader of binlog files; fit's bounds (an event 64 MiB,
+  a rows event's values 64 MiB, 4,096 columns and table maps, JSON 100 deep).
+- **Done when**: fit's captured binlogs (`testdata/*.binlog`, every server version) decode to the
+  workload's rows; a fuzz target over the reader neither panics nor allocates past its bounds;
+  each captured event with a byte changed or cut decodes or fails cleanly.
+- **Touches**: `akit-sync-mysql`.
+- **fit**: `sync/mysql/binlog`; I173.
+
+### I181 Sync VI d: MySQL and MariaDB as a source
+
+- **Do**: fit's I174: the source `mysql` (`server_id`, `tables` and `exclude` globs, `keys`,
+  `heartbeat`, the sink's connection params): connects as a replica, checks `log_bin`,
+  `binlog_format = ROW` and `binlog_row_image = FULL`, starts from the checkpoint's GTID set or
+  file and offset (MySQL's `COM_BINLOG_DUMP_GTID`, MariaDB's `slave_connect_state`), else from
+  now; column names from the table map or `information_schema`, read again after a DDL; an update
+  that changes its key as a delete and an insert; a transaction's records flagged and the last
+  carrying the position; DDL as `ddl` records; a cut stream read again where it was; lag in bytes.
+- **Done when**: fit's `sync/mysql` source tests pass ported against the fake server; in Docker:
+  inserts, updates and deletes across tables, a DDL mid-stream, a server restart and a binlog
+  purge (an error asking for a new snapshot); akit killed at random points loses no transaction.
+- **Touches**: `akit-sync-mysql`, `akit-config` (`sync/mysql.rs`), `akit`, `tests/compat`,
+  `docs/reference`.
+- **fit**: `sync/mysql/source*.go`; I174.
+
+### I182 Sync VI e: the MySQL snapshot and its hand-over to the binlog
+
+- **Do**: fit's I175: `snapshot` `initial`, `always` or `never`: the binlog position read first,
+  then each table read in chunks by primary key in a `REPEATABLE READ` transaction with a
+  consistent snapshot, without global locks; the stream then starts from the position read
+  first; progress in the checkpoint; a table without a key refused unless `keys` names one; the
+  snapshot as a `Chunker` for `mode: "once"` jobs (I174).
+- **Done when**: fit's snapshot tests pass ported; in Docker a snapshot of tables written to
+  during it ends with the sink equal to the source by checksum, and one interrupted resumes at its
+  next chunk.
+- **Touches**: `akit-sync-mysql`.
+- **fit**: `sync/mysql/source_snapshot.go`; I175.
+
+### I183 Sync VI f: MySQL and TiDB as a sink
+
+- **Do**: fit's I176: the sink `mysql`: inserts and updates as `INSERT ... ON DUPLICATE KEY
+  UPDATE`, deletes by key, batched per table in multi-row statements; `transactions` `source` or
+  `batch`; `ddl` `report` or `stop`; TiDB's differences (a transaction's size, `AUTO_RANDOM`)
+  handled or refused, as fit's `sync/tidb` does; parallel writes for jobs.
+- **Done when**: fit's sink tests pass ported; in Docker a MySQL-to-MySQL pipeline under a mixed
+  load ends equal by checksum, across replays and a kill, and against TiDB.
+- **Touches**: `akit-sync-mysql`, `akit-config`, `tests/compat`, `docs/reference`.
+- **fit**: `sync/mysql/sink.go`, `sync/tidb`; I176.
+
+### I184 Sync VI g: a PostgreSQL client
+
+- **Do**: fit's I177 in `akit-sync-postgres`'s `wire`: startup; TLS (`sslmode`, `verify-full`
+  the default where TLS is used; akio's `BlockingTls`, A328); SCRAM-SHA-256 with and without channel binding,
+  MD5 refused unless enabled; the simple and extended query protocols; `COPY FROM STDIN`; the
+  replication connection's commands; PostgreSQL 13 to 17.
+- **Done when**: fit's `sync/postgres/wire` tests pass ported against a fake server; in Docker
+  with each version: every common type through the extended protocol, `COPY` of a million rows,
+  SCRAM with and without channel binding.
+- **Touches**: `akit-sync-postgres` (new), `akit-sync-net`.
+- **fit**: `sync/postgres/wire`; I177.
+
+### I185 Sync VI h: PostgreSQL as a source
+
+- **Do**: fit's I178: the source `postgres`: the publication and the slot created when missing
+  (`create`) or required; `START_REPLICATION` with `pgoutput` (protocol 2, streamed large
+  transactions where the server has them); relation, insert, update, delete, truncate, begin and
+  commit messages to records typed by their type OIDs; `REPLICA IDENTITY` checked; standby status
+  with the flushed LSN only once the sinks have it; keepalives answered; slot lag with a warning.
+- **Done when**: fit's source tests pass ported; in Docker with each version: changes across
+  tables, a large transaction, a truncate, a server restart; `confirmed_flush_lsn` never past what
+  the sinks have; a kill loses no transaction.
+- **Touches**: `akit-sync-postgres`, `akit-config` (`sync/postgres.rs`), `akit`, `tests/compat`,
+  `docs/reference`.
+- **fit**: `sync/postgres/source*.go`; I178.
+
+### I186 Sync VI i: the PostgreSQL snapshot
+
+- **Do**: fit's I179: the slot created with `EXPORT_SNAPSHOT`, the tables read in chunks by key in
+  transactions that `SET TRANSACTION SNAPSHOT` to it, in parallel; the stream starts at the slot's
+  consistent point; progress in the checkpoint; a `Chunker` for jobs.
+- **Done when**: fit's snapshot tests pass ported; in Docker a snapshot under writes ends equal by
+  checksum; a resumed snapshot whose exported snapshot is gone starts its table again and says so.
+- **Touches**: `akit-sync-postgres`.
+- **fit**: `sync/postgres/source_snapshot.go`; I179.
+
+### I187 Sync VI j: PostgreSQL as a sink
+
+- **Do**: fit's I180: the sink `postgres`: `INSERT ... ON CONFLICT (key) DO UPDATE` and deletes by
+  key, batched per table; `COPY` into a temporary table and a merge for snapshots; the source's
+  transactions kept when asked; types mapped from the record's values, the mapping documented.
+- **Done when**: fit's `sync/postgres/sink` tests pass ported; in Docker PostgreSQL-to-PostgreSQL
+  and MySQL-to-PostgreSQL pipelines end equal by checksum under a mixed load, across replays and a
+  kill.
+- **Touches**: `akit-sync-postgres`, `akit-config`, `tests/compat`, `docs/reference`.
+- **fit**: `sync/postgres/sink`; I180.
+
 ### The message systems' network (I191 to I205)
 
 The message systems' sources and sinks reach their servers through one client layer of akit's,
