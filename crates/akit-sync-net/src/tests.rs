@@ -386,3 +386,152 @@ fn a_stop_ends_read_exact_and_write_all() {
     stopper.join().unwrap();
     drop(tx);
 }
+
+#[test]
+fn an_interrupt_ends_a_read_and_leaves_the_stream_usable() {
+    let net = Net::own().unwrap();
+    let (tx, rx) = mpsc::channel::<()>();
+    let addr = server(move |mut s| {
+        // Nothing until the client was interrupted, then a line, then an echo.
+        let _ = rx.recv_timeout(Duration::from_secs(30));
+        s.write_all(b"late\n").unwrap();
+        let mut b = [0u8; 64];
+        if let Ok(n) = s.read(&mut b) {
+            let _ = s.write_all(&b[..n]);
+        }
+    });
+    let st = dial(&net, addr, Limits::default());
+    let ctx = Ctx::new();
+    let intr = st.interrupter();
+    let t = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(50));
+        intr.interrupt();
+    });
+    let start = Instant::now();
+    assert_eq!(
+        st.read(&ctx, soon(10), line).unwrap_err(),
+        NetError::Interrupted
+    );
+    assert!(start.elapsed() < Duration::from_secs(5));
+    t.join().unwrap();
+    assert!(st.broken().is_none());
+    // Reported once: the next read waits, and takes what comes.
+    tx.send(()).unwrap();
+    assert_eq!(st.read(&ctx, soon(10), line).unwrap(), "late");
+    st.send(b"again\n").unwrap();
+    assert_eq!(st.read(&ctx, soon(10), line).unwrap(), "again");
+}
+
+#[test]
+fn an_interrupt_before_a_wait_ends_the_next() {
+    let net = Net::own().unwrap();
+    let (tx, rx) = mpsc::channel::<()>();
+    let addr = server(move |mut s| {
+        let _ = rx.recv_timeout(Duration::from_secs(30));
+        s.write_all(b"one\n").unwrap();
+        let mut b = [0u8; 8];
+        let _ = s.read(&mut b);
+    });
+    let st = dial(&net, addr, Limits::default());
+    let ctx = Ctx::new();
+    st.interrupter().interrupt();
+    assert_eq!(
+        st.read(&ctx, soon(10), line).unwrap_err(),
+        NetError::Interrupted
+    );
+    // A reply already there is taken before an interrupt is reported.
+    tx.send(()).unwrap();
+    assert_eq!(st.read(&ctx, soon(10), line).unwrap(), "one");
+    st.interrupter().interrupt();
+    assert_eq!(
+        st.read(&ctx, soon(10), line).unwrap_err(),
+        NetError::Interrupted
+    );
+    assert!(st.broken().is_none());
+    // An interrupter outliving its stream does nothing.
+    let intr = st.interrupter();
+    drop(st);
+    intr.interrupt();
+}
+
+#[test]
+fn an_interrupt_as_io() {
+    let net = Net::own().unwrap();
+    let (go_tx, go_rx) = mpsc::channel::<()>();
+    let addr = server(move |mut s| {
+        // Reads nothing until told, then all.
+        let _ = go_rx.recv_timeout(Duration::from_secs(30));
+        let mut b = vec![0u8; 64 << 10];
+        while matches!(s.read(&mut b), Ok(n) if n > 0) {}
+    });
+    let limits = Limits {
+        max_queued: 64 << 10,
+        ..Limits::default()
+    };
+    let st = dial(&net, addr, limits);
+    let ctx = Ctx::new();
+    let mut io = st.into_io(&ctx, Duration::from_secs(10));
+    // A read: WouldBlock, the stream usable.
+    io.interrupter().interrupt();
+    let mut b = [0u8; 4];
+    let e = io.read(&mut b).unwrap_err();
+    assert_eq!(e.kind(), std::io::ErrorKind::WouldBlock);
+    assert_eq!(super::net_error(&e), Some(&NetError::Interrupted));
+    assert_eq!(
+        io_error(NetError::Interrupted).kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+    assert!(io.stream().broken().is_none());
+    // A write waiting for its queue to drain: the interrupt ends the wait, its bytes queued.
+    let chunk = vec![7u8; 256 << 10];
+    let intr = io.interrupter();
+    let sent = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let sent2 = std::sync::Arc::clone(&sent);
+    let t = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(100));
+        // Marked first: a write returning after the mark is the one interrupted, or ran
+        // without waiting.
+        sent2.store(true, std::sync::atomic::Ordering::SeqCst);
+        intr.interrupt();
+    });
+    let start = Instant::now();
+    let mut written = 0usize;
+    // Writes until one returns after the interrupt: the one waiting then, or the next to wait.
+    loop {
+        let after = sent.load(std::sync::atomic::Ordering::SeqCst);
+        assert_eq!(io.write(&chunk).unwrap(), chunk.len());
+        written += chunk.len();
+        assert!(written < 1 << 30, "a write never waited");
+        if after || sent.load(std::sync::atomic::Ordering::SeqCst) {
+            break;
+        }
+    }
+    t.join().unwrap();
+    assert!(start.elapsed() < Duration::from_secs(5));
+    assert!(io.stream().broken().is_none());
+    go_tx.send(()).unwrap();
+}
+
+#[test]
+fn a_stopped_context_still_closes() {
+    let net = Net::own().unwrap();
+    let addr = server(|mut s| {
+        let mut b = [0u8; 8];
+        let _ = s.read(&mut b);
+    });
+    let st = dial(&net, addr, Limits::default());
+    let ctx = Ctx::new();
+    let c2 = ctx.clone();
+    let t = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(50));
+        c2.cancel();
+    });
+    // An interrupter at hand changes nothing: a stopped context closes the stream.
+    let _intr = st.interrupter();
+    assert_eq!(
+        st.read(&ctx, soon(10), line).unwrap_err(),
+        NetError::Stopped
+    );
+    t.join().unwrap();
+    assert!(st.broken().is_some());
+}

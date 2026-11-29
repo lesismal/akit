@@ -17,6 +17,11 @@
 //! over it), takes the stream as [`Io`]: `std::io::Read` and `Write`, each call waiting within
 //! the stream's timeout and returning once its [`Ctx`] is done.
 //!
+//! A protocol that cancels a request on the connection itself (SQL Server's attention) needs
+//! its wait to end with the connection still open: an [`Interrupter`] ends the wait under way
+//! (or the next) with [`NetError::Interrupted`], from another thread (a hook of the call's
+//! [`Ctx`], [`Ctx::on_cancel`]), and the connection goes on.
+//!
 //! The engine is the role's when the registry has one ([`Net::of`]), or one of the connector's
 //! own, of one client thread, stopped when the last [`Net`] of it goes ([`Net::own`]).
 
@@ -73,6 +78,9 @@ pub enum NetError {
     Timeout,
     /// The [`Ctx`] is done.
     Stopped,
+    /// An [`Interrupter`] ended the wait: the connection is still open and usable, what was in
+    /// flight still to be read.
+    Interrupted,
 }
 
 impl fmt::Display for NetError {
@@ -81,6 +89,7 @@ impl fmt::Display for NetError {
             NetError::Broken(why) => f.write_str(why),
             NetError::Timeout => f.write_str("i/o timeout"),
             NetError::Stopped => f.write_str("the pipeline is stopping"),
+            NetError::Interrupted => f.write_str("the wait was interrupted"),
         }
     }
 }
@@ -256,6 +265,8 @@ struct Inbox {
     held: bool,
     /// The context its reader waits on is done.
     stopped: bool,
+    /// An [`Interrupter`] asked the wait under way, or the next, to return.
+    interrupted: bool,
     /// Bumped each time what was queued has been written, which a [`Stream::flush`] waits for.
     drained: u64,
 }
@@ -569,6 +580,10 @@ impl Stream {
                 self.wire.close("the pipeline is stopping");
                 return Err(NetError::Stopped);
             }
+            if ib.interrupted {
+                ib.interrupted = false;
+                return Err(NetError::Interrupted);
+            }
             if ib.held {
                 ib.held = false;
                 if let Some(c) = &ib.conn {
@@ -626,6 +641,10 @@ impl Stream {
                     self.wire.close("the pipeline is stopping");
                     return Err(NetError::Stopped);
                 }
+                if ib.interrupted {
+                    ib.interrupted = false;
+                    return Err(NetError::Interrupted);
+                }
                 let left = deadline.saturating_duration_since(Instant::now());
                 if left.is_zero() {
                     drop(ib);
@@ -653,6 +672,15 @@ impl Stream {
         self.wire.close("closed");
     }
 
+    /// A handle that ends this stream's wait under way, or its next, from another thread,
+    /// leaving the connection open ([`Interrupter`]).
+    #[must_use]
+    pub fn interrupter(&self) -> Interrupter {
+        Interrupter {
+            wire: Arc::downgrade(&self.wire),
+        }
+    }
+
     /// The stream as `std::io::Read` and `Write` under `ctx`, each call waiting at most
     /// `timeout` (fit's `Config.Timeout`: a bound on every wait for the server, not on the
     /// whole exchange).
@@ -663,6 +691,35 @@ impl Stream {
             stream: self,
             ctx: ctx.clone(),
             timeout,
+        }
+    }
+}
+
+/// Ends a [`Stream`]'s wait without closing it ([`Stream::interrupter`]): the wait under way in
+/// [`Stream::read`] or [`Stream::flush`], or the next one if none is, returns
+/// [`NetError::Interrupted`] once, and the connection stays open and usable. An [`Io`] read
+/// reports it as the I/O error `WouldBlock` (interrupted, the connection still usable; std's
+/// `read_exact` surfaces it as an error); an [`Io`] write takes it as the end of its wait for
+/// the queue to drain, its bytes queued. A protocol that cancels its request on the connection
+/// (SQL Server's attention) hooks it to its call's [`Ctx`] with [`Ctx::on_cancel`], its
+/// [`Io`] running under a context of its own.
+#[derive(Clone)]
+pub struct Interrupter {
+    wire: Weak<Wire>,
+}
+
+impl fmt::Debug for Interrupter {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Interrupter").finish_non_exhaustive()
+    }
+}
+
+impl Interrupter {
+    /// Ends the stream's wait under way, or its next; nothing once the stream is gone.
+    pub fn interrupt(&self) {
+        if let Some(w) = self.wire.upgrade() {
+            w.inbox().interrupted = true;
+            w.cv.notify_all();
         }
     }
 }
@@ -695,6 +752,12 @@ impl Io {
         &self.ctx
     }
 
+    /// A handle that ends its read or write under way, or its next ([`Interrupter`]).
+    #[must_use]
+    pub fn interrupter(&self) -> Interrupter {
+        self.stream.interrupter()
+    }
+
     fn deadline(&self) -> Instant {
         let now = Instant::now();
         // A timeout too large to add is a year, as good as none.
@@ -705,7 +768,8 @@ impl Io {
 }
 
 /// A [`NetError`] as an I/O error, carrying it ([`net_error`] gives it back): `TimedOut`,
-/// `ConnectionAborted` for a pipeline that stops, else `BrokenPipe`. Never `Interrupted`, which
+/// `ConnectionAborted` for a pipeline that stops, `WouldBlock` for an [`Interrupter`]'s wait
+/// ended (the connection still usable), else `BrokenPipe`. Never `Interrupted`, which
 /// `read_exact`, `write_all` and akio's TLS retry: a stopped pipeline's call would spin.
 #[must_use]
 pub fn io_error(e: NetError) -> std::io::Error {
@@ -713,6 +777,7 @@ pub fn io_error(e: NetError) -> std::io::Error {
     let kind = match e {
         NetError::Timeout => ErrorKind::TimedOut,
         NetError::Stopped => ErrorKind::ConnectionAborted,
+        NetError::Interrupted => ErrorKind::WouldBlock,
         NetError::Broken(_) => ErrorKind::BrokenPipe,
     };
     Error::new(kind, e)
@@ -771,8 +836,11 @@ impl std::io::Write for Io {
             return Err(io_error(e));
         }
         let deadline = self.deadline();
-        self.stream.flush(&self.ctx, deadline).map_err(io_error)?;
-        Ok(buf.len())
+        match self.stream.flush(&self.ctx, deadline) {
+            // The bytes are queued: an Interrupter ended the wait for them to drain.
+            Ok(()) | Err(NetError::Interrupted) => Ok(buf.len()),
+            Err(e) => Err(io_error(e)),
+        }
     }
 
     fn flush(&mut self) -> std::io::Result<()> {

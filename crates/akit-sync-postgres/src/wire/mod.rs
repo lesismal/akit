@@ -378,6 +378,8 @@ fn io_err(e: &std::io::Error) -> Error {
             akit_sync_net::NetError::Timeout => Error::Timeout,
             akit_sync_net::NetError::Stopped => Error::Stopped,
             akit_sync_net::NetError::Broken(why) => Error::Broken(why.clone()),
+            // The client interrupts no wait of its own.
+            akit_sync_net::NetError::Interrupted => Error::Broken(n.to_string()),
         };
     }
     match e.kind() {
@@ -532,6 +534,7 @@ impl Conn {
             akit_sync_net::NetError::Stopped => Error::Stopped,
             akit_sync_net::NetError::Timeout => Error::Timeout,
             akit_sync_net::NetError::Broken(why) => Error::Broken(why),
+            e @ akit_sync_net::NetError::Interrupted => Error::Broken(e.to_string()),
         })?;
         let io = stream.into_io(ctx, cfg.timeout.min(cfg.connect_timeout));
         let (tr, tls) = if cfg.ssl_mode == SslMode::Disable {
