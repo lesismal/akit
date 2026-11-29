@@ -443,8 +443,18 @@ impl Conn {
         self.id
     }
 
-    /// Starts a call: the connection is usable, no result is open, the context is not done.
+    /// Starts a call: the connection is usable, it does not stream the binlog, no result is
+    /// open, the context is not done.
     pub(crate) fn begin(&mut self) -> Result<(), Error> {
+        if self.dumping && self.broken.is_none() {
+            return Err(Error::Busy);
+        }
+        self.begin_any()
+    }
+
+    /// [`begin`](Conn::begin), on a connection that may stream the binlog: the stream's own
+    /// reads.
+    pub(crate) fn begin_any(&mut self) -> Result<(), Error> {
         if let Some(e) = &self.broken {
             return Err(e.clone());
         }

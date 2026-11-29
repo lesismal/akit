@@ -58,7 +58,7 @@ impl Conn {
         if !self.dumping {
             return Err(Error::Malformed("no binlog stream started".to_owned()));
         }
-        self.begin()?;
+        self.begin_any()?;
         let loc = match self.read_packet() {
             Ok(l) => l,
             Err(e) => return Err(self.fail(e)),

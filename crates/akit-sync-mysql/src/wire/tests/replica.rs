@@ -28,6 +28,10 @@ fn binlog_stream() {
         Error::Busy
     );
     assert_eq!(c.command(COM_REGISTER_SLAVE, &[]).unwrap_err(), Error::Busy);
+    // Any other call too: the connection is the stream's.
+    assert_eq!(c.ping().unwrap_err(), Error::Busy);
+    assert_eq!(c.use_database("x").unwrap_err(), Error::Busy);
+    assert!(matches!(c.query("SELECT 1", &[]), Err(Error::Busy)));
     for want in [&b"e1"[..], b"e2"] {
         assert_eq!(c.read_event().unwrap(), want);
     }
