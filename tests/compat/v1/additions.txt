@@ -1039,3 +1039,6 @@ config	added	supported	admin.assistant.users[].level
 config	added	supported	admin.assistant.users[].username
 config	added	extension	engine.scheduling	string: `work_stealing`, `event_loops`	-
 config	added	supported	streaming.rtmp.max_message_bytes
+config	added	supported	streaming.rtsp.auth_methods
+config	added	supported	streaming.rtsp.idle_timeout
+config	added	supported	streaming.rtsp.realm

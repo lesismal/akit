@@ -288,7 +288,7 @@ fn rtsp_with_a_query_token() {
         let (src, _p, _) = source("src");
         let mut cfg = RtspClientConfig::default();
         cfg.push_wait = Duration::from_secs(10);
-        // Refused at ANNOUNCE: 403 (the challenges wait for akio A264).
+        // Refused at ANNOUNCE: 401, with Digest's challenge (akio A264).
         match rtsp::push(
             &role.clients,
             &format!("rtsp://{addr}/live/cam"),
@@ -296,7 +296,7 @@ fn rtsp_with_a_query_token() {
             "src",
             cfg.clone(),
         ) {
-            Err(e) => assert!(format!("{e:?}").contains("403"), "{e:?}"),
+            Err(e) => assert!(format!("{e:?}").contains("Unauthorized"), "{e:?}"),
             Ok(bad) => wait_for("the refused push to end", || bad.is_closed()),
         }
         assert!(hub.stream_info("live/cam").is_none_or(|s| !s.publishing));
@@ -580,4 +580,61 @@ fn rtmp_max_message_bytes() {
     .unwrap();
     wait_for("the push of large frames cut off", || big.is_closed());
     assert!(hub.stream_info("live/cam").is_none_or(|s| !s.publishing));
+}
+
+/// RTSP's Digest and Basic (akio A264, fit's `rtspauth.go`): a user's password in the URL's
+/// userinfo, Digest by default, Basic when the listener offers it; a wrong password refused;
+/// `idle_timeout` and `realm` taken.
+#[test]
+fn rtsp_digest_and_basic() {
+    for (methods, scheme) in [("", "digest"), (r#", "auth_methods": ["basic"]"#, "basic")] {
+        let role = Role::start(&format!(
+            r#"{{"media_auth": [{}], "streaming": {{"rtsp": {{"listen": "127.0.0.1:0", "auth": "live", "realm": "cams", "idle_timeout": "30s"{methods}}}}}}}"#,
+            policy(false)
+        ));
+        let addr = role.addr("rtsp");
+        let hub = role.hub();
+        let (src, _p, _) = source("src");
+        let mut cfg = RtspClientConfig::default();
+        cfg.push_wait = Duration::from_secs(10);
+        match rtsp::push(
+            &role.clients,
+            &format!("rtsp://alice:wrong@{addr}/alice/cam"),
+            &src,
+            "src",
+            cfg.clone(),
+        ) {
+            Err(e) => assert!(format!("{e:?}").contains("Unauthorized"), "{scheme}: {e:?}"),
+            Ok(bad) => wait_for("the refused push to end", || bad.is_closed()),
+        }
+        assert!(hub.stream_info("alice/cam").is_none_or(|s| !s.publishing));
+        let pusher = rtsp::push(
+            &role.clients,
+            &format!("rtsp://alice:alice-pw@{addr}/alice/cam"),
+            &src,
+            "src",
+            cfg,
+        )
+        .unwrap();
+        wait_for("alice publishing", || {
+            assert!(!pusher.is_closed(), "{scheme}: {:?}", pusher.error());
+            hub.stream_info("alice/cam").is_some_and(|s| s.publishing)
+        });
+        // Alice plays it back with her password; with none she is refused.
+        let played = Hub::default();
+        let player = rtsp::pull(
+            &role.clients,
+            &format!("rtsp://alice:alice-pw@{addr}/alice/cam"),
+            &played,
+            "p",
+            RtspClientConfig::default(),
+        )
+        .unwrap();
+        wait_for("the played stream", || {
+            assert!(!player.is_closed(), "{scheme}: {:?}", player.error());
+            played.stream_info("p").is_some_and(|s| s.publishing)
+        });
+        player.close();
+        pusher.close();
+    }
 }

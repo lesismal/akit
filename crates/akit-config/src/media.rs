@@ -7,8 +7,7 @@
 //! (a string), zero (a number, a duration) or `None`; the methods give fit's defaults for it.
 //! A policy's `keys` and `url_signing` are read since I143 and I144, the role's `channels` since
 //! I145 and its `push` since I146 ([`crate::channels`]). What fit reads here and akit does not run
-//! yet is refused as not supported yet: Multipath TCP, and RTSP's `auth_methods`, `realm` and
-//! `idle_timeout` (akio request A264).
+//! yet is refused as not supported yet: Multipath TCP.
 
 use std::time::Duration;
 
@@ -426,6 +425,11 @@ pub const DEFAULT_RTMP_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 pub const DEFAULT_RTMP_MAX_MESSAGE_BYTES: usize = 8 << 20;
 /// fit's `DefaultRTSPSessionTimeout`.
 pub const DEFAULT_RTSP_SESSION_TIMEOUT: Duration = Duration::from_secs(60);
+/// RTSP's time a connection without a session may go without a request (fit's).
+pub const DEFAULT_RTSP_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
+/// RTSP's challenges' realm: fit's, kept as it is (decision 120): a Digest client's key is made
+/// with it.
+pub const DEFAULT_RTSP_REALM: &str = "fit";
 /// fit's `DefaultSRTLatency`.
 pub const DEFAULT_SRT_LATENCY: Duration = Duration::from_millis(120);
 /// fit's `DefaultSRTPeerIdleTimeout`.
@@ -552,14 +556,46 @@ pub struct StreamRtsp {
     /// `max_conns`: the most connections at once; [`DEFAULT_STREAM_MAX_CONNS`] when 0.
     pub max_conns: usize,
     /// `session_timeout`: a session that sends nothing; [`DEFAULT_RTSP_SESSION_TIMEOUT`] when 0.
-    /// akio's RTSP server holds every connection to it, a session or not (fit's `idle_timeout`,
-    /// 60 s as this, waits for akio A264).
     pub session_timeout: Duration,
     /// `play_wait`: how long a player may outlive its publisher; none when 0.
     pub play_wait: Duration,
+    /// `auth_methods`: the schemes a 401 offers users, `digest` and `basic`; `digest` alone when
+    /// empty.
+    pub auth_methods: Vec<String>,
+    /// `realm`: the challenges' realm; [`DEFAULT_RTSP_REALM`] when empty.
+    pub realm: String,
+    /// `idle_timeout`: a connection without a session that sends no request;
+    /// [`DEFAULT_RTSP_IDLE_TIMEOUT`] when 0.
+    pub idle_timeout: Duration,
 }
 
 impl StreamRtsp {
+    /// `idle_timeout`, or its default.
+    #[must_use]
+    pub fn idle(&self) -> Duration {
+        or(self.idle_timeout, DEFAULT_RTSP_IDLE_TIMEOUT)
+    }
+
+    /// `realm`, or its default.
+    #[must_use]
+    pub fn realm_name(&self) -> &str {
+        if self.realm.is_empty() {
+            DEFAULT_RTSP_REALM
+        } else {
+            &self.realm
+        }
+    }
+
+    /// `auth_methods`, or its default: `digest`.
+    #[must_use]
+    pub fn methods(&self) -> Vec<&str> {
+        if self.auth_methods.is_empty() {
+            vec!["digest"]
+        } else {
+            self.auth_methods.iter().map(String::as_str).collect()
+        }
+    }
+
     /// `max_conns`, or its default.
     #[must_use]
     pub fn conns(&self) -> usize {
@@ -720,10 +756,11 @@ const STREAM_RTSP_FIELDS: &[&str] = &[
     "max_conns",
     "session_timeout",
     "play_wait",
+    "auth_methods",
+    "realm",
+    "idle_timeout",
 ];
-// Digest and Basic, and a connection without a session timed apart, wait for akio A264 (a request
-// hook in akio's RTSP server, and its idle deadline).
-const STREAM_RTSP_FIT_ONLY: &[&str] = &["mptcp", "auth_methods", "realm", "idle_timeout"];
+const STREAM_RTSP_FIT_ONLY: &[&str] = &["mptcp"];
 const STREAM_SRT_FIELDS: &[&str] = &[
     "listen",
     "auth",
@@ -1088,7 +1125,36 @@ pub(crate) fn streaming(
                 max_conns: count(d, &mut r, "max_conns", i64::MAX),
                 session_timeout: duration(d, &mut r, "session_timeout"),
                 play_wait: duration(d, &mut r, "play_wait"),
+                auth_methods: Vec::new(),
+                realm: String::new(),
+                idle_timeout: duration(d, &mut r, "idle_timeout"),
             });
+            let mut methods: Vec<String> = Vec::new();
+            for (m, off, p) in list(d, &mut r, "auth_methods", |d, n, p| d.string(n, p)) {
+                if m != "digest" && m != "basic" {
+                    d.error(off, &p, format!("{m:?} is not digest or basic"));
+                } else if methods.contains(&m) {
+                    d.error(off, &p, format!("{m:?} is listed twice"));
+                } else {
+                    methods.push(m);
+                }
+            }
+            let mut realm = String::new();
+            if let Some((v, off)) = text_at(d, &mut r, "realm") {
+                if v.contains(['"', '\\', '\0', '\r', '\n']) {
+                    d.error(
+                        off,
+                        &r.at("realm"),
+                        "the realm may not hold a double quote, a backslash or a control character"
+                            .to_owned(),
+                    );
+                }
+                realm = v;
+            }
+            if let Some(rt) = s.rtsp.as_mut() {
+                rt.auth_methods = methods;
+                rt.realm = realm;
+            }
             r.finish(d, STREAM_RTSP_FIELDS, STREAM_RTSP_FIT_ONLY);
         }
     }

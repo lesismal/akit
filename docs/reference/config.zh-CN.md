@@ -14,7 +14,7 @@ akit 配置的每个字段：配置的每一部分是做什么的、一个示例
 akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1365** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 204 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1368** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 204 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -3073,8 +3073,7 @@ fit 签发的 URL 能在 akit 上播放，反之亦然。
 `streaming` 是 fit 的流媒体角色（[fit 的指南](https://github.com/lesismal/fit/blob/main/docs/streaming.zh-CN.md)）：
 一个基于 akio-media 的媒体中心，一路流按其路径通过 RTMP、RTSP、SRT 或 WHIP 推送一次，即可通过其中任一协议以及 HTTP-FLV、
 HLS 和 WHEP 播放。akit 像 fit 一样读取并检查该角色（I120），`akit run` 运行它（I122；其 `webrtc` 端口从 I124 起；其 `channels` 从 I145 起，其 `push` 从 I146 起）。尚不读取：
-Multipath TCP，以及 RTSP 的 `auth_methods` 和
-`realm`（即 Digest 和 Basic）及其 `idle_timeout`（A264）：在此之前 RTSP 从 URL 的查询参数中取凭据。
+Multipath TCP。
 
 ```fit
 media_auth live { public play; tokens studio { token 0123456789abcdef-studio; publish live/* } }
@@ -3135,13 +3134,13 @@ streaming {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `listen` | 字符串 | 必填 |  |
-| `auth` | 字符串 |  | **akit：**在 akio A264 之前，凭据只能放在 URL 的查询参数中（没有 Digest 或 Basic），拒绝时答复不带质询的 403：把轨道写在查询参数之前的客户端（akio 的）推流时可以带凭据，ffmpeg 把轨道写在其后（`.../cam?token=T/streamid=0`），会得到 404；播放需要策略的公开播放，因为 akio-media 的 DESCRIBE 在 `Content-Base` 中省去了查询参数。 |
-| `auth_methods` | 字符串：`digest`、`basic`的列表 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
-| `idle_timeout` | 时长 | `"60s"` | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `auth` | 字符串 |  | **akit：**每个请求在 akio-media 的请求钩子中检查，与 fit 相同（akio A264）：凭据为 `auth_methods` 提供的 Digest 或 Basic，或 URL 的查询参数（轨道控制可像 ffmpeg 那样写在其后）；拒绝时答复带质询的 401、403，或在检查密码哈希期间答复 503。 |
+| `auth_methods` | 字符串：`digest`、`basic`的列表 |  |  |
+| `idle_timeout` | 时长 | `"60s"` |  |
 | `max_conns` | 整数，≥ 0 | `1024` |  |
 | `mptcp` | 布尔值 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
 | `play_wait` | 时长 |  |  |
-| `realm` | 字符串 | `"fit"` | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `realm` | 字符串 | `"fit"` |  |
 | `session_timeout` | 时长 | `"60s"` |  |
 <!-- END GENERATED -->
 

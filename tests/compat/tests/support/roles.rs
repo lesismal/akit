@@ -1361,7 +1361,16 @@ fn media(out: &mut Vec<(String, String, Read)>) {
                 f("max_message_bytes", "2048", "4096"),
             ],
         ),
-        ("rtsp", 8554, vec![f("session_timeout", q("1s"), q("2s"))]),
+        (
+            "rtsp",
+            8554,
+            vec![
+                f("session_timeout", q("1s"), q("2s")),
+                f("idle_timeout", q("1s"), q("2s")),
+                f("realm", q("a"), q("b")),
+                f("auth_methods", r#"["digest"]"#, r#"["basic"]"#),
+            ],
+        ),
         (
             "srt",
             8890,

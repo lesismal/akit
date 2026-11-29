@@ -233,6 +233,9 @@ fn streaming() {
     assert_eq!(rtmp.conns(), DEFAULT_STREAM_MAX_CONNS);
     assert_eq!(rtmp.auth, "live");
     assert_eq!(rtsp.session(), DEFAULT_RTSP_SESSION_TIMEOUT);
+    assert_eq!(rtsp.idle(), DEFAULT_RTSP_IDLE_TIMEOUT);
+    assert_eq!(rtsp.realm_name(), "fit");
+    assert_eq!(rtsp.methods(), vec!["digest"]);
     assert_eq!(rtsp.conns(), DEFAULT_STREAM_MAX_CONNS);
     assert_eq!(srt.latency_or(), Duration::from_millis(200));
     assert_eq!(srt.peer_idle(), DEFAULT_SRT_PEER_IDLE_TIMEOUT);
@@ -294,22 +297,21 @@ fn streaming() {
             "65536",
         ),
         (r#"{"rtmp": {}}"#, "listen"),
-        // Not run by akit yet: Multipath TCP, RTSP's Digest and Basic (akio A264), and the media
-        // library's channels and push targets.
+        (
+            r#"{"rtsp": {"listen": ":8554", "auth_methods": ["ntlm"]}}"#,
+            "is not digest or basic",
+        ),
+        (
+            r#"{"rtsp": {"listen": ":8554", "auth_methods": ["basic", "basic"]}}"#,
+            "listed twice",
+        ),
+        (
+            r#"{"rtsp": {"listen": ":8554", "realm": "a\"b"}}"#,
+            "double quote",
+        ),
+        // Not run by akit yet: Multipath TCP, and the media library's channels and push targets.
         (
             r#"{"rtmp": {"listen": ":1935", "mptcp": true}}"#,
-            "not supported yet",
-        ),
-        (
-            r#"{"rtsp": {"listen": ":8554", "auth_methods": ["digest"]}}"#,
-            "not supported yet",
-        ),
-        (
-            r#"{"rtsp": {"listen": ":8554", "realm": "cams"}}"#,
-            "not supported yet",
-        ),
-        (
-            r#"{"rtsp": {"listen": ":8554", "idle_timeout": "5s"}}"#,
             "not supported yet",
         ),
         (r#"{"channels": []}"#, "nothing takes streams in"),

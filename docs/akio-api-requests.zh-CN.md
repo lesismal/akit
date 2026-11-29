@@ -117,12 +117,11 @@
 | A260 | akio-webrtc 中供 SFU 使用的 RTP 转发：收到的包写到另一个 peer 的发送媒体行上，改写其 SSRC、负载类型、序号和时间戳，映射其头部扩展 | 已进入 akio 的 main 并锁定（自 `d8d51f61` 起，akio 的 ADR-187）：`Peer::write_rtp` | 13 | I113 |
 | A261 | 接收方的码率上限以 REMB 告知远端发送方，以及按 peer 设置的 ICE consent 超时 | 已进入 akio 的 main 并锁定（自 `d8d51f61` 起，akio 的 ADR-187）：`Peer::set_receive_bitrate_cap`、`RtcConfig::set_ice_timeouts` | 10, 11 | I113 |
 | A263 | akio-media 的 RTMP 服务器：按服务器设置的消息上限，按 fit 的方式告知拒绝（`NetStream.Publish.Unauthorized`、`NetStream.Play.Failed`、重试），订阅成功之后才发播放的状态，从接受连接到推流或播放的期限 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；流媒体角色的 RTMP 监听器（akit-config、akit-media）使用它：读取 `max_message_bytes`（未给时为 8 MiB，与 fit 相同）并约束客户端的消息，`handshake_timeout` 也约束到第一次推流或播放的时间（`start_timeout`），拒绝带有 fit 的状态；作为尚不支持而拒绝的做法已移除。 | 4, 11, 19 | I122 |
-| A264 | akio-media 的 RTSP 服务器：每个请求（其方法、URL、`Authorization` 和连接的会话）上的钩子，可以答复该请求；DESCRIBE 经过 hub 的播放钩子；为各轨道保留 URL 的查询参数（`Content-Base`），并接受写在轨道控制之前的查询参数（`.../cam?token=T/streamid=0`）；无会话连接的空闲期限 | 已进入 akio 的 main，尚未锁定（akio `d92490d8`，ADR-197）：`RtspConfig::on_request`（`RequestInfo`，在 `credentials` 之后）、DESCRIBE 询问 `on_subscribe`、`Content-Base` 保留查询参数、查询参数之后的轨道 control、`RtspConfig::idle_timeout` | 4, 19 | I122 |
+| A264 | akio-media 的 RTSP 服务器：每个请求（其方法、URL、`Authorization` 和连接的会话）上的钩子，可以答复该请求；DESCRIBE 经过 hub 的播放钩子；为各轨道保留 URL 的查询参数（`Content-Base`），并接受写在轨道控制之前的查询参数（`.../cam?token=T/streamid=0`）；无会话连接的空闲期限 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；流媒体角色的 RTSP 监听器（akit-config、akit-media）使用它：fit 的 `rtspauth.go` 移植到 `on_request` 上（Digest、Basic 或 URL 查询；检查 DESCRIBE、ANNOUNCE、SETUP、PLAY 和 RECORD，PLAY 和 RECORD 按会话的流检查）；读取 `auth_methods`、`realm` 和 `idle_timeout`；不带质询的 403 和作为尚不支持的拒绝已移除。 | 4, 19 | I122 |
 | A265 | akio-media 的 SRT 服务器：把访问控制语法的 stream ID 中资源的查询参数（`#!::r=live/cam?token=T,m=publish`）与流的路径分开，与普通 stream ID 相同 | 已进入 akio 的 main 并已锁定（自 `575ab8fe` 起；akio `f363d3c4`，ADR-197）：`StreamId::parse` 把 `r=` 的查询参数拆入 `query`；akit 的临时方案（以 `BAD_REQUEST` 拒绝这样的 stream ID）已移除 | 19 | I122 |
 | A266 | akio-media 的 `HttpFlv` 和 `Hls` 在路径前缀下工作，请求路径保持原样；一个 `Hls` 同时提供两种分片格式（`?format=`） | 已进入 akio 的 main，尚未锁定（akio `f904c660`，ADR-197）：`HttpFlvConfig::prefix`、`HlsConfig::prefix`、`HlsConfig::formats` | 13, 19 | I123 |
 | A267 | akio-media 的 WHEP：对没有推流者的流的 offer 保持到推流者出现（在等待期限内，且对保持的数量设上限），推流者离开时观众在等待期限内等下一个推流者 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；流媒体角色的 WebRTC 端口（akit-media）使用它：WHEP 请求等待发布者 `streaming.webrtc.play_wait`（同时最多 1024 个），观众等待重新发布 10 秒，与 fib 相同；play_wait 不生效的警告已移除。 | 10, 11, 19 | I124 |
 | A268 | 绑定在端口 0 的 UDP 监听器上的 `RtcServer`：其 host 候选取监听器实际绑定的端口 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-192；streaming.webrtc（akit-media）和 webrtc.media（akit-webrtc）使用它，端口 0 的监听器把绑定到的端口给候选：探测套接字已移除 | 19 | I124 |
-| A264 | akio-media 的 RTSP 服务器：每个请求（其方法、URL、`Authorization` 和连接的会话）上的钩子，可以答复该请求；DESCRIBE 经过 hub 的播放钩子；无会话连接的空闲期限 | 已进入 akio 的 main，尚未锁定（akio `d92490d8`，ADR-197）：`RtspConfig::on_request`（`RequestInfo`，在 `credentials` 之后）、DESCRIBE 询问 `on_subscribe`、`Content-Base` 保留查询参数、查询参数之后的轨道 control、`RtspConfig::idle_timeout` | 4, 19 | I122 |
 | A283 | 运行在调用者引擎上的 BitTorrent 客户端（fit 向 fib 提出的 A79） | 已进入 akio 的 main，尚未锁定（akio `55a687f1`，ADR-196）：`ClientConfig::engine` | 16 | I152 |
 | A284 | BitTorrent 客户端按地址拒绝 peer、限制其连接数和同时拨号数、在运行时修改其限制（fib 的 A77、A78） | 已进入 akio 的 main，尚未锁定（akio `9772e107`，ADR-196）：`ClientConfig::filter`、`max_conns`、`max_half_open`、`disk_queue_bytes`；`Client::set_filter`、`refilter`、`set_limits`；`Torrent::set_limits` | 11 | I152, I154 |
 | A285 | tracker 服务器的存储：所有 peer 的上限、原地修改上限和 TTL、列出并计数其种子（fib 的 A85） | 已进入 akio 的 main，尚未锁定（akio `d6240cd6`，ADR-196）：`TrackerConfig::max_total_peers`（即 akit 的 `max_peers`）、`TrackerServer::set_config`、`peers`、`range`；与 fib 一致的应答及 `allow_fn`/`authorize` | 11 | I151 |
@@ -2220,7 +2219,9 @@ Result<(Peer, String), Error>`，像闭包的配置一样在 `config` 之上设�
 
 ## A264 akio-media 的 RTSP 服务器：每个请求上的钩子、DESCRIBE 经过检查、无会话连接的空闲上限
 
-**完成。** 已进入 akio 的 main，尚未锁定（自 `d92490d8` 起，akio 的 ADR-197）：`RtspConfig::on_request`（`RequestInfo`，在 `credentials` 之后）、DESCRIBE 询问 `on_subscribe`、`Content-Base` 保留查询参数、查询参数之后的轨道 control、`RtspConfig::idle_timeout`。
+**完成。** 已进入 akio 的 main 并锁定（akit 自 `4e6ee715` 起；自 `d92490d8` 起，akio 的 ADR-197）：`RtspConfig::on_request`（`RequestInfo`，在 `credentials` 之后）、DESCRIBE 询问 `on_subscribe`、`Content-Base` 保留查询参数、查询参数之后的轨道 control、`RtspConfig::idle_timeout`。
+
+**使用。** 流媒体角色的 RTSP 监听器（akit-config、akit-media）使用它：fit 的 `rtspauth.go` 移植到 `on_request` 上（Digest、Basic 或 URL 查询；检查 DESCRIBE、ANNOUNCE、SETUP、PLAY 和 RECORD，PLAY 和 RECORD 按会话的流检查）；读取 `auth_methods`、`realm` 和 `idle_timeout`；不带质询的 403 和作为尚不支持的拒绝已移除。
 
 **状态。** 由 I120 提出（2026-11-27）。没有工作等它：RTSP 的 `auth` 从 URL 的查询参数中取凭据、在 hub 的钩子中检查，
 `auth_methods`、`realm` 和 `idle_timeout` 作为“尚不支持”拒绝（临时做法记录在[进度](progress.zh-CN.md)中）。

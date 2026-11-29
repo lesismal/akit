@@ -12,8 +12,8 @@
 //!
 //! Every listener may name a `media_auth` policy with `auth`, checked by the stream's path in the
 //! hub's hooks, on the I/O thread the request arrived on: RTMP's publish and play with the
-//! credentials of the stream name's or the app's query, RTSP's with the URL's query (Digest and
-//! Basic wait for akio A264), SRT's in the server's connect hook with the stream ID's `s=` and
+//! credentials of the stream name's or the app's query, RTSP's in its request hook with Digest,
+//! Basic or the URL's query (`rtspauth`, akio A264), SRT's in the server's connect hook with the stream ID's `s=` and
 //! `u=`, or its query. The policy is read on every check, so a reload changes it for what follows.
 //! A hook must answer before it returns, and nothing blocks an I/O thread (rule 1): a user whose
 //! password only a bcrypt hash checks, and whom the policy has not found right before, is refused
@@ -56,6 +56,8 @@ pub const STREAMING: Info = Info {
     set: |c| c.streaming.is_some(),
     new: |host| Ok(Box::new(Server::new(&host))),
 };
+
+mod rtspauth;
 
 /// The protocols a listener of the role serves, which its policies and metrics go by.
 const RTMP: usize = 0;
@@ -117,30 +119,64 @@ struct Shared {
 impl Shared {
     /// Checks a client of listener `proto`, counting a refusal.
     fn check(&self, proto: usize, a: Action, stream: &str, c: &Credentials) -> Result<(), Refusal> {
-        let Some(g) = self.auth.get(proto) else {
-            return Ok(());
-        };
-        let r = g.with(|g| g.map_or(Ok(()), |g| g.allow(a, stream, c)));
+        let r = self.check_quiet(proto, a, stream, c);
         if let Err(e) = r {
-            let i = match e.status() {
-                401 => 0,
-                403 => 1,
-                _ => 2,
-            };
-            if let Some(n) = self.meters.refused.get(proto).and_then(|r| r.get(i)) {
-                n.fetch_add(1, SeqCst);
-            }
+            self.count_refused(proto, e.status());
         }
         r
     }
 
-    /// The hub's hook for a publish or play: RTMP's and RTSP's checked by their listener's policy
-    /// with the query's credentials; SRT's were in its connect hook, and the handlers' in their
-    /// guard, before the hub was asked.
+    /// [`check`](Self::check), the refusal not counted.
+    fn check_quiet(
+        &self,
+        proto: usize,
+        a: Action,
+        stream: &str,
+        c: &Credentials,
+    ) -> Result<(), Refusal> {
+        let Some(g) = self.auth.get(proto) else {
+            return Ok(());
+        };
+        g.with(|g| g.map_or(Ok(()), |g| g.allow(a, stream, c)))
+    }
+
+    /// Counts a refusal of listener `proto`, with its status.
+    fn count_refused(&self, proto: usize, status: u16) {
+        let i = match status {
+            401 => 0,
+            403 => 1,
+            _ => 2,
+        };
+        if let Some(n) = self.meters.refused.get(proto).and_then(|r| r.get(i)) {
+            n.fetch_add(1, SeqCst);
+        }
+    }
+
+    /// Whether RTSP's listener names a policy, and its users' plaintext passwords, for Digest.
+    fn rtsp_policy(&self) -> (bool, Box<dyn Fn(&str) -> Option<String>>) {
+        let Some(g) = self.auth.get(RTSP) else {
+            return (false, Box::new(|_: &str| None));
+        };
+        g.with(|g| match g {
+            Some(g) if !g.name.is_empty() => {
+                let p = g.policy.clone();
+                let f: Box<dyn Fn(&str) -> Option<String>> =
+                    Box::new(move |u| p.as_ref().and_then(|p| p.password(u)));
+                (true, f)
+            }
+            _ => (
+                false,
+                Box::new(|_: &str| None) as Box<dyn Fn(&str) -> Option<String>>,
+            ),
+        })
+    }
+
+    /// The hub's hook for a publish or play: RTMP's checked by its listener's policy with the
+    /// query's credentials; RTSP's were in its request hook ([`rtspauth`]), SRT's in its connect
+    /// hook, and the handlers' in their guard, before the hub was asked.
     fn hook(&self, a: Action, path: &str, info: &PeerInfo) -> Result<(), String> {
         let proto = match info.protocol {
             "rtmp" => RTMP,
-            "rtsp" => RTSP,
             _ => return self.counted(a),
         };
         match self.check(proto, a, path, &Credentials::from_query(&info.query)) {
@@ -437,11 +473,14 @@ fn rtmp_key(c: &StreamRtmp) -> String {
 
 fn rtsp_key(c: &StreamRtsp) -> String {
     format!(
-        "{:?} {} {:?} {:?}",
+        "{:?} {} {:?} {:?} {:?} {:?} {:?}",
         c.listen,
         c.conns(),
         c.session(),
-        c.play_wait
+        c.play_wait,
+        c.idle(),
+        c.methods(),
+        c.realm_name()
     )
 }
 
@@ -742,6 +781,15 @@ impl Server {
         let mut rc = RtspConfig::default();
         rc.session_timeout = c.session();
         rc.play_wait = wait(c.play_wait);
+        // A connection without a session is timed apart (akio A264).
+        rc.idle_timeout = Some(c.idle());
+        c.realm_name().clone_into(&mut rc.realm);
+        // fit's checks of each request: Digest, Basic or the query's credentials (akio A264).
+        let auth = rtspauth::RtspAuth::new(c.realm_name(), &c.methods());
+        let s = Arc::clone(&self.shared);
+        rc.on_request = Some(Arc::new(move |req: &akio_media::rtsp::RequestInfo<'_>| {
+            auth.on_request(&s, req)
+        }));
         let srv = Limited {
             inner: RtspServer::new(hub.clone(), rc),
             open: Arc::new(AtomicUsize::new(0)),

@@ -1518,9 +1518,12 @@ streaming.rtmp.max_message_bytes
 streaming.rtmp.play_wait
 streaming.rtsp
 streaming.rtsp.auth
+streaming.rtsp.auth_methods
+streaming.rtsp.idle_timeout
 streaming.rtsp.listen
 streaming.rtsp.max_conns
 streaming.rtsp.play_wait
+streaming.rtsp.realm
 streaming.rtsp.session_timeout
 streaming.srt
 streaming.srt.auth

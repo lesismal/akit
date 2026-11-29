@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1365** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 204 objects akit reads, each has its table below.
+akit reads **1368** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 204 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -2915,9 +2915,7 @@ signs plays on akit given the same secret and policy name, and the other way rou
 one media hub, on akio-media, where a stream is published once by its path, over RTMP, RTSP, SRT
 or WHIP, and played over any of them and over HTTP-FLV, HLS and WHEP. akit reads and checks the
 role as fit does (I120), and `akit run` runs it (I122; its `webrtc` port from I124; its `channels`
-from I145, its `push` from I146). Not read yet: Multipath TCP,
-and RTSP's `auth_methods` and `realm`, Digest and Basic, and its `idle_timeout` (A264): RTSP takes credentials in the
-URL's query until then.
+from I145, its `push` from I146). Not read yet: Multipath TCP.
 
 ```fit
 media_auth live { public play; tokens studio { token 0123456789abcdef-studio; publish live/* } }
@@ -2972,13 +2970,13 @@ streaming {
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `listen` | string | required | The TCP address RTSP clients connect to, as in ":8554". RTP goes interleaved on the same connection (RTP/AVP/TCP); a SETUP asking for UDP is answered 461, which ffmpeg and most players then retry over TCP. A change of any field but auth starts the listener again, closing its connections. |
-| `auth` | string |  | The media_auth policy RTSP requests must satisfy, by the stream's path: ANNOUNCE publish and DESCRIBE play on the stream their URL names, RECORD publish and PLAY play on the stream of the connection's session (one whose URL names another stream is refused with 455), and a SETUP play on its stream, or once a session is set up, play or publish on the session's. Credentials are a user with a plaintext password by Digest, a user by Basic when auth_methods offers it, or a token in the URL's query, as rtsp://host/live/cam?token=T. A refusal is 401 with the challenges, or 403. Everyone may publish and play when left out. A change applies to the next request. **akit:** Until akio A264, credentials go in the URL's query alone (no Digest or Basic) and a refusal is 403 without challenges: a publish whose client names the track before the query (akio's) takes them, ffmpeg's, which names it after (`.../cam?token=T/streamid=0`), is answered 404; a play needs the policy's public play, akio-media's DESCRIBE leaving the query out of `Content-Base`. |
-| `auth_methods` | list of string: `digest`, `basic` |  | **Not supported yet**: refused by name. The schemes a 401 offers for users: digest, which needs a user's plaintext password, and basic, which sends the password in the clear and is the only one a password_hash user can use. ["digest"] when left out. |
-| `idle_timeout` | duration | `"60s"` | **Not supported yet**: refused by name. How long a connection without a session may go without a request before it is closed. 60s when left out. |
+| `auth` | string |  | The media_auth policy RTSP requests must satisfy, by the stream's path: ANNOUNCE publish and DESCRIBE play on the stream their URL names, RECORD publish and PLAY play on the stream of the connection's session (one whose URL names another stream is refused with 455), and a SETUP play on its stream, or once a session is set up, play or publish on the session's. Credentials are a user with a plaintext password by Digest, a user by Basic when auth_methods offers it, or a token in the URL's query, as rtsp://host/live/cam?token=T. A refusal is 401 with the challenges, or 403. Everyone may publish and play when left out. A change applies to the next request. **akit:** Each request is checked in akio-media's request hook, as fit's (akio A264): credentials are Digest or Basic, as `auth_methods` offers, or the URL's query, a track's control after it as ffmpeg writes it; a refusal is 401 with the challenges, 403, or 503 while a password's hash is checked. |
+| `auth_methods` | list of string: `digest`, `basic` |  | The schemes a 401 offers for users: digest, which needs a user's plaintext password, and basic, which sends the password in the clear and is the only one a password_hash user can use. ["digest"] when left out. |
+| `idle_timeout` | duration | `"60s"` | How long a connection without a session may go without a request before it is closed. 60s when left out. |
 | `max_conns` | integer, 0 or more | `1024` | The most connections at once; one more is closed as it opens. 1024 when left out or 0. |
 | `mptcp` | boolean |  | **Not supported yet**: refused by name. Listen the RTSP connections with Multipath TCP where the kernel offers it (Linux 5.6+, net.mptcp.enabled), falling back to plain TCP where it does not. Off by default. |
 | `play_wait` | duration |  | How long a player may outlive its stream's publisher, waiting for the next one. A player ends with its publisher when left out. |
-| `realm` | string | `"fit"` | **Not supported yet**: refused by name. The realm of the challenges, which Digest's response is computed with. fit when left out. |
+| `realm` | string | `"fit"` | The realm of the challenges, which Digest's response is computed with. fit when left out. |
 | `session_timeout` | duration | `"60s"` | How long a session may go without a request, RTCP or, while recording, RTP before it and its connection end; clients are told so in the Session header and send keep-alives. 60s when left out. |
 <!-- END GENERATED -->
 

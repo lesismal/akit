@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 1365 supported.
+3821 fields in 121 sections, at fit `7daee573`; 1368 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -456,7 +456,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`routes`](#fields-routes) | 24 | 24 | 0 |
 | [`schema_version`](#fields-schema-version) | 1 | 1 | 0 |
 | [`services`](#fields-services) | 13 | 13 | 0 |
-| [`streaming`](#fields-streaming) | 76 | 71 | 5 |
+| [`streaming`](#fields-streaming) | 76 | 74 | 2 |
 | [`sync`](#fields-sync) | 42 | 0 | 42 |
 | [`sync.codecs/canal_json`](#fields-sync-codecs-canal-json) | 87 | 0 | 87 |
 | [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 0 | 116 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 1365 | 2456 |
+| **Total** | 3821 | 1368 | 2453 |
 
 <a id="fields-access"></a>
 
@@ -2060,13 +2060,13 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `streaming.rtmp.play_wait` | `duration` | supported |
 | `streaming.rtsp` | `object` | supported |
 | `streaming.rtsp.auth` | `string` | supported |
-| `streaming.rtsp.auth_methods` | `array<enum(digest\|basic)>` | not supported yet |
-| `streaming.rtsp.idle_timeout` | `duration` | not supported yet |
+| `streaming.rtsp.auth_methods` | `array<enum(digest\|basic)>` | supported |
+| `streaming.rtsp.idle_timeout` | `duration` | supported |
 | `streaming.rtsp.listen` | `string, required` | supported |
 | `streaming.rtsp.max_conns` | `integer` | supported |
 | `streaming.rtsp.mptcp` | `boolean` | not supported yet |
 | `streaming.rtsp.play_wait` | `duration` | supported |
-| `streaming.rtsp.realm` | `string` | not supported yet |
+| `streaming.rtsp.realm` | `string` | supported |
 | `streaming.rtsp.session_timeout` | `duration` | supported |
 | `streaming.srt` | `object` | supported |
 | `streaming.srt.auth` | `string` | supported |

@@ -247,8 +247,8 @@
       "zh": "同时约束 RTMP 握手（C0 到 C2）和到第一次被接受的推流或播放的时间（akio-media 的 `start_timeout`，akio A263）。"
     },
     "streaming.rtsp.auth": {
-      "en": "Until akio A264, credentials go in the URL's query alone (no Digest or Basic) and a refusal is 403 without challenges: a publish whose client names the track before the query (akio's) takes them, ffmpeg's, which names it after (`.../cam?token=T/streamid=0`), is answered 404; a play needs the policy's public play, akio-media's DESCRIBE leaving the query out of `Content-Base`.",
-      "zh": "在 akio A264 之前，凭据只能放在 URL 的查询参数中（没有 Digest 或 Basic），拒绝时答复不带质询的 403：把轨道写在查询参数之前的客户端（akio 的）推流时可以带凭据，ffmpeg 把轨道写在其后（`.../cam?token=T/streamid=0`），会得到 404；播放需要策略的公开播放，因为 akio-media 的 DESCRIBE 在 `Content-Base` 中省去了查询参数。"
+      "en": "Each request is checked in akio-media's request hook, as fit's (akio A264): credentials are Digest or Basic, as `auth_methods` offers, or the URL's query, a track's control after it as ffmpeg writes it; a refusal is 401 with the challenges, 403, or 503 while a password's hash is checked.",
+      "zh": "每个请求在 akio-media 的请求钩子中检查，与 fit 相同（akio A264）：凭据为 `auth_methods` 提供的 Digest 或 Basic，或 URL 的查询参数（轨道控制可像 ffmpeg 那样写在其后）；拒绝时答复带质询的 401、403，或在检查密码哈希期间答复 503。"
     },
     "streaming.srt.auth": {
       "en": "A token in the access control syntax's resource (`#!::r=live/cam?token=T,m=publish`) is refused with 1400 until akio A265: give it as `s=`, or in a plain stream ID's query (`live/cam?token=T`).",
