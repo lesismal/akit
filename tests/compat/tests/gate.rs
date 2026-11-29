@@ -3486,7 +3486,10 @@ fn kube(c: &Config) -> &akit_config::KubernetesProvider {
 /// reads is what `supported.txt` marks.
 /// The lists of akit's extensions in `model.rs`, each with the inventory path of its object:
 /// fields fit does not have, which akit-config reads (decision 010).
-const AKIT_ONLY: [(&str, &str); 1] = [("listeners[]", "LISTENER_AKIT_ONLY")];
+const AKIT_ONLY: [(&str, &str); 2] = [
+    ("listeners[]", "LISTENER_AKIT_ONLY"),
+    ("engine", "ENGINE_AKIT_ONLY"),
+];
 
 #[test]
 fn akit_config_lists_match_the_inventory() {

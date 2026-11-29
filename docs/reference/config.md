@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1364** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **1** of its own. Of the 204 objects akit reads, each has its table below.
+akit reads **1364** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 204 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -954,7 +954,8 @@ How the engine that serves the listeners is set up, read onto akio's
 each listener's connections are served on (one a core when left out), `workers`, `min_workers` and
 `task_queue` size akio's logical pool, which runs the work that may block (files, plugins, the disk
 cache), and `read_buffer_size`, `write_watermark` and `backlog` are akio's own settings of the same
-meaning. What is left out, or 0, keeps akio's default. fib's `loop_wait` and `poll_batch`, which
+meaning. `scheduling`, akit's own, picks akio's work stealing or event loops for the listeners
+([decision 092](../decisions-pending.md)). What is left out, or 0, keeps akio's default. fib's `loop_wait` and `poll_batch`, which
 have no akio setting, and `kernel_tls_offload` are not supported yet. The engine is set up when
 akit starts: a reload that changes it is warned of, and the running one stays.
 
@@ -983,6 +984,7 @@ engine {
 | `min_workers` | integer, 0 or more |  | How many workers an idle pool keeps, rather than retiring every one and starting them again when work arrives. None when left out or 0. **akit:** The logical pool's threads kept when idle (akio's `min_threads`). |
 | `poll_batch` | integer, 0 or more | `1024` | **Not supported yet**: refused by name. The most events one wait of an event loop collects; the rest wait for the next. 1024 when left out or 0. |
 | `read_buffer_size` | integer, 0 to 67108864 | `65536` | The bytes a connection reads its socket into at a time, which is also the most a proxied body is passed on in one write. 64 KiB when left out or 0. |
+| `scheduling` | string: `work_stealing`, `event_loops` |  | **akit's extension** ([decision 092](../decisions/../decisions-pending.md)). How the listeners' connections are scheduled on epoll and kqueue (akio's `Listener::scheduling`, ADR-104). `work_stealing`: a pool of workers runs each round of a connection (read, handler, write) on whichever worker is free, which cuts the latency tail; `event_loops`: each connection stays on one I/O thread, which serves more requests a second at less CPU. The benchmark host's A/B (decision 092) found work stealing's p99 half or less of event loops', for 6 % fewer static requests a second and 18 % more CPU a proxied request. When left out, akio's default: work stealing, unless the environment's `AKIO_DEFAULT_SCHEDULING=event-loops` says otherwise. io_uring listeners run on event loops whatever this says. Takes effect at start, not on a reload. fit refuses it as an unknown field. |
 | `task_queue` | integer, 0 or more |  | How many tasks each engine's pool holds waiting for a worker. akio's default, which follows its workers, when left out or 0. **akit:** The jobs akio's logical pool holds waiting for a thread; akio's 65,536 when left out or 0. Past it, new work is refused rather than queued. |
 | `workers` | integer, 0 or more |  | The most workers each engine's pool runs connections' reads and callbacks on at once. 100 for each CPU akit may use, and at least min_workers, when left out or 0. **akit:** The most threads of akio's logical pool, which runs only the work that may block (files, plugins, the disk cache), not connections' callbacks; akio's default (8 a core, at least 8) when left out or 0. |
 | `write_watermark` | integer, 0 or more |  | The bytes a connection may have waiting to be written before it stops reading until they drain, the backpressure on one connection; limits.max_pending_bytes bounds them all together. When left out or 0, akio sizes it from read_buffer_size and the machine: four read buffers, at least 64 KiB and at most 256 KiB, so 256 KiB at the default 64 KiB read buffer on a machine with enough memory. **akit:** akio's `write_high_watermark`; akio's 256 KiB when left out or 0. Reads resume at a quarter of it. |
@@ -4599,6 +4601,7 @@ it, since fit refuses it as an unknown field.
 <!-- BEGIN GENERATED: extensions -->
 | Field | Type | Since | Decision |
 | --- | --- | --- | --- |
+| `engine.scheduling` | string: `work_stealing`, `event_loops` | decision 092 | [092](../decisions/../decisions-pending.md): how the listeners' connections are scheduled on epoll/kqueue: akio's work stealing or event loops |
 | `listeners[].sockmap` | boolean | I51b | [010](../decisions/010-sockmap-relay.md): a `tcp` listener's connections spliced in the kernel by akio's eBPF sockmap relay where it loads |
 <!-- END GENERATED -->
 

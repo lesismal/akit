@@ -290,9 +290,9 @@ pub struct Listeners {
     opts: Options,
     entries: Vec<Entry>,
     view: ServedView,
-    /// The `engine.event_loops` akit started with (I79): the I/O threads of a listener a reload
-    /// adds, as of those it started with.
-    event_loops: usize,
+    /// The `engine` akit started with (I79, decision 092): the I/O threads and scheduling of a
+    /// listener a reload adds, as of those it started with.
+    engine_cfg: akit_config::Engine,
 }
 
 impl fmt::Debug for Listeners {
@@ -336,14 +336,14 @@ impl Listeners {
                 config,
             })
             .collect();
-        let event_loops = cell.with(|g| g.engine_config().event_loops);
+        let engine_cfg = cell.with(|g| *g.engine_config());
         let l = Listeners {
             engine,
             cell,
             opts: opts.clone(),
             entries,
             view: ServedView::default(),
-            event_loops,
+            engine_cfg,
         };
         l.view.set(l.served());
         l
@@ -463,7 +463,7 @@ impl Listeners {
                 &self.cell,
                 l,
                 tls,
-                crate::tcp_engine_listener(addr, self.opts.backend.as_ref(), self.event_loops),
+                crate::tcp_engine_listener(addr, self.opts.backend.as_ref(), &self.engine_cfg),
                 h3_port,
                 accept,
             )

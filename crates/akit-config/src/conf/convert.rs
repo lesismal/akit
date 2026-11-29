@@ -24,6 +24,8 @@ const INVENTORY: &str = include_str!("../../../../tests/compat/fit-fields.txt");
 const EXTENSIONS: &[(&str, &str)] = &[
     // I51b, decision 010: the eBPF sockmap relay of a listener's tcp services.
     ("listeners[].sockmap", "boolean"),
+    // Decision 092: akio's scheduling of the listeners.
+    ("engine.scheduling", "enum(work_stealing|event_loops)"),
 ];
 
 /// Each field's type, by its inventory path (`a.b` a field, `a[]` a list's elements, `a.*` a map's

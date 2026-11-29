@@ -377,6 +377,7 @@ field.
 
 | Field | Type | Since | Decision |
 | --- | --- | --- | --- |
+| `engine.scheduling` | `enum(work_stealing\|event_loops)` | decision 092 | [092](decisions-pending.md): how the listeners' connections are scheduled on epoll/kqueue: akio's work stealing or event loops |
 | `listeners[].sockmap` | `boolean` | I51b | [010](decisions/010-sockmap-relay.md): a `tcp` listener's connections spliced in the kernel by akio's eBPF sockmap relay where it loads |
 
 ## The fields

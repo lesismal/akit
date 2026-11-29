@@ -592,6 +592,21 @@ pub struct Engine {
     /// `backlog`: the length of each listening socket's queue of connections not yet accepted
     /// (akio's `Config::backlog`); akio's 1024 when 0.
     pub backlog: usize,
+    /// `scheduling`, akit's extension (decision 092): how the TCP and Unix-domain listeners'
+    /// connections are scheduled on epoll/kqueue (akio's `Listener::scheduling`); `None` leaves
+    /// it to akio, whose default is work stealing unless `AKIO_DEFAULT_SCHEDULING` says
+    /// otherwise. io_uring listeners run on event loops whatever this says.
+    pub scheduling: Option<Scheduling>,
+}
+
+/// `engine.scheduling` (decision 092): akio's two ways of running a listener's connections.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Scheduling {
+    /// `work_stealing`: a pool of workers runs each round of a connection on whichever is free;
+    /// the shorter tail (akio's default on epoll/kqueue, ADR-104).
+    WorkStealing,
+    /// `event_loops`: each connection stays on one I/O thread; more throughput, less CPU.
+    EventLoops,
 }
 
 /// `access_log`: where and how a line is written for each request, as fit's `config.AccessLog`.
@@ -2367,6 +2382,8 @@ const ENGINE_FIELDS: &[&str] = &[
     "backlog",
 ];
 const ENGINE_FIT_ONLY: &[&str] = &["poll_batch", "loop_wait", "kernel_tls_offload"];
+// Decision 092: akit's own, akio's scheduling of the listeners.
+const ENGINE_AKIT_ONLY: &[&str] = &["scheduling"];
 const ACCESS_LOG_FIELDS: &[&str] = &[
     "output",
     "flush_interval",
@@ -4548,7 +4565,29 @@ fn engine(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Engine> {
             None => ok = false,
         }
     }
-    o.finish(d, ENGINE_FIELDS, ENGINE_FIT_ONLY);
+    // Decision 092: akit's own field.
+    if let Some(v) = o.take("scheduling") {
+        let at = o.at("scheduling");
+        match d.string(v, &at).as_deref() {
+            Some("work_stealing") => e.scheduling = Some(Scheduling::WorkStealing),
+            Some("event_loops") => e.scheduling = Some(Scheduling::EventLoops),
+            Some(other) => {
+                d.error(
+                    v.off,
+                    &at,
+                    format!("{other:?} is not work_stealing or event_loops"),
+                );
+                ok = false;
+            }
+            None => ok = false,
+        }
+    }
+    let known: Vec<&str> = ENGINE_FIELDS
+        .iter()
+        .chain(ENGINE_AKIT_ONLY)
+        .copied()
+        .collect();
+    o.finish(d, &known, ENGINE_FIT_ONLY);
     ok.then_some(e)
 }
 

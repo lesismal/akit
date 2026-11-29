@@ -14,7 +14,7 @@ akit 配置的每个字段：配置的每一部分是做什么的、一个示例
 akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1364** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **1** 个 akit 自己的字段。akit 读取的 204 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1364** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 204 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -949,6 +949,7 @@ limits {
 为监听器提供服务的引擎如何设置，映射到 akio 的引擎上（[决定 028](../decisions/028-engine-on-akio.zh-CN.md)）：`event_loops`
 是每个监听器的连接所用的 I/O 线程数（省略时每个核一个），`workers`、`min_workers` 和 `task_queue` 设定 akio 的逻辑池的大小，
 它运行可能阻塞的工作（文件、插件、磁盘缓存），`read_buffer_size`、`write_watermark` 和 `backlog` 是 akio 自己含义相同的设置。
+akit 独有的 `scheduling` 为监听器选择 akio 的 work stealing 或 event loops（[决定 092](../decisions-pending.zh-CN.md)）。
 省略或为 0 时保持 akio 的默认值。fib 的 `loop_wait` 和 `poll_batch` 在 akio 中没有对应的设置，它们和 `kernel_tls_offload`
 一样尚不支持。引擎在 akit 启动时设置：重载改变它时会给出警告，正在运行的设置保持不变。
 
@@ -979,6 +980,7 @@ engine {
 | `min_workers` | 整数，≥ 0 |  | **akit：**逻辑池空闲时保留的线程数（akio 的 `min_threads`）。 |
 | `poll_batch` | 整数，≥ 0 | `1024` | **尚不支持**（not supported yet）：按名称拒绝。 |
 | `read_buffer_size` | 整数，0 到 67108864 | `65536` |  |
+| `scheduling` | 字符串：`work_stealing`、`event_loops` |  | **akit 扩展**（[决定 092](../decisions/../decisions-pending.zh-CN.md)）。监听器的连接在 epoll 和 kqueue 上如何调度（akio 的 `Listener::scheduling`，ADR-104）。`work_stealing`：一组 worker 在任何空闲的 worker 上运行连接的每一轮（读、处理、写），缩短延迟的长尾；`event_loops`：每个连接固定在一个 I/O 线程上，每秒处理的请求更多、CPU 更少。基准主机上的 A/B（决定 092）测得 work stealing 的 p99 只有 event loops 的一半或更低，代价是静态请求每秒少 6 %、每个代理请求多 18 % 的 CPU。省略时为 akio 的默认值：work stealing，除非环境变量 `AKIO_DEFAULT_SCHEDULING=event-loops` 另有指定。io_uring 监听器无论此处如何设置都运行在 event loops 上。启动时生效，重载不改变它。fit 把它当作未知字段拒绝。 |
 | `task_queue` | 整数，≥ 0 |  | **akit：**akio 逻辑池中等待线程的任务数；省略或为 0 时为 akio 的 65,536。超出时新的工作被拒绝，而不排队。 |
 | `workers` | 整数，≥ 0 |  | **akit：**akio 逻辑池的最大线程数，它只运行可能阻塞的工作（文件、插件、磁盘缓存），不运行连接的回调；省略或为 0 时为 akio 的默认值（每核 8 个，至少 8 个）。 |
 | `write_watermark` | 整数，≥ 0 |  | **akit：**即 akio 的 `write_high_watermark`；省略或为 0 时为 akio 的 256 KiB。降到其四分之一时恢复读取。 |
@@ -4834,6 +4836,7 @@ route {
 <!-- BEGIN GENERATED: extensions -->
 | 字段 | 类型 | 引入于 | 决定 |
 | --- | --- | --- | --- |
+| `engine.scheduling` | 字符串：`work_stealing`、`event_loops` | decision 092 | [092](../decisions/../decisions-pending.zh-CN.md): 监听器的连接在 epoll/kqueue 上的调度方式：akio 的 work stealing 或 event loops |
 | `listeners[].sockmap` | 布尔值 | I51b | [010](../decisions/010-sockmap-relay.zh-CN.md): `tcp` 监听器的连接在能加载 akio 的 eBPF sockmap 中继时于内核中拼接 |
 <!-- END GENERATED -->
 

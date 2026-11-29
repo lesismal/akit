@@ -1,6 +1,18 @@
 {
   "_comment": "Read by tools/config-reference.py and tools/v1-freeze.py: akit's extensions to fit's config, akit's defaults where fit's hold the name fit (`defaults`: fit's renamed, decision 037), and akit's notes on fields it reads differently from fit, in English and Chinese. Each path is a field of fit's inventory (tests/compat/fit-fields.txt) or an extension; the generator refuses any other.",
   "extensions": {
+    "engine.scheduling": {
+      "type": "string: `work_stealing`, `event_loops`",
+      "type_zh": "字符串：`work_stealing`、`event_loops`",
+      "default": "",
+      "since": "decision 092",
+      "decision": "092",
+      "file": "../decisions-pending",
+      "en": "How the listeners' connections are scheduled on epoll and kqueue (akio's `Listener::scheduling`, ADR-104). `work_stealing`: a pool of workers runs each round of a connection (read, handler, write) on whichever worker is free, which cuts the latency tail; `event_loops`: each connection stays on one I/O thread, which serves more requests a second at less CPU. The benchmark host's A/B (decision 092) found work stealing's p99 half or less of event loops', for 6 % fewer static requests a second and 18 % more CPU a proxied request. When left out, akio's default: work stealing, unless the environment's `AKIO_DEFAULT_SCHEDULING=event-loops` says otherwise. io_uring listeners run on event loops whatever this says. Takes effect at start, not on a reload. fit refuses it as an unknown field.",
+      "zh": "监听器的连接在 epoll 和 kqueue 上如何调度（akio 的 `Listener::scheduling`，ADR-104）。`work_stealing`：一组 worker 在任何空闲的 worker 上运行连接的每一轮（读、处理、写），缩短延迟的长尾；`event_loops`：每个连接固定在一个 I/O 线程上，每秒处理的请求更多、CPU 更少。基准主机上的 A/B（决定 092）测得 work stealing 的 p99 只有 event loops 的一半或更低，代价是静态请求每秒少 6 %、每个代理请求多 18 % 的 CPU。省略时为 akio 的默认值：work stealing，除非环境变量 `AKIO_DEFAULT_SCHEDULING=event-loops` 另有指定。io_uring 监听器无论此处如何设置都运行在 event loops 上。启动时生效，重载不改变它。fit 把它当作未知字段拒绝。",
+      "en_short": "how the listeners' connections are scheduled on epoll/kqueue: akio's work stealing or event loops",
+      "zh_short": "监听器的连接在 epoll/kqueue 上的调度方式：akio 的 work stealing 或 event loops"
+    },
     "listeners[].sockmap": {
       "type": "boolean",
       "type_zh": "布尔值",

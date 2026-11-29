@@ -309,6 +309,7 @@ akit-config 的列表不一致时，`reference_matches_akit_config`（同一文�
 
 | 字段 | 类型 | 引入 | 决策 |
 | --- | --- | --- | --- |
+| `engine.scheduling` | `enum(work_stealing\|event_loops)` | 决定 092 | [092](decisions-pending.zh-CN.md)：监听器的连接在 epoll/kqueue 上的调度方式：akio 的 work stealing 或 event loops |
 | `listeners[].sockmap` | `boolean` | I51b | [010](decisions/010-sockmap-relay.zh-CN.md)：`tcp` 监听器的连接在 akio 的 eBPF sockmap 转发能加载的地方于内核中拼接 |
 
 ## 字段清单

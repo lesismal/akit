@@ -23,6 +23,18 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-29: small follow-ups
+
+- `engine.scheduling` (decision 092's other choice): akit's own field, `work_stealing` or
+  `event_loops`, the scheduling of every TCP listener akit starts and of those a reload adds
+  (akio's `Listener::scheduling`); left out, akio's default as before (work stealing on
+  epoll/kqueue, or what `AKIO_DEFAULT_SCHEDULING` says); io_uring runs event loops whatever it
+  says. Read from JSON and `.conf`, in the reference and the compatibility page as an extension,
+  marked a v1 addition. Tests: `akit-config` `v1.rs` `engine_scheduling`, `akit-listener`
+  `limits.rs` `engine_scheduling` (event loops let akio resize a listener's threads, work
+  stealing does not). What should be measured: nothing new; decision 092's A/B already compares
+  the two.
+
 ### 2026-11-29: I169, the assistant X: across a cluster
 
 - The cluster tools (fit's I153, `akit_assistant::cluster`), on a manager (`admin.cluster`) only:

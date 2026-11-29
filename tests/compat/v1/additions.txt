@@ -1037,3 +1037,4 @@ config	added	supported	admin.assistant.providers[].timeout
 config	added	supported	admin.assistant.users
 config	added	supported	admin.assistant.users[].level
 config	added	supported	admin.assistant.users[].username
+config	added	extension	engine.scheduling	string: `work_stealing`, `event_loops`	-

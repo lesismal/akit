@@ -22,6 +22,16 @@
 
 ## 日志
 
+### 2026-11-29：小的后续事项
+
+- `engine.scheduling`（决定 092 的另一选择）：akit 独有的字段，取 `work_stealing` 或 `event_loops`，
+  决定 akit 启动的每个 TCP 监听器以及重载新增的监听器的调度方式（akio 的 `Listener::scheduling`）；
+  省略时仍为 akio 的默认值（epoll/kqueue 上为 work stealing，或 `AKIO_DEFAULT_SCHEDULING` 指定的方式）；
+  io_uring 无论如何都运行 event loops。JSON 和 `.conf` 都可读，在配置参考和兼容性页面中列为扩展，
+  标记为 v1 新增项。测试：`akit-config` `v1.rs` 的 `engine_scheduling`、`akit-listener` `limits.rs` 的
+  `engine_scheduling`（event loops 下 akio 可以调整监听器的线程数，work stealing 下不行）。需要测量的：
+  没有新的，决定 092 的 A/B 已经比较了两者。
+
 ### 2026-11-29：I169，助手 X：跨集群
 
 - 集群工具（fit 的 I153，`akit_assistant::cluster`），只在管理端（`admin.cluster`）上提供：`cluster_members`（轮询器最近读到的

@@ -73,6 +73,39 @@ fn engine_read_as_fit_reads_it() {
     assert!(!e.only_not_supported_yet(), "{e}");
 }
 
+/// `engine.scheduling`, akit's extension (decision 092): akio's two schedulings by name, left to
+/// akio when left out, anything else an error.
+#[test]
+fn engine_scheduling() {
+    use akit_config::Scheduling;
+    assert_eq!(from_json("{}", None).unwrap().engine.scheduling, None);
+    for (v, want) in [
+        ("work_stealing", Scheduling::WorkStealing),
+        ("event_loops", Scheduling::EventLoops),
+    ] {
+        let c = from_json(&format!(r#"{{"engine": {{"scheduling": "{v}"}}}}"#), None).unwrap();
+        assert_eq!(c.engine.scheduling, Some(want), "{v}");
+    }
+    for (v, msg) in [
+        (
+            r#""work-stealing""#,
+            r#"engine.scheduling: "work-stealing" is not work_stealing or event_loops"#,
+        ),
+        ("1", "engine.scheduling: expected a string, got a number"),
+    ] {
+        let e = from_json(&format!(r#"{{"engine": {{"scheduling": {v}}}}}"#), None).unwrap_err();
+        assert!(!e.only_not_supported_yet(), "{e}");
+        assert!(e.to_string().ends_with(msg), "{e}");
+    }
+    // In fit's `.conf` format too.
+    let c = from_conf(
+        "listener web :8080\nroute { handler respond }\nengine {\n\tscheduling event_loops\n}\n",
+        Some("fit.conf"),
+    )
+    .unwrap();
+    assert_eq!(c.engine.scheduling, Some(Scheduling::EventLoops));
+}
+
 /// fit-examples' `limits` example, in fit's `.conf`, `max_pending_bytes` a share (I79b).
 #[test]
 fn engine_and_limits_in_conf() {

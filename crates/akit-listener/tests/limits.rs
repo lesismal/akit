@@ -182,6 +182,34 @@ fn connection_limit() {
     e.wait();
 }
 
+/// `engine.scheduling` (decision 092) reaches akio's listeners: on event loops a listener's
+/// threads can be resized (`Engine::set_threads`), which akio refuses for a work-stealing one;
+/// left out, akio's default (work stealing on epoll/kqueue). io_uring runs event loops whatever
+/// the config says, and serves either way.
+#[test]
+fn engine_scheduling() {
+    let uring = matches!(options().backend, Some(Backend::IoUring(_)));
+    for (engine, resizable) in [
+        (r#""scheduling": "event_loops", "event_loops": 2"#, true),
+        (r#""scheduling": "work_stealing", "event_loops": 2"#, uring),
+        (r#""event_loops": 2"#, uring),
+    ] {
+        let (e, addrs) = serve(&config("", engine));
+        assert_eq!(get_padded(addrs[0], 10), Some(200), "{engine}");
+        assert_eq!(
+            e.set_threads(0, 3).is_ok(),
+            resizable,
+            "{engine}: set_threads"
+        );
+        if resizable {
+            assert_eq!(e.threads()[0], 3, "{engine}");
+            assert_eq!(get_padded(addrs[0], 10), Some(200), "{engine}");
+        }
+        e.shutdown();
+        e.wait();
+    }
+}
+
 /// `engine` and the limits taken at start are akio's settings: the I/O threads of each listener,
 /// the read buffer, the watermark, the backlog, the connection and write queue limits.
 #[test]

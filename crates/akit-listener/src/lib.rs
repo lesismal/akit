@@ -931,12 +931,14 @@ fn pending_budget(m: akit_config::Memory) -> u64 {
     m.bytes(sysmem::total(), akit_config::FALLBACK_MAX_PENDING_BYTES)
 }
 
-/// An akio TCP listener at `addr` on `backend` (akio's default without one), served by
-/// `event_loops` I/O threads (the config's `engine.event_loops`, I79); akio's one a core when 0.
+/// An akio TCP listener at `addr` on `backend` (akio's default without one), served by the
+/// config's `engine.event_loops` I/O threads (I79; akio's one a core when 0) and scheduled as its
+/// `engine.scheduling` says (decision 092; akio's default, work stealing on epoll/kqueue, when it
+/// says nothing).
 fn tcp_engine_listener(
     addr: SocketAddr,
     backend: Option<&Backend>,
-    event_loops: usize,
+    engine: &akit_config::Engine,
 ) -> EngineListener {
     let l = EngineListener::tcp(addr);
     // Named only when chosen: a backend named is final, while akio's default follows its
@@ -945,8 +947,16 @@ fn tcp_engine_listener(
         Some(b) => l.backend(b.clone()),
         None => l,
     };
-    if event_loops > 0 {
-        l.threads(event_loops)
+    // Named only when chosen, too: akio's default follows `AKIO_DEFAULT_SCHEDULING`.
+    let l = match engine.scheduling {
+        Some(akit_config::Scheduling::EventLoops) => l.scheduling(akio::Scheduling::EventLoops),
+        Some(akit_config::Scheduling::WorkStealing) => l.scheduling(
+            akio::Scheduling::WorkStealing(akio::WorkStealingConfig::default()),
+        ),
+        None => l,
+    };
+    if engine.event_loops > 0 {
+        l.threads(engine.event_loops)
     } else {
         l
     }
@@ -1167,9 +1177,9 @@ fn build(cell: &GraphCell, opts: &Options) -> Result<Engine, (Error, bool)> {
     // A `udp` service's sessions have its idle timeout, which akio keeps per session (A78); the
     // engine's UDP idle timeout is left to HTTP/3's peers.
     let mut pool = akio::PoolConfig::default();
-    let event_loops = cell.with(|g| {
+    let engine_cfg = cell.with(|g| {
         engine_settings(g.limits(), g.engine_config(), &mut cfg, &mut pool);
-        g.engine_config().event_loops
+        *g.engine_config()
     });
     let mut b = Engine::builder().config(cfg).pool(pool);
     for (l, tls, accept, datagrams) in &listeners {
@@ -1189,7 +1199,7 @@ fn build(cell: &GraphCell, opts: &Options) -> Result<Engine, (Error, bool)> {
             addr.set_port(port);
         }
         if tcp {
-            let listener = tcp_engine_listener(addr, opts.backend.as_ref(), event_loops);
+            let listener = tcp_engine_listener(addr, opts.backend.as_ref(), &engine_cfg);
             b = b.listen(
                 tcp_listener(
                     cell,
