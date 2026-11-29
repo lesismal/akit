@@ -2664,6 +2664,8 @@ TLS 是基于流的 akio `BlockingTls`（A328，akio 的 ADR-201，自 `1174dbf2
   错误而不是挂起。
 - **涉及**：`akit-sync-mysql`（新）、`akit-sync-net`。
 - **fit**：`sync/mysql/wire`；I172。
+- **状态**：done（2026-11-30）；见进度日志。MySQL 5.7 的官方镜像只以 RSA 和 DHE 密钥交换提供 TLS，akio 的 TLS
+  没有它们：akit 以明文连接 5.7。
 
 ### I180 同步 VI c：MySQL binlog：事件和值
 

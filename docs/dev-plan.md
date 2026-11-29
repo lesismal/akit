@@ -3230,6 +3230,9 @@ fit's do. fit's decisions pending review in each section bind as they stand.
   error, not a hang.
 - **Touches**: `akit-sync-mysql` (new), `akit-sync-net`.
 - **fit**: `sync/mysql/wire`; I172.
+- **Status**: done (2026-11-30); see the progress log. MySQL 5.7's official image offers TLS
+  only with RSA and DHE key exchange, which akio's TLS does not have: akit reaches 5.7 in the
+  clear.
 
 ### I180 Sync VI c: the MySQL binlog: events and values
 

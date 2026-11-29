@@ -70,6 +70,29 @@
   决定行 150-155。
 - 留给基准任务（规则 30）：目标写入 Elasticsearch 8 和 OpenSearch 2 每秒的文档数对照 fit 的，以及 MySQL 到
   Elasticsearch 对照 Canal 和 Debezium（与 I181 一起），见开发计划基准表的数据同步一行。
+
+### 2026-11-30：I179，MySQL 客户端
+
+- 同 fit 的 I172，在 `akit-sync-mysql` 的模块 `wire` 中，基于 `akit-sync-net` 的 `Io`：握手；`SSLRequest`
+  之后基于 akio `BlockingTls`（A328）的 TLS；`mysql_native_password`、`caching_sha2_password`（快速路径，以及在
+  TLS 上以明文、或无 TLS 时用服务端 RSA 公钥（给定的，或在允许时取得的）经 akio 的 RSA-OAEP（A329）加密的完整
+  认证）、`sha256_password`、在 TLS 上或允许时的 `mysql_clear_password`、认证切换；文本查询及其结果集、多个结果集；
+  二进制协议的预处理语句；在 65,535 个占位符和 `max_allowed_packet` 之内的多行插入；事务；供 I181 使用的副本命令
+  （`command`、`start_binlog`、`read_event`）。值按列定类型，如 fit 的决定 6（`Value`，字节借自连接的缓冲区直到
+  下一行），参数如其决定 7（`Param`）；fit 的上限（一个包 64 MiB，4,096 列）。
+- 与 fit 的不同：连接在拨号时取一个 `Ctx`，它能结束任何调用，`Config.timeout` 约束每次等待；行借用连接，因此
+  除 binlog 流之外忙检查由编译器完成，流进行期间其他调用都是 `Busy`；语句是与其连接一起调用的句柄；不支持 Unix
+  套接字（akit-sync-net 只拨 TCP），因此 `mysql_clear_password` 需要 TLS 或 `allow_cleartext_password`。MySQL 5.7
+  的官方镜像只以 RSA 和 DHE 密钥交换提供 TLS，akio 的 TLS 没有它们：akit 以明文连接 5.7，`sha256_password` 经
+  RSA-OAEP 可用。
+- akit-sync-net：立即应答并关闭的服务端被当作拨号失败（在 MySQL 的错误问候中看到）；已修复，停止的 `Ctx` 也不再
+  让 `read_exact` 空转（016f0153）。
+- 测试：移植 fit 的 `sync/mysql/wire` 测试，针对进程内模拟服务器（用 akio-x509 生成证书的 TLS，模拟端解密
+  RSA-OAEP）；`tests/interop.rs` 和 `tests/sync/mysql.sh`（fit 的 `test/sync/mysql.sh`、`mysql_test.go` 和
+  `mysql_literal_test.go`）：基准主机 Docker 中的 MySQL 5.7、8.0、8.4 和 MariaDB 10.11、11，每种插件带与不带 TLS，
+  每种列类型经预处理语句和文本往返，服务端在结果中途杀死查询（报错而不挂起），查询和事务，按文件和按 GTID 的副本
+  命令；全部通过。互通测试发现流进行中的调用未被拒绝，已修复。
+
 ### 2026-11-30：I184，PostgreSQL 客户端
 
 - 同 fit 的 I177，在新 crate `akit-sync-postgres` 的模块 `wire` 中，基于 `akit-sync-net` 的 `Io`：带参数的

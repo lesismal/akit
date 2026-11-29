@@ -90,6 +90,38 @@ done and where the work differs from the plan.
 - Left for a benchmark task (rule 30): the sink's documents a second into Elasticsearch 8 and
   OpenSearch 2 against fit's, and MySQL to Elasticsearch against Canal and Debezium (with I181),
   in the Sync row of the dev plan's benchmark table.
+
+### 2026-11-30: I179, a MySQL client
+
+- As fit's I172, in `akit-sync-mysql`'s module `wire`, on `akit-sync-net`'s `Io`: the handshake;
+  TLS after `SSLRequest` on akio's `BlockingTls` (A328); `mysql_native_password`,
+  `caching_sha2_password` (the fast path, and the full authentication over TLS in clear or
+  without TLS encrypted with the server's RSA key, given or retrieved when allowed, by akio's
+  RSA-OAEP, A329), `sha256_password`, `mysql_clear_password` over TLS or when allowed, an auth
+  switch; text queries and their result sets, several result sets; prepared statements with the
+  binary protocol; multi-row inserts within 65,535 placeholders and `max_allowed_packet`;
+  transactions; the replica's commands (`command`, `start_binlog`, `read_event`) for I181. Values
+  typed by their column as fit's decision 6 (`Value`, bytes borrowed from the connection's buffer
+  until the next row), parameters as its decision 7 (`Param`); fit's bounds (a packet 64 MiB,
+  4,096 columns).
+- Differences from fit: a connection takes one `Ctx` when dialled, which ends any call, and
+  `Config.timeout` bounds every wait; rows borrow the connection, so the busy check is the
+  compiler's but for the binlog's stream, during which every other call is `Busy`; statements
+  are handles called with their connection; no Unix sockets (akit-sync-net dials TCP), so
+  `mysql_clear_password` needs TLS or `allow_cleartext_password`. MySQL 5.7's official image
+  offers TLS only with RSA and DHE key exchange, which akio's TLS does not have: akit reaches 5.7
+  in the clear, where `sha256_password` works by RSA-OAEP.
+- akit-sync-net: a server that answered and closed at once was taken for a failed dial (seen
+  with MySQL's error greeting); fixed, and a stopped `Ctx` no longer spins `read_exact` (016f0153).
+- Tests: fit's `sync/mysql/wire` tests ported against an in-process fake server (TLS with a
+  certificate made by akio-x509, RSA-OAEP decrypted by the fake); `tests/interop.rs` and
+  `tests/sync/mysql.sh` (fit's `test/sync/mysql.sh`, `mysql_test.go` and
+  `mysql_literal_test.go`): MySQL 5.7, 8.0 and 8.4 and MariaDB 10.11 and 11 in Docker on the
+  benchmark host, each plugin with and without TLS, every column type through a prepared
+  statement and as text, a server killing a query mid-result (an error, not a hang), queries and
+  transactions, the replica's commands by file and by GTID; all pass. The interop found that a
+  call mid-stream was not refused, fixed.
+
 ### 2026-11-30: I184, a PostgreSQL client
 
 - As fit's I177, in a new crate, `akit-sync-postgres`, its module `wire`, on `akit-sync-net`'s
