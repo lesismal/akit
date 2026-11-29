@@ -11,7 +11,6 @@
 
 pub mod auth;
 pub mod channels;
-mod deadline;
 pub mod handlers;
 pub mod http;
 pub mod library;

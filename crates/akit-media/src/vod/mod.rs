@@ -31,7 +31,7 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, SystemTime};
 
 use akio_http::files::Files;
-use akio_http::{Context, Method, Response, Service, Suspended};
+use akio_http::{Context, Deadline, Method, Response, Service, Suspended};
 use akio_media::av::{Time, Track};
 use akio_media::mp4::{Movie, Plan};
 use akio_media::{fmp4, mpegts};
@@ -279,40 +279,33 @@ impl Handler for Vod {}
 /// A request suspended while what it needs is built: the work and its deadline race to answer
 /// it, the first wins.
 #[derive(Clone)]
-struct Waiter(Arc<Mutex<Option<(Suspended, crate::deadline::Deadline)>>>);
+struct Waiter(Arc<Mutex<Option<Deadline<Suspended>>>>);
 
 impl Waiter {
-    /// Suspends `ctx` until the waiter answers it, or 503 after `timeout`.
+    /// Suspends `ctx` until the waiter answers it, or 503 after `timeout`, on akio-http's timer
+    /// (akio request A296, `Suspended::deadline`).
     fn new(ctx: &mut Context, timeout: Duration, cors: &str) -> Option<Waiter> {
         let s = ctx.suspend()?;
-        let slot: Arc<Mutex<Option<(Suspended, crate::deadline::Deadline)>>> =
-            Arc::new(Mutex::new(None));
-        let late = Arc::clone(&slot);
         let cors = cors.to_owned();
-        let d = crate::deadline::after(timeout, move || {
-            if let Some((s, _)) = lock(&late).take() {
-                s.resume(|ctx| {
-                    text(
-                        ctx,
-                        503,
-                        "timed out waiting for the media library",
-                        &cors,
-                        &[("Retry-After", "1")],
-                    );
-                });
-            }
+        let d = s.deadline(timeout, move |s| {
+            s.resume(|ctx| {
+                text(
+                    ctx,
+                    503,
+                    "timed out waiting for the media library",
+                    &cors,
+                    &[("Retry-After", "1")],
+                );
+            });
         });
-        *lock(&slot) = Some((s, d));
-        Some(Waiter(slot))
+        Some(Waiter(Arc::new(Mutex::new(Some(d)))))
     }
 
-    /// Answers the request with `f`, unless it was answered already.
+    /// Answers the request with `f`, unless it was answered already, its deadline among them.
     fn answer(&self, f: impl FnOnce(&mut Context)) {
-        let Some((s, d)) = lock(&self.0).take() else {
-            return;
-        };
-        crate::deadline::cancel(d);
-        s.resume(f);
+        if let Some(s) = lock(&self.0).take().and_then(Deadline::take) {
+            s.resume(f);
+        }
     }
 }
 

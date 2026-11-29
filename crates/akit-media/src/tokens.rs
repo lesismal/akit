@@ -697,28 +697,21 @@ impl Tokens {
 
 /// A suspended request, answered once: by the revoke's job or by its deadline.
 #[derive(Clone)]
-struct Reply(Arc<Mutex<Option<(Suspended, crate::deadline::Deadline)>>>);
+struct Reply(Arc<Mutex<Option<akio_http::Deadline<Suspended>>>>);
 
 impl Reply {
+    /// `s`, answered 504 after `timeout` on akio-http's timer (akio request A296).
     fn new(s: Suspended, timeout: Duration) -> Reply {
-        let slot: Arc<Mutex<Option<(Suspended, crate::deadline::Deadline)>>> =
-            Arc::new(Mutex::new(None));
-        let late = Reply(Arc::clone(&slot));
-        let d = crate::deadline::after(timeout, move || {
-            late.answer(text(
-                504,
-                "the secret files' write did not finish in time",
-                &[],
-            ));
+        let d = s.deadline(timeout, |s| {
+            let resp = text(504, "the secret files' write did not finish in time", &[]);
+            s.resume(move |ctx| ctx.respond(resp));
         });
-        *slot.lock().unwrap_or_else(PoisonError::into_inner) = Some((s, d));
-        Reply(slot)
+        Reply(Arc::new(Mutex::new(Some(d))))
     }
 
     fn answer(&self, resp: Response) {
         let taken = self.0.lock().unwrap_or_else(PoisonError::into_inner).take();
-        if let Some((s, d)) = taken {
-            crate::deadline::cancel(d);
+        if let Some(s) = taken.and_then(akio_http::Deadline::take) {
             s.resume(move |ctx| ctx.respond(resp));
         }
     }
