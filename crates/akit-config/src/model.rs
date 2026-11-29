@@ -76,6 +76,9 @@ pub struct Config {
     /// `media_library` (I140): the named media libraries, directories scanned into catalogs of
     /// items that the media handlers serve; none when left out.
     pub media_library: Vec<crate::medialib::MediaLibrary>,
+    /// `sync` (I170): the sync role's pipelines, records read from a source and written to
+    /// sinks with a checkpoint; none when left out.
+    pub sync: Option<crate::sync::Sync>,
     /// What the config was read with that is said rather than refused (I79): the old names of
     /// fields renamed in schema version 1, each at its file, line, column and path. Not part of
     /// what the config means: configs equal but for these are equal.
@@ -2324,8 +2327,10 @@ const CONFIG_FIELDS: &[&str] = &[
     "streaming",
     // I140: fit's media libraries (crate::medialib).
     "media_library",
+    // I170: fit's sync role (crate::sync).
+    "sync",
 ];
-const CONFIG_FIT_ONLY: &[&str] = &["pprof", "sync"];
+const CONFIG_FIT_ONLY: &[&str] = &["pprof"];
 // I26: the Admin API's address, history and limits; I27: its token; I63: its dashboard; I87: its
 // access lists; I89: its console; I92: its TLS.
 const ADMIN_FIELDS: &[&str] = &[
@@ -2743,6 +2748,8 @@ pub(crate) struct Part {
     streaming: Option<((crate::media::Streaming, Vec<crate::media::AuthRef>), usize)>,
     /// `media_library` (I140), with the position of its key, when the file gives it.
     media_library: Option<(Vec<crate::medialib::MediaLibrary>, usize)>,
+    /// `sync` (I170), with the position of its key, when the file gives it.
+    sync: Option<(crate::sync::Sync, usize)>,
     providers: Vec<At<crate::providers::Provider>>,
     /// The position of the file's top object.
     doc_off: usize,
@@ -2845,6 +2852,9 @@ pub(crate) fn part(d: &mut Decoder<'_>, n: &Node, file: usize) -> Option<Part> {
     let media_library = o
         .take("media_library")
         .map(|v| (crate::medialib::media_library(d, v, "media_library"), v.off));
+    let sync = o
+        .take("sync")
+        .and_then(|v| crate::sync::sync(d, v, "sync").map(|s| (s, v.off)));
     let providers = o
         .take("providers")
         .map(|v| {
@@ -2878,6 +2888,7 @@ pub(crate) fn part(d: &mut Decoder<'_>, n: &Node, file: usize) -> Option<Part> {
         media_auth,
         streaming,
         media_library,
+        sync,
         providers,
         doc_off,
     })
@@ -2922,6 +2933,7 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
     let mut streaming: Option<((crate::media::Streaming, Vec<crate::media::AuthRef>), usize)> =
         None;
     let mut media_library: Option<(Vec<crate::medialib::MediaLibrary>, usize)> = None;
+    let mut sync: Option<(crate::sync::Sync, usize)> = None;
     let mut providers = Vec::new();
     for (file, p) in parts.into_iter().enumerate() {
         first_doc.get_or_insert((file, p.doc_off));
@@ -3074,6 +3086,9 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
         }
         if let Some((m, off)) = p.media_library {
             once(ds, &mut media_library, m, file, off, "media_library");
+        }
+        if let Some((s, off)) = p.sync {
+            once(ds, &mut sync, s, file, off, "sync");
         }
         listeners.extend(p.listeners);
         routes.extend(p.routes);
@@ -3322,6 +3337,7 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
         media_auth,
         streaming,
         media_library,
+        sync: sync.map(|(s, _)| s),
         warnings: crate::error::Warnings::default(),
     }
 }

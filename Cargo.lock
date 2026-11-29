@@ -382,6 +382,7 @@ dependencies = [
  "akit-proxy",
  "akit-roles",
  "akit-runtime",
+ "akit-sync",
  "akit-tls",
  "akit-tunnel",
  "akit-webrtc",
@@ -699,6 +700,17 @@ dependencies = [
  "akit-router",
  "akit-tls",
  "akit-upstream",
+]
+
+[[package]]
+name = "akit-sync"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-crypto",
+ "akit-config",
+ "akit-observe",
+ "akit-roles",
 ]
 
 [[package]]

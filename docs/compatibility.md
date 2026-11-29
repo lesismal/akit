@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 1393 supported.
+3821 fields in 121 sections, at fit `7daee573`; 1449 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -457,7 +457,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`schema_version`](#fields-schema-version) | 1 | 1 | 0 |
 | [`services`](#fields-services) | 13 | 13 | 0 |
 | [`streaming`](#fields-streaming) | 76 | 74 | 2 |
-| [`sync`](#fields-sync) | 42 | 0 | 42 |
+| [`sync`](#fields-sync) | 42 | 38 | 4 |
 | [`sync.codecs/canal_json`](#fields-sync-codecs-canal-json) | 87 | 0 | 87 |
 | [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 0 | 116 |
 | [`sync.codecs/debezium`](#fields-sync-codecs-debezium) | 58 | 0 | 58 |
@@ -475,7 +475,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/influxdb`](#fields-sync-sinks-influxdb) | 48 | 0 | 48 |
 | [`sync.sinks/kafka`](#fields-sync-sinks-kafka) | 52 | 0 | 52 |
 | [`sync.sinks/loki`](#fields-sync-sinks-loki) | 42 | 0 | 42 |
-| [`sync.sinks/memory`](#fields-sync-sinks-memory) | 8 | 0 | 8 |
+| [`sync.sinks/memory`](#fields-sync-sinks-memory) | 8 | 8 | 0 |
 | [`sync.sinks/milvus`](#fields-sync-sinks-milvus) | 32 | 0 | 32 |
 | [`sync.sinks/mongo`](#fields-sync-sinks-mongo) | 44 | 0 | 44 |
 | [`sync.sinks/mqtt`](#fields-sync-sinks-mqtt) | 70 | 0 | 70 |
@@ -489,14 +489,14 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/rabbitmq`](#fields-sync-sinks-rabbitmq) | 48 | 0 | 48 |
 | [`sync.sinks/redis`](#fields-sync-sinks-redis) | 46 | 0 | 46 |
 | [`sync.sinks/s3`](#fields-sync-sinks-s3) | 36 | 0 | 36 |
-| [`sync.sinks/stdout`](#fields-sync-sinks-stdout) | 4 | 0 | 4 |
+| [`sync.sinks/stdout`](#fields-sync-sinks-stdout) | 4 | 4 | 0 |
 | [`sync.sinks/tdengine`](#fields-sync-sinks-tdengine) | 42 | 0 | 42 |
 | [`sync.sinks/wasm`](#fields-sync-sinks-wasm) | 16 | 0 | 16 |
 | [`sync.sources/clickhouse`](#fields-sync-sources-clickhouse) | 22 | 0 | 22 |
 | [`sync.sources/doris`](#fields-sync-sources-doris) | 21 | 0 | 21 |
 | [`sync.sources/elasticsearch`](#fields-sync-sources-elasticsearch) | 21 | 0 | 21 |
 | [`sync.sources/file`](#fields-sync-sources-file) | 16 | 0 | 16 |
-| [`sync.sources/generate`](#fields-sync-sources-generate) | 7 | 0 | 7 |
+| [`sync.sources/generate`](#fields-sync-sources-generate) | 7 | 6 | 1 |
 | [`sync.sources/http`](#fields-sync-sources-http) | 10 | 0 | 10 |
 | [`sync.sources/kafka`](#fields-sync-sources-kafka) | 24 | 0 | 24 |
 | [`sync.sources/mongo`](#fields-sync-sources-mongo) | 24 | 0 | 24 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 1393 | 2428 |
+| **Total** | 3821 | 1449 | 2372 |
 
 <a id="fields-access"></a>
 
@@ -2094,48 +2094,48 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync` | `object` | not supported yet |
-| `sync.pipelines` | `array<object>` | not supported yet |
-| `sync.pipelines[].checkpoint_interval` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.batch` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.batch.max_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.batch.max_records` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.batch.max_wait` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.name` | `string, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink` | `object, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink.module` | `enum(clickhouse\|dead_letters\|doris\|elasticsearch\|file\|http\|influxdb\|kafka\|loki\|memory\|milvus\|mongo\|mqtt\|mssql\|mysql\|nats\|otlp_logs\|postgres\|pulsar\|qdrant\|rabbitmq\|redis\|s3\|stdout\|tdengine\|wasm), required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink.params` | `object` | not supported yet |
+| `sync` | `object` | supported |
+| `sync.pipelines` | `array<object>` | supported |
+| `sync.pipelines[].checkpoint_interval` | `duration` | supported |
+| `sync.pipelines[].dead_letter` | `object` | supported |
+| `sync.pipelines[].dead_letter.batch` | `object` | supported |
+| `sync.pipelines[].dead_letter.batch.max_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.batch.max_records` | `integer` | supported |
+| `sync.pipelines[].dead_letter.batch.max_wait` | `duration` | supported |
+| `sync.pipelines[].dead_letter.name` | `string, required` | supported |
+| `sync.pipelines[].dead_letter.sink` | `object, required` | supported |
+| `sync.pipelines[].dead_letter.sink.module` | `enum(clickhouse\|dead_letters\|doris\|elasticsearch\|file\|http\|influxdb\|kafka\|loki\|memory\|milvus\|mongo\|mqtt\|mssql\|mysql\|nats\|otlp_logs\|postgres\|pulsar\|qdrant\|rabbitmq\|redis\|s3\|stdout\|tdengine\|wasm), required` | supported |
+| `sync.pipelines[].dead_letter.sink.params` | `object` | supported |
 | `sync.pipelines[].job` | `object` | not supported yet |
 | `sync.pipelines[].job.max_parallel` | `integer` | not supported yet |
 | `sync.pipelines[].job.schedule` | `string` | not supported yet |
 | `sync.pipelines[].job.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].mode` | `enum(stream\|once)` | not supported yet |
-| `sync.pipelines[].name` | `string, required` | not supported yet |
-| `sync.pipelines[].on_error` | `enum(stop\|skip\|dead_letter)` | not supported yet |
-| `sync.pipelines[].queue` | `object` | not supported yet |
-| `sync.pipelines[].queue.max_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].queue.max_records` | `integer` | not supported yet |
-| `sync.pipelines[].retry` | `object` | not supported yet |
-| `sync.pipelines[].retry.backoff` | `duration` | not supported yet |
-| `sync.pipelines[].retry.max_attempts` | `integer` | not supported yet |
-| `sync.pipelines[].retry.max_backoff` | `duration` | not supported yet |
-| `sync.pipelines[].sinks` | `array<object>, required` | not supported yet |
-| `sync.pipelines[].sinks[].batch` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].batch.max_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].batch.max_records` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].batch.max_wait` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].name` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink` | `object, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink.module` | `enum(clickhouse\|dead_letters\|doris\|elasticsearch\|file\|http\|influxdb\|kafka\|loki\|memory\|milvus\|mongo\|mqtt\|mssql\|mysql\|nats\|otlp_logs\|postgres\|pulsar\|qdrant\|rabbitmq\|redis\|s3\|stdout\|tdengine\|wasm), required` | not supported yet |
-| `sync.pipelines[].sinks[].sink.params` | `object` | not supported yet |
-| `sync.pipelines[].source` | `object, required` | not supported yet |
-| `sync.pipelines[].source.module` | `enum(clickhouse\|doris\|elasticsearch\|file\|generate\|http\|kafka\|mongo\|mqtt\|mssql\|mysql\|nats\|postgres\|pulsar\|rabbitmq\|redis\|s3\|tidb\|wasm), required` | not supported yet |
-| `sync.pipelines[].source.params` | `object` | not supported yet |
-| `sync.pipelines[].transforms` | `array<object>` | not supported yet |
-| `sync.pipelines[].transforms[].module` | `enum(cast\|embed\|envelope\|fields\|filter\|key\|mask\|route\|wasm), required` | not supported yet |
-| `sync.pipelines[].transforms[].params` | `object` | not supported yet |
-| `sync.state_dir` | `string, required` | not supported yet |
+| `sync.pipelines[].mode` | `enum(stream\|once)` | supported |
+| `sync.pipelines[].name` | `string, required` | supported |
+| `sync.pipelines[].on_error` | `enum(stop\|skip\|dead_letter)` | supported |
+| `sync.pipelines[].queue` | `object` | supported |
+| `sync.pipelines[].queue.max_bytes` | `integer` | supported |
+| `sync.pipelines[].queue.max_records` | `integer` | supported |
+| `sync.pipelines[].retry` | `object` | supported |
+| `sync.pipelines[].retry.backoff` | `duration` | supported |
+| `sync.pipelines[].retry.max_attempts` | `integer` | supported |
+| `sync.pipelines[].retry.max_backoff` | `duration` | supported |
+| `sync.pipelines[].sinks` | `array<object>, required` | supported |
+| `sync.pipelines[].sinks[].batch` | `object` | supported |
+| `sync.pipelines[].sinks[].batch.max_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].batch.max_records` | `integer` | supported |
+| `sync.pipelines[].sinks[].batch.max_wait` | `duration` | supported |
+| `sync.pipelines[].sinks[].name` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink` | `object, required` | supported |
+| `sync.pipelines[].sinks[].sink.module` | `enum(clickhouse\|dead_letters\|doris\|elasticsearch\|file\|http\|influxdb\|kafka\|loki\|memory\|milvus\|mongo\|mqtt\|mssql\|mysql\|nats\|otlp_logs\|postgres\|pulsar\|qdrant\|rabbitmq\|redis\|s3\|stdout\|tdengine\|wasm), required` | supported |
+| `sync.pipelines[].sinks[].sink.params` | `object` | supported |
+| `sync.pipelines[].source` | `object, required` | supported |
+| `sync.pipelines[].source.module` | `enum(clickhouse\|doris\|elasticsearch\|file\|generate\|http\|kafka\|mongo\|mqtt\|mssql\|mysql\|nats\|postgres\|pulsar\|rabbitmq\|redis\|s3\|tidb\|wasm), required` | supported |
+| `sync.pipelines[].source.params` | `object` | supported |
+| `sync.pipelines[].transforms` | `array<object>` | supported |
+| `sync.pipelines[].transforms[].module` | `enum(cast\|embed\|envelope\|fields\|filter\|key\|mask\|route\|wasm), required` | supported |
+| `sync.pipelines[].transforms[].params` | `object` | supported |
+| `sync.state_dir` | `string, required` | supported |
 
 <a id="fields-sync-codecs-canal-json"></a>
 
@@ -3412,14 +3412,14 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<memory>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<memory>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<memory>.params.max_records` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<memory>.params.store` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<memory>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<memory>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<memory>.params.max_records` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<memory>.params.store` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<memory>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<memory>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<memory>.params.max_records` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<memory>.params.store` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<memory>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<memory>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<memory>.params.max_records` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<memory>.params.store` | `string` | supported |
 
 <a id="fields-sync-sinks-milvus"></a>
 
@@ -4102,10 +4102,10 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<stdout>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<stdout>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<stdout>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<stdout>.params` | `object` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<stdout>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<stdout>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<stdout>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<stdout>.params` | `object` | supported |
 
 <a id="fields-sync-sinks-tdengine"></a>
 
@@ -4293,13 +4293,13 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].source<generate>` | `module` | not supported yet |
-| `sync.pipelines[].source<generate>.params` | `object` | not supported yet |
+| `sync.pipelines[].source<generate>` | `module` | supported |
+| `sync.pipelines[].source<generate>.params` | `object` | supported |
 | `sync.pipelines[].source<generate>.params.chunk_records` | `integer` | not supported yet |
-| `sync.pipelines[].source<generate>.params.interval` | `duration` | not supported yet |
-| `sync.pipelines[].source<generate>.params.namespace` | `string` | not supported yet |
-| `sync.pipelines[].source<generate>.params.records` | `integer` | not supported yet |
-| `sync.pipelines[].source<generate>.params.tx_size` | `integer` | not supported yet |
+| `sync.pipelines[].source<generate>.params.interval` | `duration` | supported |
+| `sync.pipelines[].source<generate>.params.namespace` | `string` | supported |
+| `sync.pipelines[].source<generate>.params.records` | `integer` | supported |
+| `sync.pipelines[].source<generate>.params.tx_size` | `integer` | supported |
 
 <a id="fields-sync-sources-http"></a>
 

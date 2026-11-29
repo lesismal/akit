@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1393** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 206 objects akit reads, each has its table below.
+akit reads **1449** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 221 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -64,6 +64,7 @@ is not there, a plugin that does not compile are errors.
 - [Media auth](#media-auth): [`media_auth[]`](#cfg-media-auth)
 - [Streaming](#streaming): [`streaming`](#cfg-streaming), [`rtmp`](#cfg-streaming-rtmp), [`rtsp`](#cfg-streaming-rtsp), [`srt`](#cfg-streaming-srt), [`webrtc`](#cfg-streaming-webrtc)
 - [BitTorrent](#bittorrent): [`bittorrent.client`](#cfg-bittorrent-client), [`bittorrent.tracker`](#cfg-bittorrent-tracker)
+- [Sync](#sync): [`sync.pipelines[]`](#cfg-sync-pipelines), [`sinks[]`](#cfg-sync-pipelines-sinks), [`dead_letter`](#cfg-sync-pipelines-dead-letter)
 - [Handlers](#handlers): [`respond`](#respond), [`static`](#static), [`proxy`](#proxy), [`bt_publish`](#bt_publish), [`bt_tracker`](#bt_tracker), [`fastcgi`](#fastcgi), [`forward_proxy`](#forward_proxy), [`whip`](#whip), [`whep`](#whep), [`webrtc_proxy`](#webrtc_proxy), [`httpflv`](#httpflv), [`hls`](#hls), [`stream_whip`](#stream_whip), [`stream_whep`](#stream_whep), [`media_pages`](#media_pages)
 - [Middleware](#middleware): [`basic_auth`](#basic_auth), [`body_limit`](#body_limit), [`cache`](#cache), [`circuit_breaker`](#circuit_breaker), [`client_cert`](#client_cert), [`compress`](#compress), [`concurrency_limit`](#concurrency_limit), [`forward_auth`](#forward_auth), [`headers`](#headers), [`jwt`](#jwt), [`rate_limit`](#rate_limit), [`redirect`](#redirect), [`rewrite`](#rewrite), [`wasm`](#wasm)
 - [akit's extensions](#akits-extensions)
@@ -146,7 +147,7 @@ name every file on the command line (`-c` may be given again, or name a director
 | `schema_version` | integer, 1 to 1 | `1` | The version of akit's config this one is written for, 1; akit refuses a config written for a version it does not read, rather than read it wrongly. Optional: a config that leaves it out is read as version 1. |
 | `services` | list of [object](#cfg-services) |  | Layer 4 services: the upstreams the connections of tcp listeners are proxied to, byte for byte, and the datagrams of udp listeners, one for one. |
 | `streaming` | [object](#cfg-streaming) |  | akit's streaming role, beside the gateway on its engine: one media hub where a stream is published once, over RTMP, RTSP, SRT or WHIP, and played over any of them, HTTP-FLV and HLS too, each listener and handler with its media_auth policy. None when left out. **akit:** Run by `akit run` (I122, I124) on akio-media's hub, its listeners on the listeners' engine, its `webrtc` port an ICE-lite akio-webrtc server carrying akio-media's WHIP and WHEP sessions. The metrics are `akit_streaming_*`. |
-| `sync` | object |  | **Not supported yet**: refused by name. fit's sync role: pipelines that read records from a source (a database's changes, files, a queue) and write them to sinks, each with a checkpoint saved only once every sink has acknowledged the records it covers, kept in state_dir. None when left out: no connections out and no state on disk. |
+| `sync` | [object](#cfg-sync) |  | akit's sync role: pipelines that read records from a source (a database's changes, files, a queue) and write them to sinks, each with a checkpoint saved only once every sink has acknowledged the records it covers, kept in state_dir. None when left out: no connections out and no state on disk. |
 | `telemetry` | [object](#cfg-telemetry) |  | OpenTelemetry: traces of requests, with W3C trace context sent on to upstreams, and metrics, exported over OTLP/HTTP to a collector. Neither when left out. Read when akit starts: a change takes effect when akit restarts. |
 | `tunnel` | [object](#cfg-tunnel) |  | The tunnel's roles to run beside the gateway, on its engine: a hub, a node and a proxy, which reach services behind NAT through the hub. None when left out. What their web pages change is written back here. **akit:** Read and checked as fit's (I98); `akit run` runs the three roles (I101) on the listeners' engine, their links speaking fit's protocol byte for byte, so that akit's hub, nodes and proxies link with fit's (decision 038). Links go over `tcp`, `tls` (I102), `quic` (I102b), and `ws` and `wss` (I102c, on akio-ws). A hub's `console_socket` and a proxy's `web_proxies` speak fit's sealed WebSocket (I103b). |
 | `upstreams` | list of [object](#cfg-upstreams) |  | The servers requests can be proxied to, by name. |
@@ -3488,6 +3489,219 @@ bittorrent {
 | `deny_files` | list of string |  | Files of more deny entries, written as allow_files. |
 <!-- END GENERATED -->
 
+## Sync
+
+`sync` holds fit's sync role ([fit's decision 036](https://github.com/lesismal/fit/blob/main/docs/decisions/036-sync.md)):
+pipelines that read records from a source, put them through transforms and write them to sinks,
+with a checkpoint, `<state_dir>/<pipeline>.json`, saved only once every sink has acknowledged
+what it covers, never inside a source transaction; a restart, a crash or `kill -9` resumes from
+it, and sinks write idempotently, so what came after it is written again and converges. A bounded
+queue between the source and the sinks holds the source when a sink is slow; each sink writes in
+batches bounded in records, bytes and time. A failed write is tried again with a doubling backoff,
+then `on_error` takes the record: `stop` the pipeline, `skip` it, or write it to the
+`dead_letter` sink. The records and their canonical JSON, the checkpoint file and the dead letters
+are fit's, so a pipeline moves between fit and akit with its file. Each pipeline runs on threads of
+its own (`akit-sync`), never on akio's I/O threads. A reload starts the pipelines added, stops
+those removed and restarts only those whose settings changed.
+
+akit has the source `generate` and the sinks `memory` and `stdout` (I170), for trials and tests;
+fit's other connectors and its transforms are refused as not supported yet, by name, as are `job`
+and `generate`'s `chunk_records` (fit's I167).
+
+```fit
+sync {
+	state_dir /var/lib/akit/sync
+	pipelines {
+		name trial
+		mode once
+		source generate { records 1000; tx_size 10 }
+		sinks { name out; sink stdout }
+	}
+}
+```
+
+### `sync`
+
+<!-- BEGIN GENERATED: sync -->
+<a id="cfg-sync"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `state_dir` | string | required | The directory each pipeline's checkpoint is kept in, as <state_dir>/<pipeline>.json, written to a temporary file, synced and renamed into place. Made when missing. A pipeline starts from its checkpoint there; moving a pipeline to another akit means moving its file. |
+| `pipelines` | list of [object](#cfg-sync-pipelines) |  | The pipelines, each a source, its transforms in order and its sinks, with one checkpoint. A reload starts the pipelines added, stops those removed and restarts only those whose settings changed. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[]`
+
+<!-- BEGIN GENERATED: sync.pipelines[] -->
+<a id="cfg-sync-pipelines"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | string | required | The pipeline's name, unique, which names its checkpoint file. Letters, digits, '_', '.' and '-'. |
+| `sinks` | list of [object](#cfg-sync-pipelines-sinks) | required | Where every record is written, at least one: each sink takes every record, in order, in batches of its own, and the checkpoint is the position all of them have acknowledged. |
+| `source` | [object](#cfg-sync-pipelines-source) | required | Where the records come from, and its params. |
+| `checkpoint_interval` | duration | `"5s"` | How often, at most, the checkpoint is written when it has moved; it is also written when the pipeline stops. Records after the last checkpoint written are written again after a crash, so sinks write idempotently. 5s when left out. |
+| `dead_letter` | [object](#cfg-sync-pipelines-dead-letter) |  | The sink records go to when on_error is dead_letter, each a message record holding the record's canonical JSON, the error, where it failed and the attempts made. Needed with dead_letter, and only with it. A dead letter it cannot write either, after its attempts, stops the pipeline. |
+| `job` | object |  | **Not supported yet**: refused by name. How a pipeline of mode once runs as a batch job: its source's snapshot read in chunks, max_parallel at a time, where the source can split it, its progress kept in the checkpoint so that a job interrupted goes on from its finished chunks, and a schedule starting it again. Only with mode once; the defaults when left out. |
+| `mode` | string: `stream`, `once` | `"stream"` | stream follows the source for good; once stops at the source's end, as a batch job, with the checkpoint written. A pipeline also stops when its source has an end and reaches it. stream when left out. |
+| `on_error` | string: `stop`, `skip`, `dead_letter` | `"stop"` | What happens to a record a sink still fails to write, or a transform fails on, once its attempts are spent: stop stops the pipeline, its checkpoint before the record, until the config changes or akit restarts; skip leaves the record out of that sink, and logs it; dead_letter writes it, with its error, to the dead_letter sink before going on. stop when left out. |
+| `queue` | [object](#cfg-sync-pipelines-queue) |  | The bound on records read and not yet acknowledged by every sink: past it the source waits, so a slow sink slows the source rather than growing memory. The defaults when left out. |
+| `retry` | [object](#cfg-sync-pipelines-retry) |  | How a failed write is tried again, with a backoff doubling up to max_backoff, before on_error applies. A source that fails restarts the pipeline from its checkpoint after the same backoff, for as long as it fails. The defaults when left out. |
+| `transforms` | list of [object](#cfg-sync-pipelines-transforms) |  | What each record goes through, in order, before the sinks: a transform may change, drop or split a record. None when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source -->
+<a id="cfg-sync-pipelines-source"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `clickhouse`, `doris`, `elasticsearch`, `file`, `generate`, `http`, `kafka`, `mongo`, `mqtt`, `mssql`, `mysql`, `nats`, `postgres`, `pulsar`, `rabbitmq`, `redis`, `s3`, `tidb`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<generate>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<generate>.params -->
+<a id="cfg-sync-pipelines-source-generate-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `chunk_records` | integer, 0 or more |  | **Not supported yet**: refused by name. In a job (mode once), split the records into chunks of this many, by ranges of their ids, read job.max_parallel at a time, each record a transaction of its own: for trying out jobs. Needs records; at most 100000 chunks. Not split when left out. |
+| `interval` | duration |  | How long to wait after each transaction; none when left out. |
+| `namespace` | string | `"generate.records"` | The records' namespace. generate.records when left out. |
+| `records` | integer, 0 or more |  | How many records to make, after which the source ends and the pipeline stops; 0, or left out, makes them without end. |
+| `tx_size` | integer, 0 to 100000 | `1` | How many records a transaction holds; 1, or left out, makes each record a transaction of its own, without a transaction ID. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[] -->
+<a id="cfg-sync-pipelines-transforms"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `cast`, `embed`, `envelope`, `fields`, `filter`, `key`, `mask`, `route`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[]`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[] -->
+<a id="cfg-sync-pipelines-sinks"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | string | required | The sink's name, unique in its pipeline, which logs and errors call it by. Letters, digits, '_', '.' and '-'. |
+| `sink` | [object](#cfg-sync-pipelines-sinks-sink) | required | What the records are written to, and its params. |
+| `batch` | [object](#cfg-sync-pipelines-sinks-batch) |  | How records are gathered into a write: a batch is written once it holds max_records records or max_bytes bytes, or max_wait after its first record arrived, whichever comes first, and at once when the source has ended. The defaults when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink -->
+<a id="cfg-sync-pipelines-sinks-sink"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `clickhouse`, `dead_letters`, `doris`, `elasticsearch`, `file`, `http`, `influxdb`, `kafka`, `loki`, `memory`, `milvus`, `mongo`, `mqtt`, `mssql`, `mysql`, `nats`, `otlp_logs`, `postgres`, `pulsar`, `qdrant`, `rabbitmq`, `redis`, `s3`, `stdout`, `tdengine`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<memory>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<memory>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-memory-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `max_records` | integer, 0 or more | `100000` | The most records the store keeps; a write past it fails, as a full disk would. 100000 when left out or 0. |
+| `store` | string | `"default"` | The store's name: sinks naming the same store write into it. default when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].batch`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].batch -->
+<a id="cfg-sync-pipelines-sinks-batch"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `max_bytes` | integer, 0 or more | `4194304` | The most bytes in a batch, as the records' sizes are reckoned; a record larger than it is a batch of its own. 4 MiB when left out or 0. |
+| `max_records` | integer, 0 or more | `500` | The most records in a batch. 500 when left out or 0. |
+| `max_wait` | duration | `"1s"` | How long a batch waits for more records after its first arrived. 1s when left out or 0. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter -->
+<a id="cfg-sync-pipelines-dead-letter"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | string | required | The sink's name, unique in its pipeline, which logs and errors call it by. Letters, digits, '_', '.' and '-'. |
+| `sink` | [object](#cfg-sync-pipelines-dead-letter-sink) | required | What the records are written to, and its params. |
+| `batch` | [object](#cfg-sync-pipelines-dead-letter-batch) |  | How records are gathered into a write: a batch is written once it holds max_records records or max_bytes bytes, or max_wait after its first record arrived, whichever comes first, and at once when the source has ended. The defaults when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink -->
+<a id="cfg-sync-pipelines-dead-letter-sink"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `clickhouse`, `dead_letters`, `doris`, `elasticsearch`, `file`, `http`, `influxdb`, `kafka`, `loki`, `memory`, `milvus`, `mongo`, `mqtt`, `mssql`, `mysql`, `nats`, `otlp_logs`, `postgres`, `pulsar`, `qdrant`, `rabbitmq`, `redis`, `s3`, `stdout`, `tdengine`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<memory>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<memory>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-memory-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `max_records` | integer, 0 or more | `100000` | The most records the store keeps; a write past it fails, as a full disk would. 100000 when left out or 0. |
+| `store` | string | `"default"` | The store's name: sinks naming the same store write into it. default when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.batch`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.batch -->
+<a id="cfg-sync-pipelines-dead-letter-batch"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `max_bytes` | integer, 0 or more | `4194304` | The most bytes in a batch, as the records' sizes are reckoned; a record larger than it is a batch of its own. 4 MiB when left out or 0. |
+| `max_records` | integer, 0 or more | `500` | The most records in a batch. 500 when left out or 0. |
+| `max_wait` | duration | `"1s"` | How long a batch waits for more records after its first arrived. 1s when left out or 0. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].queue`
+
+<!-- BEGIN GENERATED: sync.pipelines[].queue -->
+<a id="cfg-sync-pipelines-queue"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `max_bytes` | integer, 0 or more | `67108864` | The most bytes, as the records' sizes are reckoned, read and not yet acknowledged by every sink. A record larger than all of it waits until the queue is empty, and then goes through alone. 64 MiB when left out or 0. |
+| `max_records` | integer, 0 or more | `10000` | The most records read and not yet acknowledged by every sink. 10000 when left out or 0. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].retry`
+
+<!-- BEGIN GENERATED: sync.pipelines[].retry -->
+<a id="cfg-sync-pipelines-retry"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `backoff` | duration | `"200ms"` | The wait before the first try again, doubled at each after. 200ms when left out or 0. |
+| `max_attempts` | integer, 0 to 1000 | `5` | How many times a write is tried, the first included, before on_error applies. 5 when left out or 0. |
+| `max_backoff` | duration | `"30s"` | The longest wait between tries. 30s when left out or 0. |
+<!-- END GENERATED -->
+
 ## Handlers
 
 A route's `handler` answers its requests: one of these, named by `module`, with its `params`. A
@@ -4659,9 +4873,9 @@ it, since fit refuses it as an unknown field.
 
 ## What akit does not read yet
 
-These parts of fit's config are refused whole, by name, as not supported yet: `log`, `pprof`,
-`llm`, `tunnel`, `webrtc`, `media_library`, `sync` and `bittorrent`, with fit's handlers for media, BitTorrent and sync. Within the parts akit reads,
-`llm`, `tunnel`, `webrtc`, `media_auth`, `streaming`, `media_library` and `sync`, with fit's handlers for media, BitTorrent and sync. Within the parts akit reads,
+These parts of fit's config are refused whole, by name, as not supported yet: `pprof`, and fit's
+handlers `bt_stream`, `sync_ingest` and `websockify`. Within the parts akit reads, fit's sync
+connectors and transforms other than `generate`, `memory` and `stdout` are refused by name, and
 the fields marked **Not supported yet** in the tables above are refused the same way. The
 [roadmap](../roadmap.md) says when each comes, and the [compatibility page](../compatibility.md)
 lists every field.

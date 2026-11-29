@@ -298,6 +298,7 @@ fn compile_config(
 /// `akit validate` checks every role (I98), and the iterations after I100 run them; until a role
 /// runs, applying it would be a config that says more than akit does.
 fn roles_not_running(config: &Config) -> Result<(), Failure> {
+    sync_modules(config)?;
     let unknown = akit_roles::host::unknown(config, crate::ROLES);
     let errs: Vec<Error> = unknown
         .into_iter()
@@ -321,6 +322,14 @@ fn roles_not_running(config: &Config) -> Result<(), Failure> {
     } else {
         Err(Failure::Config(Errors(errs)))
     }
+}
+
+/// Refuses a config whose `sync` names a module akit does not have, or whose params that module
+/// refuses (I170, fit's `fitsync.Check`): `akit validate` checks it, and so do `run` and its
+/// reloads, as fit's app check does, before anything is applied.
+fn sync_modules(config: &Config) -> Result<(), Failure> {
+    akit_sync::check(config.sync.as_ref(), &akit_sync::Registry::standard())
+        .map_err(Failure::Config)
 }
 
 /// The store, as the cluster manager keeps its members in it (I132), its section `cluster`,
@@ -1002,6 +1011,7 @@ fn validate(args: &[String]) -> ExitCode {
             None,
             None,
         )
+        .and_then(|g| sync_modules(&config).map(|()| g))
     });
     match checked.map_err(|f| f.print(&paths.join(", "))) {
         Ok(_) => {

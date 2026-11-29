@@ -19,11 +19,67 @@ done and where the work differs from the plan.
 | akio requests | A1–A24, A29, A30, A32, A33, A35–A38, A45, A48, A49, A51–A54, A57, A58, A63–A66, A75, A78, A79, A90–A94, A105, A108, A109, A111–A113, A117, A132–A135, A148, A165–A172, A180, A200, A214, A215, A220, A230–A238, A245 and A247–A249 on akio's main and pinned; A225 (an external review, L15) requested ([akio API requests](akio-api-requests.md)) |
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
+| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`) done; the connectors come by fit's order |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
 | BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing) and I157 (the Admin API, events, `akit bt`, metrics) done, on akio's A283–A288 since `575ab8fe`; I158 (the pages) and I159 (RSS, the shared store; passkeys done) to do |
 
 ## Log
 
+### 2026-11-29: I170, Sync I: records, pipelines and checkpoints
+
+- fit's sync role's core (fit's I163, its decision 036) in a new crate, `akit-sync`. The record
+  (`Record`: source, namespace, operation, key, before, after, commit time, transaction, position)
+  and its typed values (`Value`: null, bool, int, uint, float, decimal, string, bytes, time with
+  its offset, date, JSON, array, map in order), with fit's canonical JSON byte for byte: Go's
+  string escaping, Go's `FormatFloat(f, 'g', -1, 64)`, RFC 3339 times, base64 bytes; a bare
+  number refused. fit's `json_test.go` ported, and the bytes fit writes for every kind and for
+  `generate`'s records checked against fit's own output.
+- `sync` in the config (`akit_config::sync`), read with fit's fields, defaults, bounds and checks
+  (`config/sync.go`); connectors as modules of `sync.sources`, `sync.sinks` and
+  `sync.transforms`: `generate`, `memory` and `stdout` read with their params, fit's other
+  connectors and its transforms refused as not supported yet by name (`the "kafka" sink`), any
+  other name kept for the runtime's `Registry`, which `akit validate` and `akit run` check
+  (`no module "x" in sync.sources`). `job` and `generate`'s `chunk_records` (fit's I167) are
+  refused as not supported yet. fit's `config/sync_test.go` ported.
+- The runtime (`akit_sync::Runtime`): a pipeline runs on threads of its own (its loop, the
+  source, a dispatcher, one for each sink, one for the checkpoint), never an akio I/O thread. The
+  source's records enter a queue bounded by `queue.max_records` and `max_bytes` from `emit` until
+  their turn at the head, so a stalled sink stops the source; the dispatcher puts each through the
+  transforms in order and hands what it becomes to every sink; each sink writes batches bounded
+  by records, bytes and `max_wait`, and acknowledges them. Acknowledgements move a watermark over
+  contiguous done records to the last that ends a transaction: the checkpoint is the minimum every
+  sink acknowledged, never inside a transaction. A failed write is tried again with a doubling
+  backoff, from the record a `WriteError` names, then `on_error` takes the record (stop, skip, or
+  a `message` record holding the record's canonical JSON, the error, where and the attempts,
+  written to the `dead_letter` sink); a source's error restarts the pipeline from its checkpoint
+  after the backoff. Every wait is on a condition variable, woken by a `Ctx` cancelled or by the
+  work it waits for: no timer polls.
+- The checkpoint file, `<state_dir>/<pipeline>.json`, fit's format byte for byte (Go's
+  `MarshalIndent`): written to a temporary file, synced, renamed, the directory synced, at most
+  every `checkpoint_interval` and at a stop; the temporary files a crash left removed at start; a
+  file of a later version or that does not parse keeps the pipeline retrying, not starting from
+  scratch. fit's later members (`job`, `wrote`) are read past, `lineage` kept and written back.
+- The role `sync` (`akit_sync::SYNC`) in `akit run`'s roles: a reload starts the pipelines added,
+  stops those removed and restarts only those whose settings or `state_dir` changed, each stopped
+  pipeline writing what it holds and its checkpoint within the drain timeout; a config whose
+  modules do not load changes nothing. Its log is the `sync` logger.
+- fit's `pipeline_test.go` ported (`crates/akit-sync/src/tests.rs`): two sinks and the minimum,
+  a sink failing mid-batch, crashes at the six named points (`Options::crash`) losing nothing and
+  replaying only after the checkpoint, a stalled sink holding the source by records and by bytes,
+  `once` and its restart, `on_error` (skip, dead_letter, a dead letter not written, stop),
+  transforms dropping, splitting and failing, a source failing, a reload restarting only what
+  changed, the module check, an unreadable checkpoint, `stdout`, the role through the roles'
+  host. Each waits on the runtime's events with a deadline, none on a sleep.
+- The compatibility gate: fit-examples' 16 sync configs are refused only as not supported yet, now
+  by their connectors and transforms (34 fields refused, 3 before); `supported.txt`, the config
+  reference's new Sync section and the v1 additions follow.
+- Where it differs from fit: the threads are the OS's, a handful a pipeline, where fit's are
+  goroutines; a transform takes an `Arc<Record>` and owns it with `Record::own` (fit's `Own`);
+  a pipeline of mode once restarted after it finished runs its source again from its checkpoint
+  (fit's I167 marks a finished job); fit's position-only records, lineages, parallel writers,
+  metrics, controls and Admin API (its I166–I189) wait for their iterations. Decision rows
+  121–124.
+- Left for a benchmark task (rule 30): a pipeline's throughput, the row in the dev plan.
 ### 2026-11-29: I155, `bt_stream`
 
 - As fit's I200 (`handler/btstream`) on akio's A287: the handler `bt_stream`

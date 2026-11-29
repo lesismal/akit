@@ -1,0 +1,360 @@
+//! What connectors and transforms are (fit's `sync/connector.go`): a [`Source`] reads records, a
+//! [`Transform`] changes them, a [`Sink`] writes them, each a module of the namespace
+//! `sync.sources`, `sync.transforms` or `sync.sinks`. A [`Ctx`] tells them the pipeline stops.
+//!
+//! None runs on an akio I/O thread: each pipeline runs on threads of its own, a bounded number of
+//! them, and a connector may block on them, as long as it returns once its `Ctx` is done.
+
+use std::collections::BTreeMap;
+use std::fmt;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
+
+use akit_config::value::Value as Params;
+
+use crate::record::Record;
+
+/// The namespace of sources.
+pub const SOURCES: &str = "sync.sources";
+/// The namespace of sinks.
+pub const SINKS: &str = "sync.sinks";
+/// The namespace of transforms.
+pub const TRANSFORMS: &str = "sync.transforms";
+
+pub(crate) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+type Hook = Box<dyn FnOnce() + Send>;
+
+struct CtxInner {
+    done: AtomicBool,
+    m: Mutex<Vec<Hook>>,
+    cv: Condvar,
+}
+
+/// Tells the connectors of a pipeline's run that it stops (Go's `context.Context`, as fit's
+/// connectors take one): once [`cancel`](Ctx::cancel)ed it stays done, its waits return, and the
+/// hooks given to [`on_cancel`](Ctx::on_cancel) run.
+#[derive(Clone)]
+pub struct Ctx(Arc<CtxInner>);
+
+impl fmt::Debug for Ctx {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Ctx")
+            .field("done", &self.is_done())
+            .finish()
+    }
+}
+
+impl Default for Ctx {
+    fn default() -> Ctx {
+        Ctx::new()
+    }
+}
+
+impl Ctx {
+    /// A context not done.
+    #[must_use]
+    pub fn new() -> Ctx {
+        Ctx(Arc::new(CtxInner {
+            done: AtomicBool::new(false),
+            m: Mutex::new(Vec::new()),
+            cv: Condvar::new(),
+        }))
+    }
+
+    /// A context done when `self` is, or when cancelled itself.
+    #[must_use]
+    pub fn child(&self) -> Ctx {
+        let c = Ctx::new();
+        let weak = Arc::downgrade(&c.0);
+        self.on_cancel(move || {
+            if let Some(inner) = weak.upgrade() {
+                Ctx(inner).cancel();
+            }
+        });
+        c
+    }
+
+    /// Whether it is done.
+    #[must_use]
+    pub fn is_done(&self) -> bool {
+        self.0.done.load(Ordering::Acquire)
+    }
+
+    /// Makes it done: its waits return and its hooks run, on this thread. It must not be called
+    /// holding a lock a hook takes.
+    pub fn cancel(&self) {
+        let hooks = {
+            let mut g = lock(&self.0.m);
+            if self.0.done.swap(true, Ordering::AcqRel) {
+                return;
+            }
+            std::mem::take(&mut *g)
+        };
+        self.0.cv.notify_all();
+        for h in hooks {
+            h();
+        }
+    }
+
+    /// Runs `f` once it is done: at once, here, when it is already.
+    pub fn on_cancel(&self, f: impl FnOnce() + Send + 'static) {
+        {
+            let mut g = lock(&self.0.m);
+            if !self.0.done.load(Ordering::Acquire) {
+                g.push(Box::new(f));
+                return;
+            }
+        }
+        f();
+    }
+
+    /// Waits `d`, and reports whether it waited all of it: false once it is done.
+    #[must_use]
+    pub fn sleep(&self, d: Duration) -> bool {
+        let until = Instant::now().checked_add(d);
+        let mut g = lock(&self.0.m);
+        loop {
+            if self.is_done() {
+                return false;
+            }
+            let left = match until {
+                Some(u) => u.saturating_duration_since(Instant::now()),
+                None => Duration::from_secs(3600),
+            };
+            if left.is_zero() {
+                return true;
+            }
+            g = self
+                .0
+                .cv
+                .wait_timeout(g, left)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
+        }
+    }
+
+    /// Waits until it is done, `d` at most, and reports whether it is.
+    #[must_use]
+    pub fn wait(&self, d: Duration) -> bool {
+        !self.sleep(d) || self.is_done()
+    }
+}
+
+/// [`Run::emit`]'s error: the pipeline stops, and the source returns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Stopped;
+
+impl fmt::Display for Stopped {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("sync: the pipeline is stopping")
+    }
+}
+
+impl std::error::Error for Stopped {}
+
+/// What a source's [`Source::run`] is given.
+pub struct Run<'a> {
+    /// The checkpoint: the position of the last record every sink acknowledged that ends a
+    /// transaction; `None` when there is none, and the source starts where its params say.
+    pub from: Option<String>,
+    /// The pipeline's mode is `once`: the source stops at its end rather than wait for more.
+    pub once: bool,
+    /// The pipeline's name.
+    pub pipeline: &'a str,
+    pub(crate) emit: &'a (dyn Fn(Record) -> Result<(), Stopped> + Sync),
+}
+
+impl fmt::Debug for Run<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Run")
+            .field("from", &self.from)
+            .field("once", &self.once)
+            .field("pipeline", &self.pipeline)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Run<'_> {
+    /// Hands a record on, once the queue has room for it: a full queue holds the source here.
+    /// Records of one transaction are emitted one after the other, the first with `tx.first`
+    /// and the last with `tx.last`, and `position` is set on those the source can resume after.
+    ///
+    /// # Errors
+    ///
+    /// [`Stopped`] once the pipeline stops, which the source returns.
+    pub fn emit(&self, r: Record) -> Result<(), Stopped> {
+        (self.emit)(r)
+    }
+}
+
+/// A source: reads records. A module of `sync.sources`.
+pub trait Source: Send + Sync {
+    /// Reads records from where `run.from` says, in order, handing each to [`Run::emit`], until
+    /// `ctx` is done or the source reaches its end. `Ok` at its end stops the pipeline, its
+    /// checkpoint written; an error restarts the pipeline from its checkpoint after a backoff,
+    /// and `run` is called again.
+    ///
+    /// # Errors
+    ///
+    /// Why the source cannot go on; [`Stopped`]'s once the pipeline stops.
+    fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String>;
+}
+
+/// A sink's error about a batch (fit's `BatchError` and `Permanent`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WriteError {
+    /// The record of the batch that failed, those before it written; `None` when none was.
+    pub index: Option<usize>,
+    /// What went wrong.
+    pub error: String,
+    /// Trying again cannot cure it: the record goes to `on_error` at once.
+    pub permanent: bool,
+}
+
+impl WriteError {
+    /// An error for which none of the batch was written.
+    #[must_use]
+    pub fn whole(error: impl Into<String>) -> WriteError {
+        WriteError {
+            index: None,
+            error: error.into(),
+            permanent: false,
+        }
+    }
+
+    /// An error about record `index` of the batch, those before it written.
+    #[must_use]
+    pub fn at(index: usize, error: impl Into<String>) -> WriteError {
+        WriteError {
+            index: Some(index),
+            error: error.into(),
+            permanent: false,
+        }
+    }
+
+    /// The error, marked as one trying again cannot cure.
+    #[must_use]
+    pub fn permanent(mut self) -> WriteError {
+        self.permanent = true;
+        self
+    }
+}
+
+impl fmt::Display for WriteError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.index {
+            Some(i) => write!(f, "record {i} of the batch: {}", self.error),
+            None => f.write_str(&self.error),
+        }
+    }
+}
+
+/// A sink: writes records. A module of `sync.sinks`.
+pub trait Sink: Send + Sync {
+    /// Writes a batch, in order. `Ok` acknowledges every record in it. A batch is written
+    /// again, or from the record that failed, so writes must be idempotent. It is called on one
+    /// thread at a time, and returns once `ctx` is done.
+    ///
+    /// # Errors
+    ///
+    /// How much of the batch was written, and why not the rest.
+    fn write(&self, ctx: &Ctx, batch: &[Arc<Record>]) -> Result<(), WriteError>;
+}
+
+/// A transform: changes records on their way from the source to the sinks. A module of
+/// `sync.transforms`.
+pub trait Transform: Send {
+    /// Hands `emit` what `r` becomes: nothing to drop it, `r` or a change of it
+    /// ([`Record::own`]), or several records to split it. It is called on the pipeline's
+    /// dispatcher thread, record after record, and must not block.
+    ///
+    /// # Errors
+    ///
+    /// Why the record fails, which `on_error` then takes.
+    fn apply(&mut self, r: Arc<Record>, emit: &mut dyn FnMut(Arc<Record>)) -> Result<(), String>;
+}
+
+/// Makes a source of its params.
+pub type NewSource = Arc<dyn Fn(Option<&Params>) -> Result<Arc<dyn Source>, String> + Send + Sync>;
+/// Makes a sink of its params.
+pub type NewSink = Arc<dyn Fn(Option<&Params>) -> Result<Arc<dyn Sink>, String> + Send + Sync>;
+/// Makes a transform of its params.
+pub type NewTransform =
+    Arc<dyn Fn(Option<&Params>) -> Result<Box<dyn Transform>, String> + Send + Sync>;
+
+/// The modules of `sync.sources`, `sync.sinks` and `sync.transforms` beyond those the config
+/// reads itself (`generate`, `memory`, `stdout`): what a pipeline's other module names are found
+/// in, by name.
+#[derive(Clone, Default)]
+pub struct Registry {
+    sources: BTreeMap<String, NewSource>,
+    sinks: BTreeMap<String, NewSink>,
+    transforms: BTreeMap<String, NewTransform>,
+}
+
+impl fmt::Debug for Registry {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Registry")
+            .field("sources", &self.sources.keys().collect::<Vec<_>>())
+            .field("sinks", &self.sinks.keys().collect::<Vec<_>>())
+            .field("transforms", &self.transforms.keys().collect::<Vec<_>>())
+            .finish()
+    }
+}
+
+impl Registry {
+    /// akit's: none beyond the config's own yet.
+    #[must_use]
+    pub fn standard() -> Registry {
+        Registry::default()
+    }
+
+    /// Adds the source `name`.
+    #[must_use]
+    pub fn source(
+        mut self,
+        name: &str,
+        f: impl Fn(Option<&Params>) -> Result<Arc<dyn Source>, String> + Send + Sync + 'static,
+    ) -> Registry {
+        self.sources.insert(name.to_owned(), Arc::new(f));
+        self
+    }
+
+    /// Adds the sink `name`.
+    #[must_use]
+    pub fn sink(
+        mut self,
+        name: &str,
+        f: impl Fn(Option<&Params>) -> Result<Arc<dyn Sink>, String> + Send + Sync + 'static,
+    ) -> Registry {
+        self.sinks.insert(name.to_owned(), Arc::new(f));
+        self
+    }
+
+    /// Adds the transform `name`.
+    #[must_use]
+    pub fn transform(
+        mut self,
+        name: &str,
+        f: impl Fn(Option<&Params>) -> Result<Box<dyn Transform>, String> + Send + Sync + 'static,
+    ) -> Registry {
+        self.transforms.insert(name.to_owned(), Arc::new(f));
+        self
+    }
+
+    pub(crate) fn new_source(&self, name: &str) -> Option<&NewSource> {
+        self.sources.get(name)
+    }
+
+    pub(crate) fn new_sink(&self, name: &str) -> Option<&NewSink> {
+        self.sinks.get(name)
+    }
+
+    pub(crate) fn new_transform(&self, name: &str) -> Option<&NewTransform> {
+        self.transforms.get(name)
+    }
+}

@@ -50,6 +50,8 @@ akit-webrtc = { workspace = true }
 akit-bittorrent = { workspace = true }
 # media_auth's policies and the streaming role (I121-I124), and akit media-token.
 akit-media = { workspace = true }
+# fit's sync role (I170).
+akit-sync = { workspace = true }
 akit-tls = { workspace = true }
 
 [dev-dependencies]

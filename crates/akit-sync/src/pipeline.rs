@@ -1,0 +1,834 @@
+//! One run of a pipeline (fit's `sync/pipeline.go`), from its checkpoint until it ends, fails, is
+//! stopped or killed: a source thread feeding the queue, a dispatcher thread putting each record
+//! through the transforms and handing what it becomes to every sink, a thread for each sink that
+//! gathers batches and writes them, and a thread saving the checkpoint.
+//!
+//! Each source record gets a sequence number at `emit`; it is done once every sink has
+//! acknowledged every record it became (a dropped one at once). The mark moves over the
+//! contiguous run of done records at the head of the queue, to the last of them that ends a
+//! transaction: so the checkpoint is the minimum all sinks have acknowledged, never inside a
+//! transaction, never past a record still owed. The queue's bound counts a record from `emit`
+//! until its turn at the head: a stalled sink stops the source, and memory stays within the
+//! bounds, whatever the sinks' batches hold.
+
+use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use akit_config::sync::OnError;
+
+use crate::checkpoint::SaveError;
+use crate::connector::{Ctx, Run as SourceRun, Sink, Stopped, lock};
+use crate::record::{Op, Record};
+use crate::runtime::Pipe;
+use crate::value::{Field, Value};
+
+/// Where a crash hook may kill a pipeline (fit's `Point`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Point {
+    /// After a record entered the queue.
+    Emitted,
+    /// After records were handed to the sinks.
+    Dispatched,
+    /// After a sink wrote a batch, before it is acknowledged.
+    Written,
+    /// After a sink's batch was acknowledged.
+    Acknowledged,
+    /// After the checkpoint's temporary file was written and synced, before it is renamed into
+    /// place.
+    CheckpointWritten,
+    /// After the checkpoint was saved.
+    CheckpointSaved,
+}
+
+impl Point {
+    /// Every point, in the order a record passes them.
+    pub const ALL: [Point; 6] = [
+        Point::Emitted,
+        Point::Dispatched,
+        Point::Written,
+        Point::Acknowledged,
+        Point::CheckpointWritten,
+        Point::CheckpointSaved,
+    ];
+
+    /// The point's name, as fit's: `emitted`, `checkpoint_saved`.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Point::Emitted => "emitted",
+            Point::Dispatched => "dispatched",
+            Point::Written => "written",
+            Point::Acknowledged => "acknowledged",
+            Point::CheckpointWritten => "checkpoint_written",
+            Point::CheckpointSaved => "checkpoint_saved",
+        }
+    }
+}
+
+/// A source record in flight, from `emit` until every sink has acknowledged every record it
+/// became.
+#[derive(Debug)]
+struct Entry {
+    /// The acknowledgements still owed; `None` until it is dispatched.
+    left: Option<usize>,
+    size: usize,
+    pos: Option<String>,
+    boundary: bool,
+    /// `on_error` took one of what it became.
+    failed: bool,
+}
+
+/// A record a sink is to write, and the number of the source record it came from.
+#[derive(Debug, Clone)]
+struct Item {
+    rec: Arc<Record>,
+    size: usize,
+    seq: u64,
+}
+
+#[derive(Debug, Default)]
+struct SinkQueue {
+    items: VecDeque<Item>,
+    bytes: u64,
+    first: Option<Instant>,
+}
+
+#[derive(Debug, Default)]
+struct State {
+    in_records: usize,
+    in_bytes: u64,
+    /// The source records not dispatched yet.
+    queue: VecDeque<(u64, Arc<Record>)>,
+    src_done: bool,
+    src_err: Option<String>,
+    drained: bool,
+    err: Option<String>,
+    /// The sequence number of `pending`'s first entry, and the next one `emit` gives.
+    base: u64,
+    next: u64,
+    /// The source's emits waiting for room, which only the oldest record's writes free.
+    waiting: usize,
+    pending: VecDeque<Entry>,
+    from: Option<String>,
+    mark: Option<String>,
+    dirty: bool,
+    saved: bool,
+    sinks: Vec<SinkQueue>,
+    /// Records read, and those every sink acknowledged or on_error took.
+    read: u64,
+    done: u64,
+    failed: u64,
+}
+
+impl State {
+    fn entry(&mut self, seq: u64) -> Option<&mut Entry> {
+        let i = usize::try_from(seq.checked_sub(self.base)?).ok()?;
+        self.pending.get_mut(i)
+    }
+}
+
+/// How a run ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Outcome {
+    /// The source ended and everything was written.
+    Finished,
+    /// It was asked to stop.
+    Stopped,
+    /// on_error stop, or a dead letter not written.
+    Failed(String),
+    /// The source failed.
+    Retry(String),
+    /// A crash hook killed it.
+    Killed,
+}
+
+/// What a run's queue holds, for the status.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct QueueStatus {
+    /// Records read and not yet acknowledged by every sink.
+    pub records: usize,
+    /// Their bytes, as the queue reckons them.
+    pub bytes: u64,
+    /// Emits waiting for room.
+    pub waiting: usize,
+    /// Records read in the run.
+    pub read: u64,
+    /// Records every sink acknowledged in the run, those on_error took among them.
+    pub acknowledged: u64,
+    /// Records on_error took in the run.
+    pub failed: u64,
+}
+
+pub(crate) struct RunState {
+    p: Arc<Pipe>,
+    ctx: Ctx,
+    src_ctx: Ctx,
+    killed: AtomicBool,
+    save_mu: Mutex<()>,
+    dl_mu: Mutex<()>,
+    mu: Mutex<State>,
+    /// Room in the queue, for `emit`.
+    space: Condvar,
+    /// Records to dispatch, for the dispatcher.
+    wake: Condvar,
+    /// Records to write, one for each sink.
+    sink_cv: Vec<Condvar>,
+    sinks: Vec<Arc<dyn Sink>>,
+    pipeline: Arc<str>,
+}
+
+impl RunState {
+    pub(crate) fn new(p: &Arc<Pipe>) -> Arc<RunState> {
+        let ctx = Ctx::new();
+        let src_ctx = ctx.child();
+        let n = p.modules.sinks.len();
+        let r = Arc::new(RunState {
+            p: Arc::clone(p),
+            ctx,
+            src_ctx,
+            killed: AtomicBool::new(false),
+            save_mu: Mutex::new(()),
+            dl_mu: Mutex::new(()),
+            mu: Mutex::new(State {
+                sinks: (0..n).map(|_| SinkQueue::default()).collect(),
+                ..State::default()
+            }),
+            space: Condvar::new(),
+            wake: Condvar::new(),
+            sink_cv: (0..n).map(|_| Condvar::new()).collect(),
+            sinks: p.modules.sinks.clone(),
+            pipeline: Arc::from(p.cfg.name.as_str()),
+        });
+        // A cancel wakes every wait of the run.
+        for c in [&r.ctx, &r.src_ctx] {
+            let weak = Arc::downgrade(&r);
+            c.on_cancel(move || {
+                if let Some(r) = weak.upgrade() {
+                    r.notify_all();
+                }
+            });
+        }
+        r
+    }
+
+    fn state(&self) -> MutexGuard<'_, State> {
+        lock(&self.mu)
+    }
+
+    fn notify_all(&self) {
+        let _g = self.state();
+        self.space.notify_all();
+        self.wake.notify_all();
+        for c in &self.sink_cv {
+            c.notify_all();
+        }
+    }
+
+    fn notify_sinks(&self) {
+        for c in &self.sink_cv {
+            c.notify_all();
+        }
+    }
+
+    pub(crate) fn queue_status(&self) -> QueueStatus {
+        let s = self.state();
+        QueueStatus {
+            records: s.in_records,
+            bytes: s.in_bytes,
+            waiting: s.waiting,
+            read: s.read,
+            acknowledged: s.done,
+            failed: s.failed,
+        }
+    }
+
+    /// Asks the crash hook at `pt`, and kills the run when it says so.
+    fn crash(&self, pt: Point) -> bool {
+        if let Some(h) = &self.p.opts.crash {
+            if h(&self.p.cfg.name, pt) {
+                self.kill();
+                return true;
+            }
+        }
+        self.killed.load(Ordering::Acquire)
+    }
+
+    /// Stops the run as `kill -9` would: nothing more is saved.
+    fn kill(&self) {
+        self.killed.store(true, Ordering::Release);
+        self.ctx.cancel();
+    }
+
+    /// Stops the run for `err`: on_error stop, or a dead letter not written.
+    fn fail(&self, err: String) {
+        {
+            let mut s = self.state();
+            if s.err.is_none() {
+                s.err = Some(err);
+            }
+        }
+        self.ctx.cancel();
+    }
+
+    /// `Run::emit`: waits for room in the queue, then queues `rec`.
+    fn emit(&self, rec: Record) -> Result<(), Stopped> {
+        let size = rec.size();
+        let size64 = u64::try_from(size).unwrap_or(u64::MAX);
+        let (lim_records, lim_bytes) = (self.p.cfg.records(), self.p.cfg.bytes());
+        let mut s = self.state();
+        while s.in_records > 0
+            && (s.in_records.saturating_add(1) > lim_records
+                || s.in_bytes.saturating_add(size64) > lim_bytes)
+        {
+            if self.src_ctx.is_done() {
+                return Err(Stopped);
+            }
+            s.waiting = s.waiting.saturating_add(1);
+            self.notify_sinks();
+            self.p.bump();
+            s = self.space.wait(s).unwrap_or_else(PoisonError::into_inner);
+            s.waiting = s.waiting.saturating_sub(1);
+        }
+        if self.src_ctx.is_done() {
+            return Err(Stopped);
+        }
+        let seq = s.next;
+        s.next = s.next.saturating_add(1);
+        s.pending.push_back(Entry {
+            left: None,
+            size,
+            pos: rec.position.clone(),
+            boundary: rec.boundary(),
+            failed: false,
+        });
+        s.read = s.read.saturating_add(1);
+        s.in_records = s.in_records.saturating_add(1);
+        s.in_bytes = s.in_bytes.saturating_add(size64);
+        s.queue.push_back((seq, Arc::new(rec)));
+        drop(s);
+        self.wake.notify_all();
+        if self.crash(Point::Emitted) {
+            return Err(Stopped);
+        }
+        Ok(())
+    }
+
+    /// Drops the acknowledged records at the head of the queue, freeing their room, and moves
+    /// the mark to the last of them that ends a transaction.
+    fn advance(&self, s: &mut State) {
+        let mut freed = false;
+        while s.pending.front().is_some_and(|e| e.left == Some(0)) {
+            let Some(e) = s.pending.pop_front() else {
+                break;
+            };
+            s.base = s.base.saturating_add(1);
+            s.in_records = s.in_records.saturating_sub(1);
+            s.in_bytes = s
+                .in_bytes
+                .saturating_sub(u64::try_from(e.size).unwrap_or(0));
+            s.done = s.done.saturating_add(1);
+            if e.failed {
+                s.failed = s.failed.saturating_add(1);
+            }
+            freed = true;
+            if e.boundary && e.pos.is_some() {
+                s.mark = e.pos;
+                s.dirty = true;
+            }
+        }
+        if freed {
+            self.space.notify_all();
+        }
+    }
+
+    /// Records that a sink wrote `items`.
+    fn ack(&self, items: &[Item]) {
+        let mut s = self.state();
+        for it in items {
+            if let Some(e) = s.entry(it.seq) {
+                e.left = e.left.map(|l| l.saturating_sub(1));
+            }
+        }
+        self.advance(&mut s);
+    }
+
+    /// Takes records from the queue, puts them through the transforms and hands what they
+    /// become to every sink, until the source has ended and the queue is empty, or the run stops.
+    fn dispatch(&self) {
+        let mut transforms = lock(&self.p.modules.transforms);
+        let names: Vec<&str> = self
+            .p
+            .cfg
+            .transforms
+            .iter()
+            .map(|t| t.name.as_str())
+            .collect();
+        loop {
+            let mut s = self.state();
+            while s.queue.is_empty() && !s.src_done {
+                if self.ctx.is_done() {
+                    return;
+                }
+                s = self.wake.wait(s).unwrap_or_else(PoisonError::into_inner);
+            }
+            if self.ctx.is_done() {
+                return;
+            }
+            let batch: Vec<(u64, Arc<Record>)> = s.queue.drain(..).collect();
+            if batch.is_empty() {
+                s.drained = true;
+                drop(s);
+                self.notify_sinks();
+                return;
+            }
+            drop(s);
+            for (seq, rec) in batch {
+                // The transforms, in order: each record one makes goes through the next.
+                let mut outs = vec![Arc::clone(&rec)];
+                let mut failed = None;
+                for (t, tr) in transforms.iter_mut().enumerate() {
+                    let mut next = Vec::new();
+                    for o in std::mem::take(&mut outs) {
+                        if let Err(e) = tr.apply(o, &mut |r| next.push(r)) {
+                            failed = Some((t, e));
+                            break;
+                        }
+                    }
+                    if failed.is_some() {
+                        break;
+                    }
+                    outs = next;
+                }
+                if let Some((t, e)) = failed {
+                    let name = names.get(t).copied().unwrap_or_default();
+                    self.p.log_error(&format!(
+                        "transform {t} ({name}) failed a record of {}: {e}",
+                        rec.namespace
+                    ));
+                    if !self.failed_on(seq, &rec, &e, &format!("transform {t} ({name})"), 1) {
+                        return;
+                    }
+                    outs = Vec::new();
+                }
+                let n = self.sinks.len();
+                let items: Vec<Item> = outs
+                    .into_iter()
+                    .map(|mut o| {
+                        if o.pipeline.is_none() {
+                            Arc::make_mut(&mut o).pipeline = Some(Arc::clone(&self.pipeline));
+                        }
+                        let size = o.size();
+                        Item { rec: o, size, seq }
+                    })
+                    .collect();
+                let mut s = self.state();
+                let owed = items.len().saturating_mul(n);
+                if let Some(e) = s.entry(seq) {
+                    e.left = Some(owed);
+                }
+                let now = Instant::now();
+                for q in &mut s.sinks {
+                    for it in &items {
+                        if q.items.is_empty() {
+                            q.first = Some(now);
+                        }
+                        q.bytes = q
+                            .bytes
+                            .saturating_add(u64::try_from(it.size).unwrap_or(u64::MAX));
+                        q.items.push_back(it.clone());
+                    }
+                }
+                self.advance(&mut s);
+            }
+            self.notify_sinks();
+            if self.crash(Point::Dispatched) {
+                return;
+            }
+        }
+    }
+
+    /// Takes source record `seq`, `rec`, which failed at `at` after `attempts`, as on_error
+    /// says: reports whether the run goes on past it.
+    fn failed_on(&self, seq: u64, rec: &Record, err: &str, at: &str, attempts: usize) -> bool {
+        let policy = self.p.cfg.on_error;
+        if policy != OnError::Stop {
+            if let Some(e) = self.state().entry(seq) {
+                e.failed = true;
+            }
+        }
+        match policy {
+            OnError::Skip => {
+                self.p.log_error(&format!(
+                    "{at}: a record of {} is skipped after {attempts} attempts: {err}",
+                    rec.namespace
+                ));
+                true
+            }
+            OnError::DeadLetter => self.dead_letter(rec, err, at, attempts),
+            OnError::Stop => {
+                self.fail(format!("{at}: {err}"));
+                false
+            }
+        }
+    }
+
+    /// Writes `rec`, with `cause`, to the dead_letter sink, trying as often as a write is; when
+    /// it cannot, the run fails.
+    fn dead_letter(&self, rec: &Record, cause: &str, at: &str, attempts: usize) -> bool {
+        let Some(dl) = self.p.modules.dead_letter.clone() else {
+            self.fail(format!("{at}: {cause}"));
+            return false;
+        };
+        let dl_name = self
+            .p
+            .cfg
+            .dead_letter
+            .as_ref()
+            .map_or("", |d| d.name.as_str());
+        let doc = rec
+            .to_json()
+            .unwrap_or_else(|e| Value::String(e.to_string()).to_json().unwrap_or_default());
+        let letter = Arc::new(Record {
+            source: rec.source.clone(),
+            namespace: rec.namespace.clone(),
+            op: Some(Op::Message),
+            key: rec.key.clone(),
+            commit_time: rec.commit_time,
+            position: rec.position.clone(),
+            after: Value::Map(vec![
+                Field::new("error", Value::String(cause.to_owned())),
+                Field::new("at", Value::String(at.to_owned())),
+                Field::new(
+                    "attempts",
+                    Value::Int(i64::try_from(attempts).unwrap_or(i64::MAX)),
+                ),
+                Field::new("record", Value::Json(doc)),
+            ]),
+            pipeline: Some(Arc::clone(&self.pipeline)),
+            ..Record::default()
+        });
+        let _g = lock(&self.dl_mu);
+        let mut n = 1usize;
+        loop {
+            match dl.write(&self.ctx, std::slice::from_ref(&letter)) {
+                Ok(()) => {
+                    self.p.log_error(&format!(
+                        "{at}: a record of {} failed after {attempts} attempts and is kept as a dead letter: {cause}",
+                        rec.namespace
+                    ));
+                    return true;
+                }
+                Err(e) => {
+                    if self.ctx.is_done() {
+                        return false;
+                    }
+                    self.p.note_err(&format!("dead_letter sink {dl_name}: {e}"));
+                    self.p.log_error(&format!(
+                        "dead_letter sink {dl_name}: attempt {n} failed: {e}"
+                    ));
+                    if n >= self.p.cfg.attempts() {
+                        self.fail(format!(
+                            "dead_letter sink {dl_name}: {e}; the record had failed at {at}: {cause}"
+                        ));
+                        return false;
+                    }
+                    if !self.ctx.sleep(self.p.cfg.backoff(n)) {
+                        return false;
+                    }
+                    n = n.saturating_add(1);
+                }
+            }
+        }
+    }
+
+    /// Gathers sink `i`'s batches and writes them, until the source has ended and every record
+    /// is written, or the run stops.
+    fn sink_loop(&self, i: usize) {
+        let Some(cfg) = self.p.cfg.sinks.get(i) else {
+            return;
+        };
+        let (max_records, max_bytes, wait) = (cfg.records(), cfg.bytes(), cfg.wait());
+        let Some(cv) = self.sink_cv.get(i) else {
+            return;
+        };
+        loop {
+            let mut s = self.state();
+            loop {
+                if self.ctx.is_done() {
+                    return;
+                }
+                let base = s.base;
+                let waiting = s.waiting;
+                let drained = s.drained;
+                let Some(q) = s.sinks.get(i) else {
+                    return;
+                };
+                // A batch not full is written at once when the source waits for room that its
+                // first record holds.
+                let full = q.items.len() >= max_records
+                    || q.bytes >= max_bytes
+                    || (waiting > 0 && q.items.front().is_some_and(|it| it.seq == base));
+                let elapsed = q.first.map_or(Duration::ZERO, |f| f.elapsed());
+                if full || (!q.items.is_empty() && (drained || elapsed >= wait)) {
+                    break;
+                }
+                if q.items.is_empty() {
+                    if drained {
+                        return;
+                    }
+                    s = cv.wait(s).unwrap_or_else(PoisonError::into_inner);
+                } else {
+                    let left = wait.saturating_sub(elapsed);
+                    s = cv
+                        .wait_timeout(s, left)
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .0;
+                }
+            }
+            let Some(q) = s.sinks.get_mut(i) else {
+                return;
+            };
+            let mut n = 0usize;
+            let mut size = 0u64;
+            while let Some(it) = q.items.get(n) {
+                let sz = u64::try_from(it.size).unwrap_or(u64::MAX);
+                if n >= max_records || (n > 0 && size.saturating_add(sz) > max_bytes) {
+                    break;
+                }
+                size = size.saturating_add(sz);
+                n = n.saturating_add(1);
+            }
+            let batch: Vec<Item> = q.items.drain(..n).collect();
+            q.bytes = q.bytes.saturating_sub(size);
+            q.first = Some(Instant::now());
+            drop(s);
+            if !self.write(i, &batch) {
+                return;
+            }
+        }
+    }
+
+    /// Writes a batch, again from the record that failed with a backoff, and takes a record
+    /// still failing as on_error says. It reports whether the run goes on.
+    fn write(&self, i: usize, batch: &[Item]) -> bool {
+        let Some(sink) = self.sinks.get(i) else {
+            return false;
+        };
+        let name = self.p.cfg.sinks.get(i).map_or("", |s| s.name.as_str());
+        let recs: Vec<Arc<Record>> = batch.iter().map(|it| Arc::clone(&it.rec)).collect();
+        let mut at = 0usize;
+        let mut attempt = 0usize;
+        while at < batch.len() {
+            if self.ctx.is_done() {
+                return false;
+            }
+            let res = sink.write(&self.ctx, recs.get(at..).unwrap_or_default());
+            let mut err = match res {
+                Ok(()) => {
+                    if self.crash(Point::Written) {
+                        return false;
+                    }
+                    self.ack(batch.get(at..).unwrap_or_default());
+                    return !self.crash(Point::Acknowledged);
+                }
+                Err(e) => e,
+            };
+            let left = batch.len().saturating_sub(at);
+            if let Some(ix) = err.index.filter(|ix| *ix < left) {
+                if ix > 0 {
+                    self.ack(batch.get(at..at.saturating_add(ix)).unwrap_or_default());
+                    at = at.saturating_add(ix);
+                    attempt = 0;
+                }
+                err.index = None;
+            }
+            attempt = attempt.saturating_add(1);
+            if self.ctx.is_done() {
+                return false;
+            }
+            let msg = err.to_string();
+            self.p.note_err(&format!("sink {name}: {msg}"));
+            self.p
+                .log_error(&format!("sink {name}: attempt {attempt} failed: {msg}"));
+            if attempt < self.p.cfg.attempts() && !err.permanent {
+                if !self.ctx.sleep(self.p.cfg.backoff(attempt)) {
+                    return false;
+                }
+                continue;
+            }
+            let Some(it) = batch.get(at) else {
+                return true;
+            };
+            if !self.failed_on(it.seq, &it.rec, &msg, &format!("sink {name}"), attempt) {
+                return false;
+            }
+            self.ack(std::slice::from_ref(it));
+            at = at.saturating_add(1);
+            attempt = 0;
+        }
+        true
+    }
+
+    /// Saves the mark when it moved.
+    fn checkpoint(&self) {
+        let _g = lock(&self.save_mu);
+        let pos = {
+            let mut s = self.state();
+            if !s.dirty || self.killed.load(Ordering::Acquire) {
+                return;
+            }
+            s.dirty = false;
+            s.mark.clone().or_else(|| s.from.clone())
+        };
+        let crash = || {
+            self.p
+                .opts
+                .crash
+                .as_ref()
+                .is_some_and(|h| h(&self.p.cfg.name, Point::CheckpointWritten))
+        };
+        let res = lock(&self.p.store).save(pos.as_deref(), &crash);
+        match res {
+            Err(SaveError::Crashed) => {
+                self.kill();
+                return;
+            }
+            _ if self.killed.load(Ordering::Acquire) => return,
+            Err(SaveError::Io(e)) => {
+                self.p.log_error(&format!("saving its checkpoint: {e}"));
+                self.state().dirty = true;
+                return;
+            }
+            Ok(()) => {}
+        }
+        self.state().saved = true;
+        self.p.note_saved(pos);
+        let _ = self.crash(Point::CheckpointSaved);
+    }
+
+    /// Runs from `from` until it ends, and saves the checkpoint, unless it was killed.
+    pub(crate) fn run(self: &Arc<RunState>, from: Option<String>) -> Outcome {
+        let p = Arc::clone(&self.p);
+        self.state().from.clone_from(&from);
+        // The sinks still writing; each says on the pipeline's events when it is done, as the
+        // pipeline's stop does.
+        let sinks_left = Arc::new(AtomicUsize::new(self.sinks.len()));
+        let sink_done = |sl: &AtomicUsize, p: &Pipe| {
+            sl.fetch_sub(1, Ordering::AcqRel);
+            p.notify();
+        };
+        let mut handles = Vec::new();
+        let mut spawn = |what: String, f: Box<dyn FnOnce() + Send>| match thread::Builder::new()
+            .name(format!("akit-sync-{what}"))
+            .spawn(f)
+        {
+            Ok(h) => {
+                handles.push(h);
+                true
+            }
+            Err(e) => {
+                self.fail(format!("starting a thread: {e}"));
+                false
+            }
+        };
+        for i in 0..self.sinks.len() {
+            let r = Arc::clone(self);
+            let sl = Arc::clone(&sinks_left);
+            let started = spawn(
+                format!("sink-{i}"),
+                Box::new(move || {
+                    r.sink_loop(i);
+                    sink_done(&sl, &r.p);
+                }),
+            );
+            if !started {
+                sink_done(&sinks_left, &p);
+            }
+        }
+        {
+            let r = Arc::clone(self);
+            let once = p.cfg.once();
+            spawn(
+                "source".into(),
+                Box::new(move || {
+                    let emit = |rec: Record| r.emit(rec);
+                    let run = SourceRun {
+                        from: r.state().from.clone(),
+                        once,
+                        pipeline: &r.p.cfg.name,
+                        emit: &emit,
+                    };
+                    let res = r.p.modules.source.run(&r.src_ctx, &run);
+                    let mut s = r.state();
+                    s.src_done = true;
+                    if let Err(e) = res {
+                        if !r.src_ctx.is_done() {
+                            s.src_err = Some(e);
+                        }
+                    }
+                    drop(s);
+                    r.wake.notify_all();
+                }),
+            );
+        }
+        {
+            let r = Arc::clone(self);
+            spawn("dispatch".into(), Box::new(move || r.dispatch()));
+        }
+        {
+            let r = Arc::clone(self);
+            let every = p.cfg.interval();
+            spawn(
+                "checkpoint".into(),
+                Box::new(move || {
+                    while r.ctx.sleep(every) {
+                        r.checkpoint();
+                    }
+                }),
+            );
+        }
+        // Until the sinks are done, or the pipeline is stopped: then the source stops, and the
+        // sinks write what they hold until the stop's deadline.
+        let left = || sinks_left.load(Ordering::Acquire);
+        let mut stopped = false;
+        p.wait_until(None, || left() == 0 || p.stopping.is_done());
+        if left() > 0 {
+            stopped = true;
+            self.src_ctx.cancel();
+            if !p.wait_until(Some(p.deadline()), || left() == 0) {
+                self.ctx.cancel();
+                p.wait_until(None, || left() == 0);
+            }
+        }
+        self.ctx.cancel();
+        for h in handles {
+            let _ = h.join();
+        }
+        if self.killed.load(Ordering::Acquire) {
+            return Outcome::Killed;
+        }
+        // The last checkpoint, when the mark moved since.
+        self.checkpoint();
+        if self.killed.load(Ordering::Acquire) {
+            return Outcome::Killed;
+        }
+        let s = self.state();
+        if let Some(e) = &s.err {
+            return Outcome::Failed(e.clone());
+        }
+        if let Some(e) = &s.src_err {
+            return Outcome::Retry(e.clone());
+        }
+        if stopped || !s.drained {
+            return Outcome::Stopped;
+        }
+        Outcome::Finished
+    }
+
+    pub(crate) fn saved(&self) -> bool {
+        self.state().saved
+    }
+}

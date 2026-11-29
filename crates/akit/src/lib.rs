@@ -32,6 +32,7 @@ pub use akit_middleware;
 pub use akit_plugin;
 pub use akit_proxy;
 pub use akit_runtime;
+pub use akit_sync;
 pub use akit_webrtc;
 
 /// akit's version: `AKIT_VERSION` when the build set it (scripts/dist.sh and the Dockerfile set the
@@ -83,4 +84,6 @@ pub const ROLES: &[akit_roles::host::Info] = &[
     // I151, I152: the BitTorrent tracker and client.
     akit_bittorrent::TRACKER,
     akit_bittorrent::CLIENT,
+    // I170: the sync role's pipelines.
+    akit_sync::SYNC,
 ];

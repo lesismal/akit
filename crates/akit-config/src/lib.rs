@@ -48,6 +48,7 @@ mod providers;
 mod providers_kv;
 pub mod roles;
 mod shared_storage;
+pub mod sync;
 pub mod value;
 mod wasm;
 pub mod webrtc;

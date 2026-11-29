@@ -14,7 +14,7 @@ akit 配置的每个字段：配置的每一部分是做什么的、一个示例
 akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1393** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 206 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1449** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 221 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -58,6 +58,7 @@ fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../co
 - [媒体鉴权](#媒体鉴权)：[`media_auth[]`](#cfg-media-auth)
 - [流媒体](#流媒体)：[`streaming`](#cfg-streaming)、[`rtmp`](#cfg-streaming-rtmp)、[`rtsp`](#cfg-streaming-rtsp)、[`srt`](#cfg-streaming-srt)、[`webrtc`](#cfg-streaming-webrtc)
 - [BitTorrent](#bittorrent)：[`bittorrent.client`](#cfg-bittorrent-client)、[`bittorrent.tracker`](#cfg-bittorrent-tracker)
+- [同步](#同步)：[`sync.pipelines[]`](#cfg-sync-pipelines)、[`sinks[]`](#cfg-sync-pipelines-sinks)、[`dead_letter`](#cfg-sync-pipelines-dead-letter)
 - [处理器](#处理器)：[`respond`](#respond)、[`static`](#static)、[`proxy`](#proxy)、[`bt_publish`](#bt_publish)、[`bt_tracker`](#bt_tracker)、[`fastcgi`](#fastcgi)、[`forward_proxy`](#forward_proxy)、[`whip`](#whip)、[`whep`](#whep)、[`webrtc_proxy`](#webrtc_proxy)、[`httpflv`](#httpflv)、[`hls`](#hls)、[`stream_whip`](#stream_whip)、[`stream_whep`](#stream_whep)、[`media_pages`](#media_pages)
 - [中间件](#中间件)：[`basic_auth`](#basic_auth)、[`body_limit`](#body_limit)、[`cache`](#cache)、[`circuit_breaker`](#circuit_breaker)、[`client_cert`](#client_cert)、[`compress`](#compress)、[`concurrency_limit`](#concurrency_limit)、[`forward_auth`](#forward_auth)、[`headers`](#headers)、[`jwt`](#jwt)、[`rate_limit`](#rate_limit)、[`redirect`](#redirect)、[`rewrite`](#rewrite)、[`wasm`](#wasm)
 - [akit 的扩展](#akit-的扩展)
@@ -139,7 +140,7 @@ routes:
 | `schema_version` | 整数，1 到 1 | `1` |  |
 | `services` | [对象](#cfg-services)的列表 |  |  |
 | `streaming` | [对象](#cfg-streaming) |  | **akit：**由 `akit run` 基于 akio-media 的 hub 运行（I122、I124），其监听器在监听器的引擎上，其 `webrtc` 端口是承载 akio-media 的 WHIP 和 WHEP 会话的 ICE lite akio-webrtc 服务器。指标为 `akit_streaming_*`。 |
-| `sync` | 对象 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `sync` | [对象](#cfg-sync) |  |  |
 | `telemetry` | [对象](#cfg-telemetry) |  |  |
 | `tunnel` | [对象](#cfg-tunnel) |  | **akit：**像 fit 一样读取并检查（I98）；`akit run` 在监听器的引擎上运行这三个角色（I101），其链路与 fit 的协议逐字节相同，使 akit 的 hub、node 和 proxy 能与 fit 的互连（决定 038）。链路走 `tcp`、`tls`（I102）、`quic`（I102b），以及 `ws` 和 `wss`（I102c，基于 akio-ws）。hub 的 `console_socket` 和 proxy 的 `web_proxies` 使用 fit 的密封 WebSocket（I103b）。 |
 | `upstreams` | [对象](#cfg-upstreams)的列表 |  |  |
@@ -3693,6 +3694,244 @@ bittorrent {
 | `deny_files` | 字符串的列表 |  |  |
 <!-- END GENERATED -->
 
+## 同步
+
+`sync` 包含 fit 的同步角色（[fit 的决策 036](https://github.com/lesismal/fit/blob/main/docs/decisions/036-sync.md)）：
+管道从源读取记录，经过各个转换，写入各个汇；检查点 `<state_dir>/<pipeline>.json` 只在每个汇都确认了
+它所覆盖的记录之后才保存，且从不落在源事务的中间；重启、崩溃或 `kill -9` 之后从它继续，汇以幂等方式
+写入，因此它之后的记录会再写一遍并收敛。源与汇之间有界的队列在汇变慢时让源等待；每个汇按记录数、
+字节数和时间分批写入。写入失败时以加倍的退避重试，之后由 `on_error` 处理该记录：`stop` 停止管道、
+`skip` 跳过，或写入 `dead_letter` 汇。记录及其规范 JSON、检查点文件和死信都与 fit 的相同，因此管道
+可以带着它的文件在 fit 与 akit 之间迁移。每个管道运行在自己的线程上（`akit-sync`），从不在 akio
+的 I/O 线程上。重新加载会启动新增的管道、停止移除的管道，只重启设置有变化的管道。
+
+akit 提供源 `generate` 以及汇 `memory` 和 `stdout`（I170），用于试用和测试；fit 的其他连接器和
+转换按名称以"尚不支持"拒绝，`job` 和 `generate` 的 `chunk_records`（fit 的 I167）亦然。
+
+```fit
+sync {
+	state_dir /var/lib/akit/sync
+	pipelines {
+		name trial
+		mode once
+		source generate { records 1000; tx_size 10 }
+		sinks { name out; sink stdout }
+	}
+}
+```
+
+### `sync`
+
+<!-- BEGIN GENERATED: sync -->
+<a id="cfg-sync"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `state_dir` | 字符串 | 必填 |  |
+| `pipelines` | [对象](#cfg-sync-pipelines)的列表 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[]`
+
+<!-- BEGIN GENERATED: sync.pipelines[] -->
+<a id="cfg-sync-pipelines"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | 字符串 | 必填 |  |
+| `sinks` | [对象](#cfg-sync-pipelines-sinks)的列表 | 必填 |  |
+| `source` | [对象](#cfg-sync-pipelines-source) | 必填 |  |
+| `checkpoint_interval` | 时长 | `"5s"` |  |
+| `dead_letter` | [对象](#cfg-sync-pipelines-dead-letter) |  |  |
+| `job` | 对象 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `mode` | 字符串：`stream`、`once` | `"stream"` |  |
+| `on_error` | 字符串：`stop`、`skip`、`dead_letter` | `"stop"` |  |
+| `queue` | [对象](#cfg-sync-pipelines-queue) |  |  |
+| `retry` | [对象](#cfg-sync-pipelines-retry) |  |  |
+| `transforms` | [对象](#cfg-sync-pipelines-transforms)的列表 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source -->
+<a id="cfg-sync-pipelines-source"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`clickhouse`、`doris`、`elasticsearch`、`file`、`generate`、`http`、`kafka`、`mongo`、`mqtt`、`mssql`、`mysql`、`nats`、`postgres`、`pulsar`、`rabbitmq`、`redis`、`s3`、`tidb`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<generate>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<generate>.params -->
+<a id="cfg-sync-pipelines-source-generate-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-generate-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `chunk_records` | 整数，≥ 0 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `interval` | 时长 |  |  |
+| `namespace` | 字符串 | `"generate.records"` |  |
+| `records` | 整数，≥ 0 |  |  |
+| `tx_size` | 整数，0 到 100000 | `1` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].transforms[]`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[] -->
+<a id="cfg-sync-pipelines-transforms"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-transforms)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`cast`、`embed`、`envelope`、`fields`、`filter`、`key`、`mask`、`route`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[]`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[] -->
+<a id="cfg-sync-pipelines-sinks"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | 字符串 | 必填 |  |
+| `sink` | [对象](#cfg-sync-pipelines-sinks-sink) | 必填 |  |
+| `batch` | [对象](#cfg-sync-pipelines-sinks-batch) |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink -->
+<a id="cfg-sync-pipelines-sinks-sink"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`clickhouse`、`dead_letters`、`doris`、`elasticsearch`、`file`、`http`、`influxdb`、`kafka`、`loki`、`memory`、`milvus`、`mongo`、`mqtt`、`mssql`、`mysql`、`nats`、`otlp_logs`、`postgres`、`pulsar`、`qdrant`、`rabbitmq`、`redis`、`s3`、`stdout`、`tdengine`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<memory>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<memory>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-memory-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-memory-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `max_records` | 整数，≥ 0 | `100000` |  |
+| `store` | 字符串 | `"default"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].batch`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].batch -->
+<a id="cfg-sync-pipelines-sinks-batch"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-batch)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `max_bytes` | 整数，≥ 0 | `4194304` |  |
+| `max_records` | 整数，≥ 0 | `500` |  |
+| `max_wait` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter -->
+<a id="cfg-sync-pipelines-dead-letter"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | 字符串 | 必填 |  |
+| `sink` | [对象](#cfg-sync-pipelines-dead-letter-sink) | 必填 |  |
+| `batch` | [对象](#cfg-sync-pipelines-dead-letter-batch) |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink -->
+<a id="cfg-sync-pipelines-dead-letter-sink"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`clickhouse`、`dead_letters`、`doris`、`elasticsearch`、`file`、`http`、`influxdb`、`kafka`、`loki`、`memory`、`milvus`、`mongo`、`mqtt`、`mssql`、`mysql`、`nats`、`otlp_logs`、`postgres`、`pulsar`、`qdrant`、`rabbitmq`、`redis`、`s3`、`stdout`、`tdengine`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<memory>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<memory>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-memory-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-memory-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `max_records` | 整数，≥ 0 | `100000` |  |
+| `store` | 字符串 | `"default"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.batch`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.batch -->
+<a id="cfg-sync-pipelines-dead-letter-batch"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-batch)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `max_bytes` | 整数，≥ 0 | `4194304` |  |
+| `max_records` | 整数，≥ 0 | `500` |  |
+| `max_wait` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].queue`
+
+<!-- BEGIN GENERATED: sync.pipelines[].queue -->
+<a id="cfg-sync-pipelines-queue"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-queue)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `max_bytes` | 整数，≥ 0 | `67108864` |  |
+| `max_records` | 整数，≥ 0 | `10000` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].retry`
+
+<!-- BEGIN GENERATED: sync.pipelines[].retry -->
+<a id="cfg-sync-pipelines-retry"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-retry)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `backoff` | 时长 | `"200ms"` |  |
+| `max_attempts` | 整数，0 到 1000 | `5` |  |
+| `max_backoff` | 时长 | `"30s"` |  |
+<!-- END GENERATED -->
+
 ## 处理器
 
 路由的 `handler` 应答其请求：下列之一，由 `module` 指定，带有其 `params`。以 `akit build` 编入 akit 的其他 crate 的模块
@@ -4894,9 +5133,7 @@ route {
 
 ## akit 尚不读取的部分
 
-fit 配置的以下部分被整体按名称拒绝为“尚不支持”：`log`、`pprof`、`llm`、`tunnel`、`webrtc`、
-`media_library`、`sync` 和 `bittorrent`，以及 fit 的媒体、BitTorrent 和 sync 处理器。在 akit 读取的部分中，上面
-fit 配置的以下部分被整体按名称拒绝为“尚不支持”：`log`、`pprof`、`llm`、`tunnel`、`webrtc`、`media_auth`、
-`streaming`、`media_library` 和 `sync`，以及 fit 的媒体、BitTorrent 和 sync 处理器。在 akit 读取的部分中，上面
-表格里标为 **尚不支持** 的字段也同样被拒绝。[路线图](../roadmap.zh-CN.md)说明各部分何时到来，[兼容性页面](../compatibility.zh-CN.md)
+fit 配置的以下部分被整体按名称拒绝为“尚不支持”：`pprof`，以及 fit 的处理器 `bt_stream`、`sync_ingest`
+和 `websockify`。在 akit 读取的部分中，fit 的同步连接器和转换（`generate`、`memory` 和 `stdout` 之外）
+按名称拒绝，上面表格里标为 **尚不支持** 的字段也同样被拒绝。[路线图](../roadmap.zh-CN.md)说明各部分何时到来，[兼容性页面](../compatibility.zh-CN.md)
 列出每个字段。

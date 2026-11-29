@@ -1,0 +1,25 @@
+[package]
+name = "akit-sync"
+description = "fit's sync role: pipelines that read records from a source, put them through transforms and write them to sinks, with a checkpoint saved once every sink has acknowledged what it covers."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# base64 of the canonical JSON's bytes values.
+akio-crypto = { workspace = true }
+akit-config = { workspace = true }
+# The sync logger, and RFC 3339 times and civil dates.
+akit-observe = { workspace = true }
+# The role's host (I100), which akit run starts the role with.
+akit-roles = { workspace = true }
+
+[dev-dependencies]
+# The engine the roles' host is made with, in the role's test.
+akio = { workspace = true }
+
+[lints]
+workspace = true

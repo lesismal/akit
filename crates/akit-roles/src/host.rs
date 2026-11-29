@@ -151,6 +151,8 @@ pub fn members(c: &Config) -> Vec<(&'static str, bool)> {
         ("streaming", c.streaming.is_some()),
         // I140: fit's media libraries.
         ("media_library", !c.media_library.is_empty()),
+        // I170: fit's sync role.
+        ("sync", c.sync.is_some()),
     ]
 }
 

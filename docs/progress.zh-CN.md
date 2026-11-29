@@ -18,11 +18,48 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）已完成；连接器按 fit 的顺序随后到来 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）和 I157（Admin API、事件、`akit bt`、指标）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288；I158（页面）和 I159（RSS、共享存储；passkey 已完成）待做 |
 
 ## 日志
 
+### 2026-11-29：I170，数据同步 I：记录、流水线和检查点
+
+- fit 同步角色的核心（fit 的 I163，其决定 036）放在新 crate `akit-sync` 中。记录（`Record`：源、命名空间、操作、
+  键、前值、后值、提交时间、事务、位置）及其带类型的值（`Value`：null、bool、int、uint、float、decimal、string、
+  bytes、带偏移的时间、日期、JSON、数组、保持顺序的 map），规范 JSON 与 fit 逐字节相同：Go 的字符串转义、Go 的
+  `FormatFloat(f, 'g', -1, 64)`、RFC 3339 时间、base64 字节；裸数字被拒绝。移植了 fit 的 `json_test.go`，并对照 fit
+  自己的输出检查了每种类型以及 `generate` 记录的字节。
+- 配置中的 `sync`（`akit_config::sync`），按 fit 的字段、默认值、上限和检查读取（`config/sync.go`）；连接器是
+  `sync.sources`、`sync.sinks` 和 `sync.transforms` 的模块：`generate`、`memory` 和 `stdout` 连同参数一起读取，fit 的
+  其他连接器和转换按名称以"尚不支持"拒绝（`the "kafka" sink`），其他名字留给运行时的 `Registry`，由 `akit validate`
+  和 `akit run` 检查（`no module "x" in sync.sources`）。`job` 和 `generate` 的 `chunk_records`（fit 的 I167）以
+  "尚不支持"拒绝。移植了 fit 的 `config/sync_test.go`。
+- 运行时（`akit_sync::Runtime`）：每条流水线运行在自己的线程上（其循环、源、分发线程、每个汇一个、检查点一个），从不在
+  akio 的 I/O 线程上。源的记录从 `emit` 起直到轮到队首，都计入受 `queue.max_records` 和 `max_bytes` 约束的队列，因此
+  停滞的汇会让源停下；分发线程让每条记录按顺序经过各个转换，并把结果交给每个汇；每个汇按记录数、字节数和 `max_wait`
+  成批写入并确认。确认推动水位越过连续完成的记录，到达其中最后一条结束事务的记录：检查点是每个汇都确认过的最小值，从不
+  落在事务中间。写入失败以加倍的退避从 `WriteError` 指出的记录重试，之后由 `on_error` 处理该记录（stop、skip，或者写入
+  `dead_letter` 汇的一条 `message` 记录，内含该记录的规范 JSON、错误、出错位置和尝试次数）；源出错时在退避之后从检查点
+  重启流水线。每次等待都在条件变量上，由取消的 `Ctx` 或所等待的工作唤醒：没有定时器轮询。
+- 检查点文件 `<state_dir>/<pipeline>.json` 与 fit 的格式逐字节相同（Go 的 `MarshalIndent`）：写入临时文件、sync、
+  rename、同步目录，至多每个 `checkpoint_interval` 写一次，停止时也写；启动时移除崩溃留下的临时文件；版本更高或无法
+  解析的文件让流水线不断重试，而不是从头开始。fit 后来加入的成员（`job`、`wrote`）读取时跳过，`lineage` 保留并写回。
+- 角色 `sync`（`akit_sync::SYNC`）加入 `akit run` 的角色：重新加载启动新增的流水线，停止移除的，只重启设置或
+  `state_dir` 有变化的，每条被停止的流水线在排空超时内写出所持有的记录及其检查点；模块加载失败的配置不做任何改变。
+  其日志是 `sync` 记录器。
+- 移植了 fit 的 `pipeline_test.go`（`crates/akit-sync/src/tests.rs`）：两个汇与最小值、汇在批中间失败、在六个命名点
+  （`Options::crash`）崩溃不丢数据且只重放检查点之后的记录、停滞的汇按记录数和字节数让源停下、`once` 及其重启、
+  `on_error`（skip、dead_letter、死信写不进去、stop）、转换的丢弃、拆分和失败、源失败、重新加载只重启有变化的、模块检查、
+  无法读取的检查点、`stdout`、经由角色宿主运行的角色。每个测试都带截止时间地等待运行时的事件，不用 sleep。
+- 兼容性门禁：fit-examples 的 16 个同步配置仍只以"尚不支持"被拒绝，现在按其连接器和转换（被拒绝的字段 34 个，此前
+  3 个）；`supported.txt`、配置参考新增的数据同步一节和 v1 新增项随之更新。
+- 与 fit 的不同：线程是操作系统的，每条流水线几个，而 fit 用 goroutine；转换接收 `Arc<Record>`，用 `Record::own`
+  取得所有权（fit 的 `Own`）；mode 为 once 的流水线完成后再启动，会从检查点再次运行其源（fit 的 I167 会标记已完成的
+  作业）；fit 的仅含位置的记录、lineage、并行写入、指标、控制和 Admin API（其 I166–I189）等待各自的迭代。待定决定第
+  121–124 行。
+- 留给基准任务（规则 30）：流水线的吞吐，见开发计划中的那一行。
 ### 2026-11-29：I155，`bt_stream`
 
 - 同 fit 的 I200（`handler/btstream`），基于 akio 的 A287：处理器 `bt_stream`（`akit_bittorrent::client::stream`，

@@ -321,14 +321,19 @@ fn finding(e: &akit_config::Error) -> Finding {
         .msg
         .strip_prefix(akit_config::NOT_SUPPORTED_YET)
         .and_then(|r| r.strip_prefix(": the \""));
+    // I170: the sync role's modules, `the "kafka" sink` and the rest, as handlers.
     let module = quoted.and_then(|r| {
         r.strip_suffix("\" handler")
             .or_else(|| r.strip_suffix("\" middleware"))
+            .or_else(|| r.strip_suffix("\" source"))
+            .or_else(|| r.strip_suffix("\" sink"))
+            .or_else(|| r.strip_suffix("\" transform"))
     });
     // A field of a module's params: the path with the module's tag.
     if let Some((m, _)) = quoted.and_then(|r| {
         r.split_once("\" middleware's ")
             .or_else(|| r.split_once("\" handler's "))
+            .or_else(|| r.split_once("\" source's "))
     }) {
         if let Some((at, field)) = e.path.split_once(".params.") {
             return Finding::Unsupported(format!("{at}<{m}>.params.{field}"));
@@ -3517,6 +3522,8 @@ fn akit_config_lists_match_the_inventory() {
         "medialib.rs",
         // I145: the streaming role's channels.
         "channels.rs",
+        // I170: the sync role.
+        "sync.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3532,7 +3539,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 205] = [
+    let objects: [(&str, &str, Option<&str>); 220] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4002,6 +4009,46 @@ fn akit_config_lists_match_the_inventory() {
             "STREAM_ICE_SERVER_FIELDS",
             None,
         ),
+        // I170: the sync role (crate::sync).
+        ("sync", "SYNC_FIELDS", None),
+        (
+            "sync.pipelines[]",
+            "SYNC_PIPELINE_FIELDS",
+            Some("SYNC_PIPELINE_FIT_ONLY"),
+        ),
+        ("sync.pipelines[].source", "SYNC_MODULE_FIELDS", None),
+        ("sync.pipelines[].transforms[]", "SYNC_MODULE_FIELDS", None),
+        ("sync.pipelines[].sinks[]", "SYNC_SINK_FIELDS", None),
+        ("sync.pipelines[].sinks[].sink", "SYNC_MODULE_FIELDS", None),
+        ("sync.pipelines[].sinks[].batch", "SYNC_BATCH_FIELDS", None),
+        ("sync.pipelines[].dead_letter", "SYNC_SINK_FIELDS", None),
+        (
+            "sync.pipelines[].dead_letter.sink",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.batch",
+            "SYNC_BATCH_FIELDS",
+            None,
+        ),
+        ("sync.pipelines[].queue", "SYNC_QUEUE_FIELDS", None),
+        ("sync.pipelines[].retry", "SYNC_RETRY_FIELDS", None),
+        (
+            "sync.pipelines[].source<generate>.params",
+            "GENERATE_FIELDS",
+            Some("GENERATE_FIT_ONLY"),
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<memory>.params",
+            "MEMORY_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<memory>.params",
+            "MEMORY_SINK_FIELDS",
+            None,
+        ),
     ];
     let mapped: BTreeSet<&str> = objects
         .iter()
@@ -4019,6 +4066,10 @@ fn akit_config_lists_match_the_inventory() {
             "LOGGERS",
             "LLM_APIS",
             "MEDIA_CODECS",
+            // I170: fit's sync modules akit has not yet, module names.
+            "FIT_SYNC_SOURCES",
+            "FIT_SYNC_SINKS",
+            "FIT_SYNC_TRANSFORMS",
         ])
         .chain(AKIT_ONLY.iter().map(|(_, l)| *l))
         .collect();
@@ -4145,6 +4196,48 @@ fn akit_config_lists_match_the_inventory() {
     read.insert("routes[].handler<bt_publish>".to_owned());
     read.insert("routes[].handler<bt_publish>.params".to_owned());
     read.insert("routes[].handler<bt_publish>.params.publish".to_owned());
+    // I170: the sync role's modules: generate, memory and stdout, which akit reads, and
+    // FIT_SYNC_*, which it refuses; together fit's.
+    for (at, list_name, ours) in [
+        (
+            "sync.pipelines[].source",
+            "FIT_SYNC_SOURCES",
+            &["generate"][..],
+        ),
+        (
+            "sync.pipelines[].sinks[].sink",
+            "FIT_SYNC_SINKS",
+            &["memory", "stdout"][..],
+        ),
+        (
+            "sync.pipelines[].transforms[]",
+            "FIT_SYNC_TRANSFORMS",
+            &[][..],
+        ),
+    ] {
+        let mut modules: BTreeSet<String> = list(list_name).iter().cloned().collect();
+        for m in ours {
+            assert!(modules.insert((*m).to_owned()), "{list_name} lists {m}");
+            read.insert(format!("{at}<{m}>"));
+            read.insert(format!("{at}<{m}>.params"));
+            if at.ends_with(".sink") {
+                read.insert(format!("sync.pipelines[].dead_letter.sink<{m}>"));
+                read.insert(format!("sync.pipelines[].dead_letter.sink<{m}>.params"));
+            }
+        }
+        let prefix = format!("{at}<");
+        let fit_modules: BTreeSet<String> = inventory
+            .iter()
+            .filter_map(|f| f.path.strip_prefix(prefix.as_str())?.strip_suffix('>'))
+            // A codec's tag in a module's params (`source<file>.params.codec<csv>`) is not one.
+            .filter(|m| !m.contains(['>', '.']))
+            .map(str::to_owned)
+            .collect();
+        assert_eq!(
+            modules, fit_modules,
+            "model.rs's {at} modules and fit's differ"
+        );
+    }
     // Middleware modules: rewrite, redirect, headers, the limits and auth, which akit reads, and
     // FIT_MIDDLEWARE, which it refuses.
     let mut middleware: BTreeSet<String> = list("FIT_MIDDLEWARE").iter().cloned().collect();

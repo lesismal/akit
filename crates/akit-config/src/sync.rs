@@ -1,0 +1,682 @@
+//! fit's `sync` (I170, fit's `config/sync.go`, its decision 036): the sync role's pipelines, each
+//! a source, its transforms and its sinks, with one checkpoint, read with fit's fields, defaults,
+//! bounds and checks.
+//!
+//! Connectors and transforms are modules of the namespaces `sync.sources`, `sync.sinks` and
+//! `sync.transforms`. The ones akit has (the source `generate`, the sinks `memory` and `stdout`)
+//! have their params read here, as strictly as a handler's; fit's other connectors and its
+//! transforms are refused as not supported yet; any other name is kept with its params for the
+//! sync runtime's registry to find (`akit-sync`), which reports one it has not.
+//!
+//! What is left out is kept empty or zero; the methods give fit's defaults for it. `job` (fit's
+//! I167) is refused as not supported yet.
+
+use std::time::Duration;
+
+use crate::decode::{Decoder, Obj};
+use crate::error::{NOT_SUPPORTED_YET, join_field};
+use crate::json::{Kind, Node};
+use crate::roles::{bytes, count, duration, text_at};
+use crate::value::Value;
+
+/// fit's `DefaultSyncQueueRecords`.
+pub const DEFAULT_QUEUE_RECORDS: usize = 10_000;
+/// fit's `DefaultSyncQueueBytes`.
+pub const DEFAULT_QUEUE_BYTES: u64 = 64 << 20;
+/// fit's `DefaultSyncBatchRecords`.
+pub const DEFAULT_BATCH_RECORDS: usize = 500;
+/// fit's `DefaultSyncBatchBytes`.
+pub const DEFAULT_BATCH_BYTES: u64 = 4 << 20;
+/// fit's `DefaultSyncMaxAttempts`.
+pub const DEFAULT_MAX_ATTEMPTS: usize = 5;
+/// The most `retry.max_attempts` may be.
+pub const MAX_ATTEMPTS: usize = 1000;
+/// fit's `DefaultSyncCheckpoint`.
+pub const DEFAULT_CHECKPOINT: Duration = Duration::from_secs(5);
+/// fit's `DefaultSyncBatchWait`.
+pub const DEFAULT_BATCH_WAIT: Duration = Duration::from_secs(1);
+/// fit's `DefaultSyncBackoff`.
+pub const DEFAULT_BACKOFF: Duration = Duration::from_millis(200);
+/// fit's `DefaultSyncMaxBackoff`.
+pub const DEFAULT_MAX_BACKOFF: Duration = Duration::from_secs(30);
+/// fit's `MaxGenerateTx`: the most records a `generate` transaction may hold.
+pub const MAX_GENERATE_TX: usize = 100_000;
+/// fit's `DefaultMemoryRecords`: the most records a `memory` store keeps by default.
+pub const DEFAULT_MEMORY_RECORDS: usize = 100_000;
+
+/// `sync`: fit's sync role, as fit's `config.Sync`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Sync {
+    /// `state_dir`: the directory each pipeline's checkpoint is kept in,
+    /// `<state_dir>/<pipeline>.json`. Required.
+    pub state_dir: String,
+    /// `pipelines`.
+    pub pipelines: Vec<Pipeline>,
+}
+
+/// A pipeline's `mode`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Mode {
+    /// `stream`, the default: follows the source for good.
+    #[default]
+    Stream,
+    /// `once`: stops at the source's end, its checkpoint written.
+    Once,
+}
+
+/// A pipeline's `on_error`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum OnError {
+    /// `stop`, the default: the pipeline stops, its checkpoint before the record.
+    #[default]
+    Stop,
+    /// `skip`: the record is left out of that sink, and logged.
+    Skip,
+    /// `dead_letter`: the record goes to the `dead_letter` sink.
+    DeadLetter,
+}
+
+/// One of `sync.pipelines`, as fit's `config.SyncPipeline`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Pipeline {
+    /// `name`: unique, naming its checkpoint file.
+    pub name: String,
+    /// `source`.
+    pub source: Source,
+    /// `transforms`, in order: modules of `sync.transforms`.
+    pub transforms: Vec<Module>,
+    /// `sinks`: at least one.
+    pub sinks: Vec<Sink>,
+    /// `mode`.
+    pub mode: Mode,
+    /// `on_error`.
+    pub on_error: OnError,
+    /// `dead_letter`: with `on_error` `dead_letter`, and only with it.
+    pub dead_letter: Option<Sink>,
+    /// `checkpoint_interval`: [`DEFAULT_CHECKPOINT`] when zero.
+    pub checkpoint_interval: Duration,
+    /// `queue.max_records`: [`DEFAULT_QUEUE_RECORDS`] when 0.
+    pub queue_records: usize,
+    /// `queue.max_bytes`: [`DEFAULT_QUEUE_BYTES`] when 0.
+    pub queue_bytes: u64,
+    /// `retry.max_attempts`: [`DEFAULT_MAX_ATTEMPTS`] when 0.
+    pub max_attempts: usize,
+    /// `retry.backoff`: [`DEFAULT_BACKOFF`] when zero.
+    pub backoff: Duration,
+    /// `retry.max_backoff`: [`DEFAULT_MAX_BACKOFF`] when zero.
+    pub max_backoff: Duration,
+}
+
+fn or<T: PartialEq + Default>(v: T, def: T) -> T {
+    if v == T::default() { def } else { v }
+}
+
+impl Pipeline {
+    /// Whether the mode is `once`.
+    #[must_use]
+    pub fn once(&self) -> bool {
+        self.mode == Mode::Once
+    }
+
+    /// `queue.max_records`, or its default.
+    #[must_use]
+    pub fn records(&self) -> usize {
+        or(self.queue_records, DEFAULT_QUEUE_RECORDS)
+    }
+
+    /// `queue.max_bytes`, or its default.
+    #[must_use]
+    pub fn bytes(&self) -> u64 {
+        or(self.queue_bytes, DEFAULT_QUEUE_BYTES)
+    }
+
+    /// `checkpoint_interval`, or its default.
+    #[must_use]
+    pub fn interval(&self) -> Duration {
+        or(self.checkpoint_interval, DEFAULT_CHECKPOINT)
+    }
+
+    /// `retry.max_attempts`, or its default.
+    #[must_use]
+    pub fn attempts(&self) -> usize {
+        or(self.max_attempts, DEFAULT_MAX_ATTEMPTS)
+    }
+
+    /// The wait before try `n`, the first try again being 1: `retry.backoff` doubled `n - 1`
+    /// times, at most `retry.max_backoff` (fit's `SyncPipeline.Backoff`).
+    #[must_use]
+    pub fn backoff(&self, n: usize) -> Duration {
+        let most = or(self.max_backoff, DEFAULT_MAX_BACKOFF);
+        let mut b = or(self.backoff, DEFAULT_BACKOFF);
+        for _ in 1..n {
+            if b >= most {
+                break;
+            }
+            b = b.saturating_mul(2);
+        }
+        b.min(most)
+    }
+}
+
+/// A pipeline's `source`: a module of `sync.sources`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Source {
+    /// `generate`, with its params.
+    Generate(Generate),
+    /// Another module, for the sync runtime's registry to find.
+    Module(Module),
+}
+
+impl Default for Source {
+    fn default() -> Source {
+        Source::Generate(Generate::default())
+    }
+}
+
+impl Source {
+    /// The module's name.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        match self {
+            Source::Generate(_) => "generate",
+            Source::Module(m) => &m.name,
+        }
+    }
+}
+
+/// A module reference this crate does not read the params of: the module's name and its params
+/// as written.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Module {
+    /// `module`.
+    pub name: String,
+    /// `params`, as written; `None` when left out.
+    pub params: Option<Value>,
+}
+
+/// The source `generate`'s params, as fit's `fitsync.Generate`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Generate {
+    /// `records`: how many records to make; 0 makes them without end.
+    pub records: u64,
+    /// `tx_size`: how many records a transaction holds; 0 or 1 makes each its own.
+    pub tx_size: usize,
+    /// `namespace`: `generate.records` when empty.
+    pub namespace: String,
+    /// `interval`: how long to wait after each transaction; none when zero.
+    pub interval: Duration,
+}
+
+/// One of a pipeline's `sinks`, or its `dead_letter`, as fit's `config.SyncSink`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Sink {
+    /// `name`: unique in its pipeline.
+    pub name: String,
+    /// `sink`: a module of `sync.sinks`.
+    pub sink: SinkModule,
+    /// `batch.max_records`: [`DEFAULT_BATCH_RECORDS`] when 0.
+    pub batch_records: usize,
+    /// `batch.max_bytes`: [`DEFAULT_BATCH_BYTES`] when 0.
+    pub batch_bytes: u64,
+    /// `batch.max_wait`: [`DEFAULT_BATCH_WAIT`] when zero.
+    pub batch_wait: Duration,
+}
+
+impl Sink {
+    /// `batch.max_records`, or its default.
+    #[must_use]
+    pub fn records(&self) -> usize {
+        or(self.batch_records, DEFAULT_BATCH_RECORDS)
+    }
+
+    /// `batch.max_bytes`, or its default.
+    #[must_use]
+    pub fn bytes(&self) -> u64 {
+        or(self.batch_bytes, DEFAULT_BATCH_BYTES)
+    }
+
+    /// `batch.max_wait`, or its default.
+    #[must_use]
+    pub fn wait(&self) -> Duration {
+        or(self.batch_wait, DEFAULT_BATCH_WAIT)
+    }
+}
+
+/// A sink's module.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum SinkModule {
+    /// `memory`, with its params.
+    Memory(Memory),
+    /// `stdout`, which takes no params.
+    #[default]
+    Stdout,
+    /// Another module, for the sync runtime's registry to find.
+    Module(Module),
+}
+
+impl SinkModule {
+    /// The module's name.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        match self {
+            SinkModule::Memory(_) => "memory",
+            SinkModule::Stdout => "stdout",
+            SinkModule::Module(m) => &m.name,
+        }
+    }
+}
+
+/// The sink `memory`'s params, as fit's `fitsync.Memory`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Memory {
+    /// `store`: the store's name; `default` when empty.
+    pub store: String,
+    /// `max_records`: [`DEFAULT_MEMORY_RECORDS`] when 0.
+    pub max_records: usize,
+}
+
+const SYNC_FIELDS: &[&str] = &["state_dir", "pipelines"];
+const SYNC_PIPELINE_FIELDS: &[&str] = &[
+    "name",
+    "source",
+    "transforms",
+    "sinks",
+    "mode",
+    "on_error",
+    "dead_letter",
+    "checkpoint_interval",
+    "queue",
+    "retry",
+];
+// fit's I167: a job's chunks, parallel readers and schedule.
+const SYNC_PIPELINE_FIT_ONLY: &[&str] = &["job"];
+const SYNC_MODULE_FIELDS: &[&str] = &["module", "params"];
+const SYNC_SINK_FIELDS: &[&str] = &["name", "sink", "batch"];
+const SYNC_BATCH_FIELDS: &[&str] = &["max_records", "max_bytes", "max_wait"];
+const SYNC_QUEUE_FIELDS: &[&str] = &["max_records", "max_bytes"];
+const SYNC_RETRY_FIELDS: &[&str] = &["max_attempts", "backoff", "max_backoff"];
+const GENERATE_FIELDS: &[&str] = &["records", "tx_size", "namespace", "interval"];
+// fit's I167: a job's chunks.
+const GENERATE_FIT_ONLY: &[&str] = &["chunk_records"];
+const MEMORY_SINK_FIELDS: &[&str] = &["store", "max_records"];
+/// fit's sources (`sync.sources`) akit does not have yet.
+const FIT_SYNC_SOURCES: &[&str] = &[
+    "clickhouse",
+    "doris",
+    "elasticsearch",
+    "file",
+    "http",
+    "kafka",
+    "mongo",
+    "mqtt",
+    "mssql",
+    "mysql",
+    "nats",
+    "postgres",
+    "pulsar",
+    "rabbitmq",
+    "redis",
+    "s3",
+    "tidb",
+    "wasm",
+];
+/// fit's sinks (`sync.sinks`) akit does not have yet.
+const FIT_SYNC_SINKS: &[&str] = &[
+    "clickhouse",
+    "dead_letters",
+    "doris",
+    "elasticsearch",
+    "file",
+    "http",
+    "influxdb",
+    "kafka",
+    "loki",
+    "milvus",
+    "mongo",
+    "mqtt",
+    "mssql",
+    "mysql",
+    "nats",
+    "otlp_logs",
+    "postgres",
+    "pulsar",
+    "qdrant",
+    "rabbitmq",
+    "redis",
+    "s3",
+    "tdengine",
+    "wasm",
+];
+/// fit's transforms (`sync.transforms`) akit does not have yet (I164 brings them).
+const FIT_SYNC_TRANSFORMS: &[&str] = &[
+    "cast", "embed", "envelope", "fields", "filter", "key", "mask", "route", "wasm",
+];
+
+fn bad_name(s: &str) -> String {
+    crate::model::bad_name(s)
+}
+
+/// Decodes `sync`, with fit's checks (`checkSync`).
+pub(crate) fn sync(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Sync> {
+    let mut o = d.object(n, path)?;
+    let mut s = Sync::default();
+    if let Some(v) = o.require(d, "state_dir") {
+        s.state_dir = d.string(v, &o.at("state_dir")).unwrap_or_default();
+        if s.state_dir.trim().is_empty() {
+            d.error(v.off, &o.at("state_dir"), "state_dir may not be empty");
+        }
+    }
+    if let Some(v) = o.take("pipelines") {
+        let got = d.array(v, &o.at("pipelines"), |d, n, p| {
+            pipeline(d, n, p).map(|x| (x, n.off, p.to_owned()))
+        });
+        let mut seen: Vec<String> = Vec::new();
+        for (p, off, at) in got {
+            if crate::model::valid_name(&p.name) {
+                if seen.contains(&p.name) {
+                    d.error(
+                        off,
+                        &join_field(&at, "name"),
+                        format!("another pipeline is already named {:?}", p.name),
+                    );
+                }
+                seen.push(p.name.clone());
+            }
+            s.pipelines.push(p);
+        }
+    }
+    o.finish(d, SYNC_FIELDS, &[]);
+    Some(s)
+}
+
+fn name_of(d: &mut Decoder<'_>, o: &mut Obj<'_>) -> String {
+    let Some(v) = o.require(d, "name") else {
+        return String::new();
+    };
+    let name = d.string(v, &o.at("name")).unwrap_or_default();
+    if !crate::model::valid_name(&name) {
+        d.error(v.off, &o.at("name"), bad_name(&name));
+    }
+    name
+}
+
+fn pipeline(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Pipeline> {
+    let mut o = d.object(n, path)?;
+    let mut p = Pipeline {
+        name: name_of(d, &mut o),
+        ..Pipeline::default()
+    };
+    if let Some(v) = o.require(d, "source") {
+        p.source = source(d, v, &o.at("source")).unwrap_or_default();
+    }
+    if let Some(v) = o.take("transforms") {
+        p.transforms = d.array(v, &o.at("transforms"), |d, n, at| {
+            module(d, n, at, "transform", FIT_SYNC_TRANSFORMS)
+        });
+    }
+    let mut sink_at: Vec<(usize, String)> = Vec::new();
+    if let Some(v) = o.require(d, "sinks") {
+        let sp = o.at("sinks");
+        p.sinks = d.array(v, &sp, |d, n, at| {
+            let s = sink(d, n, at)?;
+            sink_at.push((n.off, at.to_owned()));
+            Some(s)
+        });
+        if p.sinks.is_empty() && matches!(v.kind, Kind::Array(_)) {
+            d.error(v.off, &sp, "a pipeline needs at least one sink");
+        }
+    }
+    if let Some(v) = o.take("mode") {
+        if let Some(m) = d.string(v, &o.at("mode")) {
+            match m.as_str() {
+                "stream" => p.mode = Mode::Stream,
+                "once" => p.mode = Mode::Once,
+                _ => d.error(
+                    v.off,
+                    &o.at("mode"),
+                    format!("{m:?} is not one of \"stream\", \"once\""),
+                ),
+            }
+        }
+    }
+    let mut on_error_at = o.off;
+    if let Some(v) = o.take("on_error") {
+        on_error_at = v.off;
+        if let Some(m) = d.string(v, &o.at("on_error")) {
+            match m.as_str() {
+                "stop" => p.on_error = OnError::Stop,
+                "skip" => p.on_error = OnError::Skip,
+                "dead_letter" => p.on_error = OnError::DeadLetter,
+                _ => d.error(
+                    v.off,
+                    &o.at("on_error"),
+                    format!("{m:?} is not one of \"stop\", \"skip\", \"dead_letter\""),
+                ),
+            }
+        }
+    }
+    let mut dead_letter_at = o.off;
+    if let Some(v) = o.take("dead_letter") {
+        dead_letter_at = v.off;
+        let at = o.at("dead_letter");
+        p.dead_letter = sink(d, v, &at);
+        if p.dead_letter.is_some() {
+            sink_at.push((v.off, at));
+        }
+    }
+    // Sink names unique across the sinks and the dead letter sink.
+    let mut seen: Vec<&str> = Vec::new();
+    for (s, (off, at)) in p.sinks.iter().chain(p.dead_letter.iter()).zip(&sink_at) {
+        if crate::model::valid_name(&s.name) {
+            if seen.contains(&s.name.as_str()) {
+                d.error(
+                    *off,
+                    &join_field(at, "name"),
+                    format!(
+                        "another sink of pipeline {:?} is already named {:?}",
+                        p.name, s.name
+                    ),
+                );
+            }
+            seen.push(&s.name);
+        }
+    }
+    match (p.on_error, &p.dead_letter) {
+        (OnError::DeadLetter, None) => d.error(
+            on_error_at,
+            &o.at("on_error"),
+            "on_error dead_letter needs a dead_letter sink",
+        ),
+        (OnError::Stop | OnError::Skip, Some(_)) => d.error(
+            dead_letter_at,
+            &o.at("dead_letter"),
+            "a dead_letter sink is used only with on_error dead_letter",
+        ),
+        _ => {}
+    }
+    p.checkpoint_interval = duration(d, &mut o, "checkpoint_interval");
+    if let Some(v) = o.take("queue") {
+        if let Some(mut q) = d.object(v, &o.at("queue")) {
+            p.queue_records = count(d, &mut q, "max_records", i64::MAX);
+            p.queue_bytes = bytes(d, &mut q, "max_bytes");
+            q.finish(d, SYNC_QUEUE_FIELDS, &[]);
+        }
+    }
+    if let Some(v) = o.take("retry") {
+        if let Some(mut r) = d.object(v, &o.at("retry")) {
+            let max = i64::try_from(MAX_ATTEMPTS).unwrap_or(i64::MAX);
+            p.max_attempts = count(d, &mut r, "max_attempts", max);
+            p.backoff = duration(d, &mut r, "backoff");
+            let most_at = r.take("max_backoff").map(|v| {
+                p.max_backoff = d.duration(v, &r.at("max_backoff")).unwrap_or_default();
+                v.off
+            });
+            if let Some(off) = most_at {
+                if !p.backoff.is_zero() && !p.max_backoff.is_zero() && p.max_backoff < p.backoff {
+                    d.error(
+                        off,
+                        &r.at("max_backoff"),
+                        format!(
+                            "max_backoff {} is shorter than backoff {}",
+                            crate::duration::format(p.max_backoff),
+                            crate::duration::format(p.backoff)
+                        ),
+                    );
+                }
+            }
+            r.finish(d, SYNC_RETRY_FIELDS, &[]);
+        }
+    }
+    o.finish(d, SYNC_PIPELINE_FIELDS, SYNC_PIPELINE_FIT_ONLY);
+    Some(p)
+}
+
+/// A module reference: its name, checked against fit's modules of `kind` akit does not have
+/// yet (`fit_only`), and its params. `None` when it is refused.
+fn module_ref<'n>(
+    d: &mut Decoder<'_>,
+    n: &'n Node,
+    path: &str,
+    kind: &str,
+    fit_only: &[&str],
+) -> Option<(String, Option<&'n Node>, usize, String)> {
+    let mut o = d.object(n, path)?;
+    let module = o
+        .require(d, "module")
+        .and_then(|v| d.string(v, &o.at("module")).map(|s| (v.off, s)));
+    let params = o.take("params");
+    let params_path = o.at("params");
+    let module_path = o.at("module");
+    o.finish(d, SYNC_MODULE_FIELDS, &[]);
+    let (off, name) = module?;
+    if name.is_empty() {
+        d.error(off, &module_path, "the module name is empty");
+        return None;
+    }
+    if fit_only.contains(&name.as_str()) {
+        d.not_yet(off, &module_path, &format!("the {name:?} {kind}"));
+        return None;
+    }
+    if let Some(p) = params {
+        if !matches!(p.kind, Kind::Object(_) | Kind::Null) {
+            d.error(
+                p.off,
+                &params_path,
+                format!("expected an object, got {}", p.kind.name()),
+            );
+            return None;
+        }
+    }
+    Some((name, params, off, params_path))
+}
+
+fn module(
+    d: &mut Decoder<'_>,
+    n: &Node,
+    path: &str,
+    kind: &str,
+    fit_only: &[&str],
+) -> Option<Module> {
+    let (name, params, _, _) = module_ref(d, n, path, kind, fit_only)?;
+    Some(Module {
+        name,
+        params: params.cloned().map(Value::from_node),
+    })
+}
+
+/// The params of a module akit reads: an object, or nothing.
+fn params<'n>(d: &mut Decoder<'_>, params: Option<&'n Node>, path: &str) -> Option<Obj<'n>> {
+    match params {
+        Some(n) if !matches!(n.kind, Kind::Null) => d.object(n, path),
+        _ => None,
+    }
+}
+
+fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
+    let (name, p, _, pp) = module_ref(d, n, path, "source", FIT_SYNC_SOURCES)?;
+    if name != "generate" {
+        return Some(Source::Module(Module {
+            name,
+            params: p.cloned().map(Value::from_node),
+        }));
+    }
+    let mut g = Generate::default();
+    if let Some(mut o) = params(d, p, &pp) {
+        if let Some(v) = o.take("records") {
+            g.records = d
+                .int(v, &o.at("records"), 0, i64::MAX)
+                .and_then(|n| u64::try_from(n).ok())
+                .unwrap_or(0);
+        }
+        let max = i64::try_from(MAX_GENERATE_TX).unwrap_or(i64::MAX);
+        g.tx_size = count(d, &mut o, "tx_size", max);
+        if let Some((s, _)) = text_at(d, &mut o, "namespace") {
+            g.namespace = s;
+        }
+        g.interval = duration(d, &mut o, "interval");
+        if let Some(off) = o.key_off("chunk_records") {
+            o.take("chunk_records");
+            d.error(
+                off,
+                &o.at("chunk_records"),
+                format!("{NOT_SUPPORTED_YET}: the \"generate\" source's chunk_records"),
+            );
+        }
+        o.finish(d, GENERATE_FIELDS, GENERATE_FIT_ONLY);
+    }
+    Some(Source::Generate(g))
+}
+
+fn sink(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Sink> {
+    let mut o = d.object(n, path)?;
+    let mut s = Sink {
+        name: name_of(d, &mut o),
+        ..Sink::default()
+    };
+    // A sink whose module is refused is kept, for the checks of its name.
+    if let Some(v) = o.require(d, "sink") {
+        if let Some(m) = sink_module(d, v, &o.at("sink")) {
+            s.sink = m;
+        }
+    }
+    if let Some(v) = o.take("batch") {
+        if let Some(mut b) = d.object(v, &o.at("batch")) {
+            s.batch_records = count(d, &mut b, "max_records", i64::MAX);
+            s.batch_bytes = bytes(d, &mut b, "max_bytes");
+            s.batch_wait = duration(d, &mut b, "max_wait");
+            b.finish(d, SYNC_BATCH_FIELDS, &[]);
+        }
+    }
+    o.finish(d, SYNC_SINK_FIELDS, &[]);
+    Some(s)
+}
+
+fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> {
+    let (name, p, _, pp) = module_ref(d, n, path, "sink", FIT_SYNC_SINKS)?;
+    match name.as_str() {
+        "memory" => {
+            let mut m = Memory::default();
+            if let Some(mut o) = params(d, p, &pp) {
+                if let Some((s, _)) = text_at(d, &mut o, "store") {
+                    m.store = s;
+                }
+                m.max_records = count(d, &mut o, "max_records", i64::MAX);
+                o.finish(d, MEMORY_SINK_FIELDS, &[]);
+            }
+            Some(SinkModule::Memory(m))
+        }
+        "stdout" => {
+            if let Some(o) = params(d, p, &pp) {
+                o.finish(d, &[], &[]);
+            }
+            Some(SinkModule::Stdout)
+        }
+        _ => Some(SinkModule::Module(Module {
+            name,
+            params: p.cloned().map(Value::from_node),
+        })),
+    }
+}
+
+#[cfg(test)]
+mod tests;

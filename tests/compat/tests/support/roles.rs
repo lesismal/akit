@@ -1615,6 +1615,7 @@ pub(crate) fn samples() -> Vec<(String, String, Read)> {
     vod(&mut out);
     media_tokens(&mut out);
     channels(&mut out);
+    sync(&mut out);
     out
 }
 
@@ -1949,5 +1950,233 @@ fn channels(out: &mut Vec<(String, String, Read)>) {
         &sl,
         &[("at", q("10:00")), ("item", q("x"))],
         vec![f("at", q("10:00"), q("11:00")), f("item", q("x"), q("y"))],
+    );
+}
+
+/// fit's `sync` (I170): the role's pipelines, their sinks, and the modules akit reads the params
+/// of (`generate`, `memory`, `stdout`).
+fn sync(out: &mut Vec<(String, String, Read)>) {
+    const P: &str = r#"{"name": "p", "source": {"module": "generate"}, "sinks": [{"name": "m", "sink": {"module": "stdout"}}]}"#;
+    const SRC: &str = r#"{"module": "generate"}"#;
+    const SINKS: &str = r#"[{"name": "m", "sink": {"module": "stdout"}}]"#;
+    const STDOUT: &str = r#"{"module": "stdout"}"#;
+    let s =
+        |pipelines: &str| format!(r#"{{"sync": {{"state_dir": "/s", "pipelines": {pipelines}}}}}"#);
+    out.push((
+        "sync".into(),
+        r#"{"sync": {"state_dir": "/s"}}"#.into(),
+        Read::Differs("{}".into()),
+    ));
+    let top = |m: &str| format!(r#"{{"sync": {m}}}"#);
+    emit(
+        out,
+        "sync",
+        &top,
+        &[("state_dir", q("/s"))],
+        vec![
+            f("state_dir", q("/a"), q("/b")),
+            f("pipelines", "[]", format!("[{P}]")),
+        ],
+    );
+    let pw = |m: &str| s(&format!("[{m}]"));
+    let need = [
+        ("name", q("p")),
+        ("source", SRC.to_owned()),
+        ("sinks", SINKS.to_owned()),
+    ];
+    emit(
+        out,
+        "sync.pipelines[]",
+        &pw,
+        &need,
+        vec![
+            f("name", q("a"), q("b")),
+            f("source", SRC, r#"{"module": "other"}"#),
+            f("transforms", r#"[{"module": "x"}]"#, r#"[{"module": "y"}]"#),
+            f(
+                "sinks",
+                SINKS,
+                r#"[{"name": "m", "sink": {"module": "memory"}}]"#,
+            ),
+            f("mode", q("stream"), q("once")),
+            f("on_error", q("skip"), q("stop")),
+            fx(
+                "dead_letter",
+                r#"{"name": "dl", "sink": {"module": "stdout"}}"#,
+                r#"{"name": "dl", "sink": {"module": "memory"}}"#,
+                &[("on_error", "\"dead_letter\"")],
+            ),
+            f("checkpoint_interval", q("1s"), q("2s")),
+            f("queue", r#"{"max_records": 1}"#, r#"{"max_records": 2}"#),
+            f("retry", r#"{"max_attempts": 1}"#, r#"{"max_attempts": 2}"#),
+        ],
+    );
+    // The pipeline of `need`, with its member `key` set to `m`.
+    let with = |key: &str, m: &str| {
+        let mut members: Vec<(String, String)> = need
+            .iter()
+            .map(|(k, v)| ((*k).to_owned(), v.clone()))
+            .collect();
+        match members.iter_mut().find(|(k, _)| k == key) {
+            Some(slot) => slot.1 = m.to_owned(),
+            None => members.push((key.to_owned(), m.to_owned())),
+        }
+        let body = members
+            .iter()
+            .map(|(k, v)| format!("\"{k}\": {v}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        s(&format!("[{{{body}}}]"))
+    };
+    let sw = |m: &str| with("source", m);
+    emit(
+        out,
+        "sync.pipelines[].source",
+        &sw,
+        &[("module", q("generate"))],
+        vec![
+            f("module", q("generate"), q("other")),
+            f("params", "{}", r#"{"records": 1}"#),
+        ],
+    );
+    let tw = |m: &str| with("transforms", &format!("[{m}]"));
+    emit(
+        out,
+        "sync.pipelines[].transforms[]",
+        &tw,
+        &[("module", q("x"))],
+        vec![
+            f("module", q("x"), q("y")),
+            f("params", r#"{"a": 1}"#, r#"{"a": 2}"#),
+        ],
+    );
+    // The sinks and the dead letter sink alike.
+    let dl = |m: &str| {
+        s(&format!(
+            r#"[{{"name": "p", "source": {SRC}, "sinks": {SINKS}, "on_error": "dead_letter", "dead_letter": {m}}}]"#
+        ))
+    };
+    let sk = |m: &str| with("sinks", &format!("[{m}]"));
+    let places: [(&str, &str, Wrap<'_>); 2] = [
+        ("sync.pipelines[].sinks[]", "m", &sk),
+        ("sync.pipelines[].dead_letter", "dl", &dl),
+    ];
+    for (path, name, wrap) in places {
+        emit(
+            out,
+            path,
+            wrap,
+            &[("name", q(name)), ("sink", STDOUT.to_owned())],
+            vec![
+                f("name", q("a"), q("b")),
+                f("sink", STDOUT, r#"{"module": "memory"}"#),
+                f("batch", r#"{"max_records": 1}"#, r#"{"max_records": 2}"#),
+            ],
+        );
+        let in_sink = |m: &str| wrap(&format!(r#"{{"name": "{name}", "sink": {m}}}"#));
+        emit(
+            out,
+            &format!("{path}.sink"),
+            &in_sink,
+            &[("module", q("stdout"))],
+            vec![
+                f("module", q("stdout"), q("memory")),
+                fx(
+                    "params",
+                    r#"{"store": "a"}"#,
+                    r#"{"store": "b"}"#,
+                    &[("module", "\"memory\"")],
+                ),
+            ],
+        );
+        let in_batch = |m: &str| {
+            wrap(&format!(
+                r#"{{"name": "{name}", "sink": {STDOUT}, "batch": {m}}}"#
+            ))
+        };
+        emit(
+            out,
+            &format!("{path}.batch"),
+            &in_batch,
+            &[],
+            vec![
+                f("max_records", "1", "2"),
+                f("max_bytes", "1", "2"),
+                f("max_wait", q("1s"), q("2s")),
+            ],
+        );
+        let memory = |params: &str| in_sink(&format!(r#"{{"module": "memory"{params}}}"#));
+        out.push((
+            format!("{path}.sink<memory>"),
+            memory(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<memory>.params"),
+            memory(r#", "params": {}"#),
+            Read::Differs(memory(r#", "params": {"store": "a"}"#)),
+        ));
+        let mp = |m: &str| memory(&format!(r#", "params": {m}"#));
+        emit(
+            out,
+            &format!("{path}.sink<memory>.params"),
+            &mp,
+            &[],
+            vec![f("store", q("a"), q("b")), f("max_records", "1", "2")],
+        );
+        out.push((
+            format!("{path}.sink<stdout>"),
+            in_sink(STDOUT),
+            Read::Differs(memory("")),
+        ));
+        out.push((
+            format!("{path}.sink<stdout>.params"),
+            in_sink(r#"{"module": "stdout", "params": {}}"#),
+            Read::Differs(memory("")),
+        ));
+    }
+    let qw = |m: &str| with("queue", m);
+    emit(
+        out,
+        "sync.pipelines[].queue",
+        &qw,
+        &[],
+        vec![f("max_records", "1", "2"), f("max_bytes", "1", "2")],
+    );
+    let rw = |m: &str| with("retry", m);
+    emit(
+        out,
+        "sync.pipelines[].retry",
+        &rw,
+        &[],
+        vec![
+            f("max_attempts", "1", "2"),
+            f("backoff", q("1s"), q("2s")),
+            f("max_backoff", q("3s"), q("4s")),
+        ],
+    );
+    let generate = |params: &str| sw(&format!(r#"{{"module": "generate"{params}}}"#));
+    out.push((
+        "sync.pipelines[].source<generate>".into(),
+        generate(""),
+        Read::Differs(sw(r#"{"module": "other"}"#)),
+    ));
+    out.push((
+        "sync.pipelines[].source<generate>.params".into(),
+        generate(r#", "params": {}"#),
+        Read::Differs(generate(r#", "params": {"records": 1}"#)),
+    ));
+    let gp = |m: &str| generate(&format!(r#", "params": {m}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<generate>.params",
+        &gp,
+        &[],
+        vec![
+            f("records", "1", "2"),
+            f("tx_size", "1", "2"),
+            f("namespace", q("a"), q("b")),
+            f("interval", q("1s"), q("2s")),
+        ],
     );
 }
