@@ -24,6 +24,31 @@
 
 ## 日志
 
+### 2026-11-29：I159，tracker 的共享存储
+
+- 同 fit 的 I207（`bittorrent/tracker/sharedstore`）：tracker 的 `store`
+  （`akit_config::bittorrent::BitTorrentTrackerStore`，带有 fit 的字段、默认值、上限和检查；`redis` 按
+  `acme.shared_storage.redis` 读取）经由 Redis 共享多个实例的 tracker 的 swarm，键和四个 Lua 脚本与 fit 的逐字节
+  相同，因此同一前缀上的 akit 和 fit 的 tracker 如同一个 tracker 应答（默认前缀为 fit 的 `fit/bittorrent/tracker/`，
+  如 v1 所承诺：决定行 121）。
+- `akit_bittorrent::tracker::shared`：每个实例仍立即从自己的 `TrackerServer` 应答；announce 进入队列
+  （`queue`，每个 peer 和种子一项，16 个分片），由存储自己的线程以流水线批量写出（每次往返 512 个，8 轮），
+  每个 `refresh` 读取本实例服务的每个种子的随机样本（每类 `cache_peers` 个，`cache_torrents` 个种子，scrape
+  最多占四分之三），每个 refresh 读取总数，每分钟清理过期的种子，每次往返都在 `request_timeout` 内。announce
+  先得到样本中的 peer，再得到自己的，seeder 只得到 leecher，计数取较大者；scrape 同样。不可达时存储从内存应答
+  （样本使用三个 refresh），排队、退避（100 ms 到 10 s），并在统计（`/bittorrent/tracker/stats` 和控制台的
+  `/api/stats` 中的 `store`，字段同 fit）和指标（`akit_bittorrent_tracker_store_*`）中说明；公开 tracker 的种子
+  列表从 Redis 读取所有实例的种子，不在 I/O 线程上，失败时退回到自己的。`store` 块改变时同 fit 新建存储和
+  swarm；上限原地修改。
+- akit-tls 的 Redis 客户端（I62）以 `RedisClient` 公开，带流水线，未读的应答超过 1 MiB 时暂停连接的读取
+  （规则 8；决定行 122）；ACME 的共享存储照旧基于它。
+- 测试：移植 fit 的 `sharedstore` 测试，用例分别针对 fit 的 fake 和端口 0 上运行脚本语义的替身 Redis
+  （`EVAL` 之前为 `NOSCRIPT`、密码、以暂停模拟"不可达"）；fit 的 `TestSharedStore` 和
+  `TestSharedStoreUnreachable`，两个角色各在自己的引擎上；akit-tls 中流水线的暂停读取。每次等待都是等存储线程
+  的一轮，带截止时间。akit 与 fit 的不同之处：决定行 123。
+- 未测量（规则 30）：有 store 时的 announce 路径（每次 announce 两个短的分片锁和一个队列项）需要在基准任务中
+  同次运行 A/B 比较有无 `store` 时每秒的 announce 数，以及对真实 Redis 一次往返的开销。
+
 ### 2026-11-29：I159，RSS 自动下载
 
 - 同 fit 的 I207 和 I208（`bittorrent/rss*.go`）：`bittorrent.client.rss` 按 fit 的字段、默认值、界限和检查读取

@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1473 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1489 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -338,7 +338,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`acme`](#fields-acme) | 43 | 43 | 0 |
 | [`admin`](#fields-admin) | 105 | 103 | 2 |
 | [`auto_https`](#fields-auto-https) | 5 | 5 | 0 |
-| [`bittorrent`](#fields-bittorrent) | 160 | 141 | 19 |
+| [`bittorrent`](#fields-bittorrent) | 160 | 157 | 3 |
 | [`engine`](#fields-engine) | 11 | 8 | 3 |
 | [`http.handlers/bt_publish`](#fields-http-handlers-bt-publish) | 3 | 3 | 0 |
 | [`http.handlers/bt_stream`](#fields-http-handlers-bt-stream) | 14 | 14 | 0 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 1473 | 2348 |
+| **合计** | 3821 | 1489 | 2332 |
 
 <a id="fields-access"></a>
 
@@ -813,22 +813,22 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `bittorrent.tracker.max_torrents` | `integer` | 已支持 |
 | `bittorrent.tracker.min_interval` | `duration` | 已支持 |
 | `bittorrent.tracker.peer_ttl` | `duration` | 已支持 |
-| `bittorrent.tracker.store` | `object` | 尚不支持（not supported yet） |
-| `bittorrent.tracker.store.cache_peers` | `integer` | 尚不支持（not supported yet） |
-| `bittorrent.tracker.store.cache_torrents` | `integer` | 尚不支持（not supported yet） |
-| `bittorrent.tracker.store.prefix` | `string` | 尚不支持（not supported yet） |
-| `bittorrent.tracker.store.queue` | `integer` | 尚不支持（not supported yet） |
-| `bittorrent.tracker.store.redis` | `object` | 尚不支持（not supported yet） |
-| `bittorrent.tracker.store.redis.address` | `string` | 尚不支持（not supported yet） |
-| `bittorrent.tracker.store.redis.ca_file` | `string` | 尚不支持（not supported yet） |
-| `bittorrent.tracker.store.redis.cert_file` | `string` | 尚不支持（not supported yet） |
-| `bittorrent.tracker.store.redis.db` | `integer` | 尚不支持（not supported yet） |
-| `bittorrent.tracker.store.redis.key_file` | `string` | 尚不支持（not supported yet） |
-| `bittorrent.tracker.store.redis.password_file` | `string` | 尚不支持（not supported yet） |
-| `bittorrent.tracker.store.redis.tls` | `boolean` | 尚不支持（not supported yet） |
-| `bittorrent.tracker.store.redis.username` | `string` | 尚不支持（not supported yet） |
-| `bittorrent.tracker.store.refresh` | `duration` | 尚不支持（not supported yet） |
-| `bittorrent.tracker.store.request_timeout` | `duration` | 尚不支持（not supported yet） |
+| `bittorrent.tracker.store` | `object` | 已支持 |
+| `bittorrent.tracker.store.cache_peers` | `integer` | 已支持 |
+| `bittorrent.tracker.store.cache_torrents` | `integer` | 已支持 |
+| `bittorrent.tracker.store.prefix` | `string` | 已支持 |
+| `bittorrent.tracker.store.queue` | `integer` | 已支持 |
+| `bittorrent.tracker.store.redis` | `object` | 已支持 |
+| `bittorrent.tracker.store.redis.address` | `string` | 已支持 |
+| `bittorrent.tracker.store.redis.ca_file` | `string` | 已支持 |
+| `bittorrent.tracker.store.redis.cert_file` | `string` | 已支持 |
+| `bittorrent.tracker.store.redis.db` | `integer` | 已支持 |
+| `bittorrent.tracker.store.redis.key_file` | `string` | 已支持 |
+| `bittorrent.tracker.store.redis.password_file` | `string` | 已支持 |
+| `bittorrent.tracker.store.redis.tls` | `boolean` | 已支持 |
+| `bittorrent.tracker.store.redis.username` | `string` | 已支持 |
+| `bittorrent.tracker.store.refresh` | `duration` | 已支持 |
+| `bittorrent.tracker.store.request_timeout` | `duration` | 已支持 |
 
 <a id="fields-engine"></a>
 

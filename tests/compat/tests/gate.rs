@@ -3514,6 +3514,8 @@ fn akit_config_lists_match_the_inventory() {
         "bittorrent.rs",
         // I159: the BitTorrent client's RSS auto-download.
         "bittorrent/rss.rs",
+        // I159: the tracker's shared store.
+        "bittorrent/store.rs",
         // I130: cluster management.
         "cluster.rs",
         // I160: the console's assistant.
@@ -3541,7 +3543,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 223] = [
+    let objects: [(&str, &str, Option<&str>); 225] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -3909,10 +3911,12 @@ fn akit_config_lists_match_the_inventory() {
         ),
         ("bittorrent.client.console.access", "ACCESS_FIELDS", None),
         ("bittorrent.client.access", "ACCESS_FIELDS", None),
+        ("bittorrent.tracker", "BT_TRACKER_FIELDS", None),
+        ("bittorrent.tracker.store", "BT_TRACKER_STORE_FIELDS", None),
         (
-            "bittorrent.tracker",
-            "BT_TRACKER_FIELDS",
-            Some("BT_TRACKER_FIT_ONLY"),
+            "bittorrent.tracker.store.redis",
+            "REDIS_STORAGE_FIELDS",
+            None,
         ),
         ("bittorrent.tracker.access", "ACCESS_FIELDS", None),
         (

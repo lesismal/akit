@@ -35,7 +35,7 @@ use akit_config::{SharedStorage, SharedStorageKind};
 use crate::Log;
 use crate::storage::{MAX_HELD_LOCKS, MAX_VALUE_BYTES, Storage, StorageError};
 
-pub use redis::REDIS_CONNS;
+pub use redis::{REDIS_CONNS, RedisClient, RedisError, Reply as RedisReply};
 
 /// The most keys a listing returns (fit's `maxKeys`).
 pub const MAX_KEYS: usize = 100_000;

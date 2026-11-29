@@ -457,6 +457,7 @@ dependencies = [
  "akit-observe",
  "akit-roles",
  "akit-runtime",
+ "akit-tls",
 ]
 
 [[package]]

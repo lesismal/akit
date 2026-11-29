@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 1473 supported.
+3821 fields in 121 sections, at fit `7daee573`; 1489 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -408,7 +408,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`acme`](#fields-acme) | 43 | 43 | 0 |
 | [`admin`](#fields-admin) | 105 | 103 | 2 |
 | [`auto_https`](#fields-auto-https) | 5 | 5 | 0 |
-| [`bittorrent`](#fields-bittorrent) | 160 | 141 | 19 |
+| [`bittorrent`](#fields-bittorrent) | 160 | 157 | 3 |
 | [`engine`](#fields-engine) | 11 | 8 | 3 |
 | [`http.handlers/bt_publish`](#fields-http-handlers-bt-publish) | 3 | 3 | 0 |
 | [`http.handlers/bt_stream`](#fields-http-handlers-bt-stream) | 14 | 14 | 0 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 1473 | 2348 |
+| **Total** | 3821 | 1489 | 2332 |
 
 <a id="fields-access"></a>
 
@@ -883,22 +883,22 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `bittorrent.tracker.max_torrents` | `integer` | supported |
 | `bittorrent.tracker.min_interval` | `duration` | supported |
 | `bittorrent.tracker.peer_ttl` | `duration` | supported |
-| `bittorrent.tracker.store` | `object` | not supported yet |
-| `bittorrent.tracker.store.cache_peers` | `integer` | not supported yet |
-| `bittorrent.tracker.store.cache_torrents` | `integer` | not supported yet |
-| `bittorrent.tracker.store.prefix` | `string` | not supported yet |
-| `bittorrent.tracker.store.queue` | `integer` | not supported yet |
-| `bittorrent.tracker.store.redis` | `object` | not supported yet |
-| `bittorrent.tracker.store.redis.address` | `string` | not supported yet |
-| `bittorrent.tracker.store.redis.ca_file` | `string` | not supported yet |
-| `bittorrent.tracker.store.redis.cert_file` | `string` | not supported yet |
-| `bittorrent.tracker.store.redis.db` | `integer` | not supported yet |
-| `bittorrent.tracker.store.redis.key_file` | `string` | not supported yet |
-| `bittorrent.tracker.store.redis.password_file` | `string` | not supported yet |
-| `bittorrent.tracker.store.redis.tls` | `boolean` | not supported yet |
-| `bittorrent.tracker.store.redis.username` | `string` | not supported yet |
-| `bittorrent.tracker.store.refresh` | `duration` | not supported yet |
-| `bittorrent.tracker.store.request_timeout` | `duration` | not supported yet |
+| `bittorrent.tracker.store` | `object` | supported |
+| `bittorrent.tracker.store.cache_peers` | `integer` | supported |
+| `bittorrent.tracker.store.cache_torrents` | `integer` | supported |
+| `bittorrent.tracker.store.prefix` | `string` | supported |
+| `bittorrent.tracker.store.queue` | `integer` | supported |
+| `bittorrent.tracker.store.redis` | `object` | supported |
+| `bittorrent.tracker.store.redis.address` | `string` | supported |
+| `bittorrent.tracker.store.redis.ca_file` | `string` | supported |
+| `bittorrent.tracker.store.redis.cert_file` | `string` | supported |
+| `bittorrent.tracker.store.redis.db` | `integer` | supported |
+| `bittorrent.tracker.store.redis.key_file` | `string` | supported |
+| `bittorrent.tracker.store.redis.password_file` | `string` | supported |
+| `bittorrent.tracker.store.redis.tls` | `boolean` | supported |
+| `bittorrent.tracker.store.redis.username` | `string` | supported |
+| `bittorrent.tracker.store.refresh` | `duration` | supported |
+| `bittorrent.tracker.store.request_timeout` | `duration` | supported |
 
 <a id="fields-engine"></a>
 

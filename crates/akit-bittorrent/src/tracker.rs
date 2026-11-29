@@ -18,12 +18,21 @@
 //! until enough leave or expire, dropping none. A `listen` change moves the UDP binding; a port that cannot be bound
 //! leaves the one before. The UDP connection IDs are keyed by a secret the role keeps across
 //! reloads, not restarts.
+//!
+//! With a `store` (I159, [`shared`]), the trackers of several instances share their swarms
+//! through Redis and answer as one; each still answers from its own memory at once, a thread of
+//! the store's own making every round trip. A change of the `store` block, or adding or removing
+//! it, makes a new store: this instance's swarms start anew (clients announce again within their
+//! interval), the shared ones staying in the shared storage.
 
 mod handler;
 pub(crate) use handler::new as new_handler;
 pub use handler::service;
 pub(crate) mod pages;
 mod serve;
+mod shared;
+
+pub use shared::Status as StoreStatus;
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashSet};
@@ -129,6 +138,29 @@ pub(crate) struct Snap {
     pub(crate) max_peers: usize,
     /// A private tracker's passkeys' policy (I159); none for a public tracker.
     pub(crate) auth: Option<Guard>,
+    /// The store the trackers of several instances share (I159); none for one in memory alone.
+    pub(crate) shared: Option<Arc<shared::SharedStore>>,
+}
+
+impl Snap {
+    /// Calls `f` with each torrent the store has peers of, and its counts, until `f` returns
+    /// false: the shared store's, of every instance, waiting for it; else this instance's, a
+    /// shard locked at a time. Call it off an I/O thread.
+    pub(crate) fn range(&self, f: &mut dyn FnMut([u8; 20], shared::Counts) -> bool) {
+        match &self.shared {
+            Some(sh) => sh.range(&self.server, f),
+            None => self.server.range(|h, st| {
+                f(
+                    h.0,
+                    shared::Counts {
+                        complete: st.complete,
+                        incomplete: st.incomplete,
+                        downloaded: st.downloaded,
+                    },
+                )
+            }),
+        }
+    }
 }
 
 /// A private tracker's passkeys' policy, found by name in the engine's `media_auth` policies:
@@ -238,6 +270,11 @@ pub struct Tracker {
     counters: Arc<Counters>,
     secret: Arc<[u8; 32]>,
     store: Option<TrackerServer>,
+    /// The shared store (I159) and the block it was made of.
+    shared: Option<(
+        akit_config::bittorrent::BitTorrentTrackerStore,
+        Arc<shared::SharedStore>,
+    )>,
     udp: Option<Udp>,
     files: Vec<(String, [u8; 32])>,
     pages: Arc<pages::Pages>,
@@ -371,6 +408,7 @@ impl Tracker {
             counters: Arc::new(Counters::default()),
             secret: Arc::new(secret),
             store: None,
+            shared: None,
             udp: None,
             files: Vec::new(),
             stopped: false,
@@ -490,7 +528,42 @@ impl Role for Tracker {
         let mut files = BTreeMap::new();
         let policy = policy(cfg.access.as_ref(), config.access.as_ref(), &mut files)?;
         let allow = load_allow(cfg, &mut files).map_err(|e| format!("allow-list: {e}"))?;
-        self.move_listen(&cfg.listen, policy.as_ref())?;
+        // A new shared store, when the role starts with one or its block changed, made before
+        // anything changes, so that one that cannot be made (a TLS file that does not read)
+        // leaves all as it was.
+        let changed = self.shared.as_ref().map(|(b, _)| b) != cfg.store.as_ref();
+        let fresh = match &cfg.store {
+            Some(st) if changed => Some((
+                st.clone(),
+                Arc::new(
+                    shared::open_redis(st, shared::Config::of(st, cfg))
+                        .map_err(|e| format!("store: {e}"))?,
+                ),
+            )),
+            _ => None,
+        };
+        if let Err(e) = self.move_listen(&cfg.listen, policy.as_ref()) {
+            if let Some((_, s)) = fresh {
+                s.close();
+            }
+            return Err(e);
+        }
+        if changed {
+            // This instance's swarms start anew with the new store, the shared ones staying in
+            // the shared storage; requests already in the old one's hands finish there.
+            if let Some((_, old)) = self.shared.take() {
+                old.close();
+            }
+            self.shared = fresh;
+            if self.store.take().is_some() {
+                akit_observe::info!(
+                    Bittorrent,
+                    "bittorrent.tracker: the store changed: this instance's swarms start anew"
+                );
+            }
+        } else if let Some((_, sh)) = &self.shared {
+            sh.set_bounds(shared::bounds_of(cfg));
+        }
         // The store made when the role starts; its bounds set in place after, keeping the swarms.
         let server = match &self.store {
             Some(s) => {
@@ -517,6 +590,7 @@ impl Role for Tracker {
                 name: cfg.auth.clone(),
                 found: Mutex::new(None),
             }),
+            shared: self.shared.as_ref().map(|(_, s)| Arc::clone(s)),
         };
         publish(self.key, Some(Arc::new(snap)));
         self.files = files.into_iter().collect();
@@ -532,6 +606,9 @@ impl Role for Tracker {
             u.binding.close();
         }
         self.store = None;
+        if let Some((_, s)) = self.shared.take() {
+            s.close();
+        }
         publish(self.key, None);
     }
 
@@ -618,6 +695,54 @@ fn write_metrics(key: usize, out: &mut Vec<u8>) {
             &[("reason", reason)],
         );
     }
+    if let Some(ss) = &st.store {
+        // The shared store's (I159), fit's `fit_bittorrent_tracker_store_*`.
+        for (name, help, v) in [
+            (
+                "akit_bittorrent_tracker_store_reachable",
+                "1 while the tracker's shared store answers, 0 while the tracker answers from memory alone.",
+                u64::from(ss.reachable),
+            ),
+            (
+                "akit_bittorrent_tracker_store_queued",
+                "Announces waiting to be written to the tracker's shared store.",
+                n(ss.queued),
+            ),
+            (
+                "akit_bittorrent_tracker_store_cached",
+                "Torrents of which the tracker keeps a sample of the shared store's peers.",
+                n(ss.cached),
+            ),
+        ] {
+            w.family(name, "gauge", help);
+            w.sample_u64(name, v, &[]);
+        }
+        for (name, help, v) in [
+            (
+                "akit_bittorrent_tracker_store_written_total",
+                "Announces written to the tracker's shared store.",
+                ss.written,
+            ),
+            (
+                "akit_bittorrent_tracker_store_dropped_total",
+                "Announces not written to the tracker's shared store: past its queue, or expired while it could not be reached.",
+                ss.dropped,
+            ),
+            (
+                "akit_bittorrent_tracker_store_refused_total",
+                "Announces the shared store's bounds refused: answered, but not shared.",
+                ss.refused,
+            ),
+            (
+                "akit_bittorrent_tracker_store_failed_total",
+                "Announces the shared store answered with an error.",
+                ss.failed,
+            ),
+        ] {
+            w.family(name, "counter", help);
+            w.sample_u64(name, v, &[]);
+        }
+    }
     *out = w.out;
 }
 
@@ -650,6 +775,11 @@ pub struct Stats {
     pub max_torrents: usize,
     /// `max_peers`.
     pub max_peers: usize,
+    /// How the store the trackers of several instances share is doing, with a `store` (I159);
+    /// `torrents` and `peers` are then the shared storage's, of every instance, as last read
+    /// (this instance's own while it cannot be read), and its `local_torrents` and `local_peers`
+    /// this instance's.
+    pub store: Option<StoreStatus>,
 }
 
 /// A torrent's statistics, fit's `tracker.TorrentStats`.
@@ -677,9 +807,11 @@ pub(crate) fn stats_of(key: usize) -> Option<Stats> {
     with_snap(key, |s| {
         let s = s?;
         let c = &s.counters;
+        let local = (s.server.swarms(), s.server.peers());
+        let (torrents, peers) = s.shared.as_ref().map_or(local, |sh| sh.totals(local));
         Some(Stats {
-            torrents: s.server.swarms(),
-            peers: s.server.peers(),
+            torrents,
+            peers,
             announces: c.announces.load(Ordering::Relaxed),
             scrapes: c.scrapes.load(Ordering::Relaxed),
             refused: REFUSAL_NAMES
@@ -692,6 +824,7 @@ pub(crate) fn stats_of(key: usize) -> Option<Stats> {
             udp: s.udp,
             max_torrents: s.max_torrents,
             max_peers: s.max_peers,
+            store: s.shared.as_ref().map(|sh| sh.status(local)),
         })
     })
 }
@@ -700,7 +833,7 @@ pub(crate) fn stats_of(key: usize) -> Option<Stats> {
 pub(crate) fn torrent_of(key: usize, h: [u8; 20]) -> Option<TorrentStats> {
     with_snap(key, |s| {
         let s = s?;
-        Some(serve::torrent_stats(&s.server, h))
+        Some(serve::torrent_stats(&s.server, s.shared.as_deref(), h))
     })
 }
 

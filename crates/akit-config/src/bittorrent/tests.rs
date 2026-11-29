@@ -127,13 +127,9 @@ fn not_supported_yet() {
         &client(r#""categories": [{"name": "a", "media_library": "m"}]"#),
         "bittorrent.client.categories[0].media_library: not supported yet",
     );
-    refused(
-        r#"{"bittorrent": {"tracker": {"store": {}}}}"#,
-        "bittorrent.tracker.store: not supported yet",
-    );
 }
 
-/// fit's `TestBitTorrentTrackerChecks`, but for the field akit does not read yet (`store`).
+/// fit's `TestBitTorrentTrackerChecks`; its store's part is `store`'s tests.
 #[test]
 fn tracker_checks() {
     let tracker = |js: &str| format!(r#"{{"bittorrent": {{"tracker": {js}}}}}"#);

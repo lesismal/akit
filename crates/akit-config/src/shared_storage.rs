@@ -223,8 +223,9 @@ pub(crate) fn shared_storage(d: &mut Decoder<'_>, n: &Node, path: &str) -> Optio
     })
 }
 
-/// `acme.shared_storage.redis`, as fit's `checkRedisStorage`.
-fn redis(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<RedisStorage> {
+/// `acme.shared_storage.redis`, as fit's `checkRedisStorage`; the BitTorrent tracker's
+/// `store.redis` too (I159).
+pub(crate) fn redis(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<RedisStorage> {
     let mut o = d.object(n, path)?;
     let address = match string_at(d, &mut o, "address") {
         Some((a, off)) if !a.is_empty() => {

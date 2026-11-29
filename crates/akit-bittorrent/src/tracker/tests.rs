@@ -854,3 +854,145 @@ fn a_private_tracker() {
     );
     assert_eq!(h("/announce?x=1"), None);
 }
+
+/// The shared store of the tracker on `env`.
+fn store_of(env: &Env) -> Arc<super::shared::SharedStore> {
+    super::with_snap(key_of(&env.engine), |s| s.and_then(|s| s.shared.clone()))
+        .expect("a shared store")
+}
+
+/// Waits until `cond`, for a turn of `env`'s shared store's thread at a time, a minute at most.
+fn wait_store(env: &Env, what: &str, mut cond: impl FnMut() -> bool) {
+    let st = store_of(env);
+    let deadline = Instant::now() + Duration::from_secs(60);
+    while !cond() {
+        let left = deadline.saturating_duration_since(Instant::now());
+        assert!(!left.is_zero(), "timed out waiting for {what}");
+        st.wait_turn(left.min(Duration::from_secs(1)));
+    }
+}
+
+/// fit's `TestSharedStore` (I159): two tracker roles, on engines of their own as two instances
+/// would be, sharing one Redis (a stand-in on port 0), answer as one tracker: a leecher
+/// announcing to one over UDP gets a seeder that announced to the other over HTTP, and the other
+/// way round; scrapes, the statistics, the list and the metrics count both. A new prefix makes a
+/// new store; a reload without the store block goes back to memory.
+#[test]
+fn a_shared_store() {
+    use super::shared::tests::standin::{StandIn, TempDir};
+    let redis = StandIn::start(Some("s3cret"));
+    let dir = TempDir::new("bt-tracker-shared");
+    let pw = dir.file("password", "s3cret\n");
+    let member = |prefix: &str| {
+        format!(
+            r#"{{"listen": "{ANY}", "store": {{"redis": {{"address": "{}", "password_file": "{pw}"}}, "prefix": "{prefix}", "refresh": "100ms"}}}}"#,
+            redis.addr
+        )
+    };
+    let mut e1 = Env::start(&member("test/shared/"));
+    let e2 = Env::start(&member("test/shared/"));
+    let h = [0x21u8; 20];
+    e1.announce(&e1.http_url(), &req(h, 1, 6000, 0)).unwrap();
+    let has = |r: &akio_bittorrent::tracker::AnnounceResponse, port: u16| {
+        r.peers.iter().any(|p| p.port() == port)
+    };
+    wait_store(&e2, "the leecher on e2 to get the seeder on e1", || {
+        has(
+            &e2.announce(&e2.udp_url(), &req(h, 2, 6001, 100)).unwrap(),
+            6000,
+        )
+    });
+    wait_store(&e1, "the seeder on e1 to get the leecher on e2", || {
+        has(
+            &e1.announce(&e1.http_url(), &req(h, 1, 6000, 0)).unwrap(),
+            6001,
+        )
+    });
+    wait_store(&e2, "a scrape of e2 to count both", || {
+        let s = e2.scrape(&e2.udp_url(), &[InfoHash(h)]).unwrap();
+        s.get(&InfoHash(h))
+            .is_some_and(|st| (st.complete, st.incomplete) == (1, 1))
+    });
+    wait_store(&e1, "e1's statistics to count both", || {
+        let st = stats(&e1.engine).unwrap();
+        st.store
+            .as_ref()
+            .is_some_and(|s| s.reachable && s.local_peers == 1)
+            && (st.torrents, st.peers) == (1, 2)
+    });
+    let pages = super::pages::Pages::new(key_of(&e2.engine));
+    let r = super::tests_serve(&pages, "/api/torrents");
+    let body = String::from_utf8(r.body).unwrap();
+    assert!(
+        body.contains(&format!(
+            r#"{{"info_hash":"{}","seeders":1,"leechers":1,"#,
+            hex(&h)
+        )) && body.contains(r#""total":1,"source":"store""#),
+        "{body}"
+    );
+    let pages1 = super::pages::Pages::new(key_of(&e1.engine));
+    let body = String::from_utf8(super::tests_serve(&pages1, "/api/stats").body).unwrap();
+    assert!(
+        body.contains(r#""store":{"kind":"redis","reachable":true,"torrents":1,"peers":2,"local_torrents":1,"local_peers":1,"#),
+        "{body}"
+    );
+    let mut m = Vec::new();
+    super::write_metrics(key_of(&e1.engine), &mut m);
+    let m = String::from_utf8(m).unwrap();
+    for want in [
+        "akit_bittorrent_tracker_store_reachable 1\n",
+        "akit_bittorrent_tracker_peers 2\n",
+        "akit_bittorrent_tracker_store_written_total ",
+    ] {
+        assert!(m.contains(want), "no {want:?} in\n{m}");
+    }
+
+    // A new prefix makes a new store; no store block, one in memory.
+    let old = store_of(&e1);
+    e1.apply(&member("test/shared/other/")).unwrap();
+    assert!(
+        !Arc::ptr_eq(&old, &store_of(&e1)),
+        "a new prefix kept the store"
+    );
+    e1.apply(&format!(r#"{{"listen": "{ANY}"}}"#)).unwrap();
+    assert!(
+        super::with_snap(key_of(&e1.engine), |s| s.unwrap().shared.is_none()),
+        "no store block kept the shared store"
+    );
+    assert!(stats(&e1.engine).unwrap().store.is_none());
+}
+
+/// fit's `TestSharedStoreUnreachable` (I159): a tracker whose shared store cannot be reached
+/// answers from memory and says so; a store that cannot be made leaves the role as it was.
+#[test]
+fn a_shared_store_unreachable() {
+    use super::shared::tests::standin::TempDir;
+    let mut env = Env::start(
+        r#"{"store": {"redis": {"address": "127.0.0.1:1"}, "request_timeout": "200ms", "refresh": "100ms"}}"#,
+    );
+    let h = [0x22u8; 20];
+    env.announce(&env.http_url(), &req(h, 1, 6000, 0)).unwrap();
+    let r = env
+        .announce(&env.http_url(), &req(h, 2, 6001, 100))
+        .unwrap();
+    assert_eq!(r.peers.len(), 1, "not answered from memory: {r:?}");
+    wait_store(&env, "the store to be unreachable", || {
+        let st = stats(&env.engine).unwrap();
+        st.store
+            .as_ref()
+            .is_some_and(|s| !s.reachable && !s.error.is_empty())
+            && (st.torrents, st.peers) == (1, 2)
+    });
+    let store = store_of(&env);
+    let dir = TempDir::new("bt-tracker-shared-bad");
+    let bad = format!(
+        r#"{{"store": {{"redis": {{"address": "127.0.0.1:1", "tls": true, "ca_file": "{}"}}}}}}"#,
+        dir.0.join("missing.pem").display()
+    );
+    let e = env.apply(&bad).unwrap_err();
+    assert!(e.contains("store"), "a missing CA file: {e}");
+    assert!(
+        Arc::ptr_eq(&store, &store_of(&env)),
+        "a store that could not be made replaced the one before"
+    );
+}

@@ -14,6 +14,7 @@ use akio_bittorrent::tracker::{
     AnnounceRequest, AnnounceResponse, Event, TrackerError, TrackerServer, udp,
 };
 
+use super::shared::{self, Counts, SharedStore};
 use super::{REFUSED_ACCESS, REFUSED_PASSKEY, REFUSED_UNREGISTERED, Snap, TorrentStats, with_snap};
 
 /// The peers an announce gets when it does not say: fib's `DefaultNumWant`.
@@ -282,16 +283,30 @@ pub(crate) fn parse_scrape(query: &str, max: usize) -> Result<Vec<[u8; 20]>, &'s
         .collect())
 }
 
-/// The statistics of torrent `h` in `server`'s store.
-pub(crate) fn torrent_stats(server: &TrackerServer, h: [u8; 20]) -> TorrentStats {
+/// The statistics of torrent `h` in `server`'s store, and in the store `shared` the trackers of
+/// several instances share, if any (I159): the larger counts.
+pub(crate) fn torrent_stats(
+    server: &TrackerServer,
+    shared: Option<&SharedStore>,
+    h: [u8; 20],
+) -> TorrentStats {
     let st = server.stats(&InfoHash(h));
+    let mut c = Counts {
+        complete: st.complete,
+        incomplete: st.incomplete,
+        downloaded: st.downloaded,
+    };
+    // A swarm is dropped with its last peer: one in the store has a peer.
+    let mut tracked = st.complete > 0 || st.incomplete > 0;
+    if let Some(sh) = shared {
+        (c, tracked) = sh.scrape(&h, c, tracked);
+    }
     TorrentStats {
         info_hash: hex(&h),
-        seeders: st.complete,
-        leechers: st.incomplete,
-        completed: st.downloaded,
-        // A swarm is dropped with its last peer: one in the store has a peer.
-        tracked: st.complete > 0 || st.incomplete > 0,
+        seeders: c.complete,
+        leechers: c.incomplete,
+        completed: c.downloaded,
+        tracked,
     }
 }
 
@@ -407,6 +422,22 @@ impl Snap {
         } else {
             (v4 || a.want_v4, !v4 || a.want_v6)
         };
+        if let Some(sh) = &self.shared {
+            // The peers of every instance, through the shared store (I159).
+            r = sh.announce(
+                r,
+                &shared::Announce {
+                    h: a.info_hash,
+                    id: a.peer_id,
+                    addr: shared::addr_of(src, a.port),
+                    seeder: left == 0,
+                    event: a.event,
+                    want: usize::try_from(want).unwrap_or(0),
+                    want_v4,
+                    want_v6,
+                },
+            );
+        }
         r.peers.retain(|p| {
             if p.ip().to_canonical().is_ipv4() {
                 want_v4
@@ -512,7 +543,7 @@ impl Snap {
             if !self.allowed(h) {
                 continue;
             }
-            let st = torrent_stats(&self.server, *h);
+            let st = torrent_stats(&self.server, self.shared.as_deref(), *h);
             if st.tracked {
                 files.insert(
                     h.to_vec(),
@@ -649,7 +680,7 @@ impl Snap {
                 for h in hashes.iter().take(MAX_UDP_SCRAPE) {
                     // A torrent not allowed is answered as one not tracked: zeros.
                     let (seeders, completed, leechers) = if self.allowed(&h.0) {
-                        let st = torrent_stats(&self.server, h.0);
+                        let st = torrent_stats(&self.server, self.shared.as_deref(), h.0);
                         (st.seeders, st.completed, st.leechers)
                     } else {
                         (0, 0, 0)

@@ -80,7 +80,10 @@ pub use acme::{
     MAX_SHARED_LOOKUPS, MAX_WAITERS, OnDemandError, REFUSED_FOR, Waiter,
 };
 pub use ocsp::{Ocsp, Staple};
-pub use shared::{DEFAULT_LOCK_POLL as SHARED_LOCK_POLL, MAX_KEYS, REDIS_CONNS, SharedStore};
+pub use shared::{
+    DEFAULT_LOCK_POLL as SHARED_LOCK_POLL, MAX_KEYS, REDIS_CONNS, RedisClient, RedisError,
+    RedisReply, SharedStore,
+};
 
 pub use certs::{Certs, Sum};
 pub use storage::{

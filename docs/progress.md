@@ -25,6 +25,39 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-29: I159, the tracker's shared store
+
+- As fit's I207 (`bittorrent/tracker/sharedstore`): the tracker's `store`
+  (`akit_config::bittorrent::BitTorrentTrackerStore`, fit's fields, defaults, bounds and checks;
+  `redis` read as `acme.shared_storage.redis`) shares the swarms of the trackers of several
+  instances through Redis, with fit's keys and four Lua scripts byte for byte, so that akit's and
+  fit's trackers on one prefix answer as one (its default fit's, `fit/bittorrent/tracker/`, as v1
+  promised: decision row 121).
+- `akit_bittorrent::tracker::shared`: each instance still answers from its own `TrackerServer` at
+  once; an announce is queued (`queue`, one entry a peer and torrent, 16 shards) and a thread of the
+  store's own writes the queue in pipelined batches (512 a round trip, 8 rounds), reads a random
+  sample (`cache_peers` of each kind) of each torrent served here every `refresh`
+  (`cache_torrents`, scrapes filling three quarters at most), the totals every refresh, and sweeps
+  expired torrents every minute, each round trip within `request_timeout`. An announce gets the
+  sample's peers first, then its own, a seeder leechers only, and the larger counts; a scrape
+  alike. Unreachable, the store answers from memory (samples used for three refreshes), queues,
+  backs off (100 ms to 10 s) and says so in the statistics (`store` in `/bittorrent/tracker/stats`
+  and the console's `/api/stats`, fit's members) and metrics (`akit_bittorrent_tracker_store_*`);
+  the list of a public tracker's torrents reads every instance's from Redis, off the I/O thread,
+  falling back to its own. A change of the `store` block makes a new store and new swarms, as
+  fit's; the bounds change in place.
+- akit-tls's Redis client (I62) is public as `RedisClient`, with pipelines whose replies are read
+  with the connection's reads held past 1 MiB unread (rule 8; decision row 122); ACME's shared
+  storage on it as before.
+- Tests: fit's `sharedstore` tests ported, the cases against fit's fake and against a stand-in
+  Redis on port 0 that runs the scripts' semantics (`NOSCRIPT` before `EVAL`, a password, a pause
+  for "unreachable"); fit's `TestSharedStore` and `TestSharedStoreUnreachable` with two roles on
+  engines of their own; the pipeline's hold in akit-tls. Every wait is for a turn of the store's
+  thread, within a deadline. Where akit departs from fit: decision row 123.
+- Not measured (rule 30): the announce path with a store (two short shard locks and a queue entry
+  per announce) wants a same-run A/B of announces a second with and without `store`, and a
+  round trip's cost against a real Redis, in a benchmark task.
+
 ### 2026-11-29: I159, RSS auto-download
 
 - As fit's I207 and I208 (`bittorrent/rss*.go`): `bittorrent.client.rss` is read with fit's

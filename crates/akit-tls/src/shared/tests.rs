@@ -436,6 +436,64 @@ fn redis_with_every_connection_busy() {
     assert!(start.elapsed() < Duration::from_secs(1));
 }
 
+/// The client's pipelines (I159, the tracker's shared store): the replies in order, an error
+/// Redis answers one command with in its place and the connection kept, replies past the
+/// inbox's hold mark read as they are taken, and a connection cut midway closed.
+#[test]
+fn redis_pipelines() {
+    let big = "x".repeat(300 << 10);
+    let fake = FakeRedis::start(
+        None,
+        Arc::new(move |args: &[String]| match args[0].as_str() {
+            "PING" => "+PONG\r\n".into(),
+            "EVALSHA" => "-NOSCRIPT No matching script\r\n".into(),
+            "BIG" => bulk(&big),
+            "ECHO" => bulk(&args[1]),
+            _ => String::new(),
+        }),
+    );
+    let c = super::RedisClient::new(&redis_opts(&fake.addr.to_string()), Duration::from_secs(5))
+        .unwrap();
+    let cmd = |a: &[&str]| a.iter().map(|s| s.as_bytes().to_vec()).collect::<Vec<_>>();
+    assert_eq!(c.pipeline(&[], later()).unwrap(), Vec::<Reply>::new());
+    let out = c
+        .pipeline(
+            &[
+                cmd(&["PING"]),
+                cmd(&["EVALSHA", "abc", "0"]),
+                cmd(&["ECHO", "hi"]),
+            ],
+            later(),
+        )
+        .unwrap();
+    assert_eq!(
+        out,
+        [
+            Reply::Simple("PONG".into()),
+            Reply::Error("NOSCRIPT No matching script".into()),
+            Reply::Bulk(b"hi".to_vec())
+        ]
+    );
+    assert_eq!(c.counts(), (1, 1));
+    // Some 6 MiB of replies, past the hold mark many times over.
+    let n = 20;
+    assert!(n * (300 << 10) > 4 * super::redis::HOLD_AT);
+    let out = c.pipeline(&vec![cmd(&["BIG"]); n], later()).unwrap();
+    assert_eq!(out.len(), n);
+    assert!(
+        out.iter()
+            .all(|r| matches!(r, Reply::Bulk(b) if b.len() == 300 << 10))
+    );
+    assert_eq!(c.run(&[b"PING"], later()), Ok(Reply::Simple("PONG".into())));
+    // Cut midway: an error, the connection not kept.
+    let e = c
+        .pipeline(&[cmd(&["PING"]), cmd(&["CUT"]), cmd(&["PING"])], later())
+        .unwrap_err();
+    assert!(matches!(e, RedisError::Conn(_)), "{e:?}");
+    assert_eq!(c.counts(), (0, 0));
+    c.close();
+}
+
 fn etcd(endpoints: &[String]) -> EtcdBackend {
     EtcdBackend::new(&etcd_opts(endpoints)).unwrap()
 }

@@ -50,11 +50,38 @@ fn stats_json(s: &Stats) -> String {
         b.push_str(",\"udp\":");
         write_string(&mut b, &u.to_string());
     }
-    let _ = writeln!(
+    let _ = write!(
         b,
-        ",\"max_torrents\":{},\"max_peers\":{}}}",
+        ",\"max_torrents\":{},\"max_peers\":{}",
         s.max_torrents, s.max_peers
     );
+    if let Some(st) = &s.store {
+        // fit's `sharedstore.Status`, with a store (I159).
+        b.push_str(",\"store\":{\"kind\":");
+        write_string(&mut b, st.kind);
+        let _ = write!(b, ",\"reachable\":{}", st.reachable);
+        if !st.error.is_empty() {
+            b.push_str(",\"error\":");
+            write_string(&mut b, &st.error);
+        }
+        let _ = write!(
+            b,
+            ",\"torrents\":{},\"peers\":{},\"local_torrents\":{},\"local_peers\":{},\
+             \"queued\":{},\"cached\":{},\"written\":{},\"dropped\":{},\"refused\":{},\
+             \"failed\":{}}}",
+            st.torrents,
+            st.peers,
+            st.local_torrents,
+            st.local_peers,
+            st.queued,
+            st.cached,
+            st.written,
+            st.dropped,
+            st.refused,
+            st.failed
+        );
+    }
+    b.push_str("}\n");
     b
 }
 
@@ -210,7 +237,7 @@ impl Pages {
                 return fail(503, NOT_RUNNING);
             };
             let Some(a) = &s.allow else {
-                return list_store(&s.server, offset, limit, after);
+                return list_store(s, offset, limit, after);
             };
             if after.is_some() {
                 return fail(
@@ -226,7 +253,10 @@ impl Pages {
                 if i > 0 {
                     b.push(',');
                 }
-                torrent_json(&mut b, &super::serve::torrent_stats(&s.server, *h));
+                torrent_json(
+                    &mut b,
+                    &super::serve::torrent_stats(&s.server, s.shared.as_deref(), *h),
+                );
             }
             let _ = writeln!(
                 b,
@@ -238,31 +268,31 @@ impl Pages {
     }
 }
 
-/// A page of the torrents `server`'s store has peers of, ordered by info hash, past `after`
+/// A page of the torrents the snap's store has peers of, ordered by info hash, past `after`
 /// (fit's `ListTorrents` of a public tracker): the `offset + limit` smallest info hashes are
-/// kept as the store is walked, so a call takes memory in those only.
+/// kept as the store is walked, so a call takes memory in those only. With a shared store
+/// (I159), the torrents of every instance, read from it, waiting for it.
 fn list_store(
-    server: &akio_bittorrent::tracker::TrackerServer,
+    s: &super::Snap,
     offset: usize,
     limit: usize,
     after: Option<[u8; 20]>,
 ) -> akio_http::Response {
-    use akio_bittorrent::tracker::ScrapeStats;
     use std::collections::BinaryHeap;
     // A max-heap of the `keep` smallest info hashes past `after`, and one more, which says
     // whether there is a next page.
     let keep = offset.saturating_add(limit);
     let mut top: BinaryHeap<([u8; 20], (u32, u32, u32))> = BinaryHeap::new();
     let mut total = 0usize;
-    server.range(|h, st: ScrapeStats| {
-        if after.is_some_and(|a| h.0 <= a) {
+    s.range(&mut |h, st| {
+        if after.is_some_and(|a| h <= a) {
             return true;
         }
         total = total.saturating_add(1);
-        let e = (h.0, (st.complete, st.incomplete, st.downloaded));
+        let e = (h, (st.complete, st.incomplete, st.downloaded));
         if top.len() <= keep {
             top.push(e);
-        } else if top.peek().is_some_and(|m| h.0 < m.0) {
+        } else if top.peek().is_some_and(|m| h < m.0) {
             top.pop();
             top.push(e);
         }

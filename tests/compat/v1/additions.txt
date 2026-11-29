@@ -1078,6 +1078,23 @@ config	added	supported	streaming.rtmp.max_message_bytes
 config	added	supported	streaming.rtsp.auth_methods
 config	added	supported	streaming.rtsp.idle_timeout
 config	added	supported	streaming.rtsp.realm
+config	added	supported	bittorrent.tracker.store
+config	added	supported	bittorrent.tracker.store.cache_peers
+config	added	supported	bittorrent.tracker.store.cache_torrents
+config	added	supported	bittorrent.tracker.store.prefix
+config	added	supported	bittorrent.tracker.store.queue
+config	added	supported	bittorrent.tracker.store.redis
+config	added	supported	bittorrent.tracker.store.redis.address
+config	added	supported	bittorrent.tracker.store.redis.ca_file
+config	added	supported	bittorrent.tracker.store.redis.cert_file
+config	added	supported	bittorrent.tracker.store.redis.db
+config	added	supported	bittorrent.tracker.store.redis.key_file
+config	added	supported	bittorrent.tracker.store.redis.password_file
+config	added	supported	bittorrent.tracker.store.redis.tls
+config	added	supported	bittorrent.tracker.store.redis.username
+config	added	supported	bittorrent.tracker.store.refresh
+config	added	supported	bittorrent.tracker.store.request_timeout
+
 config	added	supported	bittorrent.client.rss
 config	added	supported	bittorrent.client.rss.feeds
 config	added	supported	bittorrent.client.rss.feeds[].enabled

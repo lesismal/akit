@@ -1656,6 +1656,24 @@ routes[].handler<bt_publish>.params
 routes[].handler<bt_publish>.params.publish
 # I159: a private tracker's passkeys, a media_auth policy's.
 bittorrent.tracker.auth
+# I159: the tracker's store, the swarms the trackers of several instances share in Redis, on
+# akit-tls's Redis client.
+bittorrent.tracker.store
+bittorrent.tracker.store.redis
+bittorrent.tracker.store.redis.address
+bittorrent.tracker.store.redis.username
+bittorrent.tracker.store.redis.password_file
+bittorrent.tracker.store.redis.db
+bittorrent.tracker.store.redis.tls
+bittorrent.tracker.store.redis.ca_file
+bittorrent.tracker.store.redis.cert_file
+bittorrent.tracker.store.redis.key_file
+bittorrent.tracker.store.prefix
+bittorrent.tracker.store.request_timeout
+bittorrent.tracker.store.refresh
+bittorrent.tracker.store.queue
+bittorrent.tracker.store.cache_torrents
+bittorrent.tracker.store.cache_peers
 # akio's A285: the tracker's bound of every torrent's peers, set in place on a reload.
 bittorrent.tracker.max_peers
 # I154b: the client's access, disk_queue_bytes and connection limits, and a category's

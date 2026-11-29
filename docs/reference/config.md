@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1473** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 224 objects akit reads, each has its table below.
+akit reads **1489** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 226 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -3198,13 +3198,16 @@ a client (`bittorrent.client`) that downloads and seeds torrents on one port for
 is `bt_tracker`, and over UDP on its own `listen`. akit reads and checks the roles as fit does
 (I150); `akit run` runs the tracker from I151 and the client from I152, with categories,
 `watch_dir`, .torrent URLs, the queue and the disk check from I153. What later iterations run is
-refused as not supported yet: a category's `media_library`; the tracker's `store`. The client's
+refused as not supported yet: a category's `media_library`. The client's
 RSS auto-download (`rss`) runs from I159: its feeds are read by a bounded XML reader of akit's own,
 and its rules' `re:` patterns by akio's regular expressions, Go's syntax but Unicode and POSIX
 classes (akio's A326). The client's `access`, its connection limits and `disk_queue_bytes` and a torrent's or
 category's `max_conns` and `upload_slots` run from I154b, set in place by a reload. A
 private tracker (`auth`, I159) takes the passkeys of a `media_auth` policy: its users' passkeys
-are fit's, and a passkey over UDP rides in BEP 41's URL data.
+are fit's, and a passkey over UDP rides in BEP 41's URL data. With a `store` (I159), the
+trackers of several instances share their swarms through Redis, with fit's keys and scripts, and
+answer as one; each still answers at once from its own memory, a thread of the store's own making
+every round trip, and goes on from memory while Redis cannot be reached.
 
 ```fit
 bittorrent {
@@ -3482,7 +3485,7 @@ bittorrent {
 | `max_torrents` | integer, 0 to 1048576 | `100000` | The most torrents tracked at once; an announce of one more is refused with "tracker is full". 100000 when left out or 0. A change applies in place, keeping the swarms; lowered, it drops none and refuses new torrents until the store is back under it. |
 | `min_interval` | duration |  | The "min interval" of HTTP answers: how soon a client may announce again of its own accord. None when left out. At most interval. A change applies at once, keeping the swarms. |
 | `peer_ttl` | duration | `"1h"` | How long a peer is kept after its last announce, longer than interval so that a peer announcing a little late is not forgotten; a torrent left without peers is forgotten, its completed count with it. 1h when left out. A change applies in place, keeping the swarms; a shorter one expires the peers kept past it. |
-| `store` | object |  | **Not supported yet**: refused by name. A store of the swarms that the trackers of several fit instances share, so that they answer as one tracker: each keeps its own peers in memory, as without it, and shares them through the store, answering an announce with peers of every instance and a scrape with the counts of all. Each instance's swarms alone, in its memory, when left out. A change of it, or adding or removing it, makes a new store: this instance's swarms start anew in memory (clients announce again within their interval), the shared ones staying in the store. The bounds max_torrents, max_peers_per_torrent and max_peers apply to the shared store too, to all instances' peers together. |
+| `store` | [object](#cfg-bittorrent-tracker-store) |  | A store of the swarms that the trackers of several akit instances share, so that they answer as one tracker: each keeps its own peers in memory, as without it, and shares them through the store, answering an announce with peers of every instance and a scrape with the counts of all. Each instance's swarms alone, in its memory, when left out. A change of it, or adding or removing it, makes a new store: this instance's swarms start anew in memory (clients announce again within their interval), the shared ones staying in the store. The bounds max_torrents, max_peers_per_torrent and max_peers apply to the shared store too, to all instances' peers together. |
 <!-- END GENERATED -->
 
 ### `bittorrent.tracker.access`
@@ -3539,6 +3542,39 @@ bittorrent {
 | `allow_files` | list of string |  | Files of more allow entries, one on each line, each line told apart by its content: an address or prefix, with what follows # or ; left out, as the lists published for firewalls are written; a range, first-last; an eMule ipfilter.dat line, first - last , level , name, where a level above 127 is not listed; or a PeerGuardian .p2p line, name:first-last. IPv4 addresses of ranges may have leading zeros. Blank lines and lines that begin with #, ; or // are left out; any other line is an error. Read when the config is applied, and applied again when one changes; each at most 64 MiB. |
 | `deny` | list of string |  | IP addresses and CIDR prefixes refused, whatever allow holds. |
 | `deny_files` | list of string |  | Files of more deny entries, written as allow_files. |
+<!-- END GENERATED -->
+
+### `bittorrent.tracker.store`
+
+<!-- BEGIN GENERATED: bittorrent.tracker.store -->
+<a id="cfg-bittorrent-tracker-store"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `cache_peers` | integer, 0 to 1000 | `100` | How many seeders and how many leechers of a torrent's shared peers, picked at random, each sample keeps, about 60 bytes each; announces get peers from it. 100 when left out or 0. |
+| `cache_torrents` | integer, 0 to 1048576 | `4096` | The most torrents whose shared peers this instance keeps a sample of; a torrent past it is answered with this instance's own peers. A torrent leaves when nobody has announced or scraped it here for peer_ttl; scrapes alone may fill three quarters. 4096 when left out or 0. |
+| `prefix` | string | `"fit/bittorrent/tracker/"` | What the store's keys start with, as fit/bittorrent/tracker/t/<info hash>/s; the trackers that answer as one share it. fit/bittorrent/tracker/ when left out. |
+| `queue` | integer, 0 to 1048576 | `65536` | The most announces waiting to be written to the store, one per peer and torrent, a later announce of a peer taking its earlier one's place; past it announces are still answered but not shared, and counted as dropped. 65536 when left out or 0. |
+| `redis` | [object](#cfg-bittorrent-tracker-store-redis) |  | Share the swarms through Redis 6.2 or later (or Valkey), a standalone server or a primary (not Redis Cluster), with Lua scripts, each announce one script run, on Redis's clock. Its maxmemory-policy must not evict keys (noeviction): the store bounds them instead. |
+| `refresh` | duration | `"5s"` | How often the peers of the torrents this instance serves are read from the store again, and so how late an instance learns of another's peers. Read peers are used for three times this, then only the instance's own. 5s when left out; at least 100ms, and shorter than interval. |
+| `request_timeout` | duration | `"2s"` | How long each round trip to the store may take, connecting included; past it the store counts as unreachable, and is tried again after a back-off. 2s when left out. |
+<!-- END GENERATED -->
+
+### `bittorrent.tracker.store.redis`
+
+<!-- BEGIN GENERATED: bittorrent.tracker.store.redis -->
+<a id="cfg-bittorrent-tracker-store-redis"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `address` | string | `"127.0.0.1:6379"` | The server's host and port. 127.0.0.1:6379 when left out. |
+| `ca_file` | string |  | A PEM file with the CAs the server's certificate is verified with, over TLS; the system's when left out. |
+| `cert_file` | string |  | A PEM file with the client certificate sent over TLS; with key_file. |
+| `db` | integer, 0 or more |  | The database selected. 0 when left out. |
+| `key_file` | string |  | A PEM file with cert_file's private key. |
+| `password_file` | string |  | A file holding the password to authenticate with, read at each connection; none when left out. |
+| `tls` | boolean |  | Connect over TLS. |
+| `username` | string |  | The ACL user to authenticate as, with password_file; the default user when left out. |
 <!-- END GENERATED -->
 
 ## Sync

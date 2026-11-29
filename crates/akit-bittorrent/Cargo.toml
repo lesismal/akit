@@ -31,6 +31,8 @@ akit-media = { workspace = true }
 akit-observe = { workspace = true }
 akit-roles = { workspace = true }
 akit-runtime = { workspace = true }
+# The Redis client of the tracker's shared store (I159), ACME's shared storage's (I62).
+akit-tls = { workspace = true }
 
 [lints]
 workspace = true

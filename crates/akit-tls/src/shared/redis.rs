@@ -1,9 +1,14 @@
 //! The Redis store (fit's `redisBackend`): RESP2 to one server or primary, over at most
-//! [`REDIS_CONNS`] connections, each with one command at a time, made through akio (with TLS
-//! when `tls` is set) and authenticated and its database selected when made. Their I/O thread
-//! only appends what arrives to the connection's inbox; the caller's thread parses the reply
-//! from it, within its deadline. Locks are keys set with `SET NX PX` and a random token, renewed
-//! and deleted by scripts that act only while the key holds the token.
+//! [`REDIS_CONNS`] connections, each with one command (or one pipeline of them) at a time, made
+//! through akio (with TLS when `tls` is set) and authenticated and its database selected when
+//! made. Their I/O thread only appends what arrives to the connection's inbox, holding the
+//! connection's reads once it holds [`HOLD_AT`] bytes; the caller's thread parses the replies
+//! from it, within its deadline, and lets reads go on before it waits for more. Locks are keys
+//! set with `SET NX PX` and a random token, renewed and deleted by scripts that act only while
+//! the key holds the token.
+//!
+//! The client is also [`RedisClient`], for the BitTorrent tracker's shared store (I159), which
+//! pipelines its scripts.
 
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -22,6 +27,9 @@ pub const REDIS_CONNS: usize = 4;
 
 /// The most bytes a connection's inbox holds: a reply as large as a value may be, and more.
 const MAX_INBOX: usize = 2 * (4 << 20) + (64 << 10);
+/// The bytes a connection's inbox holds past which its reads are held until its caller has
+/// taken the replies there (rule 8): a pipeline's replies come no faster than they are read.
+pub(crate) const HOLD_AT: usize = 1 << 20;
 const _: () = assert!(MAX_VALUE_BYTES == 4 << 20);
 
 /// Scripts that act on a lock only while its value is the holder's token.
@@ -30,19 +38,25 @@ const RELEASE: &str = r#"if redis.call("get", KEYS[1]) == ARGV[1] then return re
 
 /// A RESP2 reply.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Reply {
+pub enum Reply {
+    /// A simple string, as `+OK`.
     Simple(String),
-    /// An error Redis answered with, inside an array (one at the top is an `Err`).
+    /// An error Redis answered with, inside an array or a pipeline (one at the top of a single
+    /// command is an `Err`).
     Error(String),
+    /// An integer.
     Int(i64),
+    /// A bulk string.
     Bulk(Vec<u8>),
+    /// A nil bulk string or array.
     Nil,
+    /// An array.
     Array(Vec<Reply>),
 }
 
 /// Why a command failed.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum RedisError {
+pub enum RedisError {
     /// An error Redis answered with: the connection is kept.
     Answered(String),
     /// Anything else: the connection is in an unknown state, and closed.
@@ -50,7 +64,9 @@ pub(crate) enum RedisError {
 }
 
 impl RedisError {
-    pub(crate) fn text(self) -> String {
+    /// The error's text.
+    #[must_use]
+    pub fn text(self) -> String {
         match self {
             RedisError::Answered(s) | RedisError::Conn(s) => s,
         }
@@ -149,6 +165,8 @@ struct Inbox {
     closed: Option<String>,
     /// Its caller gave up waiting for it to open: it is closed once it does.
     abandoned: bool,
+    /// Its reads are held: `data` passed [`HOLD_AT`].
+    held: bool,
 }
 
 #[derive(Default)]
@@ -189,6 +207,10 @@ impl Handler for RedisHandler {
             c.close();
         } else {
             ib.data.extend_from_slice(data);
+            if ib.data.len() > HOLD_AT && !ib.held {
+                ib.held = true;
+                c.hold_reads(true);
+            }
             drop(ib);
         }
         self.wire.cv.notify_all();
@@ -236,14 +258,7 @@ pub(crate) struct RedisConn {
 impl RedisConn {
     /// Sends `args` and waits for the reply, until `deadline`.
     fn round_trip(&self, args: &[&[u8]], deadline: Instant) -> Result<Reply, RedisError> {
-        let conn = self.wire.inbox().conn.clone();
-        let Some(conn) = conn else {
-            return Err(RedisError::Conn(
-                "redis: the connection is closed".to_owned(),
-            ));
-        };
-        conn.send(&encode(args))
-            .map_err(|e| RedisError::Conn(format!("redis: {e}")))?;
+        self.send(&encode(args))?;
         let mut ib = self.wire.inbox();
         loop {
             match parse(&ib.data, 0) {
@@ -261,20 +276,84 @@ impl RedisConn {
                     return Err(e);
                 }
             }
-            if let Some(why) = &ib.closed {
-                return Err(RedisError::Conn(format!("redis: {why}")));
-            }
-            let left = deadline.saturating_duration_since(Instant::now());
-            if left.is_zero() {
-                return Err(RedisError::Conn("redis: i/o timeout".to_owned()));
-            }
-            ib = self
-                .wire
-                .cv
-                .wait_timeout(ib, left)
-                .unwrap_or_else(PoisonError::into_inner)
-                .0;
+            ib = self.wait(ib, deadline)?;
         }
+    }
+
+    /// Sends `cmds` at once and waits for their replies, in order, until `deadline`: an error
+    /// Redis answers one with is its [`Reply::Error`], the others' replies kept.
+    fn pipeline(&self, cmds: &[Vec<Vec<u8>>], deadline: Instant) -> Result<Vec<Reply>, RedisError> {
+        let mut out = Vec::with_capacity(cmds.len());
+        if cmds.is_empty() {
+            return Ok(out);
+        }
+        let mut b = Vec::new();
+        for c in cmds {
+            let args: Vec<&[u8]> = c.iter().map(Vec::as_slice).collect();
+            b.extend_from_slice(&encode(&args));
+        }
+        self.send(&b)?;
+        let mut ib = self.wire.inbox();
+        while out.len() < cmds.len() {
+            match parse(&ib.data, 0) {
+                Ok(Some((reply, took))) => {
+                    ib.data.drain(..took);
+                    out.push(reply);
+                    continue;
+                }
+                Ok(None) => {}
+                Err(RedisError::Answered(e)) => {
+                    if let Some(nl) = ib.data.iter().position(|b| *b == b'\n') {
+                        ib.data.drain(..=nl);
+                    }
+                    out.push(Reply::Error(e));
+                    continue;
+                }
+                Err(e) => return Err(e),
+            }
+            ib = self.wait(ib, deadline)?;
+        }
+        Ok(out)
+    }
+
+    fn send(&self, b: &[u8]) -> Result<(), RedisError> {
+        let conn = self.wire.inbox().conn.clone();
+        let Some(conn) = conn else {
+            return Err(RedisError::Conn(
+                "redis: the connection is closed".to_owned(),
+            ));
+        };
+        conn.send(b)
+            .map_err(|e| RedisError::Conn(format!("redis: {e}")))
+    }
+
+    /// Waits for more of a reply than `ib` holds, until `deadline`: lets the connection's reads
+    /// go on first, the replies before taken.
+    fn wait<'a>(
+        &'a self,
+        mut ib: MutexGuard<'a, Inbox>,
+        deadline: Instant,
+    ) -> Result<MutexGuard<'a, Inbox>, RedisError> {
+        if let Some(why) = &ib.closed {
+            return Err(RedisError::Conn(format!("redis: {why}")));
+        }
+        if ib.held {
+            ib.held = false;
+            if let Some(c) = &ib.conn {
+                c.hold_reads(false);
+            }
+        }
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(RedisError::Conn("redis: i/o timeout".to_owned()));
+        }
+        ib = self
+            .wire
+            .cv
+            .wait_timeout(ib, left)
+            .unwrap_or_else(PoisonError::into_inner)
+            .0;
+        Ok(ib)
     }
 
     fn close(&self) {
@@ -364,6 +443,25 @@ impl Redis {
     /// Sends a command and reads its reply, on an idle connection or a new one, waiting for
     /// one within `deadline` while every slot is taken.
     pub(crate) fn run(&self, args: &[&[u8]], deadline: Instant) -> Result<Reply, RedisError> {
+        self.with_conn(deadline, |c| c.round_trip(args, deadline))
+    }
+
+    /// Sends `cmds` at once and reads their replies, as [`run`](Self::run).
+    pub(crate) fn pipeline(
+        &self,
+        cmds: &[Vec<Vec<u8>>],
+        deadline: Instant,
+    ) -> Result<Vec<Reply>, RedisError> {
+        self.with_conn(deadline, |c| c.pipeline(cmds, deadline))
+    }
+
+    /// Runs `f` on an idle connection or a new one, waiting for one within `deadline` while
+    /// every slot is taken; a connection `f` failed on is closed.
+    fn with_conn<T>(
+        &self,
+        deadline: Instant,
+        f: impl FnOnce(&RedisConn) -> Result<T, RedisError>,
+    ) -> Result<T, RedisError> {
         let conn = {
             let mut p = self.pool();
             loop {
@@ -400,7 +498,7 @@ impl Redis {
                 }
             },
         };
-        let r = conn.round_trip(args, deadline);
+        let r = f(&conn);
         let mut p = self.pool();
         if matches!(r, Err(RedisError::Conn(_))) {
             conn.close();
@@ -411,6 +509,19 @@ impl Redis {
         drop(p);
         self.free.notify_one();
         r
+    }
+
+    /// Closes the connections idle; those in use are kept by their callers.
+    fn close_idle(&self) {
+        let idle: Vec<RedisConn> = {
+            let mut p = self.pool();
+            let idle: Vec<RedisConn> = std::mem::take(&mut p.idle);
+            p.open = p.open.saturating_sub(idle.len());
+            idle
+        };
+        for c in idle {
+            c.close();
+        }
     }
 
     /// Connects, authenticates and selects the database.
@@ -617,15 +728,7 @@ impl Backend for RedisBackend {
     }
 
     fn close(&self) {
-        let idle: Vec<RedisConn> = {
-            let mut p = self.pool();
-            let idle: Vec<RedisConn> = std::mem::take(&mut p.idle);
-            p.open = p.open.saturating_sub(idle.len());
-            idle
-        };
-        for c in idle {
-            c.close();
-        }
+        self.close_idle();
     }
 }
 
@@ -673,5 +776,69 @@ impl Lease for RedisLease {
             )
             .map(drop)
             .map_err(RedisError::text)
+    }
+}
+
+/// A Redis client of [`acme.shared_storage`'s kind](akit_config::RedisStorage) (I62), for what
+/// else keeps state in Redis: the BitTorrent tracker's shared store (I159). Its calls wait for
+/// their replies on the caller's thread, never an I/O thread (rule 1): call them from a thread
+/// of the caller's own, or the logical pool's. At most [`REDIS_CONNS`] connections, made on an
+/// akio engine of the client's own, each call within its deadline and the client's timeout.
+pub struct RedisClient(Arc<Redis>);
+
+impl std::fmt::Debug for RedisClient {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RedisClient")
+            .field("address", &self.0.opts.address)
+            .finish_non_exhaustive()
+    }
+}
+
+impl RedisClient {
+    /// A client of `c`, its TLS files read now; each connection made within `timeout`. It
+    /// connects at its first call.
+    ///
+    /// # Errors
+    ///
+    /// A TLS file that does not read, or an engine that does not start.
+    pub fn new(c: &RedisStorage, timeout: Duration) -> Result<RedisClient, String> {
+        Redis::new(c, timeout).map(|r| RedisClient(Arc::new(r)))
+    }
+
+    /// Sends a command and waits for its reply, until `deadline`.
+    ///
+    /// # Errors
+    ///
+    /// An error Redis answered with ([`RedisError::Answered`]), or one of the connection's.
+    pub fn run(&self, args: &[&[u8]], deadline: Instant) -> Result<Reply, RedisError> {
+        self.0.run(args, deadline)
+    }
+
+    /// Sends `cmds` (each its arguments) at once on one connection and waits for their replies,
+    /// in order, until `deadline`; an error Redis answers a command with is its
+    /// [`Reply::Error`]. Each reply is at most a value's size, `MAX_VALUE_BYTES`, with arrays
+    /// two deep at most of `MAX_KEYS` items.
+    ///
+    /// # Errors
+    ///
+    /// One of the connection's: it is closed, and the replies read are lost.
+    pub fn pipeline(
+        &self,
+        cmds: &[Vec<Vec<u8>>],
+        deadline: Instant,
+    ) -> Result<Vec<Reply>, RedisError> {
+        self.0.pipeline(cmds, deadline)
+    }
+
+    /// Closes the connections idle; a call later makes new ones.
+    pub fn close(&self) {
+        self.0.close_idle();
+    }
+
+    /// The connections idle, and open or being opened.
+    #[must_use]
+    pub fn counts(&self) -> (usize, usize) {
+        let p = self.0.pool();
+        (p.idle.len(), p.open)
     }
 }

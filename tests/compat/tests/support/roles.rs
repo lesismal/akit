@@ -1322,6 +1322,61 @@ fn bittorrent(out: &mut Vec<(String, String, Read)>) {
     );
     let tw = |m: &str| tracker(&format!("{{{m}}}"));
     console_and_access(out, "bittorrent.tracker", &tw, true);
+    // I159: the store the trackers of several instances share, in Redis.
+    emit(
+        out,
+        "bittorrent.tracker",
+        &|m: &str| tracker(m),
+        &[],
+        vec![f(
+            "store",
+            r#"{"redis": {}}"#,
+            r#"{"redis": {}, "queue": 1}"#,
+        )],
+    );
+    let sw = |m: &str| tracker(&format!(r#"{{"store": {m}}}"#));
+    emit(
+        out,
+        "bittorrent.tracker.store",
+        &sw,
+        &[("redis", "{}".to_owned())],
+        vec![
+            f("redis", "{}", r#"{"db": 1}"#),
+            f("prefix", q("a/"), q("b/")),
+            f("request_timeout", q("1s"), q("2s")),
+            f("refresh", q("1s"), q("2s")),
+            f("queue", "1", "2"),
+            f("cache_torrents", "1", "2"),
+            f("cache_peers", "1", "2"),
+        ],
+    );
+    let rw = |m: &str| tracker(&format!(r#"{{"store": {{"redis": {m}}}}}"#));
+    emit(
+        out,
+        "bittorrent.tracker.store.redis",
+        &rw,
+        &[],
+        vec![
+            f("address", q("10.0.0.1:6379"), q("10.0.0.2:6379")),
+            fx("username", q("a"), q("b"), &[("password_file", r#""p""#)]),
+            f("password_file", q("a"), q("b")),
+            f("db", "1", "2"),
+            f("tls", "true", "false"),
+            fx("ca_file", q("a"), q("b"), &[("tls", "true")]),
+            fx(
+                "cert_file",
+                q("a"),
+                q("b"),
+                &[("tls", "true"), ("key_file", r#""k""#)],
+            ),
+            fx(
+                "key_file",
+                q("a"),
+                q("b"),
+                &[("tls", "true"), ("cert_file", r#""c""#)],
+            ),
+        ],
+    );
 }
 
 /// `media_auth` and `streaming` (I120).

@@ -9,9 +9,19 @@
 //! iteration (the [plan](https://github.com/lesismal/akit/blob/main/docs/dev-plan.md#bittorrent)):
 //! the client's `categories`, `watch_dir`, `url_timeout` and `alt_speed` (I153, I154), its
 //! `access`, connection limits and `disk_queue_bytes` (I154b, akio's A284), `publish` (I156) and
-//! `rss` (I159, [`rss`](BitTorrentRss)); the tracker's `store` (I159).
+//! `rss` (I159, [`rss`](BitTorrentRss)). The tracker's `store` (I159) is [`BitTorrentTrackerStore`].
 
 mod rss;
+mod store;
+
+pub use store::{
+    BitTorrentTrackerStore, DEFAULT_BT_TRACKER_STORE_CACHE_PEERS,
+    DEFAULT_BT_TRACKER_STORE_CACHE_TORRENTS, DEFAULT_BT_TRACKER_STORE_PREFIX,
+    DEFAULT_BT_TRACKER_STORE_QUEUE, DEFAULT_BT_TRACKER_STORE_REFRESH,
+    DEFAULT_BT_TRACKER_STORE_TIMEOUT, MAX_BT_TRACKER_STORE_CACHE_PEERS,
+    MAX_BT_TRACKER_STORE_CACHE_TORRENTS, MAX_BT_TRACKER_STORE_QUEUE, MAX_BT_TRACKER_STORE_TIMEOUT,
+    MIN_BT_TRACKER_STORE_REFRESH,
+};
 
 use std::time::Duration;
 
@@ -753,6 +763,9 @@ pub struct BitTorrentTracker {
     /// `auth` (I159): the `media_auth` policy whose passkeys the tracker takes, which makes it
     /// private; `""` for a public tracker.
     pub auth: String,
+    /// `store` (I159): the store of the swarms the trackers of several instances share; each
+    /// instance's own, in memory, when left out.
+    pub store: Option<BitTorrentTrackerStore>,
 }
 
 impl BitTorrentTracker {
@@ -1176,9 +1189,8 @@ const BT_TRACKER_FIELDS: &[&str] = &[
     "access",
     "console",
     "auth",
+    "store",
 ];
-// The store several instances share (I159).
-const BT_TRACKER_FIT_ONLY: &[&str] = &["store"];
 
 /// Decodes `bittorrent`, with the `media_auth` policy its tracker names (I159), checked once
 /// every file is read.
@@ -1725,7 +1737,8 @@ fn tracker(
             ),
         );
     }
-    o.finish(d, BT_TRACKER_FIELDS, BT_TRACKER_FIT_ONLY);
+    t.store = store::store(d, &mut o, t.interval_or());
+    o.finish(d, BT_TRACKER_FIELDS, &[]);
     Some(t)
 }
 
