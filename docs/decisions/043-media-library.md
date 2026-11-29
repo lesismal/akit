@@ -163,10 +163,12 @@ not supported yet for this track.
     in 200 ms;
   - something to play, once every item failed or the list played out: the library's catalog
     replaced by a scan, a reload, or the schedule's next slot, where fit tries every 5s;
-  - its stream, taken by another publisher or the hub full: the hub's `on_unpublish`, through the
-    channels manager, where fit tries every 5s. A stream slot that frees without a publisher
-    leaving (players waiting for a stream that never came giving up) does not tell it; a reload
-    or the Admin API's start does.
+  - its stream, taken by another publisher or the hub full: the hub's `on_unpublish` and
+    `on_stream_removed`, through the channels manager, where fit tries every 5s. A stream slot that
+    frees without a publisher leaving (players waiting for a stream that never came giving up, or
+    the last player of a stream whose publisher left) tells it too, by `on_stream_removed`
+    (akio's ADR-198, requested as A313; 2026-11-29: until then only a reload or the Admin API's
+    start did).
 
 ## I146: push targets
 

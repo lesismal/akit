@@ -377,10 +377,15 @@ fn srt_with_stream_ids() {
         &format!("#!::r=other/cam,m=publish,s={TOKEN}"),
         RejectReason::FORBIDDEN,
     );
-    rejected(
-        &format!("#!::r=live/cam?token={TOKEN},m=publish"),
-        RejectReason::BAD_REQUEST,
-    );
+    // fit's `r=live/cam?token=T`: the query's token taken, as a plain stream ID's (akio's A265).
+    {
+        let (s, _closed) = dial(&format!("#!::r=live/cam?token={TOKEN},m=publish"));
+        wait_for("a publisher with its token in r='s query connected", || {
+            s.is_connected()
+        });
+        s.close();
+        wait_for("that stream gone", || hub.stream_info("live/cam").is_none());
+    }
     rejected(
         "#!::r=live/cam,m=publish,u=alice,s=nope",
         RejectReason::UNAUTHORIZED,

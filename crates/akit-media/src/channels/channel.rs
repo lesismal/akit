@@ -356,7 +356,7 @@ impl Channel {
 
     /// Makes the channel the publisher of its stream, its tracks to come, and starts playing;
     /// or, when the stream has another publisher or the hub no room, waits until a publisher
-    /// leaves the hub ([`Channel::stream_freed`]), never trying again by a timer.
+    /// or a stream leaves the hub ([`Channel::stream_freed`]), never trying again by a timer.
     fn claim(&self, st: &mut St, now: i64) {
         // Wanted before it is tried, so that a publisher leaving while it is refused is heard.
         self.wants_stream.store(true, SeqCst);
@@ -619,7 +619,7 @@ impl Channel {
         });
     }
 
-    /// A publisher left the hub: a channel waiting for its stream, or for room in the hub,
+    /// A publisher or a stream left the hub: a channel waiting for its stream, or for room in the hub,
     /// claims it, on the channel's clock's thread, since the hub tells of it from wherever the
     /// publisher was closed, a channel's lock held perhaps.
     pub(crate) fn stream_freed(&self) {

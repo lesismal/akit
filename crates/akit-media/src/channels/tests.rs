@@ -158,8 +158,14 @@ fn library_of(key: usize, c: MediaLibrary) -> Arc<Library> {
 /// A hub whose publishers leaving tell the channels manager of `key`, as the role's does, and
 /// the manager on a fake clock, registered under `key`.
 fn manager_of(key: usize, lib: Arc<Library>) -> Rig {
-    let mut hc = HubConfig::default();
+    manager_with(key, lib, HubConfig::default())
+}
+
+/// [`manager_of`], the hub's other settings `hc`; its publishers and streams leaving tell the
+/// manager, as the role's do.
+fn manager_with(key: usize, lib: Arc<Library>, mut hc: HubConfig) -> Rig {
     hc.on_unpublish = Some(unpublish_hook(key));
+    hc.on_stream_removed = Some(unpublish_hook(key));
     let hub = Hub::new(hc);
     let clock = FakeClock::new(t0());
     let m = Arc::new(Manager::new(Options {
@@ -807,6 +813,35 @@ fn stream_taken() {
     r.settle();
     r.run(300 * MS);
     assert_eq!(r.status("tv/taken").state, STATE_PLAYING);
+}
+
+/// The hub full: the channel waits, untimed, and claims its stream once a slot is free, here
+/// freed by players giving up on a path no publisher came to, which no publisher leaving tells
+/// (decision 043; akio's ADR-198).
+#[test]
+fn hub_full_waits_for_a_slot() {
+    let key = KEYS.fetch_add(1, SeqCst);
+    let lib = library_of(key, MediaLibrary::default());
+    lib.wait_status(WAIT, |s| s.scans >= 1 && !s.scanning)
+        .expect("the library's first scan");
+    let mut hc = HubConfig::default();
+    hc.max_streams = 1;
+    let r = manager_with(key, lib, hc);
+    // Players waiting on another path hold the only slot.
+    let (_rec, waiting) = r.play("tv/elsewhere");
+    r.apply(&[ch("tv/full", &["films/bbb"])]);
+    let st = r.status("tv/full");
+    assert!(st.state == STATE_WAITING && !st.error.is_empty(), "{st:?}");
+    // No timer tries again.
+    r.run(10 * SEC);
+    assert_eq!(r.status("tv/full").state, STATE_WAITING);
+    // They give up: no publisher left, the slot is free, the channel claims its stream at once
+    // (its claim dispatched on the channel's clock, due now).
+    waiting.close();
+    r.clock.advance(0);
+    r.settle();
+    r.run(300 * MS);
+    assert_eq!(r.status("tv/full").state, STATE_PLAYING);
 }
 
 /// A load the library's pool refuses waits for room, untimed: once a job leaves the pool's

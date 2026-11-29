@@ -342,8 +342,8 @@ fn ffmpeg_publishes_and_plays() {
         let _ = good.kill();
         let _ = good.wait();
         // RTSP: the token in the URL's query. ffmpeg's SETUP after ANNOUNCE names the track
-        // after the query (`.../live/b?token=T/streamid=0`), which fit takes and akio-media's
-        // RTSP server answers 404 until akio A264: the same command fails on akit for now.
+        // after the query (`.../live/b?token=T/streamid=0`), which fit takes, and akit too since
+        // akio's A264 keeps the query apart from the track's control.
         let mut bad = publish(
             &format!("rtsp://127.0.0.1:{rtsp}/live/b"),
             "rtsp",
@@ -360,14 +360,12 @@ fn ffmpeg_publishes_and_plays() {
             8,
             &["-rtsp_transport", "tcp"],
         );
-        let played = plays(
-            &format!("rtmp://127.0.0.1:{rtmp}/live/b"),
-            &[],
-            Duration::from_secs(if name == "fit" { 20 } else { 5 }),
-        );
-        assert_eq!(
-            played,
-            name == "fit",
+        assert!(
+            plays(
+                &format!("rtmp://127.0.0.1:{rtmp}/live/b"),
+                &[],
+                Duration::from_secs(20)
+            ),
             "{name}: rtmp play of an rtsp stream published with a query token"
         );
         let _ = good.kill();

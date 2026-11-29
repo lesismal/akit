@@ -118,7 +118,7 @@
 | A261 | 接收方的码率上限以 REMB 告知远端发送方，以及按 peer 设置的 ICE consent 超时 | 已进入 akio 的 main 并锁定（自 `d8d51f61` 起，akio 的 ADR-187）：`Peer::set_receive_bitrate_cap`、`RtcConfig::set_ice_timeouts` | 10, 11 | I113 |
 | A263 | akio-media 的 RTMP 服务器：按服务器设置的消息上限，按 fit 的方式告知拒绝（`NetStream.Publish.Unauthorized`、`NetStream.Play.Failed`、重试），订阅成功之后才发播放的状态，从接受连接到推流或播放的期限 | 已进入 akio 的 main，尚未锁定（akio `dfea5468`，ADR-197）：`RtmpConfig::max_message_bytes`、`start_timeout`；钩子的拒绝以 `NetStream.Publish.Unauthorized` / `NetStream.Play.Failed` 应答并带原因；播放的状态在订阅之后发出 | 4, 11, 19 | I122 |
 | A264 | akio-media 的 RTSP 服务器：每个请求（其方法、URL、`Authorization` 和连接的会话）上的钩子，可以答复该请求；DESCRIBE 经过 hub 的播放钩子；为各轨道保留 URL 的查询参数（`Content-Base`），并接受写在轨道控制之前的查询参数（`.../cam?token=T/streamid=0`）；无会话连接的空闲期限 | 已进入 akio 的 main，尚未锁定（akio `d92490d8`，ADR-197）：`RtspConfig::on_request`（`RequestInfo`，在 `credentials` 之后）、DESCRIBE 询问 `on_subscribe`、`Content-Base` 保留查询参数、查询参数之后的轨道 control、`RtspConfig::idle_timeout` | 4, 19 | I122 |
-| A265 | akio-media 的 SRT 服务器：把访问控制语法的 stream ID 中资源的查询参数（`#!::r=live/cam?token=T,m=publish`）与流的路径分开，与普通 stream ID 相同 | 已进入 akio 的 main，尚未锁定（akio `f363d3c4`，ADR-197）：`StreamId::parse` 把 `r=` 的查询参数拆入 `query` | 19 | I122 |
+| A265 | akio-media 的 SRT 服务器：把访问控制语法的 stream ID 中资源的查询参数（`#!::r=live/cam?token=T,m=publish`）与流的路径分开，与普通 stream ID 相同 | 已进入 akio 的 main 并已锁定（自 `575ab8fe` 起；akio `f363d3c4`，ADR-197）：`StreamId::parse` 把 `r=` 的查询参数拆入 `query`；akit 的临时方案（以 `BAD_REQUEST` 拒绝这样的 stream ID）已移除 | 19 | I122 |
 | A266 | akio-media 的 `HttpFlv` 和 `Hls` 在路径前缀下工作，请求路径保持原样；一个 `Hls` 同时提供两种分片格式（`?format=`） | 已进入 akio 的 main，尚未锁定（akio `f904c660`，ADR-197）：`HttpFlvConfig::prefix`、`HlsConfig::prefix`、`HlsConfig::formats` | 13, 19 | I123 |
 | A267 | akio-media 的 WHEP：对没有推流者的流的 offer 保持到推流者出现（在等待期限内，且对保持的数量设上限），推流者离开时观众在等待期限内等下一个推流者 | 已进入 akio 的 main，尚未锁定（akio `a48a423f`，ADR-197）：`WhipConfig::play_wait`、`max_play_waiters`；`RtcMediaConfig::republish_wait` | 10, 11, 19 | I124 |
 | A268 | 绑定在端口 0 的 UDP 监听器上的 `RtcServer`：其 host 候选取监听器实际绑定的端口 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-192；streaming.webrtc（akit-media）和 webrtc.media（akit-webrtc）使用它，端口 0 的监听器把绑定到的端口给候选：探测套接字已移除 | 19 | I124 |
@@ -141,6 +141,7 @@
 | A306 | 由 `akio_http::Service` 回答在进程内构造的请求：用方法、路径、头字段和请求体构造请求来运行其处理器，其回答（或分离后的回答）交给回调 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-194；成员的链接使用它（akit-cluster 的 `linkmember::local_api`、akit-admin 的 `Server::local_call`）：Admin API 在进程内应答链接的调用，转交线程池的 handler 运行在它自己的有界线程池上；回环一跳已移除 | 93 | I139b |
 | A311 | akio-http 为 Go 的 `net/http` 命名的每个状态码给出原因短语：现在 412、428、422、410、416 等发出的是 `Unknown` | 已在 akio 主线并已固定（自 `659417fd` 起）：Go 的 `http.StatusText` 命名的每个状态码都有原因短语，如 `412 Precondition Failed` | — | I163 |
 | A312 | akio-socks 的中继像 `akio::relay::Peer` 一样半关闭（ADR-191 第三阶段）：HTTP/1 CONNECT 的原始隧道（`RawHandler` 增加 `on_eof`）和 SOCKS 会话把一侧的流结束在已中继的数据之后作为 FIN 传给另一侧，另一侧的回复仍会送回 | 已提出；没有功能等待它（隧道仍在第一个流结束时关闭两侧，与之前相同） | 9 | I55, I52 |
+| A313 | 媒体中心告知流的名额已空出：流离开流表后调用的钩子，这样在没有发布者的路径上等待的播放者放弃时，被已满的媒体中心拒绝的发布可以再试 | 已在 akio 主线并已固定（自 `575ab8fe` 起，akio 的 ADR-198）：`HubConfig::on_stream_removed` | 1, 4 | I145 |
 
 ## A1 运行中引擎上的 TCP 监听器
 
@@ -2246,7 +2247,7 @@ URL 的查询参数，因此客户端随后发送的 SETUP 和 PLAY 不带凭据
 
 ## A265 akio-media 的 SRT 服务器：访问控制语法中资源的查询参数
 
-**完成。** 已进入 akio 的 main，尚未锁定（自 `f363d3c4` 起，akio 的 ADR-197）：`StreamId::parse` 把 `r=` 的查询参数拆入 `query`。
+**完成。** 已进入 akio 的 main 并已锁定（自 `575ab8fe` 起；akio `f363d3c4`，akio 的 ADR-197）：`StreamId::parse` 把 `r=` 的查询参数拆入 `query`；akit 以 `BAD_REQUEST` 拒绝这样的 stream ID 的临时方案已移除，改为读取查询参数中的凭据（`streaming.rs` 的 `srt_with_stream_ids`）。
 
 **状态。** 由 I122 提出（2026-11-27）。没有工作等它：akit 以 1400（错误请求）拒绝这样的 stream ID，而不是在带查询参数的路径下
 推流或播放（临时做法记录在[进度](progress.zh-CN.md)中）；token 放在 `s=` 中，或放在普通 stream ID 的查询参数中。
@@ -2739,3 +2740,18 @@ SocksSession` 和 `impl Handler for Upstream` 都没有定义 `on_eof`；`akio-h
 `on_eof` 中调用 `Relay::eof`，受 `RelayConfig::half_close`（或 `ProxyConfig::half_close`）控制。
 
 **akit 如何使用。** forward_proxy 的 CONNECT 和 SOCKS 监听器直接受益；被忽略的测试开始运行。
+## A313 媒体中心告知流的名额已空出
+
+**状态。** 完成：已在 akio 主线并已固定（自 `575ab8fe` 起，2026-11-29，akio 的 ADR-198）：`HubConfig::on_stream_removed`。2026-11-29 提出（决定 043 的未决之处）。
+
+**问题。** akit 的频道向 streaming 角色的媒体中心发布。被已满的媒体中心拒绝（`HubError::Limit`，
+`HubConfig::max_streams`）的频道等待被告知可以再试，从不靠定时器（规则 1 的精神，决定 043；fit 每 5 秒
+重试）。媒体中心会告知发布者离开（`on_unpublish`），但流的名额在没有发布者离开时也会空出：在没有发布者的
+路径上等待的播放者放弃时，以及发布者已离开的流的最后一个播放者离开时，而 `on_unpublish` 触发时名额仍被占用。
+这样的频道只能等重载或 Admin API 的 start。
+
+**建议。** `HubConfig::on_stream_removed: Option<PathHook>`：流离开流表后以路径调用，调用时不持有媒体中心的
+任何锁。
+
+**akit 如何使用。** streaming 角色把它设为与 `on_unpublish` 相同的频道钩子（`channels::unpublish_hook`）：
+每个在等待其流或等待名额的频道都在其时钟线程上重新认领。测试 `channels::tests::hub_full_waits_for_a_slot`。

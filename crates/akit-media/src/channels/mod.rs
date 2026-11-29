@@ -366,8 +366,9 @@ impl Manager {
         c.status().to_value(self.pushes_of(c.name()))
     }
 
-    /// A publisher left the hub (its `on_unpublish`, [`unpublish_hook`]): the channels whose
-    /// stream was taken, or which found the hub full, claim it again then, never by a timer.
+    /// A publisher left the hub (its `on_unpublish`), or a stream left it, its slot free (its
+    /// `on_stream_removed`, akio's ADR-198), both [`unpublish_hook`]: the channels whose stream
+    /// was taken, or which found the hub full, claim it again then, never by a timer.
     pub fn unpublished(&self, _path: &str) {
         for c in self.list() {
             c.stream_freed();
@@ -513,8 +514,9 @@ fn registry() -> &'static Registry {
     &REG
 }
 
-/// The hub's `on_unpublish` hook for the channels of the engine `key`: a publisher leaving the
-/// hub tells its channels manager ([`Manager::unpublished`]).
+/// The hub's `on_unpublish` and `on_stream_removed` hook for the channels of the engine `key`: a
+/// publisher leaving the hub, or a stream leaving it (its slot free), tells its channels manager
+/// ([`Manager::unpublished`]).
 #[must_use]
 pub fn unpublish_hook(key: usize) -> akio_media::hub::PathHook {
     Arc::new(move |path: &str| {

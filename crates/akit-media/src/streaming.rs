@@ -652,8 +652,11 @@ impl Server {
             s.hook(Action::Play, path, info)
         }));
         // A publisher leaving tells the role's channels too: one whose stream was taken, or
-        // which found the hub full, claims it then (I145).
+        // which found the hub full, claims it then (I145). So does a stream leaving the hub,
+        // whose slot is free: players that waited on a path no publisher came to giving up, or
+        // the last player of a stream whose publisher left (akio's ADR-198, akit's A313).
         let channels = crate::channels::unpublish_hook(registry::key(&self.engine));
+        hc.on_stream_removed = Some(Arc::clone(&channels));
         hc.on_unpublish = Some(Arc::new(move |path: &str| {
             akit_observe::info!(Webrtc, "streaming: {path} unpublished");
             channels(path);
@@ -757,12 +760,9 @@ impl Server {
         sc.max_conns = c.conns();
         sc.peer_idle_timeout = c.peer_idle();
         let s = Arc::clone(&self.shared);
+        // fit's syntax `r=live/cam?token=T` names live/cam, its query's credentials taken, as a
+        // plain stream ID's (akio's A265 splits the query off).
         sc.on_connect = Some(Arc::new(move |_r: &Request, id: &StreamId| {
-            // fit's syntax `r=live/cam?token=T` is not akio-media's: its resource would name
-            // another stream (akio A265).
-            if id.query.is_empty() && id.resource.contains('?') {
-                return Err(RejectReason::BAD_REQUEST);
-            }
             let (a, c) = srt_credentials(id);
             match s.check(SRT, a, &id.resource, &c) {
                 Ok(()) => Ok(()),

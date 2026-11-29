@@ -60,6 +60,13 @@
   proxy 在发起调用的 goroutine 里处理应答，在读循环里处理 notify），它会覆盖更新的列表，proxy 直到下一次
   变化之前都不知道这个 node。像 akit 的 `HubState::new` 那样让 hub 的列表从 1 开始计数即可修复；这里没有
   修改 fit，这个发现交由 fit 处理。
+- 被已满的媒体中心拒绝的频道，在任何流的名额空出时都会重新认领其流（决定 043 的未决之处）：streaming 角色的
+  媒体中心在流离开时（`on_stream_removed`，akio 的 ADR-198，即请求 A313）和发布者离开时一样通知频道；此前，
+  在没有发布者的路径上等待的播放者放弃、或发布者已离开的流的最后一个播放者离开时空出的名额不会通知任何东西，
+  频道只能等重载或 Admin API 的 start。akio 固定在 `575ab8fe`，其中也包含 akio 的 ADR-196 和 ADR-197（A263–A267、A283–A288、A295、A297、A298），它们在 akit 一侧的工作属于各自的迭代。测试 `channels::tests::hub_full_waits_for_a_slot`
+  （没有这个钩子时失败）。
+- 有了这个固定版本，A265 的临时方案也去掉了：SRT stream ID `#!::r=live/cam?token=T,m=publish` 原先在 akio 把查询参数当作路径的一部分时被 akit 以 `BAD_REQUEST` 拒绝，现在像 fit 一样以查询参数中的 token 发布 `live/cam`（`streaming.rs` 的 `srt_with_stream_ids`）。
+- A264 也随之生效：URL 查询参数中带 token 发布的 RTSP 流（ffmpeg 的 SETUP 以查询参数命名轨道）可以播放，与 fit 相同；`crates/akit/tests/media.rs` 的 `ffmpeg_publishes_and_plays` 原先断言两者的差异，现在断言与 fit 相同。
 
 ### 2026-11-29：I169，助手 X：跨集群
 

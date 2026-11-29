@@ -119,7 +119,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A261 | A receiver's bitrate cap told to the remote sender as REMB, and the ICE consent timeout set per peer | on akio's main and pinned (since `d8d51f61`, akio's ADR-187): `Peer::set_receive_bitrate_cap`, `RtcConfig::set_ice_timeouts` | 10, 11 | I113 |
 | A263 | akio-media's RTMP server: a message bound set per server, a refusal told as fit's (`NetStream.Publish.Unauthorized`, `NetStream.Play.Failed`, a retry), the play's statuses after its subscription, a deadline from accept to publish or play | on akio's main, not pinned yet (akio `dfea5468`, ADR-197): `RtmpConfig::max_message_bytes`, `start_timeout`; hook refusals answered `NetStream.Publish.Unauthorized` / `NetStream.Play.Failed` with the reason; a play's statuses after its subscription | 4, 11, 19 | I122 |
 | A264 | akio-media's RTSP server: a hook on each request (its method, URL, `Authorization` and the connection's session) that may answer it; DESCRIBE asked of the hub's play hook; a URL's query kept for the tracks (`Content-Base`) and taken before a track's control (`.../cam?token=T/streamid=0`); an idle deadline for a connection without a session | on akio's main, not pinned yet (akio `d92490d8`, ADR-197): `RtspConfig::on_request` (`RequestInfo`, after `credentials`), DESCRIBE asked of `on_subscribe`, `Content-Base` keeping the query, a track control after the query, `RtspConfig::idle_timeout` | 4, 19 | I122 |
-| A265 | akio-media's SRT server: the query of an access control stream ID's resource (`#!::r=live/cam?token=T,m=publish`) split from the stream's path, as of a plain one | on akio's main, not pinned yet (akio `f363d3c4`, ADR-197): `StreamId::parse` splits `r=`'s query into `query` | 19 | I122 |
+| A265 | akio-media's SRT server: the query of an access control stream ID's resource (`#!::r=live/cam?token=T,m=publish`) split from the stream's path, as of a plain one | on akio's main and pinned (since `575ab8fe`; akio `f363d3c4`, ADR-197): `StreamId::parse` splits `r=`'s query into `query`; akit's stopgap (such a stream ID refused `BAD_REQUEST`) removed | 19 | I122 |
 | A266 | akio-media's `HttpFlv` and `Hls` under a path prefix, the request's path left as it came; one `Hls` serving both segment formats (`?format=`) | on akio's main, not pinned yet (akio `f904c660`, ADR-197): `HttpFlvConfig::prefix`, `HlsConfig::prefix`, `HlsConfig::formats` | 13, 19 | I123 |
 | A267 | akio-media's WHEP: an offer for a stream with no publisher held until one comes, within a wait (and a bound on those held), and a viewer whose publisher leaves kept for the next one within a wait | on akio's main, not pinned yet (akio `a48a423f`, ADR-197): `WhipConfig::play_wait`, `max_play_waiters`; `RtcMediaConfig::republish_wait` | 10, 11, 19 | I124 |
 | A268 | An `RtcServer` on a UDP listener bound to port 0: its host candidates taking the port the listener bound | on akio's main and pinned (since `14866da8`), akio's ADR-192; used by streaming.webrtc (akit-media) and webrtc.media (akit-webrtc), whose port-0 listeners give their candidates the port they bound: the probe sockets are gone | 19 | I124 |
@@ -142,6 +142,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A306 | A request made in process answered by an `akio_http::Service`: its handler run with a request built from a method, a path, header fields and a body, its answer (or its detached one) given to a callback | on akio's main and pinned (since `14866da8`), akio's ADR-194; used by a member's link (akit-cluster's `linkmember::local_api`, akit-admin's `Server::local_call`): the Admin API answers the link's calls in process, its pool-detaching handlers on a bounded pool of its own; the loopback hop is gone | 93 | I139b |
 | A311 | akio-http's reason phrases for every status Go's `net/http` names: today 412, 428, 422, 410, 416 and others go out as `Unknown` | on akio's main and pinned (since `659417fd`): every status Go's `http.StatusText` names has its phrase, as `412 Precondition Failed` | — | I163 |
 | A312 | akio-socks's relays half-close as `akio::relay::Peer` does (ADR-191 phase 3): HTTP/1 CONNECT's raw tunnel (`RawHandler` gaining `on_eof`) and SOCKS sessions pass a side's end of stream on as a FIN after what was relayed, the other side's reply still coming back | requested; nothing waits for it (a tunnel closes both sides at the first end of stream, as before) | 9 | I55, I52 |
+| A313 | The hub tells when a stream's slot is free: a hook called once a stream leaves the hub's table, so that a publish the full hub refused can go ahead when players that waited on a path no publisher came to give up | on akio's main and pinned (since `575ab8fe`, akio's ADR-198): `HubConfig::on_stream_removed` | 1, 4 | I145 |
 
 ## A1 TCP listeners on a running engine
 
@@ -2796,7 +2797,7 @@ default `akit`, decision 037) and `idle_timeout` read.
 
 ## A265 akio-media's SRT server: a resource's query in the access control syntax
 
-**Done.** On akio's main, not pinned yet (since `f363d3c4`, akio's ADR-197): `StreamId::parse` splits `r=`'s query into `query`.
+**Done.** On akio's main and pinned (since `575ab8fe`; akio `f363d3c4`, akio's ADR-197): `StreamId::parse` splits `r=`'s query into `query`; akit's stopgap, which refused such a stream ID `BAD_REQUEST`, is removed and the query's credentials taken (`streaming.rs` `srt_with_stream_ids`).
 
 **Status.** Requested by I122 (2026-11-27). Nothing waits for it: akit refuses such a stream ID
 with 1400 (a bad request) rather than publish or play it under a path holding the query (a stopgap
@@ -3440,3 +3441,21 @@ session and upstream calling `Relay::eof` from their `on_eof`, under `RelayConfi
 
 **How akit would use it.** forward_proxy's CONNECT and the SOCKS listeners take it as is; the
 ignored test runs.
+## A313 The hub tells when a stream's slot is free
+
+**Status.** Done: on akio's main and pinned (since `575ab8fe`, 2026-11-29, akio's ADR-198): `HubConfig::on_stream_removed`. Requested 2026-11-29 (decision 043's open point).
+
+**Problem.** akit's channels publish into the streaming role's hub. A channel the full hub refused
+(`HubError::Limit`, `HubConfig::max_streams`) waits to be told it may try again, never on a timer
+(rule 1's spirit, decision 043; fit tries every 5 s). The hub tells of a publisher leaving
+(`on_unpublish`), but a stream's slot is also freed, with no publisher leaving, when players that
+waited on a path no publisher came to give up, and when the last player of a stream whose
+publisher left goes: `on_unpublish` came while the slot was still held. Such a channel waited for
+a reload or the Admin API's start.
+
+**Suggestion.** `HubConfig::on_stream_removed: Option<PathHook>`, called with the path once a
+stream leaves the hub's table, with none of the hub's locks held.
+
+**How akit uses it.** The streaming role sets it to the same channels hook as `on_unpublish`
+(`channels::unpublish_hook`): every channel waiting for its stream or for room claims it on its
+clock's thread. Test `channels::tests::hub_full_waits_for_a_slot`.

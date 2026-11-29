@@ -74,6 +74,20 @@ done and where the work differs from the plan.
   call's answer on the calling goroutine, a notify on its read loop), overwrites the newer list,
   and the proxy does not know the node until the next change. Counting the hub's lists from 1,
   as akit's `HubState::new` does, fixes it; fit is not changed here, the finding is fit's to take.
+- A channel the full hub refused claims its stream once any stream's slot is free (decision
+  043's open point): the streaming role's hub tells the channels when a stream leaves it
+  (`on_stream_removed`, akio's ADR-198, requested as A313) as when a publisher leaves; before,
+  a slot freed by players giving up on a path no publisher came to, or by the last player of a
+  stream whose publisher had left, told nothing, and the channel waited for a reload or the
+  Admin API's start. akio pinned at `575ab8fe`, which also carries akio's ADR-196 and ADR-197
+  (A263–A267, A283–A288, A295, A297, A298), whose akit sides are their own iterations'. Test
+  `channels::tests::hub_full_waits_for_a_slot` (it fails without the hook).
+- With that pin, A265's stopgap goes: an SRT stream ID `#!::r=live/cam?token=T,m=publish`, which
+  akit refused `BAD_REQUEST` while akio took the query for part of the path, publishes `live/cam`
+  with the query's token, as fit does (`streaming.rs` `srt_with_stream_ids`).
+- A264 with it: an RTSP stream published with its token in the URL's query (ffmpeg's SETUP names
+  the track after the query) is played, as fit's is; `crates/akit/tests/media.rs`
+  `ffmpeg_publishes_and_plays` asserted the difference and now asserts the same as fit.
 
 ### 2026-11-29: I169, the assistant X: across a cluster
 
