@@ -145,9 +145,9 @@
 | A326 | akio-regex 读取 Go 的 RE2 语法中它尚不支持的部分：Unicode 类（`\p{Han}`、`\pL`、`\P{...}`）、方括号中的 POSIX 类（`[[:alpha:]]`）、`\Q...\E` 和八进制转义 | 已在 akio 的 main 并已固定（自 `2c175238` 起），akio 的 ADR-200：Go 的 Unicode 类（Unicode 16.0）、POSIX 类、`\Q...\E` 和八进制转义；含这些语法的 RSS 规则 `re:` 模式能够加载 | 19 | I159 |
 | A327 | 在 `InstancePool` 的单个任务运行时停止它：`submit` 返回的句柄（或任务的预算在池的中断之外再接受一个中断），只中断这一次调用，就像关闭池会中断所有调用一样 | 已请求（2026-11-29） | 1, 10 | I172 |
 | A328 | 在已建立的连接上开始 TLS 握手（STARTTLS），客户端一侧，服务端一侧若顺带可得也要：握手前明文交换的字节仍归调用方，握手后连接的处理器像在 `Tls::client` 下一样收发明文 | 已在 akio 的 main 上并已固定（自 `1174dbf2` 起，akio 的 ADR-201）：`akio_tls::BlockingTls` 是基于调用方阻塞传输的 TLS 客户端，以其备选方案满足本请求；`akit-sync-net` 的 `Io` 就是这一传输 | 1, 15, 21 | I179, I184, I190, I191, I203, I206 |
-| A329 | 用 OAEP（SHA-1 和 SHA-256，MGF1 用同一散列）以从 SPKI DER 或 PEM 读出的公钥做 RSA 加密 | 已在 akio 的 main（自 `476a6c28` 起），akio 的 ADR-203：`rsa::PublicKey::encrypt_oaep(hash, msg, label)` 和 `max_oaep_len`、`rsa::PublicKey::from_pem`（`PUBLIC KEY` 或 `RSA PUBLIC KEY`）和 `from_spki_der`、`rsa::PrivateKey::decrypt_oaep`；akit 尚未移动固定版本 | 15, 21 | I179 |
+| A329 | 用 OAEP（SHA-1 和 SHA-256，MGF1 用同一散列）以从 SPKI DER 或 PEM 读出的公钥做 RSA 加密 | 已在 akio 的 main（自 `476a6c28` 起），akio 的 ADR-203：`rsa::PublicKey::encrypt_oaep(hash, msg, label)` 和 `max_oaep_len`、`rsa::PublicKey::from_pem`（`PUBLIC KEY` 或 `RSA PUBLIC KEY`）和 `from_spki_der`、`rsa::PrivateKey::decrypt_oaep`；已固定（自 `476a6c28` 起），由 akit-sync-mysql 的 `caching_sha2_password` 和 `sha256_password` 在无 TLS 时的完整认证使用 | 15, 21 | I179 |
 | A330 | LZ4（帧格式和块格式、xxHash32）与 Snappy（原始格式和 xerial 的分帧）编解码：压缩，以及有界的解压 | 已在 akio 的 main（自 `0ef477b1` 起），akio 的 ADR-204：`akio_lz4::{compress_frame, decompress_frame, compress_block, decompress_block, compress_block_bound, xxh32}` 和 `akio_snappy::{compress, decompress, decompressed_len, compress_xerial, decompress_any}`，每个解码器在分配前按上限检查；akit 的固定版本尚未移动 | 7, 21 | I191, I204 |
-| A331 | akio-crypto 中的 MD4（RFC 1320），用于 NTLM 的 NT 散列 | 已在 akio 的 main（自 `b59aedfa` 起），akio 的 ADR-202；随使用它的 I206b 固定 | 21 | I206b |
+| A331 | akio-crypto 中的 MD4（RFC 1320），用于 NTLM 的 NT 散列 | 已在 akio 的 main（自 `b59aedfa` 起），akio 的 ADR-202；已固定（自 `476a6c28` 起，与 A329 一起）；由 I206b 使用 | 21 | I206b |
 | A314 | 设置和读取套接字的缓冲区大小（akio-sys）：安全地设置 `SO_SNDBUF` 和 `SO_RCVBUF`，让 akit 中对端停止读取的测试固定自己的套接字，而不依赖主机的 TCP 自动调整 | 已在 akio 主线并已固定（自 `a7ef6314` 起）：`akio_sys::set_buffer_sizes` 和 `akio_sys::buffer_sizes`；对端停滞的测试把自己的套接字固定为 64 KiB（`crates/akit-listener/tests/support/stall.rs`） | 14, 18 | — |
 
 ## A1 运行中引擎上的 TCP 监听器
@@ -2878,6 +2878,10 @@ FnOnce(Result<TlsInfo, Error>))`，用在其处理器已消费完明文字节的
 调用它，然后以加密方式继续握手的包，`verify-full` 指名的服务端由 akio-x509 检查；其他连接器同理。
 
 ## A329 用 OAEP 做 RSA 加密
+
+**已完成。** 自 `476a6c28` 起已固定：akit-sync-mysql 的 `caching_sha2_password` 和 `sha256_password` 用服务端的公钥
+（给定的，或在允许时向服务端要来的）以 `encrypt_oaep(Sha1, ..)` 加密密码，与 fit 相同；无 TLS 时拒绝它们的临时
+措施已移除。
 
 **状态。** akit 为 I179（MySQL 客户端）请求（2026-11-30）。**已在 akio 的 main**（自 `476a6c28` 起），akio 的 ADR-203：`rsa::PublicKey::encrypt_oaep(hash, msg, label)` 和 `max_oaep_len`、
 `rsa::PublicKey::from_pem`（`PUBLIC KEY` 或 `RSA PUBLIC KEY`）和 `from_spki_der`、`rsa::PrivateKey::decrypt_oaep`（任意 `HashAlg`，MGF1 使用同一散列；与 Go 的 `rsa.EncryptOAEP` 逐字节对照，并通过 Wycheproof 的 OAEP 向量）。

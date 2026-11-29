@@ -146,9 +146,9 @@ first; its status here records the branch, then the akio commit akit pins.
 | A326 | akio-regex reads what Go's RE2 syntax has beyond it: Unicode classes (`\p{Han}`, `\pL`, `\P{...}`), POSIX classes in brackets (`[[:alpha:]]`), `\Q...\E` and octal escapes | on akio's main and pinned (since `2c175238`), akio's ADR-200: Go's Unicode classes (Unicode 16.0), POSIX classes, `\Q...\E` and octal escapes; an RSS rule's `re:` pattern with them loads | 19 | I159 |
 | A327 | One job of an `InstancePool` stopped while it runs: a handle `submit` returns (or an interrupt the job's budget takes besides the pool's) that interrupts that call alone, as closing the pool interrupts them all | requested (2026-11-29) | 1, 10 | I172 |
 | A328 | A TLS handshake begun on an established connection (STARTTLS), client side, and server side if it falls out: the bytes exchanged in clear before it stay the caller's, and after it the connection's handler sends and receives plaintext as under `Tls::client` | on akio's main and pinned (since `1174dbf2`, akio's ADR-201): `akio_tls::BlockingTls`, a TLS client over the caller's blocking transport, answers it as its alternative; `akit-sync-net`'s `Io` is that transport | 1, 15, 21 | I179, I184, I190, I191, I203, I206 |
-| A329 | RSA encryption with OAEP (SHA-1 and SHA-256, MGF1 of the same hash) of a public key read from SPKI DER or PEM | on akio's main (since `476a6c28`), akio's ADR-203: `rsa::PublicKey::encrypt_oaep(hash, msg, label)` and `max_oaep_len`, `rsa::PublicKey::from_pem` (`PUBLIC KEY` or `RSA PUBLIC KEY`) and `from_spki_der`, `rsa::PrivateKey::decrypt_oaep`; akit's pin not moved yet | 15, 21 | I179 |
+| A329 | RSA encryption with OAEP (SHA-1 and SHA-256, MGF1 of the same hash) of a public key read from SPKI DER or PEM | on akio's main (since `476a6c28`), akio's ADR-203: `rsa::PublicKey::encrypt_oaep(hash, msg, label)` and `max_oaep_len`, `rsa::PublicKey::from_pem` (`PUBLIC KEY` or `RSA PUBLIC KEY`) and `from_spki_der`, `rsa::PrivateKey::decrypt_oaep`; pinned (since `476a6c28`), used by akit-sync-mysql's `caching_sha2_password` and `sha256_password` full authentication without TLS | 15, 21 | I179 |
 | A330 | LZ4 (frame and block formats, xxHash32) and Snappy (raw and xerial's framing) codecs, compression and bounded decompression | on akio's main (since `0ef477b1`), akio's ADR-204: `akio_lz4::{compress_frame, decompress_frame, compress_block, decompress_block, compress_block_bound, xxh32}` and `akio_snappy::{compress, decompress, decompressed_len, compress_xerial, decompress_any}`, every decoder bounded by its limit before it allocates; akit's pin not moved yet | 7, 21 | I191, I204 |
-| A331 | MD4 (RFC 1320) in akio-crypto, for NTLM's NT hash | on akio's main (since `b59aedfa`), akio's ADR-202; pinned with I206b, which uses it | 21 | I206b |
+| A331 | MD4 (RFC 1320) in akio-crypto, for NTLM's NT hash | on akio's main (since `b59aedfa`), akio's ADR-202; pinned (since `476a6c28`, with A329); used by I206b | 21 | I206b |
 | A314 | A socket's buffer sizes set and read (akio-sys): `SO_SNDBUF` and `SO_RCVBUF`, safely, so that akit's tests of a peer that stops reading pin their own sockets instead of depending on the host's TCP autotuning | on akio's main and pinned (since `a7ef6314`): `akio_sys::set_buffer_sizes` and `akio_sys::buffer_sizes`; the stalled-peer tests pin their sockets to 64 KiB (`crates/akit-listener/tests/support/stall.rs`) | 14, 18 | — |
 
 ## A1 TCP listeners on a running engine
@@ -3596,6 +3596,10 @@ clients send their `SSLRequest`, call it, and go on with the handshake's packets
 `verify-full` naming the server checked by akio-x509; the other connectors alike.
 
 ## A329 RSA encryption with OAEP
+
+**Done.** Pinned since `476a6c28`: akit-sync-mysql's `caching_sha2_password` and `sha256_password`
+encrypt the password with the server's key (given, or asked of it when allowed) by
+`encrypt_oaep(Sha1, ..)`, as fit's; the stopgap that refused them without TLS is gone.
 
 **Status.** Requested by akit (2026-11-30) for I179 (the MySQL client). **On akio's main** since
 `476a6c28`, akio's ADR-203: `rsa::PublicKey::encrypt_oaep(hash, msg, label)` and `max_oaep_len`, `rsa::PublicKey::from_pem` (`PUBLIC KEY` or `RSA PUBLIC KEY`) and `from_spki_der`, `rsa::PrivateKey::decrypt_oaep` (any `HashAlg`, MGF1 over the same hash; checked
