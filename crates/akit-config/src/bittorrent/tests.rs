@@ -712,6 +712,12 @@ fn title_patterns() {
     // \d is ASCII, as Go's.
     assert!(!title_pattern(r"re:^\d$").unwrap().is_match("٢"));
     assert!(title_pattern("re:(").is_err());
+    // Go's Unicode and POSIX classes and \Q...\E (akio's A326); an unknown class is refused.
+    let h = title_pattern(r"re:\p{Han}{2}").unwrap();
+    assert!(h.is_match("[字幕组] 进击的巨人 S04") && !h.is_match("Shingeki S04"));
+    let q = title_pattern(r"re:^[[:alpha:]]+ \Q[1080p]\E$").unwrap();
+    assert!(q.is_match("Show [1080P]") && !q.is_match("Show 1080p"));
+    assert!(title_pattern(r"re:\p{Foo}").is_err());
     // The newline: a glob's * crosses it ((?s)), as fit's.
     assert!(title_pattern("a*b").unwrap().is_match("a\nb"));
 }

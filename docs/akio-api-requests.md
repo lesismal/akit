@@ -143,7 +143,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A312 | akio-socks's relays half-close as `akio::relay::Peer` does (ADR-191 phase 3): HTTP/1 CONNECT's raw tunnel (`RawHandler` gaining `on_eof`) and SOCKS sessions pass a side's end of stream on as a FIN after what was relayed, the other side's reply still coming back | on akio's main and pinned (since `ddeac74c`), akio's ADR-191 ("Tunnels pass the half-close on"): `RawHandler::on_eof`, akio-socks's CONNECT tunnel, SOCKS sessions and upstreams call `Relay::eof` under `ProxyConfig::half_close` / `Socks::half_close` (default `true`); forward_proxy's CONNECT and the SOCKS listeners take it as is, and `half_closed_client_gets_the_reply` runs | 9 | I55, I52 |
 | A320 | A torrent's sequential download, and the bytes of each file it has (fib's `SetSequential`, `File.BytesCompleted`) | on akio's main and pinned (since `9b58364a`), akio's ADR-199; used by the client role: `sequential` on an add and a PATCH, kept in `torrents.json`, its 501 gone; each file's `completed` from `Torrent::file_progress` | 1 | I157 |
 | A313 | The hub tells when a stream's slot is free: a hook called once a stream leaves the hub's table, so that a publish the full hub refused can go ahead when players that waited on a path no publisher came to give up | on akio's main and pinned (since `575ab8fe`, akio's ADR-198): `HubConfig::on_stream_removed` | 1, 4 | I145 |
-| A326 | akio-regex reads what Go's RE2 syntax has beyond it: Unicode classes (`\p{Han}`, `\pL`, `\P{...}`), POSIX classes in brackets (`[[:alpha:]]`), `\Q...\E` and octal escapes | requested (2026-11-29) | 19 | I159 |
+| A326 | akio-regex reads what Go's RE2 syntax has beyond it: Unicode classes (`\p{Han}`, `\pL`, `\P{...}`), POSIX classes in brackets (`[[:alpha:]]`), `\Q...\E` and octal escapes | on akio's main and pinned (since `2c175238`), akio's ADR-200: Go's Unicode classes (Unicode 16.0), POSIX classes, `\Q...\E` and octal escapes; an RSS rule's `re:` pattern with them loads | 19 | I159 |
 | A327 | One job of an `InstancePool` stopped while it runs: a handle `submit` returns (or an interrupt the job's budget takes besides the pool's) that interrupts that call alone, as closing the pool interrupts them all | requested (2026-11-29) | 1, 10 | I172 |
 | A314 | A socket's buffer sizes set and read (akio-sys): `SO_SNDBUF` and `SO_RCVBUF`, safely, so that akit's tests of a peer that stops reading pin their own sockets instead of depending on the host's TCP autotuning | on akio's main and pinned (since `a7ef6314`): `akio_sys::set_buffer_sizes` and `akio_sys::buffer_sizes`; the stalled-peer tests pin their sockets to 64 KiB (`crates/akit-listener/tests/support/stall.rs`) | 14, 18 | — |
 
@@ -3505,9 +3505,9 @@ sockets may hold by the autotuning ceilings read from `/proc/sys/net/ipv4/tcp_wm
 
 **How akit would use it.** The Admin API's `sequential` on an add and a PATCH, kept in `torrents.json` as fit keeps it, and `/bittorrent/torrents/{id}/files`' `completed` for every file.
 
-**Status.** Requested by akit (2026-11-29) for I159. Until then a `bittorrent.client.rss` rule's
-`re:` pattern that uses one of them is refused when the config is loaded, with akio-regex's
-"unsupported escape" or "nested and POSIX classes are not supported", where fit compiles it.
+## A326 Go's regular expression syntax in akio-regex: Unicode and POSIX classes, `\Q...\E`
+
+**Status.** Requested by akit (2026-11-29) for I159. **Done.** On akio's main and pinned (since `2c175238`), akio's ADR-200: `\p{Name}`, `\pL`, `\P{...}` and `\p{^...}` with Go's names and name matching (the general categories and their aliases, the scripts by the Script property, `Any`, `ASCII`, `Assigned`; under `(?i)` folded, then negated), Go's 14 POSIX classes in brackets with their ASCII meaning, `\Q...\E` and octal escapes (`\0`, two or three digits; a lone `\1`–`\7` is still refused as a backreference), with tests whose expectations Go 1.27 printed and the differential fuzz targets extended. The Unicode data is 16.0 where Go 1.27 has 17.0. `is_match` on the patterns akio's log filter and router use runs as before (same-run A/B, 0.925–1.023×). Used by akit (2026-11-30): a `re:` pattern with them loads, as fit's does.
 
 **Problem.** fit's RSS rules (`patterns`, `exclude`) take Go regular expressions after `re:`
 (`config.TitlePattern`, `regexp.Compile("(?i)" + re)`). Go's RE2 syntax has Unicode classes
@@ -3528,8 +3528,6 @@ case folding), POSIX classes in a bracket class with their ASCII meaning as Go's
 
 **How akit would use it.** `akit_config::bittorrent::title_pattern` compiles a rule's `re:` pattern
 as it does now: every pattern fit takes would load, and the refusal named in the reference goes.
-
-## A326 Go's regular expression syntax in akio-regex: Unicode and POSIX classes, `\Q...\E`
 
 ## A327 One job of an instance pool stopped while it runs
 

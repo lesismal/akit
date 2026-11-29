@@ -172,8 +172,8 @@
 - 订阅源不用 XML crate 读取：`client::rss::xml` 是一个有界的拉取式读取器，读取 fit 的 `encoding/xml` 以非严格模式
   读取的内容（按本地名称的元素和属性，文本和 CDATA，跳过注释、处理指令和 doctype，XML 和 HTML 4 的实体及字符
   引用，按 fit 的 `charsetReader` 读取 UTF-8 和 ISO-8859-1，嵌套最多 256 层，每个元素最多 256 个属性）；按 fit 的
-  `rss_parse.go` 读取 RSS 2.0、RSS 1.0 和 Atom。模式和剧集在 `akio-regex` 上以 Go 的 ASCII 类运行；含 Unicode
-  类、POSIX 类或 `\Q...\E`（akio-regex 不读取）的模式在加载配置时被拒绝（akio 的 A326）。
+  `rss_parse.go` 读取 RSS 2.0、RSS 1.0 和 Atom。模式和剧集在 `akio-regex` 上以 Go 的 ASCII 类运行；自 akio
+  `2c175238` 起按 Go 的方式读取 Unicode 类、POSIX 类和 `\Q...\E`（akio 的 A326）。
 - Admin API 的 `GET /bittorrent/rss`、`GET /bittorrent/rss/items`（`feed`、`outcome`、`limit`）、
   `POST /bittorrent/rss/feeds/{name}/poll`（轮询中返回 409）以及 `PUT /bittorrent/rss/feeds/{name}` 和
   `/rules/{name}`（`{"enabled": true | false | null}`），在 akio 的逻辑池上运行，同 fit 的 `admin/btrss.go`；事件

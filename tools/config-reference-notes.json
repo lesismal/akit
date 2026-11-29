@@ -343,12 +343,12 @@
       "zh": "从 I149 起读取：临时文件是 akit 的 `.akit-upload-<id>.part` 和 `.json`（决定 037）；fit 的 `.fit-upload-*` 文件不会被接管，也不会被改动。"
     },
     "bittorrent.client.rss.rules[].patterns": {
-      "en": "A pattern after `re:` is compiled by akio's regular expressions (`akio-regex`, linear in the title), Go's syntax with Go's ASCII `\\d`, `\\w` and `\\b`, but not Unicode classes (`\\p{Han}`), POSIX classes (`[[:alpha:]]`) or `\\Q...\\E`, which are refused when the config is loaded (akio's A326).",
-      "zh": "`re:` 之后的模式由 akio 的正则表达式（`akio-regex`，耗时与标题长度成线性）编译，语法与 Go 相同，`\\d`、`\\w` 和 `\\b` 与 Go 一样只匹配 ASCII，但不支持 Unicode 类（`\\p{Han}`）、POSIX 类（`[[:alpha:]]`）和 `\\Q...\\E`，加载配置时会被拒绝（akio 的 A326）。"
+      "en": "A pattern after `re:` is compiled by akio's regular expressions (`akio-regex`, linear in the title), Go's syntax with Go's ASCII `\\d`, `\\w` and `\\b`, Unicode classes (`\\p{Han}`), POSIX classes (`[[:alpha:]]`) and `\\Q...\\E` (akio's A326); the Unicode data is 16.0, where Go 1.27 has 17.0.",
+      "zh": "`re:` 之后的模式由 akio 的正则表达式（`akio-regex`，耗时与标题长度成线性）编译，语法与 Go 相同，`\\d`、`\\w` 和 `\\b` 与 Go 一样只匹配 ASCII，支持 Unicode 类（`\\p{Han}`）、POSIX 类（`[[:alpha:]]`）和 `\\Q...\\E`（akio 的 A326）；Unicode 数据为 16.0 版，Go 1.27 为 17.0 版。"
     },
     "bittorrent.client.rss.rules[].exclude": {
-      "en": "As `patterns`: `re:` takes akio's regular expressions, without Unicode or POSIX classes (akio's A326).",
-      "zh": "与 `patterns` 相同：`re:` 使用 akio 的正则表达式，不支持 Unicode 类和 POSIX 类（akio 的 A326）。"
+      "en": "As `patterns`: `re:` takes akio's regular expressions, Go's syntax (akio's A326).",
+      "zh": "与 `patterns` 相同：`re:` 使用 akio 的正则表达式，语法与 Go 相同（akio 的 A326）。"
     },
     "sync.pipelines[].transforms[]<wasm>.params.instances": {
       "en": "akit makes the instances when the transform loads, each initialized, rather than as they are needed (akio-wasm's pool), and again after a call that failed.",

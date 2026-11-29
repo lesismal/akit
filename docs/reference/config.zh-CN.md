@@ -3372,8 +3372,8 @@ HTTP 经由处理器为 `bt_tracker` 的路由，UDP 在其自己的 `listen` �
 角色（I150）；`akit run` 从 I151 起运行 tracker，从 I152 起运行客户端，从 I153 起支持分类、
 `watch_dir`、.torrent URL、队列和磁盘检查。后续迭代才运行的内容以"尚不支持"拒绝：客户端的
 分类的 `media_library`。客户端的 RSS 自动下载（`rss`）从 I159 起运行：订阅源由
-akit 自己的有界 XML 读取器读取，规则的 `re:` 模式由 akio 的正则表达式读取，语法与 Go 相同，但不支持
-Unicode 类和 POSIX 类（akio 的 A326）。客户端的 `access`、其连接限制和 `disk_queue_bytes`
+akit 自己的有界 XML 读取器读取，规则的 `re:` 模式由 akio 的正则表达式读取，语法与 Go 相同，
+包括 Unicode 类和 POSIX 类（akio 的 A326）。客户端的 `access`、其连接限制和 `disk_queue_bytes`
 以及种子或分类的 `max_conns` 和 `upload_slots` 从 I154b 起运行，重载时原地设置。私有 tracker（`auth`，I159）接受 `media_auth` 策略的 passkey：其用户的 passkey 与
 fit 的相同，经 UDP 时 passkey 放在 BEP 41 的 URL 数据中。有 `store` 时（I159），多个实例的 tracker
 经由 Redis 共享其 swarm（键和脚本与 fit 的相同），如同一个 tracker 应答；每个实例仍立即从自己的内存应答，
@@ -3568,12 +3568,12 @@ bittorrent {
 | `category` | 字符串 |  |  |
 | `enabled` | 布尔值 | `true` |  |
 | `episodes` | 布尔值 |  |  |
-| `exclude` | 字符串的列表 |  | **akit：**与 `patterns` 相同：`re:` 使用 akio 的正则表达式，不支持 Unicode 类和 POSIX 类（akio 的 A326）。 |
+| `exclude` | 字符串的列表 |  | **akit：**与 `patterns` 相同：`re:` 使用 akio 的正则表达式，语法与 Go 相同（akio 的 A326）。 |
 | `feeds` | 字符串的列表 |  |  |
 | `max_per_poll` | 整数，0 到 100 | `5` |  |
 | `max_size` | 整数，≥ 0 |  |  |
 | `min_size` | 整数，≥ 0 |  |  |
-| `patterns` | 字符串的列表 |  | **akit：**`re:` 之后的模式由 akio 的正则表达式（`akio-regex`，耗时与标题长度成线性）编译，语法与 Go 相同，`\d`、`\w` 和 `\b` 与 Go 一样只匹配 ASCII，但不支持 Unicode 类（`\p{Han}`）、POSIX 类（`[[:alpha:]]`）和 `\Q...\E`，加载配置时会被拒绝（akio 的 A326）。 |
+| `patterns` | 字符串的列表 |  | **akit：**`re:` 之后的模式由 akio 的正则表达式（`akio-regex`，耗时与标题长度成线性）编译，语法与 Go 相同，`\d`、`\w` 和 `\b` 与 Go 一样只匹配 ASCII，支持 Unicode 类（`\p{Han}`）、POSIX 类（`[[:alpha:]]`）和 `\Q...\E`（akio 的 A326）；Unicode 数据为 16.0 版，Go 1.27 为 17.0 版。 |
 | `paused` | 布尔值 |  |  |
 <!-- END GENERATED -->
 

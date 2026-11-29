@@ -3200,8 +3200,8 @@ is `bt_tracker`, and over UDP on its own `listen`. akit reads and checks the rol
 `watch_dir`, .torrent URLs, the queue and the disk check from I153. What later iterations run is
 refused as not supported yet: a category's `media_library`. The client's
 RSS auto-download (`rss`) runs from I159: its feeds are read by a bounded XML reader of akit's own,
-and its rules' `re:` patterns by akio's regular expressions, Go's syntax but Unicode and POSIX
-classes (akio's A326). The client's `access`, its connection limits and `disk_queue_bytes` and a torrent's or
+and its rules' `re:` patterns by akio's regular expressions, Go's syntax, Unicode and POSIX
+classes included (akio's A326). The client's `access`, its connection limits and `disk_queue_bytes` and a torrent's or
 category's `max_conns` and `upload_slots` run from I154b, set in place by a reload. A
 private tracker (`auth`, I159) takes the passkeys of a `media_auth` policy: its users' passkeys
 are fit's, and a passkey over UDP rides in BEP 41's URL data. With a `store` (I159), the
@@ -3378,12 +3378,12 @@ bittorrent {
 | `category` | string |  | The category the torrents are added in, one of categories. None, download_dir, when left out. |
 | `enabled` | boolean | `true` | Use the rule. On when left out. The Admin API may turn it off or on, which data_dir keeps until it is turned back. |
 | `episodes` | boolean |  | Add each episode once: an item whose title names an episode (S01E02, 1x02, or a date, as 2026-11-09) the rule has added already, of a show of the same name (the title before the episode), is left out, as another quality or a repack of it. Without an episode in the title, an item is told only by its own ID. |
-| `exclude` | list of string |  | Patterns, as patterns writes them, of titles the rule leaves out, as *720p* or re:(?:cam\|ts)\b. None when left out. At most 32. **akit:** As `patterns`: `re:` takes akio's regular expressions, without Unicode or POSIX classes (akio's A326). |
+| `exclude` | list of string |  | Patterns, as patterns writes them, of titles the rule leaves out, as *720p* or re:(?:cam\|ts)\b. None when left out. At most 32. **akit:** As `patterns`: `re:` takes akio's regular expressions, Go's syntax (akio's A326). |
 | `feeds` | list of string |  | The feeds whose items the rule looks at, by name. Every feed when left out. |
 | `max_per_poll` | integer, 0 to 100 | `5` | The most torrents the rule adds at one poll of a feed; the items past it are left for the next poll. 5 when left out or 0. |
 | `max_size` | integer, 0 or more |  | The most size of an item's content, in bytes, as min_size reads it. No bound when left out or 0. |
 | `min_size` | integer, 0 or more |  | The least size of an item's content, in bytes, from its torrent:contentLength, or its enclosure's length. An item whose size the feed does not give passes. No bound when left out or 0. |
-| `patterns` | list of string |  | Patterns an item's title must match one of, in any case: a glob matching the whole title, where * matches any run of characters and ? one, as *Show Name*1080p*; or, after re:, a regular expression (Go's syntax) found anywhere in it, as re:S0[1-3]E\d+. Every title when left out. At most 32. **akit:** A pattern after `re:` is compiled by akio's regular expressions (`akio-regex`, linear in the title), Go's syntax with Go's ASCII `\d`, `\w` and `\b`, but not Unicode classes (`\p{Han}`), POSIX classes (`[[:alpha:]]`) or `\Q...\E`, which are refused when the config is loaded (akio's A326). |
+| `patterns` | list of string |  | Patterns an item's title must match one of, in any case: a glob matching the whole title, where * matches any run of characters and ? one, as *Show Name*1080p*; or, after re:, a regular expression (Go's syntax) found anywhere in it, as re:S0[1-3]E\d+. Every title when left out. At most 32. **akit:** A pattern after `re:` is compiled by akio's regular expressions (`akio-regex`, linear in the title), Go's syntax with Go's ASCII `\d`, `\w` and `\b`, Unicode classes (`\p{Han}`), POSIX classes (`[[:alpha:]]`) and `\Q...\E` (akio's A326); the Unicode data is 16.0, where Go 1.27 has 17.0. |
 | `paused` | boolean |  | Add the torrents paused. |
 <!-- END GENERATED -->
 

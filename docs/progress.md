@@ -219,9 +219,8 @@ done and where the work differs from the plan.
   comments, processing instructions and the doctype skipped, XML's and HTML 4's entities and
   character references, UTF-8 and ISO-8859-1 as fit's `charsetReader`, nesting at most 256 deep
   and 256 attributes an element); RSS 2.0, RSS 1.0 and Atom as fit's `rss_parse.go` reads them.
-  Patterns and episodes run on `akio-regex` with Go's ASCII classes; a pattern with a Unicode or
-  POSIX class or `\Q...\E`, which akio-regex does not read, is refused when the config is loaded
-  (akio's A326).
+  Patterns and episodes run on `akio-regex` with Go's ASCII classes; Unicode and POSIX classes
+  and `\Q...\E` are read as Go reads them since akio `2c175238` (akio's A326).
 - The Admin API's `GET /bittorrent/rss`, `GET /bittorrent/rss/items` (`feed`, `outcome`, `limit`),
   `POST /bittorrent/rss/feeds/{name}/poll` (409 while it polls) and
   `PUT /bittorrent/rss/feeds/{name}` and `/rules/{name}` (`{"enabled": true | false | null}`), on

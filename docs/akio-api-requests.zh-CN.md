@@ -142,7 +142,7 @@
 | A312 | akio-socks 的中继像 `akio::relay::Peer` 一样半关闭（ADR-191 第三阶段）：HTTP/1 CONNECT 的原始隧道（`RawHandler` 增加 `on_eof`）和 SOCKS 会话把一侧的流结束在已中继的数据之后作为 FIN 传给另一侧，另一侧的回复仍会送回 | 已在 akio 的 main 并已固定（自 `ddeac74c` 起），akio 的 ADR-191（"隧道把半关闭传下去"）：`RawHandler::on_eof`，akio-socks 的 CONNECT 隧道、SOCKS 会话和上游在 `ProxyConfig::half_close` / `Socks::half_close`（默认 `true`）下调用 `Relay::eof`；forward_proxy 的 CONNECT 和 SOCKS 监听器直接使用，`half_closed_client_gets_the_reply` 不再忽略 | 9 | I55, I52 |
 | A320 | 种子的顺序下载，以及它已有的每个文件的字节数（fib 的 `SetSequential`、`File.BytesCompleted`） | 已在 akio 的 main 并已固定（自 `9b58364a` 起），akio 的 ADR-199；客户端角色使用它：添加和 PATCH 时的 `sequential`，保存在 `torrents.json` 中，501 已移除；每个文件的 `completed` 来自 `Torrent::file_progress` | 1 | I157 |
 | A313 | 媒体中心告知流的名额已空出：流离开流表后调用的钩子，这样在没有发布者的路径上等待的播放者放弃时，被已满的媒体中心拒绝的发布可以再试 | 已在 akio 主线并已固定（自 `575ab8fe` 起，akio 的 ADR-198）：`HubConfig::on_stream_removed` | 1, 4 | I145 |
-| A326 | akio-regex 读取 Go 的 RE2 语法中它尚不支持的部分：Unicode 类（`\p{Han}`、`\pL`、`\P{...}`）、方括号中的 POSIX 类（`[[:alpha:]]`）、`\Q...\E` 和八进制转义 | 已请求（2026-11-29） | 19 | I159 |
+| A326 | akio-regex 读取 Go 的 RE2 语法中它尚不支持的部分：Unicode 类（`\p{Han}`、`\pL`、`\P{...}`）、方括号中的 POSIX 类（`[[:alpha:]]`）、`\Q...\E` 和八进制转义 | 已在 akio 的 main 并已固定（自 `2c175238` 起），akio 的 ADR-200：Go 的 Unicode 类（Unicode 16.0）、POSIX 类、`\Q...\E` 和八进制转义；含这些语法的 RSS 规则 `re:` 模式能够加载 | 19 | I159 |
 | A327 | 在 `InstancePool` 的单个任务运行时停止它：`submit` 返回的句柄（或任务的预算在池的中断之外再接受一个中断），只中断这一次调用，就像关闭池会中断所有调用一样 | 已请求（2026-11-29） | 1, 10 | I172 |
 | A314 | 设置和读取套接字的缓冲区大小（akio-sys）：安全地设置 `SO_SNDBUF` 和 `SO_RCVBUF`，让 akit 中对端停止读取的测试固定自己的套接字，而不依赖主机的 TCP 自动调整 | 已在 akio 主线并已固定（自 `a7ef6314` 起）：`akio_sys::set_buffer_sizes` 和 `akio_sys::buffer_sizes`；对端停滞的测试把自己的套接字固定为 64 KiB（`crates/akit-listener/tests/support/stall.rs`） | 14, 18 | — |
 
@@ -2802,9 +2802,9 @@ SocksSession` 和 `impl Handler for Upstream` 都没有定义 `on_eof`；`akio-h
 
 **akit 如何使用。** Admin API 添加和 PATCH 时的 `sequential`，像 fit 一样保存在 `torrents.json` 中；`/bittorrent/torrents/{id}/files` 中每个文件的 `completed`。
 
-**状态。** akit 为 I159 请求（2026-11-29）。在此之前，`bittorrent.client.rss` 规则中使用其中任一语法的 `re:`
-模式在加载配置时被拒绝，报 akio-regex 的 "unsupported escape" 或 "nested and POSIX classes are not supported"，
-而 fit 能编译它。
+## A326 akio-regex 中 Go 的正则表达式语法：Unicode 类和 POSIX 类、`\Q...\E`
+
+**状态。** akit 为 I159 请求（2026-11-29）。**完成。** 已在 akio 的 main 并已固定（自 `2c175238` 起），akio 的 ADR-200：`\p{Name}`、`\pL`、`\P{...}` 和 `\p{^...}`，名称及其匹配方式与 Go 相同（通用类别及其别名、按 Script 属性的文字、`Any`、`ASCII`、`Assigned`；在 `(?i)` 下先折叠再取反），方括号中 Go 的 14 个 POSIX 类（含义为 ASCII），`\Q...\E` 和八进制转义（`\0` 或两到三位数字；单独的 `\1`–`\7` 作为反向引用仍被拒绝）；测试的期望值由 Go 1.27 打印，差分模糊测试目标随之扩展。Unicode 数据为 16.0 版，Go 1.27 为 17.0 版。akio 日志过滤器和路由所用模式上的 `is_match` 与之前相同（同次运行 A/B，0.925–1.023 倍）。akit 使用它（2026-11-30）：含这些语法的 `re:` 模式能够加载，与 fit 相同。
 
 **问题。** fit 的 RSS 规则（`patterns`、`exclude`）在 `re:` 之后接受 Go 的正则表达式（`config.TitlePattern`，
 `regexp.Compile("(?i)" + re)`）。Go 的 RE2 语法有 Unicode 类（`\pL`、`\p{Han}`、`\p{Greek}`、`\PL`）、方括号中的
@@ -2822,8 +2822,6 @@ POSIX 类（`[[:alpha:]]`、`[[:^digit:]]`）、`\Q...\E` 字面文本和八进�
 
 **akit 如何使用。** `akit_config::bittorrent::title_pattern` 像现在一样编译规则的 `re:` 模式：fit 接受的每个模式
 都能加载，参考文档中写明的拒绝随之去掉。
-
-## A326 akio-regex 中 Go 的正则表达式语法：Unicode 类和 POSIX 类、`\Q...\E`
 
 ## A327 在实例池的单个任务运行时停止它
 
