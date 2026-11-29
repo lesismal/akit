@@ -11,7 +11,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::time::{Duration, SystemTime};
 
-use akio_media::mp4::{Limits, Locator, Movie, Mp4Error};
+use akio_media::mp4::{Limits, Mp4Error, ProbedMovie, ProbedTrack, Prober};
 
 use super::catalog::{
     Catalog, File, Item, KIND_AUDIO, KIND_VIDEO, MAX_PROBLEMS, Problem, Rendition, Subtitle, Track,
@@ -22,8 +22,10 @@ use super::{Error, Library, Settings, Status};
 
 /// How deep under its root a scan walks directories.
 pub const MAX_DEPTH: usize = 32;
-/// The bytes of a file's start read to find its `moov`.
+/// The bytes of a file's start read first to find its `moov`.
 const HEAD_READ: usize = 64 << 10;
+/// The least bytes read at a time past a file's start, as the probe walks the `moov`'s boxes.
+const PROBE_READ: usize = 4 << 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Kind {
@@ -1040,24 +1042,26 @@ pub(crate) fn probe_file(f: &File, follow: bool, limits: &Limits) -> Rendition {
             return r;
         }
     };
-    let parsed = (|| -> Result<Movie, String> {
-        let mut loc = Locator::new(h.size, limits);
-        let at = loop {
-            let (off, want) = loc.next_read();
-            let len = HEAD_READ
+    // akio-media's sans-io probe (akio A295): the `moov`'s boxes read without the bodies of the
+    // sample tables, whose entry counts give their size; kilobytes a file, whatever its length.
+    let parsed = (|| -> Result<ProbedMovie, String> {
+        let mut p = Prober::new(h.size, limits);
+        loop {
+            let (off, want) = p.next_read();
+            if want == 0 {
+                return Err("an MP4 file without a moov the probe could read".to_owned());
+            }
+            let least = if off == 0 { HEAD_READ } else { PROBE_READ };
+            let len = least
                 .max(want)
-                .min(usize::try_from(h.size.saturating_sub(off)).unwrap_or(HEAD_READ));
+                .min(usize::try_from(h.size.saturating_sub(off)).unwrap_or(least));
             let mut buf = vec![0u8; len];
             let got = h.read_at(&mut buf, off).map_err(|e| e.to_string())?;
             buf.truncate(got);
-            if let Some(at) = loc.feed(&buf).map_err(|e| probe_error(&e))? {
-                break at;
+            if let Some(m) = p.feed(&buf).map_err(|e| probe_error(&e))? {
+                return Ok(m);
             }
-        };
-        let len = usize::try_from(at.size)
-            .map_err(|_| "an MP4 file past the reader's limits".to_owned())?;
-        let moov = h.read_exact(at.offset, len).map_err(|e| e.to_string())?;
-        Movie::parse(&moov, &at, limits).map_err(|e| probe_error(&e))
+        }
     })();
     // Unchanged while it was read: as it was opened.
     let changed = match h.file().metadata() {
@@ -1076,8 +1080,8 @@ pub(crate) fn probe_file(f: &File, follow: bool, limits: &Limits) -> Rendition {
     r
 }
 
-/// Fills `r` from `m`, the file parsed (fit's `describe`).
-fn describe(r: &mut Rendition, m: &Movie) {
+/// Fills `r` from `m`, the file probed (fit's `describe`).
+fn describe(r: &mut Rendition, m: &ProbedMovie) {
     let mut codecs = Vec::new();
     let mut playable = false;
     let mut end = Duration::ZERO;
@@ -1108,8 +1112,8 @@ fn describe(r: &mut Rendition, m: &Movie) {
             channels: t.track.channels,
             start,
             duration,
-            samples: t.index.len(),
-            table_bytes: t.index.heap_bytes() as u64,
+            samples: t.counts.samples,
+            table_bytes: t.index_bytes_estimate() as u64,
         };
         end = end.max(start.saturating_add(duration));
         if kind == KIND_VIDEO {
@@ -1161,7 +1165,7 @@ fn nanos(t: akio_media::av::Time) -> Duration {
 /// When `t` starts to play and for how long, as its edit list says (fit's `presented`): after
 /// the empty edits at its start, for the movie's time of the edits that play; its media's
 /// duration without an edit list.
-fn presented(m: &Movie, t: &akio_media::mp4::Mp4Track) -> (Duration, Duration) {
+fn presented(m: &ProbedMovie, t: &ProbedTrack) -> (Duration, Duration) {
     let ticks = |v: u64, scale: u32| {
         let v = i64::try_from(v).unwrap_or(i64::MAX);
         nanos(akio_media::av::from_ticks(v, scale))

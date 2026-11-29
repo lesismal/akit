@@ -129,7 +129,7 @@
 | A287 | 等待分片并优先请求它们的种子字节读取器，以及文件优先级 | 已进入 akio 的 main，尚未锁定（akio `906253d3`，ADR-196）：`Torrent::reader`、`Reader::read_at`、`set_file_priorities` | 1 | I155 |
 | A288 | 种子的 tracker 及其 announce、peer 来源和 web seed 的状态，以及原地重新校验（fib 的 A87、A88）；构建选定文件、可停止的构建器 | 已进入 akio 的 main，尚未锁定（akio `8f165a95`，ADR-196）：`Torrent::trackers`、`web_seeds`、`recheck`、`PeerInfo::source`；`Builder::build_path_files`、`stop_flag` | — | I157, I156 |
 | A277 | 客户端响应所在连接的对端证书链，以及能把被拒绝的证书留给调用方查看的客户端 TLS 校验 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-193；集群管理端的传输（akit-cluster）使用它：每次调用保留其连接验证过的证书链，被拒绝的证书来自 `ClientError::Tls`；探测已移除 | 1, 15 | I132–I139c |
-| A295 | akio-media 的 MP4 读取器：跳过样本表的探测，以及构建之前就知道表的大小 | 已进入 akio 的 main，尚未锁定（akio `ea3516d1`，ADR-197）：`mp4::Prober`（`ProbedMovie`、`TableCounts`）、`SampleIndex::estimate_bytes`、`index_bytes_estimate` | 4 | I141 |
+| A295 | akio-media 的 MP4 读取器：跳过样本表的探测，以及构建之前就知道表的大小 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；媒体库的扫描（akit-media）使用它：用 `mp4::Prober` 探测文件，每个文件读取若干 KB，轨道的表在读取前由 `index_bytes_estimate` 估算大小，电影缓存据此接纳电影；为探测而整个读取 `moov` 的做法已移除。媒体数据被截断的文件会被列出，在提供时被拒绝，与 fit 相同。 | 4 | I141 |
 | A296 | 处理器可在其引擎上设置的定时器 | 已在 akio 的 main 并已固定（自 `14866da8` 起），akio 的 ADR-195；akit-media 使用它：`vod` 和 media_tokens 撤销的挂起请求使用 `Suspended::deadline`，频道的挂钟使用 `akio::timer::after_send`；截止时间线程已移除 | 1, 4 | I142, I145, I146 |
 | A297 | akio-media 的基于 TLS 的 RTMP 客户端（`rtmps://`） | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；流媒体角色的推送目标（akit-config、akit-media）使用它：接受 `rtmps://` URL（未给端口时为 443），通过 TLS 推送；作为尚不支持而拒绝的做法已移除。 | — | I146 |
 | A298 | akio-media 的 RTMP 和 SRT 客户端在会话上线和结束时告诉其所有者，并给出其发送量 | 已在 akio 的 main 并已固定（自 `4e6ee715` 起），akio 的 ADR-197；流媒体角色的 RTMP 推送目标（akit-media）使用它：客户端进入的每个状态（`on_state`）推动推送，结束的客户端（包括因凭据被拒）按推送自己的退避重试，并计入其字节数（`stats`）；对流的监视和客户端自带的 `Reconnect` 已移除。SRT 目标保留自己的会话处理器，它本就能得知握手和关闭。 | 1 | I146 |
@@ -2485,7 +2485,9 @@ akio 的 HTTP 客户端给出的响应不带其连接握手时看到的证书链
 `tls_info` 的证书链，再用 akio-x509 的校验器或 pin 检查）随之去掉。
 ## A295 akio-media 的 MP4 读取器：跳过样本表的探测，以及构建之前就知道表的大小
 
-**完成。** 已进入 akio 的 main，尚未锁定（自 `ea3516d1` 起，akio 的 ADR-197）：`mp4::Prober`（`ProbedMovie`、`TableCounts`）、`SampleIndex::estimate_bytes`、`index_bytes_estimate`。
+**完成。** 已进入 akio 的 main 并锁定（akit 自 `4e6ee715` 起；自 `ea3516d1` 起，akio 的 ADR-197）：`mp4::Prober`（`ProbedMovie`、`TableCounts`）、`SampleIndex::estimate_bytes`、`index_bytes_estimate`。
+
+**使用。** 媒体库的扫描（akit-media）使用它：用 `mp4::Prober` 探测文件，每个文件读取若干 KB，轨道的表在读取前由 `index_bytes_estimate` 估算大小，电影缓存据此接纳电影；为探测而整个读取 `moov` 的做法已移除。媒体数据被截断的文件会被列出，在提供时被拒绝，与 fit 相同。
 
 **状态。** 由 I141 提出（2026-11-27）。没有工作等它：akit 的媒体库探测文件时整个读取其 `moov` 并用 `Movie::parse` 解析，只保留
 所描述的内容，提供文件时再解析一次（临时做法记录在[进度](progress.zh-CN.md)中）。

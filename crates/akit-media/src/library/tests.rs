@@ -850,7 +850,10 @@ fn movies() {
 
     // Bounded: room for one movie; the least recently used goes.
     let hd = cat.item("sintel").unwrap().renditions[0].clone();
-    let one = st.bytes;
+    // Admitted by the probe's estimate of its tables (akio A295), at least what it takes.
+    let one = st
+        .bytes
+        .max(tables::reckon(hd.table_bytes(), 0, hd.tracks.len()));
     l.resize_tables(one + 100);
     get(|cb| l.movie(&hd, cb)).unwrap();
     assert_eq!(l.tables().tables, 1);
@@ -1067,8 +1070,8 @@ fn metrics() {
 }
 
 /// fit's `TestOddFiles`: a file of a codec the library does not serve is listed with its error;
-/// a file cut short in its media data too, as akio-media's reader checks every chunk against the
-/// file's size when it parses the `moov` (fib's reads the tables later).
+/// a file cut short in its media data is listed without one, the probe skipping its tables (akio
+/// A295), and refused when it is served, as fit's.
 #[test]
 fn odd_files() {
     let dir = temp();
@@ -1084,7 +1087,9 @@ fn odd_files() {
     );
     assert_eq!(it.renditions[0].tracks[0].codec, "unknown");
     let cut = cat.item("cut").unwrap();
-    assert_eq!(cut.error, "a malformed MP4 file", "{cut:?}");
+    assert_eq!(cut.error, "", "{cut:?}");
+    let r = get(|cb| l.movie(&cut.renditions[0], cb));
+    assert!(matches!(r, Err(Error::Malformed(_))), "{:?}", r.err());
     assert_eq!(l.name(), "odd");
 }
 
