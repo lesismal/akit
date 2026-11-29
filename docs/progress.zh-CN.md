@@ -22,6 +22,16 @@
 
 ## 日志
 
+### 2026-11-29：akio 固定到 `14866da8`：ADR-191 至 195
+
+- akio：akio main 上的 `14866da8`（原为 `659417fd`）。akit 的 `rev` 和 `akit_runtime::AKIO_REV` 随之更新；akit 无需
+  改动即可构建。这一区间带来了中继限速与半关闭（akio 的 ADR-191）、`RtcServer::set_host_candidates`（A268，ADR-192）、
+  客户端应答的对端证书链与被拒绝的证书（A277，ADR-193）、`serve_local`（A306，ADR-194），以及挂起或分离请求的
+  截止时间（A296，ADR-195）；它们所替代的临时方案在本提交之后的提交中移除。
+- 半关闭（ADR-191 第三阶段）只改变覆盖了 `on_eof` 的 handler，如 akio 的 `relay::Peer`。akit 的中继都没有覆盖：
+  forward_proxy 的 CONNECT（akio-socks 的原始隧道）、SOCKS 监听器（akio-socks 的会话）、l4 的 TCP 中继和隧道仍在
+  第一个流结束时关闭两侧，与之前相同。
+
 ### 2026-11-29：小的后续事项
 
 - `engine.scheduling`（决定 092 的另一选择）：akit 独有的字段，取 `work_stealing` 或 `event_loops`，

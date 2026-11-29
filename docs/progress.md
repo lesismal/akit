@@ -23,6 +23,18 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-29: akio pinned at `14866da8`: ADR-191 to 195
+
+- akio: `14866da8` on akio's main (from `659417fd`). akit's `rev` and `akit_runtime::AKIO_REV` move
+  with it; akit builds unchanged. The range brings relay pacing and half-close (akio's ADR-191),
+  `RtcServer::set_host_candidates` (A268, ADR-192), a client response's peer chain and a refused
+  certificate (A277, ADR-193), `serve_local` (A306, ADR-194) and a deadline on a suspended or
+  detached request (A296, ADR-195); the stopgaps they replace go in the commits after this one.
+- Half-close (ADR-191 phase 3) changes only handlers that override `on_eof`, as akio's
+  `relay::Peer`. None of akit's relays does: forward_proxy's CONNECT (akio-socks's raw tunnel),
+  SOCKS listeners (akio-socks's sessions), l4's TCP relay and the tunnel still close both sides
+  at the first end of stream, as before.
+
 ### 2026-11-29: small follow-ups
 
 - `engine.scheduling` (decision 092's other choice): akit's own field, `work_stealing` or
