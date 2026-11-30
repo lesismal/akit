@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 2829 supported.
+3821 fields in 121 sections, at fit `7daee573`; 2831 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -504,7 +504,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sources/mssql`](#fields-sync-sources-mssql) | 34 | 34 | 0 |
 | [`sync.sources/mysql`](#fields-sync-sources-mysql) | 21 | 21 | 0 |
 | [`sync.sources/nats`](#fields-sync-sources-nats) | 32 | 0 | 32 |
-| [`sync.sources/postgres`](#fields-sync-sources-postgres) | 24 | 22 | 2 |
+| [`sync.sources/postgres`](#fields-sync-sources-postgres) | 24 | 24 | 0 |
 | [`sync.sources/pulsar`](#fields-sync-sources-pulsar) | 21 | 0 | 21 |
 | [`sync.sources/rabbitmq`](#fields-sync-sources-rabbitmq) | 26 | 0 | 26 |
 | [`sync.sources/redis`](#fields-sync-sources-redis) | 19 | 19 | 0 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 2829 | 992 |
+| **Total** | 3821 | 2831 | 990 |
 
 <a id="fields-access"></a>
 
@@ -4541,7 +4541,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].source<postgres>.params.ca_file` | `string` | supported |
 | `sync.pipelines[].source<postgres>.params.cert_file` | `string` | supported |
 | `sync.pipelines[].source<postgres>.params.channel_binding` | `enum(prefer\|require\|disable)` | supported |
-| `sync.pipelines[].source<postgres>.params.chunk_rows` | `integer` | not supported yet |
+| `sync.pipelines[].source<postgres>.params.chunk_rows` | `integer` | supported |
 | `sync.pipelines[].source<postgres>.params.connect_timeout` | `duration` | supported |
 | `sync.pipelines[].source<postgres>.params.create` | `boolean` | supported |
 | `sync.pipelines[].source<postgres>.params.database` | `string, required` | supported |
@@ -4552,7 +4552,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].source<postgres>.params.server_name` | `string` | supported |
 | `sync.pipelines[].source<postgres>.params.slot` | `string, required` | supported |
 | `sync.pipelines[].source<postgres>.params.snapshot` | `enum(initial\|never)` | supported |
-| `sync.pipelines[].source<postgres>.params.snapshot_parallel` | `integer` | not supported yet |
+| `sync.pipelines[].source<postgres>.params.snapshot_parallel` | `integer` | supported |
 | `sync.pipelines[].source<postgres>.params.spool_dir` | `string` | supported |
 | `sync.pipelines[].source<postgres>.params.sslmode` | `enum(disable\|require\|verify-ca\|verify-full)` | supported |
 | `sync.pipelines[].source<postgres>.params.status_interval` | `duration` | supported |

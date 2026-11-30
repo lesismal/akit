@@ -2516,3 +2516,5 @@ config	added	supported	sync.pipelines[].sinks[].sink<qdrant>.params.timeout
 config	added	supported	sync.pipelines[].sinks[].sink<qdrant>.params.url
 config	added	supported	sync.pipelines[].sinks[].sink<qdrant>.params.vector_field
 config	added	supported	sync.pipelines[].sinks[].sink<qdrant>.params.vector_name
+config	added	supported	sync.pipelines[].source<postgres>.params.chunk_rows
+config	added	supported	sync.pipelines[].source<postgres>.params.snapshot_parallel

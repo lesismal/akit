@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2829 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2831 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -434,7 +434,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sources/mssql`](#fields-sync-sources-mssql) | 34 | 34 | 0 |
 | [`sync.sources/mysql`](#fields-sync-sources-mysql) | 21 | 21 | 0 |
 | [`sync.sources/nats`](#fields-sync-sources-nats) | 32 | 0 | 32 |
-| [`sync.sources/postgres`](#fields-sync-sources-postgres) | 24 | 22 | 2 |
+| [`sync.sources/postgres`](#fields-sync-sources-postgres) | 24 | 24 | 0 |
 | [`sync.sources/pulsar`](#fields-sync-sources-pulsar) | 21 | 0 | 21 |
 | [`sync.sources/rabbitmq`](#fields-sync-sources-rabbitmq) | 26 | 0 | 26 |
 | [`sync.sources/redis`](#fields-sync-sources-redis) | 19 | 19 | 0 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 2829 | 992 |
+| **合计** | 3821 | 2831 | 990 |
 
 <a id="fields-access"></a>
 
@@ -4471,7 +4471,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].source<postgres>.params.ca_file` | `string` | 已支持 |
 | `sync.pipelines[].source<postgres>.params.cert_file` | `string` | 已支持 |
 | `sync.pipelines[].source<postgres>.params.channel_binding` | `enum(prefer\|require\|disable)` | 已支持 |
-| `sync.pipelines[].source<postgres>.params.chunk_rows` | `integer` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<postgres>.params.chunk_rows` | `integer` | 已支持 |
 | `sync.pipelines[].source<postgres>.params.connect_timeout` | `duration` | 已支持 |
 | `sync.pipelines[].source<postgres>.params.create` | `boolean` | 已支持 |
 | `sync.pipelines[].source<postgres>.params.database` | `string, required` | 已支持 |
@@ -4482,7 +4482,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].source<postgres>.params.server_name` | `string` | 已支持 |
 | `sync.pipelines[].source<postgres>.params.slot` | `string, required` | 已支持 |
 | `sync.pipelines[].source<postgres>.params.snapshot` | `enum(initial\|never)` | 已支持 |
-| `sync.pipelines[].source<postgres>.params.snapshot_parallel` | `integer` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<postgres>.params.snapshot_parallel` | `integer` | 已支持 |
 | `sync.pipelines[].source<postgres>.params.spool_dir` | `string` | 已支持 |
 | `sync.pipelines[].source<postgres>.params.sslmode` | `enum(disable\|require\|verify-ca\|verify-full)` | 已支持 |
 | `sync.pipelines[].source<postgres>.params.status_interval` | `duration` | 已支持 |

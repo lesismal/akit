@@ -4570,11 +4570,11 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_RAW_CODEC_FIELDS",
             None,
         ),
-        // I185: the postgres source (crate::sync::postgres).
+        // I185 and I186: the postgres source (crate::sync::postgres).
         (
             "sync.pipelines[].source<postgres>.params",
             "SYNC_POSTGRES_SOURCE_FIELDS",
-            Some("SYNC_POSTGRES_SOURCE_FIT_ONLY"),
+            None,
         ),
         // I209: the doris sink and source (crate::sync::doris).
         (

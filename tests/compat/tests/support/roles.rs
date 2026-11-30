@@ -3641,7 +3641,7 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             f("poll_interval", q("1s"), q("2s")),
         ],
     );
-    // I185: the source postgres (snapshot never: initial is I186's).
+    // I185: the source postgres; I186: its snapshot.
     let pg = |params: &str| {
         sw(&format!(
             r#"{{"module": "postgres", "params": {{"user": "u", "database": "d", "publication": "p", "slot": "s", "snapshot": "never"{params}}}}}"#
@@ -3695,7 +3695,9 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             f("slot", q("a"), q("b")),
             f("tables", r#"["a"]"#, r#"["b"]"#),
             fx("create", "false", "true", &[("tables", r#"["t"]"#)]),
-            refused("snapshot", q("initial"), "I186"),
+            f("snapshot", q("initial"), q("never")),
+            f("snapshot_parallel", "1", "2"),
+            f("chunk_rows", "1", "2"),
             f("streaming", q("auto"), q("off")),
             f("spool_dir", q("a"), q("b")),
             f("status_interval", q("1s"), q("2s")),

@@ -6,9 +6,8 @@
 //! it): the password's variable set, the TLS files read, `spool_dir` a directory.
 //!
 //! The connection's params ([`PostgresConn`]) are the source's and, with I187, the sink's.
-//! `snapshot` `initial`, fit's default, is the snapshot I186 brings: until then it is refused as
-//! not supported yet, as are the snapshot's `snapshot_parallel` and `chunk_rows`, and a source
-//! reads with `snapshot` `never`.
+//! `snapshot` (`initial`, the default, or `never`), `snapshot_parallel` and `chunk_rows` are the
+//! snapshot's (I186, fit's I179).
 
 use std::time::Duration;
 
@@ -27,6 +26,12 @@ pub const DEFAULT_POSTGRES_LAG_WARNING: u64 = 1 << 30;
 pub const DEFAULT_POSTGRES_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// The address when none is given (fit's).
 pub const DEFAULT_POSTGRES_ADDRESS: &str = "127.0.0.1:5432";
+/// fit's source `DefaultChunkRows`: the rows of a chunk of the snapshot.
+pub const DEFAULT_POSTGRES_CHUNK_ROWS: i64 = 100_000;
+/// fit's source `DefaultParallel`: the snapshot's chunks read at once.
+pub const DEFAULT_POSTGRES_SNAPSHOT_PARALLEL: usize = 4;
+/// The most `snapshot_parallel` takes (fit's `max:"64"`).
+pub const MAX_POSTGRES_SNAPSHOT_PARALLEL: i64 = 64;
 
 pub(crate) const SYNC_POSTGRES_SOURCE_FIELDS: &[&str] = &[
     "address",
@@ -45,18 +50,19 @@ pub(crate) const SYNC_POSTGRES_SOURCE_FIELDS: &[&str] = &[
     "tables",
     "create",
     "snapshot",
+    "snapshot_parallel",
+    "chunk_rows",
     "streaming",
     "spool_dir",
     "status_interval",
     "lag_warning",
 ];
-/// The snapshot's params (I186), refused as not supported yet.
-pub(crate) const SYNC_POSTGRES_SOURCE_FIT_ONLY: &[&str] = &["snapshot_parallel", "chunk_rows"];
 
 // Values, not fields: arrays, which the compatibility gate's scan of field lists leaves.
 const SSL_MODES: [&str; 4] = ["disable", "require", "verify-ca", "verify-full"];
 const CHANNEL_BINDINGS: [&str; 3] = ["prefer", "require", "disable"];
 const STREAMINGS: [&str; 2] = ["auto", "off"];
+const SNAPSHOTS: [&str; 2] = ["initial", "never"];
 
 fn or<T: PartialEq + Default>(v: T, def: T) -> T {
     if v == T::default() { def } else { v }
@@ -137,8 +143,12 @@ pub struct PostgresSource {
     pub tables: Vec<String>,
     /// `create`: the publication and the slot made when missing.
     pub create: bool,
-    /// `snapshot`: `never` (`initial`, fit's default, waits for I186).
+    /// `snapshot`: `initial` (when empty) or `never`.
     pub snapshot: String,
+    /// `snapshot_parallel`: 0 for [`DEFAULT_POSTGRES_SNAPSHOT_PARALLEL`], at most 64.
+    pub snapshot_parallel: usize,
+    /// `chunk_rows`: 0 for [`DEFAULT_POSTGRES_CHUNK_ROWS`].
+    pub chunk_rows: i64,
     /// `streaming`: `auto` (when empty) or `off`.
     pub streaming: String,
     /// `spool_dir`: the system's temporary directory when empty.
@@ -166,6 +176,28 @@ impl PostgresSource {
     #[must_use]
     pub fn lag_warning(&self) -> u64 {
         or(self.lag_warning, DEFAULT_POSTGRES_LAG_WARNING)
+    }
+
+    /// Whether `snapshot` is `never`: no snapshot, the changes alone.
+    #[must_use]
+    pub fn snapshot_never(&self) -> bool {
+        self.snapshot == "never"
+    }
+
+    /// `snapshot_parallel`, or its default.
+    #[must_use]
+    pub fn snapshot_parallel(&self) -> usize {
+        or(self.snapshot_parallel, DEFAULT_POSTGRES_SNAPSHOT_PARALLEL)
+    }
+
+    /// `chunk_rows`, or its default.
+    #[must_use]
+    pub fn chunk_rows(&self) -> i64 {
+        if self.chunk_rows <= 0 {
+            DEFAULT_POSTGRES_CHUNK_ROWS
+        } else {
+            self.chunk_rows
+        }
     }
 
     /// Whether `streaming` is `off`.
@@ -399,17 +431,20 @@ pub(super) fn source(
             "create needs the tables the publication is made for",
         );
     }
-    // `initial`, fit's default, is the snapshot I186 brings.
-    let initial = "the \"postgres\" source's snapshot \"initial\", the snapshot I186 brings (snapshot \"never\" reads the changes alone)";
-    match text_at(d, &mut o, "snapshot") {
-        Some((v, _)) if v == "never" => s.snapshot = v,
-        Some((v, off)) if v == "initial" => d.not_yet(off, &o.at("snapshot"), initial),
-        Some((v, off)) => d.error(
-            off,
-            &o.at("snapshot"),
-            format!("{v:?} is not one of \"initial\", \"never\""),
-        ),
-        None => d.not_yet(o.off, &o.at("snapshot"), initial),
+    s.snapshot = one_of(d, &mut o, "snapshot", &SNAPSHOTS).unwrap_or_default();
+    if let Some(v) = o.take("snapshot_parallel") {
+        s.snapshot_parallel = d
+            .int(
+                v,
+                &o.at("snapshot_parallel"),
+                0,
+                MAX_POSTGRES_SNAPSHOT_PARALLEL,
+            )
+            .and_then(|n| usize::try_from(n).ok())
+            .unwrap_or(0);
+    }
+    if let Some(v) = o.take("chunk_rows") {
+        s.chunk_rows = d.int(v, &o.at("chunk_rows"), 0, i64::MAX).unwrap_or(0);
     }
     s.streaming = one_of(d, &mut o, "streaming", &STREAMINGS).unwrap_or_default();
     if let Some((dir, _)) = text_at(d, &mut o, "spool_dir") {
@@ -417,10 +452,6 @@ pub(super) fn source(
     }
     s.status_interval = duration(d, &mut o, "status_interval");
     s.lag_warning = bytes(d, &mut o, "lag_warning");
-    o.finish(
-        d,
-        SYNC_POSTGRES_SOURCE_FIELDS,
-        SYNC_POSTGRES_SOURCE_FIT_ONLY,
-    );
+    o.finish(d, SYNC_POSTGRES_SOURCE_FIELDS, &[]);
     s
 }

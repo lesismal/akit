@@ -23,15 +23,20 @@
 //! in bytes is told the pipeline as it is learnt (`Run::report_lag`). A status after a quiet
 //! stretch asks the server for a reply, so a server gone silent is found within
 //! `status_interval` and the connection's timeout.
+//!
+//! With `snapshot` `initial` (the default), a pipeline without a checkpoint first reads the
+//! tables whole ([`snapshot`]): from a snapshot exported where the stream then starts, in chunks
+//! by key, `snapshot_parallel` at once, each reader a thread and a connection of its own; a job
+//! reads the same chunks as a [`Chunker`](akit_sync::Chunker).
 
-use std::collections::{BTreeSet, HashMap, VecDeque};
+use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use akit_config::sync::{PostgresSource as Conf, split_table};
 use akit_observe::logger::{Level, Logger};
-use akit_sync::{Ctx, LAG_BYTES, Record, Registry, Run, Source, Stopped};
+use akit_sync::{Chunker, Ctx, LAG_BYTES, Record, Registry, Run, Source, Stopped};
 use akit_sync_net::{Net, TlsFiles};
 
 use crate::wire::{
@@ -40,10 +45,13 @@ use crate::wire::{
 };
 
 mod pgoutput;
+mod snapshot;
 mod values;
 
 #[cfg(test)]
 mod tests;
+
+use snapshot::{Held, PubTable, SnapshotState, TableInfo, Tables};
 
 /// The module's name.
 pub const NAME: &str = "postgres";
@@ -66,18 +74,27 @@ pub(crate) fn lsn_position(l: Lsn) -> String {
     format!("{{\"lsn\":\"{l}\"}}")
 }
 
-/// Reads a position; 0 for none. A member's name is matched without case, as Go's
-/// `json.Unmarshal` matches it, and members other than `lsn` (I186's `snapshot`) are left.
+/// Reads a position; 0 for none.
 pub(crate) fn parse_position(p: Option<&str>) -> Result<Lsn, String> {
+    parse_source_position(p).map(|(l, _)| l)
+}
+
+/// Reads a position, with the snapshot's progress when it has one (fit's
+/// `parseSourcePosition`). A member's name is matched without case, as Go's `json.Unmarshal`
+/// matches it, and members unknown are left.
+pub(crate) fn parse_source_position(
+    p: Option<&str>,
+) -> Result<(Lsn, Option<SnapshotState>), String> {
     use akit_config::value::{Value as J, parse};
     let Some(p) = p else {
-        return Ok(Lsn(0));
+        return Ok((Lsn(0), None));
     };
     let bad = |e: &str| format!("postgres: the checkpoint {p}: {e}");
     let J::Object(members) = parse(p).map_err(|e| bad(&e.to_string()))? else {
         return Err(bad("not an object"));
     };
     let mut lsn = String::new();
+    let mut snap = None;
     for (k, v) in members {
         if k.eq_ignore_ascii_case("lsn") {
             match v {
@@ -85,15 +102,32 @@ pub(crate) fn parse_position(p: Option<&str>) -> Result<Lsn, String> {
                 J::Null => lsn.clear(),
                 _ => return Err(bad("lsn is not a string")),
             }
+        } else if k.eq_ignore_ascii_case("snapshot") {
+            snap = SnapshotState::of(v).map_err(|e| bad(&e))?;
         }
     }
-    Lsn::parse(&lsn).map_err(|e| bad(&e.to_string()))
+    let l = Lsn::parse(&lsn).map_err(|e| bad(&e.to_string()))?;
+    Ok((l, snap))
+}
+
+/// What the source uses of a connection: queries in text ([`Conn`], or the tests' fakes).
+pub(crate) trait SqlConn: Send {
+    fn server_version(&self) -> u32;
+    fn simple_query(&mut self, sql: &str) -> Result<Vec<QueryResult>, Error>;
+}
+
+impl SqlConn for Conn {
+    fn server_version(&self) -> u32 {
+        Conn::server_version(self)
+    }
+
+    fn simple_query(&mut self, sql: &str) -> Result<Vec<QueryResult>, Error> {
+        Conn::simple_query(self, sql)
+    }
 }
 
 /// What the source uses of a replication connection: [`Conn`], or the tests' fake.
-pub(crate) trait ReplConn: Send {
-    fn server_version(&self) -> u32;
-    fn simple_query(&mut self, sql: &str) -> Result<Vec<QueryResult>, Error>;
+pub(crate) trait ReplConn: SqlConn {
     fn identify_system(&mut self) -> Result<System, Error>;
     fn create_replication_slot(&mut self, name: &str, o: &SlotOptions) -> Result<Slot, Error>;
     fn start_replication(
@@ -110,14 +144,6 @@ pub(crate) trait ReplConn: Send {
 }
 
 impl ReplConn for Conn {
-    fn server_version(&self) -> u32 {
-        Conn::server_version(self)
-    }
-
-    fn simple_query(&mut self, sql: &str) -> Result<Vec<QueryResult>, Error> {
-        Conn::simple_query(self, sql)
-    }
-
     fn identify_system(&mut self) -> Result<System, Error> {
         Conn::identify_system(self)
     }
@@ -158,6 +184,10 @@ pub(crate) type Wake = Arc<dyn Fn() + Send + Sync>;
 
 /// Makes a run's connection, its waits ended by the context it is given.
 pub(crate) type Dialer = Arc<dyn Fn(&Ctx) -> Result<Box<dyn ReplConn>, String> + Send + Sync>;
+
+/// Makes a connection without replication, for the snapshot's queries, its waits ended by the
+/// context it is given.
+pub(crate) type SqlDialer = Arc<dyn Fn(&Ctx) -> Result<Box<dyn SqlConn>, String> + Send + Sync>;
 
 /// What the source has read and what it may confirm.
 #[derive(Debug, Default)]
@@ -213,6 +243,10 @@ pub struct PgSource {
     publication: String,
     tables: Vec<(String, String)>,
     create: bool,
+    snapshot_never: bool,
+    /// `snapshot_parallel`, and `chunk_rows`.
+    parallel: usize,
+    chunk_rows: i64,
     streaming_off: bool,
     spool_dir: PathBuf,
     status_interval: Duration,
@@ -221,7 +255,20 @@ pub struct PgSource {
     /// server may be silent though asked for a reply.
     timeout: Duration,
     dial: Dialer,
+    dial_sql: SqlDialer,
     sh: Arc<Shared>,
+    /// A snapshot's exporter kept from a run that failed, for the next (fit's `held`), and how
+    /// long it is kept.
+    held: Arc<Held>,
+    hold_for: Duration,
+    /// The tables a job reads, kept for its chunks (fit's `tables`).
+    job_tables: Mutex<Option<Arc<Tables>>>,
+}
+
+impl Drop for PgSource {
+    fn drop(&mut self) {
+        self.drop_held();
+    }
 }
 
 impl std::fmt::Debug for PgSource {
@@ -299,28 +346,52 @@ impl PgSource {
     pub fn new(c: &Conf, reg: &Registry) -> Result<PgSource, String> {
         let cfg = wire_config(c)?;
         let reg = reg.clone();
-        let net: Mutex<Option<Net>> = Mutex::new(None);
-        let dial: Dialer = Arc::new(move |ctx: &Ctx| {
-            let n = {
-                let mut g = lock(&net);
-                match &*g {
-                    Some(n) => n.clone(),
-                    None => {
-                        let n = Net::of(&reg)?;
-                        *g = Some(n.clone());
-                        n
-                    }
+        let net: Arc<Mutex<Option<Net>>> = Arc::default();
+        let net_of = move || -> Result<Net, String> {
+            let mut g = lock(&net);
+            match &*g {
+                Some(n) => Ok(n.clone()),
+                None => {
+                    let n = Net::of(&reg)?;
+                    *g = Some(n.clone());
+                    Ok(n)
                 }
-            };
-            Conn::connect(&n, ctx, cfg.clone())
+            }
+        };
+        let net_of = Arc::new(net_of);
+        let (n2, cfg2) = (Arc::clone(&net_of), cfg.clone());
+        let dial: Dialer = Arc::new(move |ctx: &Ctx| {
+            Conn::connect(&n2()?, ctx, cfg2.clone())
                 .map(|c| Box::new(c) as Box<dyn ReplConn>)
                 .map_err(|e| e.to_string())
         });
-        PgSource::with_dial(c, dial)
+        // The snapshot's connections drop replication from the same config.
+        let sql_cfg = Config {
+            replication: false,
+            ..cfg
+        };
+        let dial_sql: SqlDialer = Arc::new(move |ctx: &Ctx| {
+            Conn::connect(&net_of()?, ctx, sql_cfg.clone())
+                .map(|c| Box::new(c) as Box<dyn SqlConn>)
+                .map_err(|e| e.to_string())
+        });
+        PgSource::with_dials(c, dial, dial_sql)
     }
 
-    /// The source, its connections made by `dial`.
+    /// The source, its connections made by `dial`, and none for the snapshot.
+    #[cfg(test)]
     pub(crate) fn with_dial(c: &Conf, dial: Dialer) -> Result<PgSource, String> {
+        let none: SqlDialer = Arc::new(|_: &Ctx| Err("postgres: no SQL connection here".into()));
+        PgSource::with_dials(c, dial, none)
+    }
+
+    /// The source, its replication connections made by `dial` and the snapshot's by
+    /// `dial_sql`.
+    pub(crate) fn with_dials(
+        c: &Conf,
+        dial: Dialer,
+        dial_sql: SqlDialer,
+    ) -> Result<PgSource, String> {
         if !c.spool_dir.is_empty() && !std::fs::metadata(&c.spool_dir).is_ok_and(|m| m.is_dir()) {
             return Err(format!("spool_dir: {:?} is not a directory", c.spool_dir));
         }
@@ -330,6 +401,9 @@ impl PgSource {
             publication: c.publication.clone(),
             tables: c.table_names(),
             create: c.create,
+            snapshot_never: c.snapshot_never(),
+            parallel: c.snapshot_parallel(),
+            chunk_rows: c.chunk_rows(),
             streaming_off: c.streaming_off(),
             spool_dir: if c.spool_dir.is_empty() {
                 std::env::temp_dir()
@@ -340,7 +414,11 @@ impl PgSource {
             lag_warning: c.lag_warning(),
             timeout: crate::wire::DEFAULT_TIMEOUT,
             dial,
+            dial_sql,
             sh: Arc::new(Shared::default()),
+            held: Arc::default(),
+            hold_for: snapshot::HOLD_FOR,
+            job_tables: Mutex::new(None),
         })
     }
 
@@ -360,7 +438,7 @@ impl PgSource {
     /// What a run would fail with.
     pub fn test(&self, ctx: &Ctx) -> Result<(), String> {
         let mut c = (self.dial)(ctx)?;
-        self.prepare(&mut *c, false).map(|_| ())
+        self.prepare(&mut *c, false, false).map(|_| ())
     }
 }
 
@@ -369,9 +447,11 @@ impl PgSource {
 struct Setup {
     /// The published tables' primary keys.
     pk: HashMap<String, Vec<String>>,
-    /// The published tables found in the catalog.
-    tables: BTreeSet<String>,
-    /// The slot made, when it was made.
+    /// The published tables found in the catalog, as the snapshot reads them, by name.
+    tables: Tables,
+    /// The publication's column lists and row filters (15+).
+    pubs: HashMap<String, PubTable>,
+    /// The slot made, when it was made, with the snapshot it exported when asked to.
     slot: Option<Slot>,
     /// Where the slot's stream starts: the slot's confirmed position, or the consistent point
     /// of the slot made; 0 when unknown.
@@ -379,7 +459,7 @@ struct Setup {
 }
 
 /// Runs one statement: its rows as text.
-fn query(c: &mut dyn ReplConn, sql: &str) -> Result<Vec<Vec<Option<Vec<u8>>>>, String> {
+fn query<C: SqlConn + ?Sized>(c: &mut C, sql: &str) -> Result<Vec<Vec<Option<Vec<u8>>>>, String> {
     let res = c.simple_query(sql).map_err(|e| e.to_string())?;
     Ok(res.into_iter().next().map(|r| r.rows).unwrap_or_default())
 }
@@ -415,8 +495,13 @@ fn names(row: &[Option<Vec<u8>>], i: usize, what: &str, ns: &str) -> Result<Vec<
 
 impl PgSource {
     /// Checks the server, the publication and the slot, and, when `may_create` and `create`,
-    /// makes those missing.
-    fn prepare(&self, c: &mut dyn ReplConn, may_create: bool) -> Result<Setup, String> {
+    /// makes those missing; a slot made exports its snapshot when `export` is set.
+    fn prepare(
+        &self,
+        c: &mut dyn ReplConn,
+        may_create: bool,
+        export: bool,
+    ) -> Result<Setup, String> {
         let rows = query(c, "SHOW wal_level")?;
         let level = match rows.first() {
             Some(r) if rows.len() == 1 && r.len() == 1 => text(r, 0),
@@ -428,7 +513,7 @@ impl PgSource {
                     .into(),
             );
         }
-        let mut st = self.publication(c, may_create)?;
+        let mut st = self.publication(c, may_create, false)?;
         let rows = query(
             c,
             &format!(
@@ -456,10 +541,15 @@ impl PgSource {
                 ));
             }
             _ if may_create => {
-                // With I186, the slot made exports the snapshot the tables are read from.
+                // The snapshot exported is this connection's until its next command: the run
+                // reads the tables in it before START_REPLICATION.
                 let o = SlotOptions {
                     plugin: "pgoutput".into(),
-                    snapshot: Snapshot::Nothing,
+                    snapshot: if export {
+                        Snapshot::Export
+                    } else {
+                        Snapshot::Nothing
+                    },
                     ..SlotOptions::default()
                 };
                 let slot = c
@@ -493,9 +583,15 @@ FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamesp
 WHERE (n.nspname, c.relname) IN (";
 
 impl PgSource {
-    /// Finds the publication's tables and their keys; with `create`, and `may_create`, makes a
-    /// missing publication.
-    fn publication(&self, c: &mut dyn ReplConn, may_create: bool) -> Result<Setup, String> {
+    /// Finds the publication's tables, their keys and how the snapshot reads them; with
+    /// `create`, and `may_create`, makes a missing publication. A job reads tables alone: it
+    /// takes `tables` when there is no publication, and checks no replica identity.
+    fn publication<C: SqlConn + ?Sized>(
+        &self,
+        c: &mut C,
+        may_create: bool,
+        job: bool,
+    ) -> Result<Setup, String> {
         let pubq = quote_literal(&self.publication);
         let rows = query(
             c,
@@ -504,17 +600,28 @@ impl PgSource {
             ),
         )?;
         let mut tables: Vec<String> = Vec::new();
+        let mut st = Setup::default();
         let keyed = match rows.first() {
             Some(r) if rows.len() == 1 && r.len() == 2 => {
-                let keyed = text(r, 0) == "t" || text(r, 1) == "t";
+                let keyed = !job && (text(r, 0) == "t" || text(r, 1) == "t");
+                // Column lists and row filters came with PostgreSQL 15.
+                let more = if c.server_version() >= 150_000 {
+                    ", attnames, rowfilter"
+                } else {
+                    ""
+                };
                 let pt = query(
                     c,
                     &format!(
-                        "SELECT schemaname, tablename FROM pg_catalog.pg_publication_tables WHERE pubname = {pubq}"
+                        "SELECT schemaname, tablename{more} FROM pg_catalog.pg_publication_tables WHERE pubname = {pubq}"
                     ),
                 )?;
                 for r in pt.iter().filter(|r| r.len() >= 2) {
-                    tables.push(format!("{}.{}", text(r, 0), text(r, 1)));
+                    let ns = format!("{}.{}", text(r, 0), text(r, 1));
+                    if r.len() == 4 {
+                        st.pubs.insert(ns.clone(), PubTable::of(r));
+                    }
+                    tables.push(ns);
                 }
                 for (schema, name) in &self.tables {
                     let ns = format!("{schema}.{name}");
@@ -526,6 +633,12 @@ impl PgSource {
                     }
                 }
                 keyed
+            }
+            _ if job && !self.tables.is_empty() => {
+                for (schema, name) in &self.tables {
+                    tables.push(format!("{schema}.{name}"));
+                }
+                false
             }
             _ if !self.create => {
                 return Err(format!(
@@ -551,19 +664,18 @@ impl PgSource {
                     ))
                     .map_err(|e| e.to_string())?;
                 }
-                true
+                !job
             }
         };
-        let mut st = Setup::default();
         self.identities(c, &tables, keyed, &mut st)?;
         Ok(st)
     }
 
     /// Reads the tables' primary keys, replica identities and columns, and refuses a table whose
     /// updates and deletes would carry no key.
-    fn identities(
+    fn identities<C: SqlConn + ?Sized>(
         &self,
-        c: &mut dyn ReplConn,
+        c: &mut C,
         tables: &[String],
         keyed: bool,
         st: &mut Setup,
@@ -582,10 +694,11 @@ impl PgSource {
         for r in rows.iter().filter(|r| r.len() == 6) {
             let ns = format!("{}.{}", text(r, 0), text(r, 1));
             let pk = names(r, 3, "primary key", &ns)?;
-            names(r, 4, "replica identity", &ns)?;
-            names(r, 5, "columns", &ns)?;
+            let ri = names(r, 4, "replica identity", &ns)?;
+            let cols = names(r, 5, "columns", &ns)?;
             let ident = text(r, 2);
-            st.tables.insert(ns.clone());
+            let t = TableInfo::new(&ns, &ident, &pk, &ri, &cols, st.pubs.get(&ns));
+            st.tables.insert(ns.clone(), Arc::new(t));
             if keyed {
                 if ident == "n" {
                     return Err(format!(
@@ -602,7 +715,7 @@ impl PgSource {
                 st.pk.insert(ns, pk);
             }
         }
-        if let Some(t) = tables.iter().find(|t| !st.tables.contains(*t)) {
+        if let Some(t) = tables.iter().find(|t| !st.tables.contains_key(*t)) {
             return Err(format!("postgres: the table {t} does not exist"));
         }
         Ok(())
@@ -628,10 +741,29 @@ impl PgSource {
         st.end = st.end.max(l);
     }
 
-    /// One run: the connection made and checked, the stream started from `from`, then followed.
-    fn run_on(&self, ctx: &Ctx, conn_ctx: &Ctx, run: &Run<'_>, from: Lsn) -> Result<(), String> {
+    /// One run: the connection made and checked, the snapshot read when there is no checkpoint
+    /// (`snapshot` `initial`) or the rest of the one the checkpoint is in, then the stream
+    /// started from `from`, the snapshot's point, or the slot's confirmed position, and
+    /// followed.
+    fn run_on(
+        &self,
+        ctx: &Ctx,
+        conn_ctx: &Ctx,
+        run: &Run<'_>,
+        from: Lsn,
+        prev: Option<SnapshotState>,
+    ) -> Result<(), String> {
         let mut c = (self.dial)(conn_ctx)?;
-        let setup = self.prepare(&mut *c, true)?;
+        let fresh = run.from.is_none() && !self.snapshot_never && !run.once;
+        let setup = self.prepare(&mut *c, true, fresh)?;
+        // A snapshot with tables to read saves its start (itself, none of it read) before its
+        // first record.
+        let (from, saved) = if fresh || prev.is_some() {
+            self.snapshot(conn_ctx, run, &setup, from, prev)?
+        } else {
+            self.drop_held();
+            (from, false)
+        };
         let target = if run.once {
             c.identify_system().map_err(|e| e.to_string())?.xlog_pos
         } else {
@@ -651,9 +783,12 @@ impl PgSource {
             .map_err(|e| e.to_string())?;
         // A pipeline without a checkpoint keeps the stream's start before any record (fit's
         // SaveStart): a run killed before its first checkpoint starts again from there, not
-        // from wherever the slot is by then. I186's snapshot reads before it.
-        if setup.start.0 > 0 && !run.once {
-            run.save_start(&lsn_position(setup.start))?;
+        // from wherever the slot is by then. A snapshot saved its own; one with nothing to
+        // read (no table) saved none, and its start is the stream's (a gap fit leaves
+        // open).
+        let start = if from.0 > 0 { from } else { setup.start };
+        if !saved && start.0 > 0 && !run.once {
+            run.save_start(&lsn_position(start))?;
         }
         {
             let mut st = lock(&self.sh.st);
@@ -795,14 +930,18 @@ impl PgSource {
 
 impl Source for PgSource {
     fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String> {
-        let from = parse_position(run.from.as_deref())?;
+        let (from, prev) = parse_source_position(run.from.as_deref())?;
         let conn_ctx = ctx.child();
-        let res = self.run_on(ctx, &conn_ctx, run, from);
+        let res = self.run_on(ctx, &conn_ctx, run, from, prev);
         conn_ctx.cancel();
         match res {
             Err(_) if ctx.is_done() => Err(Stopped.to_string()),
             res => res,
         }
+    }
+
+    fn chunker(&self) -> Option<&dyn Chunker> {
+        Some(self)
     }
 
     fn confirm(&self, position: &str) {

@@ -1,6 +1,6 @@
 [package]
 name = "akit-sync-postgres"
-description = "The sync role's PostgreSQL: the source postgres (logical replication with pgoutput), and a client of PostgreSQL's frontend/backend protocol (startup, TLS, SCRAM, the simple and extended queries, COPY, the replication connection's commands) over akit-sync-net's streams."
+description = "The sync role's PostgreSQL: the source postgres (logical replication with pgoutput, after a snapshot read in chunks from an exported one), and a client of PostgreSQL's frontend/backend protocol (startup, TLS, SCRAM, the simple and extended queries, COPY, the replication connection's commands) over akit-sync-net's streams."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

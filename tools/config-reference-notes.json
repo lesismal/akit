@@ -418,10 +418,6 @@
       "en": "akit's checkpoints have no lineage yet (fit's I187): the label hashes the database, the table and the run's origins or positions alone, as fit's labels of a checkpoint saved before lineages do, so that a pipeline moved between fit and akit keeps its labels. After a reset, or a table made again within Doris's `label_keep_max_second`, change `label_prefix`, or the records read again are refused as already loaded.",
       "zh": "akit 的检查点还没有 lineage（fit 的 I187）：标签只对数据库、表和这一段记录的 origin 或位置做哈希，与 fit 对没有 lineage 的旧检查点所做的相同，因此流水线在 fit 和 akit 之间迁移时标签不变。重置之后，或在 Doris 的 `label_keep_max_second` 之内重建了表时，要改 `label_prefix`，否则再次读到的记录会被当作已经导入而拒绝。"
     },
-    "sync.pipelines[].source<postgres>.params.snapshot": {
-      "en": "Only `never` until I186 brings the snapshot: `initial`, and leaving `snapshot` out (fit's default is `initial`), are refused as not supported yet, rather than a pipeline started without the rows the tables hold.",
-      "zh": "在 I186 带来快照之前只接受 `never`：`initial`，以及不写 `snapshot`（fit 的默认值是 `initial`），都会以尚不支持被拒绝，而不是让流水线不读表中已有的行就开始。"
-    },
     "sync.pipelines[].source<postgres>.params.status_interval": {
       "en": "The status is also sent at once when the pipeline saves a checkpoint and when the server asks, and goes on while the records wait for room in the pipeline's queue; a status after a quiet stretch asks the server for a reply, so a server silent for `status_interval` plus a minute fails the run, which starts again.",
       "zh": "流水线保存检查点时以及服务器请求时也会立即发送状态，记录在流水线队列中等待空间时也照常发送；一段静默之后的状态会请求服务器回复，因此服务器沉默超过 `status_interval` 加一分钟时，本次运行失败并重新开始。"

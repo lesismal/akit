@@ -1,6 +1,7 @@
-//! fit's `sync/postgres` source tests (`source_test.go`, `edges_test.go`, the snapshot's left
-//! for I186) against a fake replication connection in the process, as fit's: catalog answers by
-//! query, a stream of messages, and the standby statuses sent. Every wait has a deadline.
+//! fit's `sync/postgres` source tests (`source_test.go`, `edges_test.go`; the snapshot's are
+//! `snapshot_tests.rs`) against a fake replication connection in the process, as fit's: catalog
+//! answers by query, a stream of messages, and the standby statuses sent. Every wait has a
+//! deadline.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -23,13 +24,16 @@ use akit_sync::{Ctx, Op, Record, Registry, Run, Source, Stopped, Time, Value};
 
 use super::pgoutput::{Decoder, pg_time};
 use super::values::decode_text;
-use super::{Dialer, PgSource, ReplConn, Wake, lsn_position, parse_position};
+use super::{Dialer, PgSource, ReplConn, SqlConn, Wake, lsn_position, parse_position};
 use crate::wire::{
     Error, Lsn, OID_BOOL, OID_BYTEA, OID_DATE, OID_FLOAT4, OID_FLOAT8, OID_INT2, OID_INT4,
     OID_INT8, OID_INTERVAL, OID_JSONB, OID_NUMERIC, OID_OID, OID_TEXT, OID_TIMESTAMP,
     OID_TIMESTAMPTZ, QueryResult, ReplicationMessage, Slot, SlotOptions, Snapshot, StandbyStatus,
     System, XLogData,
 };
+
+#[path = "snapshot_tests.rs"]
+mod snapshot_tests;
 
 /// The longest a test waits for anything.
 const T: Duration = Duration::from_secs(60);
@@ -148,6 +152,10 @@ struct FakeState {
     closed: usize,
     /// A status asking for a reply gets a keepalive, as a server's does.
     replies: bool,
+    /// The slot's consistent point, 5 when 0.
+    pub(super) point: u64,
+    /// Told of a snapshot exported.
+    pub(super) on_export: Option<Arc<dyn Fn(&str) + Send + Sync>>,
 }
 
 struct Fake {
@@ -175,6 +183,8 @@ impl Fake {
                 woken: false,
                 closed: 0,
                 replies: false,
+                point: 0,
+                on_export: None,
             }),
             cv: Condvar::new(),
         })
@@ -247,7 +257,7 @@ impl Drop for FakeConn {
     }
 }
 
-impl ReplConn for FakeConn {
+impl SqlConn for FakeConn {
     fn server_version(&self) -> u32 {
         self.f.st().version
     }
@@ -260,7 +270,9 @@ impl ReplConn for FakeConn {
         };
         answer(sql)
     }
+}
 
+impl ReplConn for FakeConn {
     fn identify_system(&mut self) -> Result<System, Error> {
         self.f.st().sys.clone()
     }
@@ -271,11 +283,20 @@ impl ReplConn for FakeConn {
         if let Some(e) = &s.slot_err {
             return Err(e.clone());
         }
-        Ok(Slot {
+        let mut slot = Slot {
             name: name.into(),
-            consistent_point: Lsn(5),
+            consistent_point: Lsn(if s.point == 0 { 5 } else { s.point }),
             ..Slot::default()
-        })
+        };
+        if o.snapshot == Snapshot::Export {
+            slot.snapshot_name = format!("snap-{name}");
+            let hook = s.on_export.clone();
+            drop(s);
+            if let Some(h) = hook {
+                h(&slot.snapshot_name);
+            }
+        }
+        Ok(slot)
     }
 
     fn start_replication(
@@ -751,6 +772,19 @@ fn provision() {
     assert_eq!(c.status_interval(), Duration::from_secs(10));
     assert_eq!(c.lag_warning(), 1 << 30);
     assert!(!c.streaming_off());
+    assert!(c.snapshot_never());
+    // The snapshot's: initial when left out (fit's default), 4 chunks at once, 100,000 rows each.
+    let c = conf(&params(&[("snapshot", "-")])).unwrap();
+    assert!(!c.snapshot_never());
+    assert_eq!((c.snapshot_parallel(), c.chunk_rows()), (4, 100_000));
+    let c = conf(&params(&[
+        ("snapshot", r#""initial""#),
+        ("snapshot_parallel", "64"),
+        ("chunk_rows", "7"),
+    ]))
+    .unwrap();
+    assert!(!c.snapshot_never());
+    assert_eq!((c.snapshot_parallel(), c.chunk_rows()), (64, 7));
     let c = conf(&params(&[
         ("address", r#""db.example""#),
         ("status_interval", r#""1s""#),
@@ -818,13 +852,12 @@ fn provision() {
         (vec![("spool_dir", &q(&not_pem))], "not a directory"),
         (vec![("user", "-")], "user"),
         (vec![("database", "-")], "database"),
-        (vec![("snapshot_parallel", "4")], "not supported yet"),
-        (vec![("chunk_rows", "10")], "not supported yet"),
+        (vec![("snapshot_parallel", "65")], "snapshot_parallel"),
+        (vec![("snapshot_parallel", "-1")], "snapshot_parallel"),
+        (vec![("chunk_rows", "-1")], "chunk_rows"),
         (vec![("streaming", r#""on""#)], "is not one of"),
         (vec![("nope", "1")], "nope"),
-        // fit's default, and initial: the snapshot of I186.
-        (vec![("snapshot", "-")], "not supported yet"),
-        (vec![("snapshot", r#""initial""#)], "I186"),
+        (vec![("snapshot", r#""always""#)], "is not one of"),
         (vec![("snapshot", r#""sometimes""#)], "is not one of"),
     ] {
         match load(&extra) {
@@ -1344,7 +1377,7 @@ fn prepare() {
         let f = cat.fake();
         let s = source(&extra, f.dialer());
         let mut c = (s.dial)(&Ctx::new()).unwrap();
-        let e = s.prepare(&mut *c, true).unwrap_err();
+        let e = s.prepare(&mut *c, true, false).unwrap_err();
         assert!(e.contains(want), "{name}: {e}, want {want:?}");
     }
 
@@ -1354,7 +1387,7 @@ fn prepare() {
     cat.idents[0][2] = s("n");
     let f = cat.clone().fake();
     let s0 = source(&[], f.dialer());
-    s0.prepare(&mut *(s0.dial)(&Ctx::new()).unwrap(), true)
+    s0.prepare(&mut *(s0.dial)(&Ctx::new()).unwrap(), true, false)
         .unwrap();
     let f = Fake::new(move |sql| {
         if sql == "SHOW wal_level" {
@@ -1364,7 +1397,7 @@ fn prepare() {
     });
     let s0 = source(&[], f.dialer());
     assert!(
-        s0.prepare(&mut *(s0.dial)(&Ctx::new()).unwrap(), true)
+        s0.prepare(&mut *(s0.dial)(&Ctx::new()).unwrap(), true, false)
             .is_err(),
         "no wal_level"
     );
@@ -1388,7 +1421,7 @@ fn prepare() {
     let extra = [("create", "true"), ("tables", r#"["t", "s.u"]"#)];
     let s0 = source(&extra, f.dialer());
     let st = s0
-        .prepare(&mut *(s0.dial)(&Ctx::new()).unwrap(), true)
+        .prepare(&mut *(s0.dial)(&Ctx::new()).unwrap(), true, false)
         .unwrap();
     assert!(
         f.queries()
@@ -1411,7 +1444,7 @@ fn prepare() {
     assert!(!f.queries().contains("CREATE") && f.st().created.is_empty());
     f.st().slot_err = Some(Error::Other("no slot made".into()));
     let e = s0
-        .prepare(&mut *(s0.dial)(&Ctx::new()).unwrap(), true)
+        .prepare(&mut *(s0.dial)(&Ctx::new()).unwrap(), true, false)
         .unwrap_err();
     assert!(e.contains("no slot made"), "{e}");
     // An empty publication has no tables to check.
@@ -1438,10 +1471,10 @@ fn prepare_skips_short_rows() {
     });
     let s0 = source(&[], f.dialer());
     let st = s0
-        .prepare(&mut *(s0.dial)(&Ctx::new()).unwrap(), true)
+        .prepare(&mut *(s0.dial)(&Ctx::new()).unwrap(), true, false)
         .unwrap();
     assert_eq!(
-        st.tables.iter().cloned().collect::<Vec<_>>(),
+        st.tables.keys().cloned().collect::<Vec<_>>(),
         ["public.f", "public.t"]
     );
 }
@@ -1507,14 +1540,12 @@ fn errors() {
 #[test]
 fn silent_server() {
     let f = Catalog::new().fake();
-    let s0 = PgSource {
-        timeout: Duration::from_millis(50),
-        ..PgSource::with_dial(
-            &conf(&params(&[("status_interval", r#""5ms""#)])).unwrap(),
-            f.dialer(),
-        )
-        .unwrap()
-    };
+    let mut s0 = PgSource::with_dial(
+        &conf(&params(&[("status_interval", r#""5ms""#)])).unwrap(),
+        f.dialer(),
+    )
+    .unwrap();
+    s0.timeout = Duration::from_millis(50);
     let e = run_once(&s0, None, false).unwrap_err();
     assert!(e.contains("nothing from the server"), "{e}");
     // Each status of the quiet stretch asked for a reply.
@@ -1922,20 +1953,24 @@ fn real_dialer() {
     let addr = ln.local_addr().unwrap().to_string();
     let (tx, rx) = std::sync::mpsc::channel::<String>();
     std::thread::spawn(move || {
-        if let Ok((mut nc, _)) = ln.accept() {
-            nc.set_read_timeout(Some(T)).unwrap();
-            let mut n = [0u8; 4];
-            if nc.read_exact(&mut n).is_err() {
-                return;
-            }
-            let mut b = vec![0u8; u32::from_be_bytes(n) as usize - 4];
-            if nc.read_exact(&mut b).is_err() {
-                return;
-            }
-            let _ = tx.send(String::from_utf8_lossy(&b[4..]).replace('\0', " "));
-            let _ = nc.write_all(&[b'R', 0, 0, 0, 8, 0, 0, 0, 0, b'Z', 0, 0, 0, 5, b'I']);
-            let mut sink = Vec::new();
-            let _ = nc.read_to_end(&mut sink);
+        for _ in 0..2 {
+            let Ok((mut nc, _)) = ln.accept() else { return };
+            let tx = tx.clone();
+            std::thread::spawn(move || {
+                nc.set_read_timeout(Some(T)).unwrap();
+                let mut n = [0u8; 4];
+                if nc.read_exact(&mut n).is_err() {
+                    return;
+                }
+                let mut b = vec![0u8; u32::from_be_bytes(n) as usize - 4];
+                if nc.read_exact(&mut b).is_err() {
+                    return;
+                }
+                let _ = tx.send(String::from_utf8_lossy(&b[4..]).replace('\0', " "));
+                let _ = nc.write_all(&[b'R', 0, 0, 0, 8, 0, 0, 0, 0, b'Z', 0, 0, 0, 5, b'I']);
+                let mut sink = Vec::new();
+                let _ = nc.read_to_end(&mut sink);
+            });
         }
     });
     let s0 = load(&[("address", &format!("{addr:?}"))]).unwrap();
@@ -1955,6 +1990,14 @@ fn real_dialer() {
     ] {
         assert!(p.contains(want), "{want:?} not in the startup {p:?}");
     }
+    // The snapshot's connection drops replication from the same config.
+    let c = (s0.dial_sql)(&Ctx::new()).unwrap();
+    drop(c);
+    let p = rx.recv_timeout(T).unwrap();
+    assert!(
+        !p.contains("replication") && p.contains("database db"),
+        "the snapshot's startup {p:?}"
+    );
 }
 
 /// The registry makes the source of its config, and refuses another's.
@@ -2099,18 +2142,16 @@ fn save_start() {
 fn slow_sink_is_not_silence() {
     let f = Catalog::new().fake();
     let dir = TempDir::new();
-    let s0 = PgSource {
-        timeout: Duration::from_millis(50),
-        ..PgSource::with_dial(
-            &conf(&params(&[
-                ("status_interval", r#""5ms""#),
-                ("spool_dir", &format!("{:?}", dir.s())),
-            ]))
-            .unwrap(),
-            f.dialer(),
-        )
-        .unwrap()
-    };
+    let mut s0 = PgSource::with_dial(
+        &conf(&params(&[
+            ("status_interval", r#""5ms""#),
+            ("spool_dir", &format!("{:?}", dir.s())),
+        ]))
+        .unwrap(),
+        f.dialer(),
+    )
+    .unwrap();
+    s0.timeout = Duration::from_millis(50);
     f.st().replies = true;
     const N: usize = 6000;
     f.data(&rel(1, "t", b'd', &["id"]).0);

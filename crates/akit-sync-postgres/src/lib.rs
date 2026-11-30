@@ -3,7 +3,9 @@
 //! The sync role's PostgreSQL (fit's `sync/postgres`): its client, [`wire`] (I184, fit's I177
 //! and its `sync/postgres/wire`), and the source `postgres` ([`PgSource`], I185, fit's I178),
 //! which follows a logical replication slot with pgoutput and confirms to the slot only what
-//! every sink has. The snapshot (I186) and the sink (I187) build on them.
+//! every sink has, after reading the tables whole from a snapshot exported where the stream
+//! starts (I186, fit's I179), and reads a job's snapshot in chunks. The sink (I187) builds on
+//! them.
 //!
 //! A connection is blocking and lives on a pipeline's thread (a source's, a sink's writer), never
 //! an akio I/O thread: it reads and writes an akio connection through akit-sync-net's
