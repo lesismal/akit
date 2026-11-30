@@ -143,7 +143,7 @@
   每个 broker 一条连接用于生产、元数据和偏移量，一条用于拉取，发往多个 leader 的调用先全部写出再读应答
   （决定 168）；`client_id` 为 `akit-sync`（决定 169）。
 - 源 `kafka`：偏移量来自检查点（`{"offsets": {...}}`，键按 Go 的方式排序），默认只读已提交消息，每分钟发现新增
-  分区，作业在每个分区开始时的末尾结束；含多条记录的消息是一个事务。没有 `Origin`，不报告延迟（决定 170）。
+  分区，作业在每个分区开始时的末尾结束；含多条记录的消息是一个事务。akit-sync 有了之后，设置 `Origin` 并按偏移量报告延迟（决定 170）。
   目标 `kafka`：键按 murmur2 分区，`max_batch_bytes` 的批次，`acks: "all"`，`compression: "lz4"`，墓碑，
   `MESSAGE_TOO_LARGE` 拆分，`create_topics`；失败消息之前的记录先被生产（决定 171）。编解码器 `raw` 放在
   akit-sync（决定 172）；`canal_json`、`debezium`、`ticdc_simple` 和 `tidb` 属于 I192b。

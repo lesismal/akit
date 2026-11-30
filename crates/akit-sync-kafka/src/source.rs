@@ -46,6 +46,8 @@ struct PartState {
     next: i64,
     /// The offset a job stops at; -1 in a stream.
     end: i64,
+    /// The high watermark the last fetch gave; -1 before one did.
+    high: i64,
 }
 
 impl PartState {
@@ -126,6 +128,7 @@ impl KafkaSource {
                     partition: p,
                     next: -1,
                     end: -1,
+                    high: -1,
                 };
                 match from.get(t).and_then(|m| m.get(&p.to_string())) {
                     Some(off) => ps.next = *off,
@@ -237,6 +240,17 @@ impl KafkaSource {
         let n = recs.len();
         let tx_id = format!("{}/{}@{}", p.topic, p.partition, m.offset);
         for (i, r) in recs.iter_mut().enumerate() {
+            // The message's own name, which a replay repeats (fit's `Origin`): the topic, the
+            // partition, the offset and the record's place among the message's.
+            r.origin = akit_sync::Origin {
+                stream: p.topic.clone(),
+                n: [
+                    u64::try_from(p.partition).unwrap_or(0),
+                    u64::try_from(m.offset).unwrap_or(0),
+                    u64::try_from(i).unwrap_or(0),
+                    0,
+                ],
+            };
             "kafka".clone_into(&mut r.source);
             r.position = None;
             if !self.conf.namespace.is_empty() || r.namespace.is_empty() {
@@ -462,8 +476,22 @@ impl Source for KafkaSource {
             }
             let res = res.map_err(|e| e.to_string())?;
             for (&i, fr) in idx.iter().zip(&res) {
+                if fr.err.is_none()
+                    && fr.high_watermark >= 0
+                    && let Some(p) = parts.get_mut(i)
+                {
+                    p.high = fr.high_watermark;
+                }
                 self.take(ctx, &mut parts, i, fr, run)?;
             }
+            // How many offsets the partitions are behind their high watermarks, as the last
+            // fetches gave them (fit's `lag`).
+            let lag = parts
+                .iter()
+                .filter(|p| p.high >= 0)
+                .map(|p| p.high.saturating_sub(p.next).max(0))
+                .fold(0i64, i64::saturating_add);
+            run.report_lag(lag, akit_sync::LAG_OFFSETS);
         }
     }
 }

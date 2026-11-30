@@ -200,8 +200,8 @@ done and where the work differs from the plan.
   before any answer is read (decision 168); `client_id` `akit-sync` (decision 169).
 - The source `kafka`: offsets from the checkpoint (`{"offsets": {...}}`, keys sorted as Go writes
   them), committed messages only by default, partitions added found each minute, a job ending at
-  each partition's end as it was when it started; a message of several records a transaction. No
-  `Origin` and no lag (decision 170). The sink `kafka`: keys to murmur2's partition, batches of
+  each partition's end as it was when it started; a message of several records a transaction; each
+  record's `Origin` and the lag in offsets, once akit-sync had them (decision 170). The sink `kafka`: keys to murmur2's partition, batches of
   `max_batch_bytes`, `acks: "all"`, `compression: "lz4"`, tombstones, `MESSAGE_TOO_LARGE` split,
   `create_topics`; a failed message's predecessors produced first (decision 171). The codec `raw`
   in akit-sync (decision 172); `canal_json`, `debezium`, `ticdc_simple` and `tidb` are I192b's.

@@ -549,3 +549,46 @@ fn copy_across_kills() {
         assert_eq!(v, sorted, "key {}", String::from_utf8_lossy(&k));
     }
 }
+
+/// The source reports how many offsets it is behind the high watermarks (fit's `ReportLag` in
+/// offsets): none once it has read every message.
+#[test]
+fn lag() {
+    let fc = Cluster::new(1);
+    fc.add_topic("t", 2);
+    let s = sink_of(&fc, r#", "topic": "t""#);
+    let batch: Vec<_> = (0..20)
+        .map(|i| {
+            rec(
+                "x",
+                Op::Insert,
+                Value::String(format!("k{i}")),
+                value(i.to_string().as_bytes()),
+            )
+        })
+        .collect();
+    s.write(&Ctx::new(), &batch).unwrap();
+    let src = source_of(&fc, r#", "topics": ["t"]"#);
+    let ctx = Ctx::new();
+    let got = Mutex::new(0usize);
+    let lags = Mutex::new(Vec::new());
+    // The run ends once every message came and the lag said none is left.
+    let report = |l: akit_sync::SourceLag| {
+        assert_eq!(l.unit, akit_sync::LAG_OFFSETS);
+        lags.lock().unwrap().push(l.behind);
+        if l.behind == 0 && *got.lock().unwrap() == 20 {
+            ctx.cancel();
+        }
+    };
+    let emit = |r: Record| {
+        // Each record named by its message: the topic, partition and offset (fit's `Origin`).
+        assert_eq!(r.origin.stream, "t");
+        assert!(r.origin.n[0] < 2 && r.origin.n[2] == 0, "{:?}", r.origin);
+        *got.lock().unwrap() += 1;
+        Ok(())
+    };
+    let run = Run::new(None, false, "p", &emit).with_lag(&report);
+    let _ = src.run(&ctx, &run);
+    assert_eq!(*got.lock().unwrap(), 20);
+    assert_eq!(lags.lock().unwrap().last(), Some(&0));
+}
