@@ -1257,7 +1257,7 @@ fn registered_in_a_pipeline() {
     let src = format!(
         r#"{{"sync": {{"state_dir": {:?}, "pipelines": [{{"name": "p", "mode": "once",
 		"source": {{"module": "generate", "params": {{"records": 30}}}},
-		"sinks": [{{"name": "s3", "sink": {{"module": "s3", "params": {{"endpoint": {:?}, "bucket": "logs", "codec": {{"module": "json"}}}}}}, "batch": {{"max_records": 10, "max_wait": "1ms"}}}}]}},
+		"sinks": [{{"name": "s3", "sink": {{"module": "s3", "params": {{"endpoint": {:?}, "bucket": "logs", "codec": {{"module": "json"}}}}}}, "batch": {{"max_records": 10, "max_wait": "1m"}}}}]}},
 		{{"name": "q", "mode": "once",
 		"source": {{"module": "s3", "params": {{"endpoint": {:?}, "bucket": "logs", "codec": {{"module": "json"}}}}}},
 		"sinks": [{{"name": "m", "sink": {{"module": "memory", "params": {{"store": "akit-sync-s3-test"}}}}}}]}}]}}}}"#,
@@ -1270,6 +1270,8 @@ fn registered_in_a_pipeline() {
         registry: register(Registry::standard()),
         ..Options::default()
     };
+    // Batches of ten close on their count, never on a wait a busy host could reach first (the
+    // source's end closes the last): thirty records are three objects.
     let st = run_pipeline(c.sync.as_ref().unwrap(), "p", opts(), &Ctx::new()).unwrap();
     assert_eq!(st.state, "finished", "{st:?}");
     let keys = f.keys();
