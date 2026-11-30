@@ -2972,7 +2972,7 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
   写出再经 kafka 源读回，每种编解码器各一遍；TiDB 的 changefeed 在其快照之后被跟随。
 - **涉及**：`akit-sync`（编解码器）、`akit-sync-kafka`、`akit-config`、`tests/compat`、`docs/reference`。
 - **fit**：`sync/kafka`（编解码器）、`sync/tidb`；I185。
-- **状态**：计划中。
+- **状态**：done（2026-11-30）；见进度日志。
 
 ### I193 同步 VIII：Redis 作为源和目标
 

@@ -3639,7 +3639,7 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
 - **Touches**: `akit-sync` (codecs), `akit-sync-kafka`, `akit-config`, `tests/compat`,
   `docs/reference`.
 - **fit**: `sync/kafka` (codecs), `sync/tidb`; I185.
-- **Status**: planned.
+- **Status**: done (2026-11-30); see the progress log.
 
 ### I193 Sync VIII: Redis as a source and a sink
 

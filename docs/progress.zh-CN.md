@@ -98,6 +98,26 @@
 - 供基准任务（规则 30）：源在 `batch` 为 256 和 10,000、消息 100 B 和 64 KiB、带确认时每秒的消息数，明文和 TLS；
   目标的发布与 `max_in_flight` 的关系；慢目标下的确认延迟；在 2.11 集群上与 fit 对比每条消息的 CPU。
 
+### 2026-11-30：I192b，Kafka 的变更事件编解码器；经 TiCDC 的 TiDB
+
+- fit 的 I185 的其余部分。编解码器 `canal_json` 和 `ticdc_simple`（`time_zone`）以及 `debezium` 在 akit-sync 的
+  `cdc` 中，编码和解码都是 fit 的字节，除了 Debezium 的 connector 名（决定 291）：每个接受编解码器的连接器都可使用
+  （file、kafka、nats、rabbitmq、http、s3、loki、otlp_logs）；也解码键（`Codec::decode_key`，fit 的 `KeyDecoder`）。由运行 fit 自己
+  编解码器的 Go 程序 `tools/cdc-golden` 对照：3,768 次编码（每种记录经三个时区的 `canal_json` 和 `debezium`）和
+  3,664 次解码（TiCDC 录下的消息、fit 的边界情况以及 3,000 条变异或截断的消息，经全部三种），包括错误。
+- 源 `tidb`，在新 crate `akit-sync-tidb` 中（决定 296）：在当前 TSO（`tidb_snapshot`）上经 MySQL 协议按键分页读取
+  快照，然后以 `canal-json` 或 `simple` 从 Kafka 读取 TiCDC 的 changefeed，丢弃在快照 TS 之时或之前提交的变更（修复
+  fit 的一个缺陷，决定 292），略去的变更传出其位置（决定 293）；参数同 fit（`kafka` 取 kafka 源的参数，其中的 `codec`
+  被拒绝，因为由 `protocol` 决定）。
+- 测试：fit 的编解码器测试和黄金文件，kafka 连接器针对其模拟集群的变更编解码器，fit 的 `sync/tidb` 测试针对模拟端
+  （保存的起点、在快照和变更中续读、`simple`、`snapshot: never`、每种错误、ENUM 和 SET 标签）及其 `TestWireDB`；基准
+  主机上的互通测试：200 条记录在每种编解码器下经 kafka 目标写入再经 kafka 源读回，以及 TiDB（PD、TiKV、TiDB、TiCDC
+  8.5.3）经 Kafka 进入 PostgreSQL 17，两种协议下 300 行快照和 600 次混合写入在四次杀死后按校验和相等
+  （`tests/sync/tidb.sh`）。
+- 供基准任务（规则 30）：每种编解码器在 TiCDC 样本和生成的行上每秒的记录数和 MB 数，与 fit 的
+  `BenchmarkDebeziumEncode` 对比；tidb 源在 `page_rows` 为 1,000 和 10,000 时的快照以及其 changefeed 进入目标，与 fit
+  对比。
+
 ### 2026-11-30：doris 目标使用 akio 的 A332
 
 - akio 固定到包含 A332 的版本之后（`915182c5`，ADR-209；自 `6c62a356` 起固定，现为 `472d0f67`），

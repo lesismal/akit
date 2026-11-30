@@ -133,6 +133,31 @@ done and where the work differs from the plan.
   100 B and 64 KiB messages with acks, plain and TLS; the sink's publishes against
   `max_in_flight`; ack lag under a slow sink; CPU a message against fit on 2.11's cluster.
 
+### 2026-11-30: I192b, Kafka's change-event codecs; TiDB through TiCDC
+
+- The rest of fit's I185. The codecs `canal_json` and `ticdc_simple` (`time_zone`) and `debezium`
+  in akit-sync (`cdc`), fit's bytes both ways but for Debezium's connector name (decision 291):
+  every connector that takes a codec has them (file, kafka, nats, rabbitmq, http, s3, loki, otlp_logs); keys
+  decoded too (`Codec::decode_key`, fit's `KeyDecoder`). Checked against fit's own codecs by
+  `tools/cdc-golden`, a Go program running them: 3,768 encodings (every kind of record through
+  `canal_json` in three zones and `debezium`) and 3,664 decodings (TiCDC's recorded messages,
+  fit's edge cases and 3,000 messages mutated or cut, through all three), errors included.
+- The source `tidb`, in a new crate, `akit-sync-tidb` (decision 296): the snapshot over the MySQL
+  protocol at the current TSO (`tidb_snapshot`), in pages by key, then TiCDC's changefeed read from
+  Kafka in `canal-json` or `simple`, changes committed at or before the snapshot's TS dropped (a
+  bug of fit's fixed, decision 292), left-out changes passing their position on (decision 293);
+  params as fit's (`kafka` takes the kafka source's, its `codec` refused as `protocol`'s).
+- Tests: fit's codec tests and the golden files, the kafka connector's change codecs against its
+  fake cluster, fit's `sync/tidb` tests against fakes (the start saved, resuming in the snapshot
+  and in the changes, `simple`, `snapshot: never`, every error, ENUM and SET labels) and its
+  `TestWireDB`; interop on the benchmark host: 200 records through the kafka sink and back
+  through the kafka source in each codec, and TiDB (PD, TiKV, TiDB, TiCDC 8.5.3) through Kafka
+  into PostgreSQL 17 in both protocols, 300 snapshot rows and 600 mixed writes under four kills
+  ending equal by checksum (`tests/sync/tidb.sh`).
+- For a benchmark task (rule 30): each codec's records and MB a second on TiCDC's samples and
+  generated rows against fit's `BenchmarkDebeziumEncode`; the tidb source's snapshot at
+  `page_rows` 1,000 and 10,000 and its changefeed into a sink, against fit's.
+
 ### 2026-11-30: the doris sink on akio's A332
 
 - With akio pinned past A332 (`915182c5`, ADR-209; pinned since `6c62a356`, now `472d0f67`),

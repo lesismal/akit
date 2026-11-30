@@ -265,3 +265,9 @@
 | 288 | 2026-11-30 | akit，I202，确认投递 | `Source::acknowledged`（决定 173）提升每个 sink 都已拥有的标签，并通过 `akit-sync-net` 的 `Interrupter` 唤醒运行线程，由它发送一次 multiple ack；运行开始后，其 I/O 使用源自己的上下文，流水线结束只唤醒运行而不关闭连接；运行结束后连接保留（`parked`），迟到的确认立即排入其发送队列，且只发一次（同一标签确认两次会导致通道被关闭） | fit 会话上的 acker goroutine |
 | 289 | 2026-11-30 | akit，I202，线上的名字 | 头 `fit-key`、`fit-op` 和 `fit-namespace` 保留 fit 的命名，使从 fit 迁到 akit 的流水线保留原有消费者；连接名为 `akit-sync`，product 为 `akit` | `akit-key` 等 |
 | 290 | 2026-11-30 | akit，I202，细微差异 | 发布被阻塞超过 `timeout`（`connection.blocked`、`channel.flow`）时连接断开（`akit-sync-net` 的截止时间关闭它），sink 重新拨号；TLS 和 EXTERNAL 只在互通测试中验证（进程内 broker 没有 TLS 监听）；字段表中的字符串按 UTF-8 有损读取 | fit 保留被阻塞的连接 |
+| 291 | 2026-11-30 | akit，I192b，Debezium 的 connector | Debezium 事件把 connector 名为 `akit`（`"source": {"connector": "akit"}`），与 akit 在别处的自称一致（决定 037）；其余每个字节都与 fit 相同 | fit 的 `"fit"` |
+| 292 | 2026-11-30 | akit，I192b，fit 的一个缺陷 | fit 的 TiDB 源从不丢弃在其快照之时或之前提交的 TiCDC 变更：fit 的 kafka 源会清除单记录消息的事务，而每个 TiCDC 行都是这样的消息，因此按提交 TS 的过滤从不匹配。kafka 源保留它（`keep_single_tx`，只有 tidb 源设置）；过滤后记录不带事务继续，与 fit 相同 | fit 的行为，快照之前的变更被再次应用 |
+| 293 | 2026-11-30 | akit，I192b，位置 | tidb 源略去的变更（其他表的，或快照之前的）会传出其位置（`emit_position`），使繁忙的其他表日志不会拖住检查点；fit 留给下一条保留的记录 | fit 的做法 |
+| 294 | 2026-11-30 | akit，I192b，上限 | 超过 1,024 字节或标度超过 4,096 的 Kafka Connect `Decimal` 保持其 base64 文本；simple 编解码器保留 65,536 个表结构和消息中出现的 64 个时区；快照页在 64 MiB 时也结束；`information_schema` 和当前 TS 在 16 MiB 和 4,096 行内读取（规则 11） | fit 的无上限 |
+| 295 | 2026-11-30 | akit，I192b，畸形输入 | 让 fit panic 的输入（没有 `)` 的 `enum(`、检查点中为负的 `snapshot.table`）是错误；不读 Go 的十六进制浮点数（MySQL 的文本没有）；不是 UTF-8 的 TiDB 行有损读取；编码错误不改变输出（akit 的 `Codec`） | fit 的做法 |
+| 296 | 2026-11-30 | akit，I192b，位置 | 编解码器 `canal_json`、`debezium` 和 `ticdc_simple` 与 `raw` 同在 akit-sync（决定 172），供每个接受编解码器的连接器使用；源 `tidb` 如 fit 的包那样独立成 crate `akit-sync-tidb`，依赖 akit-sync-kafka 和 akit-sync-mysql；fit 自己的编解码器由 `tools/cdc-golden`（Go）与 akit 的对照，测试读取其生成的文件 | 编解码器放在 akit-sync-kafka |
