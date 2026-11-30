@@ -732,6 +732,20 @@ impl Stream {
         self.wire.close("closed");
     }
 
+    /// Closes the connection once what was queued is written: a protocol's goodbye (MQTT's
+    /// DISCONNECT) sent last reaches the server, where [`close`](Stream::close) may drop it. It
+    /// does not wait; the stream reads as closed from now on.
+    pub fn close_after_send(&self) {
+        let mut ib = self.wire.inbox();
+        ib.closed.get_or_insert_with(|| "closed".to_owned());
+        let c = ib.conn.take();
+        drop(ib);
+        if let Some(c) = c {
+            c.close_after_send();
+        }
+        self.wire.cv.notify_all();
+    }
+
     /// A handle that ends this stream's wait under way, or its next, from another thread,
     /// leaving the connection open ([`Interrupter`]).
     #[must_use]

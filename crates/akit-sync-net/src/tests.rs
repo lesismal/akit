@@ -52,6 +52,31 @@ fn line(data: &[u8]) -> Result<Option<(String, usize)>, String> {
         .map(|i| (String::from_utf8_lossy(&data[..i]).into_owned(), i + 1)))
 }
 
+/// `close_after_send`: what was queued last (a goodbye) reaches the server before the close,
+/// and the stream reads as closed at once.
+#[test]
+fn close_after_send_writes_first() {
+    let net = Net::own().unwrap();
+    let (tx, rx) = mpsc::channel();
+    let addr = server(move |mut s| {
+        let mut got = Vec::new();
+        let _ = s.read_to_end(&mut got);
+        let _ = tx.send(got);
+    });
+    let st = dial(&net, addr, Limits::default());
+    let big = vec![7u8; 4 << 20];
+    st.send(&big).unwrap();
+    st.send(b"bye").unwrap();
+    st.close_after_send();
+    assert!(st.broken().is_some());
+    assert!(st.send(b"x").is_err());
+    // Dropped at once, the stream's own close does not cut what was queued.
+    drop(st);
+    let got = rx.recv_timeout(Duration::from_secs(30)).unwrap();
+    assert_eq!(got.len(), big.len() + 3);
+    assert!(got.ends_with(b"bye"));
+}
+
 #[test]
 fn request_and_reply() {
     let net = Net::own().unwrap();
