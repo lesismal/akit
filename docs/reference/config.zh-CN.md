@@ -5073,7 +5073,7 @@ sync {
 | `address` | 字符串 | `"127.0.0.1:3306"` |  |
 | `ca_file` | 字符串 |  |  |
 | `cert_file` | 字符串 |  |  |
-| `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。 |
+| `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。 |
 | `checkpoint_table` | 字符串 | `"_fit_sync_checkpoints"` |  |
 | `database` | 字符串 |  |  |
 | `ddl` | 字符串：`report`、`stop` | `"report"` |  |
@@ -6172,7 +6172,7 @@ sync {
 | `address` | 字符串 | `"127.0.0.1:3306"` |  |
 | `ca_file` | 字符串 |  |  |
 | `cert_file` | 字符串 |  |  |
-| `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。 |
+| `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。 |
 | `checkpoint_table` | 字符串 | `"_fit_sync_checkpoints"` |  |
 | `database` | 字符串 |  |  |
 | `ddl` | 字符串：`report`、`stop` | `"report"` |  |
