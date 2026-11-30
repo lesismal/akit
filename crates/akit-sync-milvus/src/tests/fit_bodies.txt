@@ -1,0 +1,3 @@
+/v2/vectordb/collections/describe {"collectionName":"c","dbName":"d\u003cb\u003e"}
+/v2/vectordb/entities/delete {"collectionName":"c","dbName":"d\u003cb\u003e","filter":"id in [4,5]"}
+/v2/vectordb/entities/upsert {"collectionName":"c","dbName":"d\u003cb\u003e","data":[{"id":1,"name":"\u003c1\u003e","embedding":[0.25,-1.5e-07]},{"id":2,"name":"\u003c2\u003e","embedding":[0.25,-1.5e-07]},{"id":3,"name":"\u003c3\u003e","embedding":[0.25,-1.5e-07]}]}

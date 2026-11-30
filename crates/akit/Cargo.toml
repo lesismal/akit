@@ -78,6 +78,9 @@ akit-sync-postgres = { workspace = true }
 # The sync role's time series sinks (I211): `influxdb` and `tdengine`.
 akit-sync-influxdb = { workspace = true }
 akit-sync-tdengine = { workspace = true }
+# The sync role's vector databases (I212): the sinks `qdrant` and `milvus`.
+akit-sync-qdrant = { workspace = true }
+akit-sync-milvus = { workspace = true }
 akit-tls = { workspace = true }
 
 [dev-dependencies]

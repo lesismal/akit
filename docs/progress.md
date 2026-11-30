@@ -28,6 +28,70 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: I212, Sync: Milvus and Qdrant as sinks
+
+- Interop on gpu51 (Docker, the images fit's `test/sync/obs.sh` pins: `qdrant/qdrant:v1.15.4`
+  and `milvusdb/milvus:v2.5.17` standalone with its embedded etcd and local storage, as fit starts
+  it): fit's interop tests pass on epoll and on io_uring (`AKIT_TEST_BACKEND=uring`,
+  `AKIO_DEFAULT_BACKEND=uring`): 200 ids' inserts, updates, deletes and inserts again written in
+  batches of 37, then again from the middle (23) and from the start (101), Qdrant's and Milvus's
+  collections ending as the changes say, each vector the one of its text; a vector of the wrong
+  size failing for good at its record (Qdrant's 400 "Vector dimension error", Milvus's 1804);
+  Milvus's deletes by int keys from a `VarChar` primary key and by strings of digits from an
+  `Int64` one (10 entities, 6 deleted, 4 left in each); and 3,000 generated records (2,572 rows
+  left) into both through one pipeline killed at random points (two and four kills), every row
+  there with its vector and the deletes gone. Nothing to fix.
+- fit's I221's sinks in two crates, as fit's two packages, by I173's recipe: `akit-sync-qdrant`
+  (`register` adds the sink `qdrant`) and `akit-sync-milvus` (the sink `milvus`), their params
+  read by akit-config (`sync/qdrant.rs`, `sync/milvus.rs`, `SinkModule::Qdrant` and
+  `SinkModule::Milvus`, the connection's params in one `VectorConn`, the collection's name
+  template parsed when the config is read as `CollectionPart`s), one line each in
+  `akit::sync_registry`. What fit's `sync/internal/vecutil` holds for the vector sinks is
+  `akit-sync-qdrant`'s `vecutil`, public, with the parts of fibrest (`WriteFinding` as
+  `write_finding`, `Secret` as `secret`) and tmpl (`Expand`) they use; `akit-sync-milvus` depends
+  on it. The connection is akit-sync-loki's `rest::Conn` (I210), used as it is: one URL,
+  `timeout` 30 s, the credentials as header fields the sinks make (`api-key`; `Authorization:
+  Bearer` of `token_env` or `username:password`), TLS from the params.
+- The sink `qdrant`: points upserted (`PUT .../points?wait=true`) and deleted
+  (`POST .../points/delete?wait=true`) by collection, each ID's last record, deletes first, in
+  requests up to `max_request_bytes`; IDs as fit's `PointID` (ints and uints, UUIDs lowercased,
+  others a version 8 UUID of the SHA-256 of the key's text, checked against fit's values);
+  vectors from arrays of numbers or JSON of one; named vectors; `payload`; 400, 413 and 422
+  refusals found record by record; `send_retry` (five tries on no answer, 408, 429 and 5xx). A
+  collection's name is escaped once in the path; fit escapes it twice (`%2520`), which the golden
+  test found (decision row 232).
+- The sink `milvus`: entities upserted (`entities/upsert`) and deleted by `pk in [...]`
+  (`entities/delete`) by collection, in `database`; the primary key an `Int64` from a single
+  integer key, a `VarChar` of the key's text otherwise; at a collection's first delete its
+  primary key's type described (`collections/describe`) and kept (1,024 collections at most), the
+  keys written as that type; Milvus's answers read as fit's (`code` 0; 1 to 9 busy, tried again by
+  the sink's loop over `Conn::send` with fibrest's backoff and `Retry-After`; 1100 and 1800-1899
+  refusals; 100 no collection yet, not kept; other codes errors to try again).
+- The requests are fit's byte for byte: `tests/fit_bodies.txt` of each crate, printed by a test
+  added to fit's `sync/qdrant` and `sync/milvus` with `go test -overlay` (nothing written into
+  fit's tree), the same batch written by both (Go's `-1.5e-07`, `<`, the cuts at
+  `max_request_bytes`).
+- The config: 60 paths in `tests/compat/supported.txt` (both sinks, as a sink and a dead letter
+  sink, and their params), the gate's objects and lists, the field samples in `support/roles.rs`,
+  the reference's four tables (with akit's notes on `vector_field`, `fields` and Qdrant's
+  `collection`), the inventory and the v1 additions regenerated; the gate report blessed: fit's
+  example `sync-postgres-to-vectors` no longer lists the two sinks, only the `postgres` source and
+  the `embed` transform.
+- Tests: fit's `sync/qdrant` (`TestWrite`, `TestRefused`, `TestBadRecords`, `TestPointID`,
+  `TestProvisionErrors`), `sync/milvus` (`TestWrite`, `TestRefused`, `TestBadRecords`,
+  `TestPrimaryKey`, `TestProvisionErrors`, `TestDeleteKeyType`) and `sync/internal/vecutil`
+  (`TestLast`, `TestKeys`) tests ported against stand-in servers on ports of 127.0.0.1; the
+  bodies against fit's; retries with `Retry-After`; a busy Milvus five times; a stop during a
+  hanging request and during a 60 s backoff; a pipeline through the registry each (`generate`,
+  a vector set by `fields`, the stand-in's first answers 503 or busy); `write_finding` and
+  `secret`. The config's params and refusals in akit-config.
+- Not built: fit's `embed` transform (decision row 231): it needs `llm.proxy`'s address in the
+  sync role (fit's `module.Env.LLMProxy`), which akit's role host does not pass yet; `embed`
+  stays refused as not supported yet. The connection tests are the sinks' `test` methods, as
+  I210's, until akit's tester (fit's `Tester`, I195b) calls them.
+- akio: nothing needed (no request).
+- Benchmarks: none run (rule 30); the dev plan's Sync throughput row names the points and entities
+  a second into Qdrant and Milvus against fit's sinks.
 ### 2026-11-30: I211, Sync: InfluxDB and TDengine as sinks
 
 - Interop on gpu51 (Docker, the images fit's `test/sync/obs.sh` pins: `influxdb:2.7` set up with

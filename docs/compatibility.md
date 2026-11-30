@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 2769 supported.
+3821 fields in 121 sections, at fit `7daee573`; 2829 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -476,7 +476,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/kafka`](#fields-sync-sinks-kafka) | 52 | 52 | 0 |
 | [`sync.sinks/loki`](#fields-sync-sinks-loki) | 42 | 42 | 0 |
 | [`sync.sinks/memory`](#fields-sync-sinks-memory) | 8 | 8 | 0 |
-| [`sync.sinks/milvus`](#fields-sync-sinks-milvus) | 32 | 0 | 32 |
+| [`sync.sinks/milvus`](#fields-sync-sinks-milvus) | 32 | 32 | 0 |
 | [`sync.sinks/mongo`](#fields-sync-sinks-mongo) | 44 | 44 | 0 |
 | [`sync.sinks/mqtt`](#fields-sync-sinks-mqtt) | 70 | 0 | 70 |
 | [`sync.sinks/mssql`](#fields-sync-sinks-mssql) | 66 | 66 | 0 |
@@ -485,7 +485,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/otlp_logs`](#fields-sync-sinks-otlp-logs) | 52 | 52 | 0 |
 | [`sync.sinks/postgres`](#fields-sync-sinks-postgres) | 42 | 0 | 42 |
 | [`sync.sinks/pulsar`](#fields-sync-sinks-pulsar) | 38 | 0 | 38 |
-| [`sync.sinks/qdrant`](#fields-sync-sinks-qdrant) | 28 | 0 | 28 |
+| [`sync.sinks/qdrant`](#fields-sync-sinks-qdrant) | 28 | 28 | 0 |
 | [`sync.sinks/rabbitmq`](#fields-sync-sinks-rabbitmq) | 48 | 0 | 48 |
 | [`sync.sinks/redis`](#fields-sync-sinks-redis) | 46 | 46 | 0 |
 | [`sync.sinks/s3`](#fields-sync-sinks-s3) | 36 | 36 | 0 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 2769 | 1052 |
+| **Total** | 3821 | 2829 | 992 |
 
 <a id="fields-access"></a>
 
@@ -3427,38 +3427,38 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<milvus>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<milvus>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.collection` | `string, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.fields` | `array<string>` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.primary_key` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.token_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.url` | `string, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.username` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<milvus>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<milvus>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<milvus>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<milvus>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<milvus>.params.collection` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<milvus>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<milvus>.params.fields` | `array<string>` | not supported yet |
-| `sync.pipelines[].sinks[].sink<milvus>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<milvus>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<milvus>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<milvus>.params.primary_key` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<milvus>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<milvus>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<milvus>.params.token_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<milvus>.params.url` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<milvus>.params.username` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<milvus>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<milvus>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.collection` | `string, required` | supported |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.database` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.fields` | `array<string>` | supported |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.key_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.password_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.primary_key` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.server_name` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.token_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.url` | `string, required` | supported |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.username` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<milvus>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<milvus>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<milvus>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<milvus>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<milvus>.params.collection` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink<milvus>.params.database` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<milvus>.params.fields` | `array<string>` | supported |
+| `sync.pipelines[].sinks[].sink<milvus>.params.key_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<milvus>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<milvus>.params.password_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<milvus>.params.primary_key` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<milvus>.params.server_name` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<milvus>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<milvus>.params.token_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<milvus>.params.url` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink<milvus>.params.username` | `string` | supported |
 
 <a id="fields-sync-sinks-mongo"></a>
 
@@ -3916,34 +3916,34 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<qdrant>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.api_key_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.collection` | `string, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.payload` | `array<string>` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.url` | `string, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.vector_field` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.vector_name` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<qdrant>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<qdrant>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.api_key_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.collection` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.payload` | `array<string>` | not supported yet |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.url` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.vector_field` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.vector_name` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<qdrant>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.api_key_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.collection` | `string, required` | supported |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.key_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.payload` | `array<string>` | supported |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.server_name` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.url` | `string, required` | supported |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.vector_field` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.vector_name` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<qdrant>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<qdrant>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.api_key_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.collection` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.key_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.payload` | `array<string>` | supported |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.server_name` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.url` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.vector_field` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.vector_name` | `string` | supported |
 
 <a id="fields-sync-sinks-rabbitmq"></a>
 

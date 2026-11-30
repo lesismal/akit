@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2769 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2829 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -406,7 +406,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/kafka`](#fields-sync-sinks-kafka) | 52 | 52 | 0 |
 | [`sync.sinks/loki`](#fields-sync-sinks-loki) | 42 | 42 | 0 |
 | [`sync.sinks/memory`](#fields-sync-sinks-memory) | 8 | 8 | 0 |
-| [`sync.sinks/milvus`](#fields-sync-sinks-milvus) | 32 | 0 | 32 |
+| [`sync.sinks/milvus`](#fields-sync-sinks-milvus) | 32 | 32 | 0 |
 | [`sync.sinks/mongo`](#fields-sync-sinks-mongo) | 44 | 44 | 0 |
 | [`sync.sinks/mqtt`](#fields-sync-sinks-mqtt) | 70 | 0 | 70 |
 | [`sync.sinks/mssql`](#fields-sync-sinks-mssql) | 66 | 66 | 0 |
@@ -415,7 +415,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/otlp_logs`](#fields-sync-sinks-otlp-logs) | 52 | 52 | 0 |
 | [`sync.sinks/postgres`](#fields-sync-sinks-postgres) | 42 | 0 | 42 |
 | [`sync.sinks/pulsar`](#fields-sync-sinks-pulsar) | 38 | 0 | 38 |
-| [`sync.sinks/qdrant`](#fields-sync-sinks-qdrant) | 28 | 0 | 28 |
+| [`sync.sinks/qdrant`](#fields-sync-sinks-qdrant) | 28 | 28 | 0 |
 | [`sync.sinks/rabbitmq`](#fields-sync-sinks-rabbitmq) | 48 | 0 | 48 |
 | [`sync.sinks/redis`](#fields-sync-sinks-redis) | 46 | 46 | 0 |
 | [`sync.sinks/s3`](#fields-sync-sinks-s3) | 36 | 36 | 0 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 2769 | 1052 |
+| **合计** | 3821 | 2829 | 992 |
 
 <a id="fields-access"></a>
 
@@ -3357,38 +3357,38 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<milvus>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<milvus>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.collection` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.fields` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.primary_key` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.token_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.url` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<milvus>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<milvus>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<milvus>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<milvus>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<milvus>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<milvus>.params.collection` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<milvus>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<milvus>.params.fields` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<milvus>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<milvus>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<milvus>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<milvus>.params.primary_key` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<milvus>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<milvus>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<milvus>.params.token_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<milvus>.params.url` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<milvus>.params.username` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<milvus>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<milvus>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.collection` | `string, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.fields` | `array<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.primary_key` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.token_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.url` | `string, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<milvus>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<milvus>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<milvus>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<milvus>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<milvus>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<milvus>.params.collection` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<milvus>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<milvus>.params.fields` | `array<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<milvus>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<milvus>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<milvus>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<milvus>.params.primary_key` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<milvus>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<milvus>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<milvus>.params.token_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<milvus>.params.url` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<milvus>.params.username` | `string` | 已支持 |
 
 <a id="fields-sync-sinks-mongo"></a>
 
@@ -3846,34 +3846,34 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<qdrant>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.api_key_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.collection` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.payload` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.url` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.vector_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<qdrant>.params.vector_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<qdrant>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<qdrant>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.api_key_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.collection` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.payload` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.url` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.vector_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<qdrant>.params.vector_name` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<qdrant>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.api_key_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.collection` | `string, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.payload` | `array<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.url` | `string, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.vector_field` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<qdrant>.params.vector_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<qdrant>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<qdrant>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.api_key_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.collection` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.payload` | `array<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.url` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.vector_field` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<qdrant>.params.vector_name` | `string` | 已支持 |
 
 <a id="fields-sync-sinks-rabbitmq"></a>
 

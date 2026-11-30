@@ -27,6 +27,50 @@
 
 ## 日志
 
+### 2026-11-30：I212，数据同步：Milvus 和 Qdrant 作为目标
+
+- 在 gpu51 上互通（Docker，使用 fit 的 `test/sync/obs.sh` 固定的镜像：`qdrant/qdrant:v1.15.4`，以及与 fit 相同方式启动、
+  内嵌 etcd 并使用本地存储的 `milvusdb/milvus:v2.5.17` 单机版）：fit 的互通测试在 epoll 和 io_uring
+  （`AKIT_TEST_BACKEND=uring`、`AKIO_DEFAULT_BACKEND=uring`）上都通过：200 个 id 的插入、更新、删除和再插入以每批 37 条写入，
+  再从中间（23）和从头（101）重写，Qdrant 和 Milvus 的集合最终与变更一致，每个向量都是其文本的向量；维度错误的向量在其记录处
+  永久失败（Qdrant 的 400 "Vector dimension error"，Milvus 的 1804）；Milvus 中以 int 键删除 `VarChar` 主键、以数字字符串
+  删除 `Int64` 主键（各 10 个实体，删除 6 个，剩 4 个）；以及 3,000 条生成的记录（剩 2,572 行）经一条在随机点被终止的流水线
+  （终止两次和四次）写入两者，每一行及其向量都在，删除的都已不在。无需修正。
+- 按 fit 的两个包、按 I173 的步骤，在两个 crate 中实现 fit 的 I221 的目标：`akit-sync-qdrant`（`register` 添加目标
+  `qdrant`）和 `akit-sync-milvus`（目标 `milvus`），参数由 akit-config 读取（`sync/qdrant.rs`、`sync/milvus.rs`，
+  `SinkModule::Qdrant` 和 `SinkModule::Milvus`，连接参数合为一个 `VectorConn`，集合的名称模板在读取配置时解析为
+  `CollectionPart`），在 `akit::sync_registry` 中各一行。fit 的 `sync/internal/vecutil` 为向量目标提供的部分是
+  `akit-sync-qdrant` 公开的 `vecutil`，连同它们用到的 fibrest（`WriteFinding` 即 `write_finding`，`Secret` 即 `secret`）和
+  tmpl（`Expand`）部分；`akit-sync-milvus` 依赖它。连接是 akit-sync-loki 的 `rest::Conn`（I210），原样使用：一个 URL，
+  `timeout` 30 s，凭证作为目标生成的头字段（`api-key`；`token_env` 或 `username:password` 的 `Authorization: Bearer`），
+  TLS 来自参数。
+- 目标 `qdrant`：按集合 upsert（`PUT .../points?wait=true`）和删除（`POST .../points/delete?wait=true`）点，每个 ID 取最后
+  一条记录，先删除，每个请求最多 `max_request_bytes`；ID 与 fit 的 `PointID` 相同（int 和 uint，UUID 转小写，其他为键文本的
+  SHA-256 生成的版本 8 UUID，对照 fit 的值检查）；向量来自数字数组或其 JSON；命名向量；`payload`；400、413 和 422 的拒绝
+  逐条找出；`send_retry`（没有应答、408、429 和 5xx 时共五次）。集合名在路径中只转义一次；fit 转义两次（`%2520`），由黄金
+  测试发现（决定行 232）。
+- 目标 `milvus`：按集合在 `database` 中 upsert 实体（`entities/upsert`）并按 `pk in [...]` 删除（`entities/delete`）；
+  单个整数键的主键为 `Int64`，否则为键文本的 `VarChar`；集合第一次删除时描述其主键类型（`collections/describe`）并保留（最多
+  1,024 个集合），键按该类型书写；Milvus 的应答与 fit 一样读取（`code` 0；1 到 9 为繁忙，由目标在 `Conn::send` 之上的循环
+  按 fibrest 的退避和 `Retry-After` 重试；1100 和 1800-1899 为拒绝；100 为集合尚不存在，不保留；其他代码为可重试的错误）。
+- 请求与 fit 逐字节相同：各 crate 的 `tests/fit_bodies.txt`，由经 `go test -overlay` 加入 fit 的 `sync/qdrant` 和
+  `sync/milvus` 的测试打印（没有写入 fit 的目录），两边写同一批记录（Go 的 `-1.5e-07`、`<`、按 `max_request_bytes`
+  的切分）。
+- 配置：`tests/compat/supported.txt` 中 60 条路径（两个目标，作为目标和死信目标，及其参数），门禁的对象和列表，
+  `support/roles.rs` 中的字段样例，参考文档的四张表（附 akit 对 `vector_field`、`fields` 和 Qdrant 的 `collection` 的说明），
+  清单和 v1 新增项重新生成；门禁报告重新确认：fit 的示例 `sync-postgres-to-vectors` 不再列出这两个目标，只剩 `postgres` 源和
+  `embed` 变换。
+- 测试：fit 的 `sync/qdrant`（`TestWrite`、`TestRefused`、`TestBadRecords`、`TestPointID`、`TestProvisionErrors`）、
+  `sync/milvus`（`TestWrite`、`TestRefused`、`TestBadRecords`、`TestPrimaryKey`、`TestProvisionErrors`、
+  `TestDeleteKeyType`）和 `sync/internal/vecutil`（`TestLast`、`TestKeys`）测试针对 127.0.0.1 端口上的替身服务器移植；
+  请求体对照 fit；带 `Retry-After` 的重试；繁忙的 Milvus 五次；挂起的请求中和 60 s 退避中的停止；各一条经注册表的流水线
+  （`generate`，由 `fields` 设置向量，替身的前几次应答为 503 或繁忙）；`write_finding` 和 `secret`。配置的参数和拒绝在
+  akit-config 中测试。
+- 未实现：fit 的 `embed` 变换（决定行 231）：它需要同步角色中 `llm.proxy` 的地址（fit 的 `module.Env.LLMProxy`），akit 的
+  角色宿主尚未传递；`embed` 仍以“尚不支持”拒绝。连接测试与 I210 一样是目标的 `test` 方法，直到 akit 的测试器（fit 的
+  `Tester`，I195b）调用它们。
+- akio：无需改动（没有请求）。
+- 基准：未运行（规则 30）；开发计划的同步吞吐行列出写入 Qdrant 和 Milvus 的每秒点数和实体数，对照 fit 的目标。
 ### 2026-11-30：I211，同步：InfluxDB 和 TDengine 作为目标
 
 - 在 gpu51 上互通（Docker，镜像为 fit 的 `test/sync/obs.sh` 固定的版本：`influxdb:2.7`，建好 org 和 bucket `fit` 与一个

@@ -129,7 +129,11 @@ pub fn sync_registry() -> akit_sync::Registry {
     // I211: the sink `influxdb`.
     let r = akit_sync_influxdb::register(r);
     // I211: the sink `tdengine`.
-    akit_sync_tdengine::register(r)
+    let r = akit_sync_tdengine::register(r);
+    // I212: the sink `qdrant`.
+    let r = akit_sync_qdrant::register(r);
+    // I212: the sink `milvus`.
+    akit_sync_milvus::register(r)
 }
 
 /// The role `sync` (I170) with [`sync_registry`]'s modules.

@@ -3081,6 +3081,72 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             let lc = |m: &str| lk(&format!(r#", "codec": {m}"#));
             codecs(out, &format!("{path}.sink<{module}>.params"), &lc);
         }
+        // I212: the sinks qdrant and milvus.
+        for module in ["qdrant", "milvus"] {
+            let vk = |params: &str| {
+                in_sink(&format!(
+                    r#"{{"module": "{module}", "params": {{"url": "http://a:6333", "collection": "c"{params}}}}}"#
+                ))
+            };
+            out.push((
+                format!("{path}.sink<{module}>"),
+                vk(""),
+                Read::Differs(in_sink(STDOUT)),
+            ));
+            out.push((
+                format!("{path}.sink<{module}>.params"),
+                vk(""),
+                Read::Differs(vk(r#", "timeout": "1s""#)),
+            ));
+            let vp = |m: &str| in_sink(&format!(r#"{{"module": "{module}", "params": {m}}}"#));
+            let mut fields = vec![
+                f("url", q("http://a:6333"), q("https://b:6333")),
+                f("collection", q("c"), q("{namespace}")),
+                f("ca_file", q("a.pem"), q("b.pem")),
+                fx(
+                    "cert_file",
+                    q("a.pem"),
+                    q("b.pem"),
+                    &[("key_file", r#""k""#)],
+                ),
+                fx(
+                    "key_file",
+                    q("a.key"),
+                    q("b.key"),
+                    &[("cert_file", r#""c""#)],
+                ),
+                f("server_name", q("a"), q("b")),
+                f("timeout", q("1s"), q("2s")),
+                f("max_request_bytes", "1", "2"),
+            ];
+            if module == "qdrant" {
+                fields.extend([
+                    f("api_key_env", q("A"), q("B")),
+                    f("vector_field", q("a"), q("b")),
+                    f("vector_name", q("a"), q("b")),
+                    f("payload", r#"["a"]"#, r#"["b"]"#),
+                ]);
+            } else {
+                fields.extend([
+                    f("token_env", q("A"), q("B")),
+                    fx("username", q("a"), q("b"), &[("password_env", r#""P""#)]),
+                    fx("password_env", q("A"), q("B"), &[("username", r#""u""#)]),
+                    f("database", q("a"), q("b")),
+                    f("primary_key", q("a"), q("b")),
+                    f("fields", r#"["a"]"#, r#"["b"]"#),
+                ]);
+            }
+            emit(
+                out,
+                &format!("{path}.sink<{module}>.params"),
+                &vp,
+                &[
+                    ("url", r#""http://a:6333""#.to_owned()),
+                    ("collection", r#""c""#.to_owned()),
+                ],
+                fields,
+            );
+        }
         // I190, I190b: the sink mongo.
         let mongo = |params: &str| {
             in_sink(&format!(

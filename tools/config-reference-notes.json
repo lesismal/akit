@@ -433,6 +433,30 @@
     "sync.pipelines[].source<postgres>.params.status_interval": {
       "en": "The status is also sent at once when the pipeline saves a checkpoint and when the server asks, and goes on while the records wait for room in the pipeline's queue; a status after a quiet stretch asks the server for a reply, so a server silent for `status_interval` plus a minute fails the run, which starts again.",
       "zh": "流水线保存检查点时以及服务器请求时也会立即发送状态，记录在流水线队列中等待空间时也照常发送；一段静默之后的状态会请求服务器回复，因此服务器沉默超过 `status_interval` 加一分钟时，本次运行失败并重新开始。"
+    },
+    "sync.pipelines[].sinks[].sink<qdrant>.params.vector_field": {
+      "en": "akit has no `embed` transform yet (fit's I221): the vector comes from the source's rows, or a transform that sets it (`fields`' `set`, a WASM plugin).",
+      "zh": "akit 还没有 `embed` 变换（fit 的 I221）：向量来自源的行，或设置它的变换（`fields` 的 `set`、WASM 插件）。"
+    },
+    "sync.pipelines[].sinks[].sink<qdrant>.params.collection": {
+      "en": "The name is escaped once in the request's path, so a name with a space or other such character reaches Qdrant as it is; fit escapes it twice (`a%2520b`).",
+      "zh": "名称在请求路径中只转义一次，因此含空格等字符的名称原样到达 Qdrant；fit 会转义两次（`a%2520b`）。"
+    },
+    "sync.pipelines[].sinks[].sink<milvus>.params.fields": {
+      "en": "akit has no `embed` transform yet (fit's I221): the vectors come from the source's rows, or a transform that sets them (`fields`' `set`, a WASM plugin).",
+      "zh": "akit 还没有 `embed` 变换（fit 的 I221）：向量来自源的行，或设置它们的变换（`fields` 的 `set`、WASM 插件）。"
+    },
+    "sync.pipelines[].dead_letter.sink<qdrant>.params.vector_field": {
+      "en": "akit has no `embed` transform yet (fit's I221): the vector comes from the source's rows, or a transform that sets it (`fields`' `set`, a WASM plugin).",
+      "zh": "akit 还没有 `embed` 变换（fit 的 I221）：向量来自源的行，或设置它的变换（`fields` 的 `set`、WASM 插件）。"
+    },
+    "sync.pipelines[].dead_letter.sink<qdrant>.params.collection": {
+      "en": "The name is escaped once in the request's path, so a name with a space or other such character reaches Qdrant as it is; fit escapes it twice (`a%2520b`).",
+      "zh": "名称在请求路径中只转义一次，因此含空格等字符的名称原样到达 Qdrant；fit 会转义两次（`a%2520b`）。"
+    },
+    "sync.pipelines[].dead_letter.sink<milvus>.params.fields": {
+      "en": "akit has no `embed` transform yet (fit's I221): the vectors come from the source's rows, or a transform that sets them (`fields`' `set`, a WASM plugin).",
+      "zh": "akit 还没有 `embed` 变换（fit 的 I221）：向量来自源的行，或设置它们的变换（`fields` 的 `set`、WASM 插件）。"
     }
   }
 }

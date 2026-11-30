@@ -1,0 +1,26 @@
+[package]
+name = "akit-sync-milvus"
+description = "The sync role's Milvus: the sink milvus, which upserts records as entities and deletes them by primary key over Milvus 2.4's RESTful API v2, through akio's asynchronous HTTP client."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# The requests' methods.
+akio-http = { workspace = true }
+akit-config = { workspace = true }
+akit-sync = { workspace = true }
+# The connection (fit's sync/internal/fibrest): akit-sync-loki's rest::Conn.
+akit-sync-loki = { workspace = true }
+# What the vector database sinks share (fit's sync/internal/vecutil).
+akit-sync-qdrant = { workspace = true }
+
+[dev-dependencies]
+# The interop tests' vectors (fit's fakeVector: SHA-256).
+akio-crypto = { workspace = true }
+
+[lints]
+workspace = true

@@ -34,11 +34,13 @@ mod http;
 mod influxdb;
 mod kafka;
 mod loki;
+mod milvus;
 mod mongo;
 mod mssql;
 mod mysql;
 mod otlp;
 mod postgres;
+mod qdrant;
 mod redis;
 mod s3;
 mod tdengine;
@@ -92,6 +94,7 @@ pub use loki::{
     DEFAULT_LOG_SINK_TIMEOUT, DEFAULT_LOKI_LABELS, DEFAULT_LOKI_MAX_REQUEST_BYTES, LogConn,
     LokiEncoding, LokiSink, RecordPart, parse_record_template,
 };
+pub use milvus::{DEFAULT_MILVUS_PRIMARY_KEY, MilvusSink};
 pub use mongo::{
     DEFAULT_MONGO_BATCH_SIZE, DEFAULT_MONGO_CHUNK_DOCUMENTS, DEFAULT_MONGO_CONNECT_TIMEOUT,
     DEFAULT_MONGO_MAX_AWAIT, DEFAULT_MONGO_MAX_CONNS, DEFAULT_MONGO_REQUEST_BYTES,
@@ -117,6 +120,11 @@ pub use otlp::{
 pub use postgres::{
     DEFAULT_POSTGRES_ADDRESS, DEFAULT_POSTGRES_CONNECT_TIMEOUT, DEFAULT_POSTGRES_LAG_WARNING,
     DEFAULT_POSTGRES_STATUS_INTERVAL, PostgresConn, PostgresSource, split_table,
+};
+pub use qdrant::{
+    CollectionPart, DEFAULT_QDRANT_VECTOR_FIELD, DEFAULT_VECTOR_MAX_REQUEST_BYTES,
+    DEFAULT_VECTOR_SINK_TIMEOUT, QdrantSink, VectorConn, parse_collection_template,
+    static_collection,
 };
 pub use redis::{
     DEFAULT_REDIS_ADDRESS, DEFAULT_REDIS_BLOCK, DEFAULT_REDIS_COUNT, DEFAULT_REDIS_MAX_PIPELINE,
@@ -494,6 +502,10 @@ pub enum SinkModule {
     Influxdb(Box<InfluxSink>),
     /// `tdengine` (I211), with its params; the module is `akit-sync-tdengine`'s.
     Tdengine(Box<TdengineSink>),
+    /// `qdrant` (I212), with its params; the module is `akit-sync-qdrant`'s.
+    Qdrant(Box<QdrantSink>),
+    /// `milvus` (I212), with its params; the module is `akit-sync-milvus`'s.
+    Milvus(Box<MilvusSink>),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -520,6 +532,8 @@ impl SinkModule {
             SinkModule::OtlpLogs(_) => "otlp_logs",
             SinkModule::Influxdb(_) => "influxdb",
             SinkModule::Tdengine(_) => "tdengine",
+            SinkModule::Qdrant(_) => "qdrant",
+            SinkModule::Milvus(_) => "milvus",
             SinkModule::Module(m) => &m.name,
         }
     }
@@ -567,13 +581,11 @@ const FIT_SYNC_SOURCES: &[&str] = &["mqtt", "nats", "pulsar", "rabbitmq", "tidb"
 /// fit's sinks (`sync.sinks`) akit does not have yet.
 const FIT_SYNC_SINKS: &[&str] = &[
     "dead_letters",
-    "milvus",
     "mqtt",
     "mysql",
     "nats",
     "postgres",
     "pulsar",
-    "qdrant",
     "rabbitmq",
 ];
 /// fit's transforms (`sync.transforms`) akit does not have yet (I165 and I168 bring them).
@@ -973,6 +985,8 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
         "tdengine" => Some(SinkModule::Tdengine(Box::new(tdengine::sink(
             d, p, off, &pp,
         )))),
+        "qdrant" => Some(SinkModule::Qdrant(Box::new(qdrant::sink(d, p, off, &pp)))),
+        "milvus" => Some(SinkModule::Milvus(Box::new(milvus::sink(d, p, off, &pp)))),
         "memory" => {
             let mut m = Memory::default();
             if let Some(mut o) = params(d, p, &pp) {

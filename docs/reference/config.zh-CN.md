@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **2769** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 386 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **2829** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 390 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -5638,6 +5638,54 @@ sync {
 | `field` | 字符串 | `"value"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<qdrant>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<qdrant>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-qdrant-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-qdrant-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `collection` | 字符串 | 必填 | **akit：**名称在请求路径中只转义一次，因此含空格等字符的名称原样到达 Qdrant；fit 会转义两次（`a%2520b`）。 |
+| `url` | 字符串 | 必填 |  |
+| `api_key_env` | 字符串 |  |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `key_file` | 字符串 |  |  |
+| `max_request_bytes` | 整数，≥ 0 | `8388608` |  |
+| `payload` | 字符串的列表 |  |  |
+| `server_name` | 字符串 |  |  |
+| `timeout` | 时长 | `"30s"` |  |
+| `vector_field` | 字符串 | `"embedding"` | **akit：**akit 还没有 `embed` 变换（fit 的 I221）：向量来自源的行，或设置它的变换（`fields` 的 `set`、WASM 插件）。 |
+| `vector_name` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<milvus>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<milvus>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-milvus-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-milvus-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `collection` | 字符串 | 必填 |  |
+| `url` | 字符串 | 必填 |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `database` | 字符串 |  |  |
+| `fields` | 字符串的列表 |  | **akit：**akit 还没有 `embed` 变换（fit 的 I221）：向量来自源的行，或设置它们的变换（`fields` 的 `set`、WASM 插件）。 |
+| `key_file` | 字符串 |  |  |
+| `max_request_bytes` | 整数，≥ 0 | `8388608` |  |
+| `password_env` | 字符串 |  |  |
+| `primary_key` | 字符串 | `"id"` |  |
+| `server_name` | 字符串 |  |  |
+| `timeout` | 时长 | `"30s"` |  |
+| `token_env` | 字符串 |  |  |
+| `username` | 字符串 |  |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params -->
@@ -6628,6 +6676,54 @@ sync {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<qdrant>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<qdrant>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-qdrant-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-qdrant-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `collection` | 字符串 | 必填 | **akit：**名称在请求路径中只转义一次，因此含空格等字符的名称原样到达 Qdrant；fit 会转义两次（`a%2520b`）。 |
+| `url` | 字符串 | 必填 |  |
+| `api_key_env` | 字符串 |  |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `key_file` | 字符串 |  |  |
+| `max_request_bytes` | 整数，≥ 0 | `8388608` |  |
+| `payload` | 字符串的列表 |  |  |
+| `server_name` | 字符串 |  |  |
+| `timeout` | 时长 | `"30s"` |  |
+| `vector_field` | 字符串 | `"embedding"` | **akit：**akit 还没有 `embed` 变换（fit 的 I221）：向量来自源的行，或设置它的变换（`fields` 的 `set`、WASM 插件）。 |
+| `vector_name` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<milvus>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<milvus>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-milvus-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-milvus-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `collection` | 字符串 | 必填 |  |
+| `url` | 字符串 | 必填 |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `database` | 字符串 |  |  |
+| `fields` | 字符串的列表 |  | **akit：**akit 还没有 `embed` 变换（fit 的 I221）：向量来自源的行，或设置它们的变换（`fields` 的 `set`、WASM 插件）。 |
+| `key_file` | 字符串 |  |  |
+| `max_request_bytes` | 整数，≥ 0 | `8388608` |  |
+| `password_env` | 字符串 |  |  |
+| `primary_key` | 字符串 | `"id"` |  |
+| `server_name` | 字符串 |  |  |
+| `timeout` | 时长 | `"30s"` |  |
+| `token_env` | 字符串 |  |  |
+| `username` | 字符串 |  |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params`

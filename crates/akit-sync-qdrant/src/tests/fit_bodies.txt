@@ -1,0 +1,4 @@
+/collections/c%2520a+:docs/points/delete?wait=true {"points":[4,"8254c329-a928-80f6-9539-dd376f4816ee"]}
+/collections/c%2520a+:docs/points?wait=true {"points":[{"id":1,"vector":[0.25,-1.5e-07],"payload":{"id":1,"name":"\u003c1\u003e"}}]}
+/collections/c%2520a+:docs/points?wait=true {"points":[{"id":2,"vector":[0.25,-1.5e-07],"payload":{"id":2,"name":"\u003c2\u003e"}}]}
+/collections/c%2520a+:docs/points?wait=true {"points":[{"id":3,"vector":[0.25,-1.5e-07],"payload":{"id":3,"name":"\u003c3\u003e"}}]}

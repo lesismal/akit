@@ -3581,6 +3581,9 @@ fn akit_config_lists_match_the_inventory() {
         // I211: the influxdb and tdengine sinks.
         "sync/influxdb.rs",
         "sync/tdengine.rs",
+        // I212: the qdrant and milvus sinks.
+        "sync/qdrant.rs",
+        "sync/milvus.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3596,7 +3599,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 385] = [
+    let objects: [(&str, &str, Option<&str>); 389] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4730,6 +4733,27 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_RAW_CODEC_FIELDS",
             None,
         ),
+        // I212: the qdrant and milvus sinks (crate::sync::qdrant, crate::sync::milvus).
+        (
+            "sync.pipelines[].sinks[].sink<qdrant>.params",
+            "SYNC_QDRANT_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<qdrant>.params",
+            "SYNC_QDRANT_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<milvus>.params",
+            "SYNC_MILVUS_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<milvus>.params",
+            "SYNC_MILVUS_SINK_FIELDS",
+            None,
+        ),
         // I193: the redis source and sink (crate::sync::redis).
         (
             "sync.pipelines[].source<redis>.params",
@@ -5118,6 +5142,8 @@ fn akit_config_lists_match_the_inventory() {
                 "otlp_logs",
                 "influxdb",
                 "tdengine",
+                "qdrant",
+                "milvus",
             ][..],
         ),
         (

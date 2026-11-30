@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **2769** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 386 objects akit reads, each has its table below.
+akit reads **2829** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 390 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -5224,6 +5224,50 @@ sync {
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<qdrant>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<qdrant>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-qdrant-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `collection` | string | required | The collection a record's point goes to, which must exist: text with placeholders, {namespace} (or {$namespace}, as record templates write it) the record's namespace and {name} the row's field name; {{ is a brace. **akit:** The name is escaped once in the request's path, so a name with a space or other such character reaches Qdrant as it is; fit escapes it twice (`a%2520b`). |
+| `url` | string | required | Qdrant's REST endpoint, as http://qdrant:6333. akio's client does not follow redirects. |
+| `api_key_env` | string |  | The environment variable holding an API key, sent as the api-key header, read when the pipeline loads. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_request_bytes` | integer, 0 or more | `8388608` | The most bytes of one request; a batch larger is sent in several, and a point larger fails its record. Below Qdrant's service.max_request_size_mb (32 MiB). 8 MiB when left out or 0. |
+| `payload` | list of string |  | The row's fields kept in the point's payload; every field but vector_field when left out. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; the URL's host when left out. |
+| `timeout` | duration | `"30s"` | How long one request may take, from connecting to the end of its answer. 30s when left out or 0. |
+| `vector_field` | string | `"embedding"` | The row's field holding the point's vector: an array of numbers, or JSON of one, as the embed transform makes. A record without it fails. embedding when left out. **akit:** akit has no `embed` transform yet (fit's I221): the vector comes from the source's rows, or a transform that sets it (`fields`' `set`, a WASM plugin). |
+| `vector_name` | string |  | The collection's named vector the vector is, for a collection of several; its one unnamed vector when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<milvus>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<milvus>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-milvus-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `collection` | string | required | The collection a record's entity goes to, which must exist with a primary key that is not auto_id: text with placeholders, {namespace} (or {$namespace}, as record templates write it) the record's namespace and {name} the row's field name; {{ is a brace. |
+| `url` | string | required | Milvus's RESTful endpoint, as http://milvus:19530 (Zilliz Cloud's cluster endpoint too). akio's client does not follow redirects. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
+| `database` | string |  | The database of the collections; default when left out. |
+| `fields` | list of string |  | The row's fields written, the vector fields among them, beside the primary key; every field of the row when left out, which the collection takes when its schema has them or its dynamic field is on. Vectors are arrays of numbers, as the embed transform makes. **akit:** akit has no `embed` transform yet (fit's I221): the vectors come from the source's rows, or a transform that sets them (`fields`' `set`, a WASM plugin). |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_request_bytes` | integer, 0 or more | `8388608` | The most bytes of one request; a batch larger is sent in several, and an entity larger fails its record. 8 MiB when left out or 0. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |
+| `primary_key` | string | `"id"` | The collection's primary key field, set from the record's key: an Int64 key from a single int or uint, a VarChar from any other key's text (a single value's, or a map's values joined by ':'). id when left out. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; the URL's host when left out. |
+| `timeout` | duration | `"30s"` | How long one request may take, from connecting to the end of its answer. 30s when left out or 0. |
+| `token_env` | string |  | The environment variable holding a token, sent as Authorization: Bearer, read when the pipeline loads: an API key, or user:password. Not with username. |
+| `username` | string |  | The user, with password_env, sent as the token user:password. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params -->
@@ -6098,6 +6142,50 @@ sync {
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<qdrant>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<qdrant>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-qdrant-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `collection` | string | required | The collection a record's point goes to, which must exist: text with placeholders, {namespace} (or {$namespace}, as record templates write it) the record's namespace and {name} the row's field name; {{ is a brace. **akit:** The name is escaped once in the request's path, so a name with a space or other such character reaches Qdrant as it is; fit escapes it twice (`a%2520b`). |
+| `url` | string | required | Qdrant's REST endpoint, as http://qdrant:6333. akio's client does not follow redirects. |
+| `api_key_env` | string |  | The environment variable holding an API key, sent as the api-key header, read when the pipeline loads. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_request_bytes` | integer, 0 or more | `8388608` | The most bytes of one request; a batch larger is sent in several, and a point larger fails its record. Below Qdrant's service.max_request_size_mb (32 MiB). 8 MiB when left out or 0. |
+| `payload` | list of string |  | The row's fields kept in the point's payload; every field but vector_field when left out. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; the URL's host when left out. |
+| `timeout` | duration | `"30s"` | How long one request may take, from connecting to the end of its answer. 30s when left out or 0. |
+| `vector_field` | string | `"embedding"` | The row's field holding the point's vector: an array of numbers, or JSON of one, as the embed transform makes. A record without it fails. embedding when left out. **akit:** akit has no `embed` transform yet (fit's I221): the vector comes from the source's rows, or a transform that sets it (`fields`' `set`, a WASM plugin). |
+| `vector_name` | string |  | The collection's named vector the vector is, for a collection of several; its one unnamed vector when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<milvus>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<milvus>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-milvus-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `collection` | string | required | The collection a record's entity goes to, which must exist with a primary key that is not auto_id: text with placeholders, {namespace} (or {$namespace}, as record templates write it) the record's namespace and {name} the row's field name; {{ is a brace. |
+| `url` | string | required | Milvus's RESTful endpoint, as http://milvus:19530 (Zilliz Cloud's cluster endpoint too). akio's client does not follow redirects. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
+| `database` | string |  | The database of the collections; default when left out. |
+| `fields` | list of string |  | The row's fields written, the vector fields among them, beside the primary key; every field of the row when left out, which the collection takes when its schema has them or its dynamic field is on. Vectors are arrays of numbers, as the embed transform makes. **akit:** akit has no `embed` transform yet (fit's I221): the vectors come from the source's rows, or a transform that sets them (`fields`' `set`, a WASM plugin). |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_request_bytes` | integer, 0 or more | `8388608` | The most bytes of one request; a batch larger is sent in several, and an entity larger fails its record. 8 MiB when left out or 0. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |
+| `primary_key` | string | `"id"` | The collection's primary key field, set from the record's key: an Int64 key from a single int or uint, a VarChar from any other key's text (a single value's, or a map's values joined by ':'). id when left out. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; the URL's host when left out. |
+| `timeout` | duration | `"30s"` | How long one request may take, from connecting to the end of its answer. 30s when left out or 0. |
+| `token_env` | string |  | The environment variable holding a token, sent as Authorization: Bearer, read when the pipeline loads: an API key, or user:password. Not with username. |
+| `username` | string |  | The user, with password_env, sent as the token user:password. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params`

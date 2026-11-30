@@ -404,11 +404,13 @@ dependencies = [
  "akit-sync-influxdb",
  "akit-sync-kafka",
  "akit-sync-loki",
+ "akit-sync-milvus",
  "akit-sync-mongo",
  "akit-sync-mssql",
  "akit-sync-mysql",
  "akit-sync-otlp",
  "akit-sync-postgres",
+ "akit-sync-qdrant",
  "akit-sync-redis",
  "akit-sync-s3",
  "akit-sync-tdengine",
@@ -866,6 +868,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "akit-sync-milvus"
+version = "0.0.1"
+dependencies = [
+ "akio-crypto",
+ "akio-http",
+ "akit-config",
+ "akit-sync",
+ "akit-sync-loki",
+ "akit-sync-qdrant",
+]
+
+[[package]]
 name = "akit-sync-mongo"
 version = "0.0.1"
 dependencies = [
@@ -941,6 +955,18 @@ dependencies = [
  "akit-observe",
  "akit-sync",
  "akit-sync-net",
+]
+
+[[package]]
+name = "akit-sync-qdrant"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-crypto",
+ "akio-http",
+ "akit-config",
+ "akit-sync",
+ "akit-sync-loki",
 ]
 
 [[package]]
