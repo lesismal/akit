@@ -28,6 +28,38 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: I203, NATS JetStream as a source and a sink
+
+- As fit's I212, in a new crate, `akit-sync-nats`, from the message systems' session's draft:
+  `wire` (NATS's text protocol over `akit-sync-net`: INFO, then TLS on akio's `BlockingTls` when
+  asked, CONNECT with a token, a user and password, or an NKey or a JWT's credentials signed with
+  Ed25519; PING and PONG; reconnects across the servers and INFO's `connect_urls`, lame duck mode;
+  subscriptions made again after a reconnect; JetStream's API over its subjects: streams,
+  consumers, fetch with its 404, 408 and 409 statuses, acks, publish with its acknowledgement). The
+  source `nats` (`mode` `jetstream`: a durable pull consumer made when asked or the user's own,
+  messages acknowledged once the sinks have them (`Source::acknowledged`), the stream's sequence
+  in the record and the checkpoint, the consumer made again from the floor, a gap in its sequence
+  told; `mode` `core`: subjects at most once, with a queue group) and the sink `nats` (JetStream
+  publish with `Nats-Msg-Id` from the record's id, `max_in_flight` acknowledgements outstanding;
+  core publish as an option); params as fit's (akit-config's `sync/nats.rs`), secrets and files
+  read when the connector loads; records' origins, the start saved, lag from the consumer's
+  pending count.
+- Differences from fit: decisions 274 to 280 (the client driven by its owner with no thread of
+  its own, the pull inbox, the reconnects' pace, core mode's backpressure, keys, late acks, names).
+  The draft's wire layer had six bugs the tests found (a reconnect that stopped on a live
+  `Ctx`, a parse error that spun, a request's timeout only at the next PING, a handshake spinning
+  on a stale PING, unbounded held messages and answers, a request timing out on a lost
+  connection rather than failing), fixed.
+- Tests: fit's `wire_test.go` (12) and `nats_test.go` (19, and an ack after the run ends) ported
+  against a port of fit's in-process server; `tests/interop.rs` and `tests/sync/nats.sh` (fit's
+  `nats.sh` and `nats_test.go`): nats-server 2.10 and 2.11, three JetStream nodes and a TLS node
+  each, on the benchmark host: 20,000 messages copied across random kills and a node's restart
+  ending equal, a batch sent twice stored once, keys copied, core subjects, TLS with the script's
+  CA and the system's roots refused.
+- For a benchmark task (rule 30): the source's messages a second at `batch` 256 and 10,000 for
+  100 B and 64 KiB messages with acks, plain and TLS; the sink's publishes against
+  `max_in_flight`; ack lag under a slow sink; CPU a message against fit on 2.11's cluster.
+
 ### 2026-11-30: the doris sink on akio's A332
 
 - With akio pinned past A332 (`915182c5`, ADR-209; pinned since `6c62a356`, now `472d0f67`),

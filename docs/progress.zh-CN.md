@@ -27,6 +27,27 @@
 
 ## 日志
 
+### 2026-11-30：I203，NATS JetStream 作为源和目标
+
+- 同 fit 的 I212，在新 crate `akit-sync-nats` 中，基于消息系统会话的草稿：`wire`（基于 `akit-sync-net` 的 NATS 文本
+  协议：INFO，需要时随后基于 akio 的 `BlockingTls` 做 TLS；CONNECT 带 token、用户名和密码，或用 Ed25519 签名的 NKey
+  或 JWT 凭据；PING 和 PONG；跨服务器及 INFO 的 `connect_urls` 重连，lame duck 模式；重连后重建订阅；经其主题的
+  JetStream API：流、消费者、带 404、408 和 409 状态的 fetch、确认、带确认的发布）。源 `nats`（`mode` 为
+  `jetstream`：按需创建的持久拉取消费者或用户自己的，在目标收到后确认消息（`Source::acknowledged`），流序号放在
+  记录和检查点中，从下限重建消费者，报告其序号的缺口；`mode` 为 `core`：至多一次的主题，可带队列组）以及目标
+  `nats`（以记录的 id 为 `Nats-Msg-Id` 的 JetStream 发布，至多 `max_in_flight` 个未完成确认；可选 core 发布）；参数同
+  fit（akit-config 的 `sync/nats.rs`），秘密和文件在连接器加载时读取；记录的来源、保存的起点、来自消费者待处理数的
+  延迟。
+- 与 fit 的不同：决定 274 至 280（由拥有者驱动、自身没有线程的客户端，拉取收件箱，重连的节奏，core 模式的背压，
+  键，迟到的确认，名称）。测试发现草稿的线路层有六个问题（在活动的 `Ctx` 上停止的重连、空转的解析错误、要到下一个
+  PING 才触发的请求超时、在陈旧 PING 上空转的握手、无上限的保留消息和应答、连接丢失时请求超时而非失败），已修复。
+- 测试：移植 fit 的 `wire_test.go`（12 个）和 `nats_test.go`（19 个，加一个运行结束后的确认），针对 fit 进程内服务器
+  的移植；`tests/interop.rs` 和 `tests/sync/nats.sh`（fit 的 `nats.sh` 和 `nats_test.go`）：基准主机上的 nats-server
+  2.10 和 2.11，各三个 JetStream 节点和一个 TLS 节点：20,000 条消息在随机杀死和一个节点重启后复制相等，发送两次的
+  批次只存一次，复制键，core 主题，使用脚本 CA 的 TLS 以及拒绝系统根证书。
+- 供基准任务（规则 30）：源在 `batch` 为 256 和 10,000、消息 100 B 和 64 KiB、带确认时每秒的消息数，明文和 TLS；
+  目标的发布与 `max_in_flight` 的关系；慢目标下的确认延迟；在 2.11 集群上与 fit 对比每条消息的 CPU。
+
 ### 2026-11-30：doris 目标使用 akio 的 A332
 
 - akio 固定到包含 A332 的版本之后（`915182c5`，ADR-209；自 `6c62a356` 起固定，现为 `472d0f67`），

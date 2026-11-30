@@ -3016,7 +3016,7 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
   （三个 JetStream 节点）互通：经多次杀进程和一个节点重启复制的流最终相等；发送两次的一批只存一次。
 - **涉及**：`akit-sync-nats`（新）、`akit-config`（`sync/nats.rs`）、`akit`、`tests/compat`、`docs/reference`。
 - **fit**：`sync/nats`；I212。
-- **状态**：计划中。
+- **状态**：done（2026-11-30）；见进度日志。
 
 ### I204 同步 XIX：Apache Pulsar 作为源和目标
 

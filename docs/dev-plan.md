@@ -3693,7 +3693,7 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
 - **Touches**: `akit-sync-nats` (new), `akit-config` (`sync/nats.rs`), `akit`, `tests/compat`,
   `docs/reference`.
 - **fit**: `sync/nats`; I212.
-- **Status**: planned.
+- **Status**: done (2026-11-30); see the progress log.
 
 ### I204 Sync XIX: Apache Pulsar as a source and a sink
 
