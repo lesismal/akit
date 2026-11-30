@@ -28,6 +28,7 @@ use akit_config::medialib::path_match;
 use akit_config::sync::MssqlSource as Params;
 use akit_sync::json::append_string;
 use akit_sync::{Chunker, Ctx, Record, Registry, Run, Source, Stopped, Time, Value};
+use akit_sync_net::Net;
 
 use crate::conn::{dial, net, wire_config};
 use crate::values::{Lsn, quote_name};
@@ -163,8 +164,8 @@ impl MssqlSource {
     ///
     /// Every param that is wrong.
     pub fn new(registry: &Registry, p: &Params) -> Result<MssqlSource, String> {
-        let cfg = check(p)?;
         let net = net(registry)?;
+        let cfg = check(p, &net)?;
         let dcfg = cfg.clone();
         let dial: Dialer =
             Arc::new(move |ctx: &Ctx| dial(&net, &dcfg, ctx).map(|c| Box::new(c) as Box<dyn Db>));
@@ -238,7 +239,7 @@ impl MssqlSource {
 }
 
 /// The params checked, and the client's config of them.
-pub(crate) fn check(p: &Params) -> Result<wire::Config, String> {
+pub(crate) fn check(p: &Params, net: &Net) -> Result<wire::Config, String> {
     let mut errs = Vec::new();
     for (name, globs) in [("tables", &p.tables), ("exclude", &p.exclude)] {
         for (i, g) in globs.iter().enumerate() {
@@ -254,7 +255,7 @@ pub(crate) fn check(p: &Params) -> Result<wire::Config, String> {
             ));
         }
     }
-    let cfg = wire_config(&p.conn);
+    let cfg = wire_config(&p.conn, net);
     match cfg {
         Ok(c) if errs.is_empty() => Ok(c),
         Ok(_) => Err(format!("mssql: {}", errs.join("; "))),

@@ -22,7 +22,7 @@ done and where the work differs from the plan.
 | Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) I176 (Elasticsearch and OpenSearch as a source) and I177 (ClickHouse as a sink and a source, `akit-sync-clickhouse`) done; the connectors come by fit's order |
 | Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) and I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) done; the connectors come by fit's order, on `akit-sync-net`: I193 (Redis, `akit-sync-redis`) and I188-I190b (MongoDB, `akit-sync-mongo`) done |
 | Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) and I176 (Elasticsearch and OpenSearch as a source) done; the connectors come by fit's order, on `akit-sync-net`: I191 and I192 (Kafka and Redpanda, `akit-sync-kafka`; I192b, its change-event codecs and TiDB, planned), I193 (Redis, `akit-sync-redis`) and I188-I190b (MongoDB, `akit-sync-mongo`) done |
-| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) and I176 (Elasticsearch and OpenSearch as a source) done; the connectors come by fit's order, on `akit-sync-net`: I191 and I192 (Kafka and Redpanda, `akit-sync-kafka`; I192b, its change-event codecs and TiDB, planned), I193 (Redis, `akit-sync-redis`), I188-I190b (MongoDB, `akit-sync-mongo`) and I206-I208 (SQL Server, `akit-sync-mssql`) done; I206b (SQL Server's Windows and Entra ID logins) planned |
+| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) and I176 (Elasticsearch and OpenSearch as a source) done; the connectors come by fit's order, on `akit-sync-net`: I191 and I192 (Kafka and Redpanda, `akit-sync-kafka`; I192b, its change-event codecs and TiDB, planned), I193 (Redis, `akit-sync-redis`), I188-I190b (MongoDB, `akit-sync-mongo`) and I206-I208 with I206b (SQL Server, `akit-sync-mssql`, its Windows and Entra ID logins too) done; I206b (SQL Server's Windows and Entra ID logins) planned |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
 | BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing), I157 (the Admin API, events, `akit bt`, metrics) and I159 (passkeys, RSS auto-download, the tracker's shared store in Redis) and I158 (the pages: their endpoints behind the console, the assistant's BitTorrent tools) done, on akio's A283–A288 since `575ab8fe` |
 
@@ -211,6 +211,28 @@ done and where the work differs from the plan.
   PLAIN, SCRAM-SHA-256 and -512 over SASL_PLAINTEXT and SASL_SSL, a wrong password and an unknown
   CA refused; the leaders stopped and killed under produce and fetch, nothing acknowledged lost;
   a Kafka-to-Kafka copy of keyed messages across kills, each key's order kept.
+### 2026-11-30: I206b, Sync: SQL Server's Windows and Entra ID logins
+
+- `auth` is taken now (it was refused at load): `kerberos`, `ntlm` and `entra`, each method's own
+  params, the others' refused, as fit's `authConfig`.
+- Kerberos (`wire::krb5`, fit's `krb5`, written in akit on akio-crypto, decision 192): AS-REQ by
+  password with encrypted-timestamp pre-authentication or by keytab, TGS-REQ, AP-REQ in SPNEGO
+  with mutual authentication; AES only; the KDC over TCP through akit-sync-net; realm and KDCs
+  from krb5.conf when left out; a connector's logins sharing one client and its tickets.
+- NTLMv2 as an SSPI exchange on akio's MD4 (A331; decision 193), weaker, documented.
+- Entra ID (`wire::entra`, decision 194): a service principal's secret or certificate assertion,
+  a managed identity (IMDS, App Service), or a token from a variable or a file, through akio's
+  HTTP client; the token kept until five minutes before it ends. `wire_config` takes the
+  connector's `Net` (decision 195).
+- Tests: RFC 3961/3962's vectors, keytab and krb5.conf parsing, an in-process KDC and acceptor
+  (password, keytab, mutual authentication, every failure fit tests), mutation tests;
+  MS-NLMP's vectors and the SSPI exchange against the stand-in TDS server; stand-in token
+  endpoints for every Entra ID way. Interop on the benchmark host: an MIT KDC (`tests/krb5`) and
+  SQL Server 2022 given its SPN's keytab: the client gets tickets by password and keytab, the
+  server takes them and answers the AP-REP, which is checked, then refuses the login without
+  Active Directory (18452), as fit's run found; the connector's `auth.method kerberos` the same.
+  NTLM against a real server and Entra ID against Azure are not tested (no AD, no Azure).
+
 ### 2026-11-30: I206-I208, Sync: SQL Server
 
 - fit's I215 (but its Windows and Entra ID logins, I206b, still planned), I216 and I217 in a new

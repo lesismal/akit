@@ -2327,9 +2327,8 @@ sync.pipelines[].source<mongo>.params.username
 # I206-I208: SQL Server (fit's I215-I217): a TDS client (akit-sync-mssql: pre-login, LOGIN7, SQL
 # authentication, TLS in the pre-login and TDS 8 strict, over akit-sync-net), the mssql source
 # (a snapshot, then CDC or change tracking) and the mssql sink (MERGE or update then insert, bulk
-# loads), their params read strictly with fit's defaults and checks. auth (Windows and Entra ID
-# logins, I206b) is read and checked as fit's, but the module refuses it when it loads, naming
-# I206b, until that iteration (as I93's admin.store).
+# loads), their params read strictly with fit's defaults and checks; auth (Kerberos, NTLMv2 and
+# Entra ID logins) since I206b.
 sync.pipelines[].dead_letter.sink<mssql>
 sync.pipelines[].dead_letter.sink<mssql>.params
 sync.pipelines[].dead_letter.sink<mssql>.params.address

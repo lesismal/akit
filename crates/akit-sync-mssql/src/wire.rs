@@ -37,6 +37,8 @@ pub mod bulk;
 mod client;
 mod clock;
 mod conn;
+pub mod entra;
+pub mod krb5;
 pub mod login;
 mod ntlm;
 pub mod packet;

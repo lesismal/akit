@@ -4074,7 +4074,7 @@ sync {
 | --- | --- | --- | --- |
 | `database` | 字符串 | 必填 |  |
 | `address` | 字符串 | `"127.0.0.1:1433"` |  |
-| `auth` | [对象](#cfg-sync-pipelines-source-mssql-params-auth) |  | **akit：**按 fit 的方式读取和检查，但模块在流水线加载时（`akit validate` 会加载它）拒绝它，并指明 I206b：在该迭代带来 Kerberos、NTLM 和 Entra ID 之前，akit 只用 SQL 身份验证登录。 |
+| `auth` | [对象](#cfg-sync-pipelines-source-mssql-params-auth) |  | **akit：**Windows 登录，用 Kerberos（在 SPNEGO 中，检查服务器的 AP-REP；只用 AES，经 TCP 连 KDC）或 NTLMv2（较弱：服务器不被认证，交换可被离线猜测），以及用访问令牌的 Entra ID（服务主体的密钥或证书、托管标识，或来自变量或文件的令牌）（I206b）。Kerberos 已对着 MIT KDC 和 Linux 上的 SQL Server 2022 测试，后者接受票据，然后因没有 Active Directory 拒绝登录；NTLM 对着 MS-NLMP 的向量和替身服务器测试；Entra ID 对着替身令牌端点测试，未对着 Azure。 |
 | `batch_size` | 整数，0 到 100000 | `1000` |  |
 | `ca_file` | 字符串 |  |  |
 | `encrypt` | 字符串：`on`、`strict`、`off` | `"on"` |  |
@@ -4723,7 +4723,7 @@ sync {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `address` | 字符串 | `"127.0.0.1:1433"` |  |
-| `auth` | [对象](#cfg-sync-pipelines-sinks-sink-mssql-params-auth) |  | **akit：**按 fit 的方式读取和检查，但模块在流水线加载时（`akit validate` 会加载它）拒绝它，并指明 I206b：在该迭代带来 Kerberos、NTLM 和 Entra ID 之前，akit 只用 SQL 身份验证登录。 |
+| `auth` | [对象](#cfg-sync-pipelines-sinks-sink-mssql-params-auth) |  | **akit：**Windows 登录，用 Kerberos（在 SPNEGO 中，检查服务器的 AP-REP；只用 AES，经 TCP 连 KDC）或 NTLMv2（较弱：服务器不被认证，交换可被离线猜测），以及用访问令牌的 Entra ID（服务主体的密钥或证书、托管标识，或来自变量或文件的令牌）（I206b）。Kerberos 已对着 MIT KDC 和 Linux 上的 SQL Server 2022 测试，后者接受票据，然后因没有 Active Directory 拒绝登录；NTLM 对着 MS-NLMP 的向量和替身服务器测试；Entra ID 对着替身令牌端点测试，未对着 Azure。 |
 | `bulk_rows` | 整数，≥ 0 | `1000` |  |
 | `ca_file` | 字符串 |  |  |
 | `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。 |
@@ -5197,7 +5197,7 @@ sync {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `address` | 字符串 | `"127.0.0.1:1433"` |  |
-| `auth` | [对象](#cfg-sync-pipelines-dead-letter-sink-mssql-params-auth) |  | **akit：**按 fit 的方式读取和检查，但模块在流水线加载时（`akit validate` 会加载它）拒绝它，并指明 I206b：在该迭代带来 Kerberos、NTLM 和 Entra ID 之前，akit 只用 SQL 身份验证登录。 |
+| `auth` | [对象](#cfg-sync-pipelines-dead-letter-sink-mssql-params-auth) |  | **akit：**Windows 登录，用 Kerberos（在 SPNEGO 中，检查服务器的 AP-REP；只用 AES，经 TCP 连 KDC）或 NTLMv2（较弱：服务器不被认证，交换可被离线猜测），以及用访问令牌的 Entra ID（服务主体的密钥或证书、托管标识，或来自变量或文件的令牌）（I206b）。Kerberos 已对着 MIT KDC 和 Linux 上的 SQL Server 2022 测试，后者接受票据，然后因没有 Active Directory 拒绝登录；NTLM 对着 MS-NLMP 的向量和替身服务器测试；Entra ID 对着替身令牌端点测试，未对着 Azure。 |
 | `bulk_rows` | 整数，≥ 0 | `1000` |  |
 | `ca_file` | 字符串 |  |  |
 | `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。 |

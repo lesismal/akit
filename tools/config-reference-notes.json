@@ -383,16 +383,16 @@
       "zh": "文件在第一次写入时经由进程的日志文件打开；同一路径上已有 akit 的日志、访问日志或另一个 file sink 时，在那时拒绝（“akit's log writes ...”），而不是在检查配置时。"
     },
     "sync.pipelines[].source<mssql>.params.auth": {
-      "en": "Read and checked as fit's, but the module refuses it when the pipeline loads (`akit validate` loads it), naming I206b: akit logs in with SQL authentication alone until Kerberos, NTLM and Entra ID come with that iteration.",
-      "zh": "按 fit 的方式读取和检查，但模块在流水线加载时（`akit validate` 会加载它）拒绝它，并指明 I206b：在该迭代带来 Kerberos、NTLM 和 Entra ID 之前，akit 只用 SQL 身份验证登录。"
+      "en": "Windows logins by Kerberos (in SPNEGO, the server's AP-REP checked; AES only, TCP to the KDC) or NTLMv2 (weaker: the server is not authenticated, and the exchange can be guessed at offline), and Entra ID by an access token (a service principal's secret or certificate, a managed identity, or a token from a variable or a file) (I206b). Kerberos was tested against an MIT KDC and SQL Server 2022 on Linux, which takes the ticket and then refuses the login without Active Directory; NTLM against MS-NLMP's vectors and a stand-in server; Entra ID against stand-in token endpoints, not Azure.",
+      "zh": "Windows 登录，用 Kerberos（在 SPNEGO 中，检查服务器的 AP-REP；只用 AES，经 TCP 连 KDC）或 NTLMv2（较弱：服务器不被认证，交换可被离线猜测），以及用访问令牌的 Entra ID（服务主体的密钥或证书、托管标识，或来自变量或文件的令牌）（I206b）。Kerberos 已对着 MIT KDC 和 Linux 上的 SQL Server 2022 测试，后者接受票据，然后因没有 Active Directory 拒绝登录；NTLM 对着 MS-NLMP 的向量和替身服务器测试；Entra ID 对着替身令牌端点测试，未对着 Azure。"
     },
     "sync.pipelines[].sinks[].sink<mssql>.params.auth": {
-      "en": "Read and checked as fit's, but the module refuses it when the pipeline loads (`akit validate` loads it), naming I206b: akit logs in with SQL authentication alone until Kerberos, NTLM and Entra ID come with that iteration.",
-      "zh": "按 fit 的方式读取和检查，但模块在流水线加载时（`akit validate` 会加载它）拒绝它，并指明 I206b：在该迭代带来 Kerberos、NTLM 和 Entra ID 之前，akit 只用 SQL 身份验证登录。"
+      "en": "Windows logins by Kerberos (in SPNEGO, the server's AP-REP checked; AES only, TCP to the KDC) or NTLMv2 (weaker: the server is not authenticated, and the exchange can be guessed at offline), and Entra ID by an access token (a service principal's secret or certificate, a managed identity, or a token from a variable or a file) (I206b). Kerberos was tested against an MIT KDC and SQL Server 2022 on Linux, which takes the ticket and then refuses the login without Active Directory; NTLM against MS-NLMP's vectors and a stand-in server; Entra ID against stand-in token endpoints, not Azure.",
+      "zh": "Windows 登录，用 Kerberos（在 SPNEGO 中，检查服务器的 AP-REP；只用 AES，经 TCP 连 KDC）或 NTLMv2（较弱：服务器不被认证，交换可被离线猜测），以及用访问令牌的 Entra ID（服务主体的密钥或证书、托管标识，或来自变量或文件的令牌）（I206b）。Kerberos 已对着 MIT KDC 和 Linux 上的 SQL Server 2022 测试，后者接受票据，然后因没有 Active Directory 拒绝登录；NTLM 对着 MS-NLMP 的向量和替身服务器测试；Entra ID 对着替身令牌端点测试，未对着 Azure。"
     },
     "sync.pipelines[].dead_letter.sink<mssql>.params.auth": {
-      "en": "Read and checked as fit's, but the module refuses it when the pipeline loads (`akit validate` loads it), naming I206b: akit logs in with SQL authentication alone until Kerberos, NTLM and Entra ID come with that iteration.",
-      "zh": "按 fit 的方式读取和检查，但模块在流水线加载时（`akit validate` 会加载它）拒绝它，并指明 I206b：在该迭代带来 Kerberos、NTLM 和 Entra ID 之前，akit 只用 SQL 身份验证登录。"
+      "en": "Windows logins by Kerberos (in SPNEGO, the server's AP-REP checked; AES only, TCP to the KDC) or NTLMv2 (weaker: the server is not authenticated, and the exchange can be guessed at offline), and Entra ID by an access token (a service principal's secret or certificate, a managed identity, or a token from a variable or a file) (I206b). Kerberos was tested against an MIT KDC and SQL Server 2022 on Linux, which takes the ticket and then refuses the login without Active Directory; NTLM against MS-NLMP's vectors and a stand-in server; Entra ID against stand-in token endpoints, not Azure.",
+      "zh": "Windows 登录，用 Kerberos（在 SPNEGO 中，检查服务器的 AP-REP；只用 AES，经 TCP 连 KDC）或 NTLMv2（较弱：服务器不被认证，交换可被离线猜测），以及用访问令牌的 Entra ID（服务主体的密钥或证书、托管标识，或来自变量或文件的令牌）（I206b）。Kerberos 已对着 MIT KDC 和 Linux 上的 SQL Server 2022 测试，后者接受票据，然后因没有 Active Directory 拒绝登录；NTLM 对着 MS-NLMP 的向量和替身服务器测试；Entra ID 对着替身令牌端点测试，未对着 Azure。"
     },
     "sync.pipelines[].sinks[].sink<mssql>.params.checkpoint": {
       "en": "`sink` creates and reads the table, but akit-sync has no hook yet for a sink's checkpoint (fit's): until I198 the checkpoint file is the one a restart starts from.",

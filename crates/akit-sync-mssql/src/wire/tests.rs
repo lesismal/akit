@@ -3,7 +3,9 @@
 //! connection.
 #![allow(clippy::arithmetic_side_effects, clippy::cast_possible_truncation)]
 
+mod auth;
 mod client;
+mod entra;
 mod fake;
 mod fuzz;
 mod requests;

@@ -300,7 +300,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | I189 | 数据同步：MongoDB 作为源（fit 的 I182） | I188、I174 | done |
 | I190、I190b | 数据同步：MongoDB 作为目标；一套 MongoDB 连接参数（fit 的 I183、I183b） | I188、I189 | done |
 | I206 | 数据同步：SQL Server 客户端，TDS、认证与查询（fit 的 I215） | I170 | done |
-| I206b | 数据同步：SQL Server 的 Windows 与 Entra ID 认证（fit 的 I215 的其余部分） | I206 | todo |
+| I206b | 数据同步：SQL Server 的 Windows 与 Entra ID 认证（fit 的 I215 的其余部分） | I206 | done |
 | I207 | 数据同步：SQL Server 作为源（fit 的 I216） | I206、I174 | done |
 | I208 | 数据同步：SQL Server 作为目标（fit 的 I217） | I206、I207 | done |
 
@@ -2974,7 +2974,7 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
   MS-NLMP 的向量、假令牌端点）；像 fit 一样与 MIT KDC 和 SQL Server 2022 互通（检查 AP-REP）。
 - **涉及**：`akit-sync-mssql`、`akit-config`（`sync/mssql.rs`）。
 - **fit**：`sync/mssql/wire/krb5`、`ntlm.go`、`entra.go`；I215。
-- **状态**：计划中。
+- **状态**：已完成（2026-11-30）；见进度日志。
 
 ### I207 同步：SQL Server 作为源
 

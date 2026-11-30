@@ -1,7 +1,8 @@
 //! NTLMv2 (MS-NLMP), fit's `ntlm.go`: the NEGOTIATE and AUTHENTICATE messages of SSPI's
 //! exchange, for a Windows account's name and password. Weaker than Kerberos: the server is not
 //! authenticated, and a captured exchange can be attacked offline. NTLMv1 and LM are not
-//! offered.
+//! offered, nor message integrity (no MIC) or signing: the exchange authenticates the client
+//! and nothing more (fit's I215 decision 18).
 
 use akio_crypto::hash::Md5;
 use akio_crypto::mac::Hmac;
@@ -9,6 +10,7 @@ use akit_sync::Time;
 
 use akio_crypto::hash::Md4;
 
+use super::conn::Sspi;
 use super::{Error, malformed, ucs2};
 
 /// The negotiate flags the client asks for: Unicode, the target's name and information, NTLM
@@ -162,6 +164,32 @@ impl Ntlm {
         akio_crypto::rand::fill_random(&mut client)
             .map_err(|e| Error::Refused(format!("ntlm: no random bytes: {e}")))?;
         self.authenticate(challenge, filetime(&Time::now()), client)
+    }
+}
+
+/// The host's name, as LOGIN7 sends it: `HOSTNAME`, or `COMPUTERNAME`, or none.
+pub(crate) fn hostname() -> String {
+    std::env::var("HOSTNAME")
+        .or_else(|_| std::env::var("COMPUTERNAME"))
+        .unwrap_or_default()
+}
+
+/// NTLM as SSPI's exchange (fit's `NTLM.Start` and `Next`): NEGOTIATE in LOGIN7, AUTHENTICATE
+/// answering the server's CHALLENGE, the workstation the host's name when none is given. The
+/// same account answers every login of a connector: it keeps nothing between them.
+impl Sspi for Ntlm {
+    fn start(&mut self, _: &akit_sync::Ctx, _spn: &str) -> Result<Vec<u8>, String> {
+        Ok(self.negotiate())
+    }
+
+    fn next(&mut self, _: &akit_sync::Ctx, input: &[u8]) -> Result<Option<Vec<u8>>, String> {
+        if self.workstation.is_empty() {
+            self.workstation = hostname();
+        }
+        self.authenticate_now(input).map(Some).map_err(|e| match e {
+            Error::Malformed(s) | Error::Refused(s) => s,
+            e => e.to_string(),
+        })
     }
 }
 

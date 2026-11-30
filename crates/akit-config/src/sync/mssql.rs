@@ -133,7 +133,7 @@ pub enum MssqlEncrypt {
     Off,
 }
 
-/// A login other than SQL authentication's (`auth`, I206b; fit's `Auth`).
+/// A login other than SQL authentication's (`auth`, I206b; fit's `Auth`): Kerberos, NTLMv2 or Entra ID.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct MssqlAuth {
     /// `method` (required): `entra`, `kerberos` or `ntlm`.

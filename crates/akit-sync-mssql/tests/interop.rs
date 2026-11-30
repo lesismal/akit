@@ -1,11 +1,13 @@
 //! fit's SQL Server interop tests (`test/sync/mssql_test.go`, `mssql_source_test.go`,
-//! `mssql_sink_test.go` and `mssql_codepage_test.go`), ported: the client, the source and the
+//! `mssql_sink_test.go`, `mssql_codepage_test.go` and `mssql_kerberos_test.go`), ported: the client, the source and the
 //! sink against real servers, SQL Server 2022 and 2019 (and 2025 for TDS 8's strict
 //! encryption), started by `tests/mssql.sh` on the benchmark host.
 //!
 //! The servers are named by `AKIT_SYNC_MSSQL` (`version=host:port`, comma separated), sa's
 //! password by `AKIT_SYNC_MSSQL_PASSWORD`, the CA of their certificate by `AKIT_SYNC_MSSQL_CA`,
-//! and those taking strict by `AKIT_SYNC_MSSQL_STRICT`. The connectors read the password from
+//! and those taking strict by `AKIT_SYNC_MSSQL_STRICT`; the Kerberos tests' KDC by
+//! `AKIT_SYNC_KRB5_KDC`, its keytabs' directory by `AKIT_SYNC_KRB5_KEYTABS`, and the server
+//! holding its SPN's keytab by `AKIT_SYNC_MSSQL_KRB5`. The connectors read the password from
 //! the variable `password_env` names, `AKIT_SYNC_MSSQL_PASSWORD` itself: a test cannot set one
 //! (`set_var` is unsafe). Without the variables each test passes at once, saying why; with
 //! `AKIT_SYNC_INTEROP=required` it fails instead.
@@ -25,6 +27,8 @@
 
 #[path = "interop/codepage.rs"]
 mod codepage;
+#[path = "interop/kerberos.rs"]
+mod kerberos;
 #[path = "interop/sink.rs"]
 mod sink;
 #[path = "interop/source.rs"]

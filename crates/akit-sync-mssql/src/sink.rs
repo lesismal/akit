@@ -208,9 +208,9 @@ impl MssqlSink {
     /// `table` with a brace other than `{namespace}`'s, a `checkpoint_table` that is not a
     /// table's name.
     pub fn new(registry: &Registry, p: &Conf) -> Result<MssqlSink, String> {
-        let cfg = crate::conn::wire_config(&p.conn)?;
         // Made once and kept: an engine of the sink's own lives as long as it.
         let net = crate::conn::net(registry)?;
+        let cfg = crate::conn::wire_config(&p.conn, &net)?;
         let dial: Dial = Arc::new(move |ctx: &Ctx| {
             wire::Conn::dial(&net, &cfg, ctx).map(|c| Box::new(c) as Box<dyn SinkConn>)
         });

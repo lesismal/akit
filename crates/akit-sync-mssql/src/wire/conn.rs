@@ -59,7 +59,7 @@ const READ_CHUNK: usize = 32 << 10;
 const TOKEN_SLACK: usize = 64 << 10;
 
 /// Integrated (Windows) authentication: the security tokens of TDS's SSPI exchange, in LOGIN7
-/// and its SSPI messages. Kerberos's and NTLM's come with I206b.
+/// and its SSPI messages: [`Ntlm`](super::Ntlm)'s, or Kerberos's in SPNEGO.
 pub trait Sspi: Send {
     /// The first token, which LOGIN7 carries, for the service `spn`.
     ///
@@ -119,10 +119,11 @@ pub struct Config {
     /// context").
     pub on_info: Option<OnInfo>,
     /// Logs in with Microsoft Entra ID in place of the user and password: the access token it
-    /// returns goes in LOGIN7's FEDAUTH feature extension (I206b makes these).
+    /// returns goes in LOGIN7's FEDAUTH feature extension ([`EntraClient`](super::entra::EntraClient)'s,
+    /// or one read from the environment or a file).
     pub access_token: Option<AccessToken>,
-    /// Logs in with integrated authentication in place of the user and password (I206b makes
-    /// these).
+    /// Logs in with integrated authentication in place of the user and password (NTLM, or
+    /// Kerberos).
     pub sspi: Option<SspiFactory>,
     /// The service principal name SSPI authenticates to; `MSSQLSvc/host:port` of the address
     /// when empty.
@@ -672,9 +673,7 @@ impl Conn {
             auth = Some(a);
             (user, password) = (String::new(), String::new());
         }
-        let hostname = std::env::var("HOSTNAME")
-            .or_else(|_| std::env::var("COMPUTERNAME"))
-            .unwrap_or_default();
+        let hostname = super::ntlm::hostname();
         let msg = login7(&Login7 {
             hostname: &hostname,
             user: &user,

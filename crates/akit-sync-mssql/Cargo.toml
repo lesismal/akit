@@ -18,6 +18,8 @@ akit-observe = { workspace = true }
 akit-sync-net = { workspace = true }
 # TLS: the client configurations, and TDS 7.x's handshake inside the pre-login's packets.
 akio = { workspace = true }
+# Entra ID's access tokens: the token endpoints asked through akio's asynchronous client.
+akio-http = { workspace = true }
 
 [dev-dependencies]
 # The fake server's TLS certificate.

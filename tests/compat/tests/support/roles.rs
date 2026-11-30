@@ -2086,8 +2086,8 @@ fn mssql_conn_fields() -> Vec<F> {
     ]
 }
 
-/// The `mssql` connection's `auth` at `path` (read by akit-config; the module refuses it at
-/// load until I206b), `wrap` putting the object into the params: each method's own params
+/// The `mssql` connection's `auth` at `path` (Kerberos, NTLMv2 and Entra ID logins, I206b),
+/// `wrap` putting the object into the params: each method's own params
 /// beside the `method` that takes them, entra's with the one way to a token it needs.
 fn mssql_auth(out: &mut Vec<(String, String, Read)>, path: &str, wrap: Wrap<'_>) {
     emit(

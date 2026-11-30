@@ -312,7 +312,7 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | I189 | Sync: MongoDB as a source (fit's I182) | I188, I174 | done |
 | I190, I190b | Sync: MongoDB as a sink; one set of MongoDB connection params (fit's I183, I183b) | I188, I189 | done |
 | I206 | Sync: a SQL Server client, TDS, authentication and queries (fit's I215) | I170 | done |
-| I206b | Sync: SQL Server's Windows and Entra ID authentication (the rest of fit's I215) | I206 | todo |
+| I206b | Sync: SQL Server's Windows and Entra ID authentication (the rest of fit's I215) | I206 | done |
 | I207 | Sync: SQL Server as a source (fit's I216) | I206, I174 | done |
 | I208 | Sync: SQL Server as a sink (fit's I217) | I206, I207 | done |
 
@@ -3628,7 +3628,7 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
   and SQL Server 2022 as fit's (the AP-REP checked).
 - **Touches**: `akit-sync-mssql`, `akit-config` (`sync/mssql.rs`).
 - **fit**: `sync/mssql/wire/krb5`, `ntlm.go`, `entra.go`; I215.
-- **Status**: planned.
+- **Status**: done (2026-11-30); see the progress log.
 
 ### I207 Sync: SQL Server as a source
 

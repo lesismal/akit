@@ -15,6 +15,7 @@ use akit_config::sync::{MssqlAuth, MssqlEncrypt, MssqlSource as Params};
 use akit_sync::{Chunker, Ctx, Date, Field, Op, Record, Registry, Run, Source, Stopped, Time};
 use akit_sync::{Value as RValue, append_plain};
 
+use crate::auth_tests::test_net;
 use crate::snapshot::after;
 use crate::source::{LogLevel, MssqlSource, NEED_SNAPSHOT, Position, Reader, SnapPos, check};
 use crate::source::{cast_length, columns_of, lossy_collation, stopped};
@@ -718,17 +719,21 @@ fn provision() {
     ];
     for (i, set) in bad.iter().enumerate() {
         let p = params(|p| set(p));
-        assert!(check(&p).is_err(), "{i}: no error");
+        assert!(check(&p, &test_net()).is_err(), "{i}: no error");
         assert!(MssqlSource::new(&Registry::default(), &p).is_err(), "{i}");
     }
-    // auth is I206b's.
+    // An NTLM login without its password (auth_tests has the rest of auth's).
     let p = params(|p| {
         p.conn.auth = Some(MssqlAuth {
             method: "ntlm".to_owned(),
             ..MssqlAuth::default()
         });
     });
-    assert!(check(&p).unwrap_err().contains("I206b"));
+    assert!(
+        check(&p, &test_net())
+            .unwrap_err()
+            .contains("needs password_env")
+    );
     // PATH is set wherever the tests run.
     let p = params(|p| {
         "PATH".clone_into(&mut p.conn.password_env);
@@ -738,7 +743,7 @@ fn provision() {
         p.exclude = strs(&["dbo.x"]);
         p.tables = strs(&["dbo.*"]);
     });
-    let cfg = check(&p).unwrap();
+    let cfg = check(&p, &test_net()).unwrap();
     assert!(!cfg.password.is_empty() && cfg.timeout == Duration::from_secs(5));
     assert_eq!(cfg.encrypt, wire::Encrypt::On);
     let s = MssqlSource::new(&Registry::default(), &p).unwrap();

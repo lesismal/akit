@@ -21,7 +21,7 @@
 | 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）、I176（Elasticsearch 和 OpenSearch 作为源）和 I177（ClickHouse 作为目标和源，`akit-sync-clickhouse`）已完成；连接器按 fit 的顺序随后到来 |
 | 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）和 I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）已完成；连接器按 fit 的顺序随后到来；I193（Redis，`akit-sync-redis`）和 I188-I190b（MongoDB，`akit-sync-mongo`）已完成 |
 | 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）和 I176（Elasticsearch 和 OpenSearch 作为源）已完成；连接器按 fit 的顺序随后到来；I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`；I192b，其变更事件编解码器和 TiDB，计划中）、I193（Redis，`akit-sync-redis`）和 I188-I190b（MongoDB，`akit-sync-mongo`）已完成 |
-| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）和 I176（Elasticsearch 和 OpenSearch 作为源）已完成；连接器按 fit 的顺序随后到来；I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`；I192b，其变更事件编解码器和 TiDB，计划中）、I193（Redis，`akit-sync-redis`）、I188-I190b（MongoDB，`akit-sync-mongo`）和 I206-I208（SQL Server，`akit-sync-mssql`）已完成；I206b（SQL Server 的 Windows 与 Entra ID 登录）计划中 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）和 I176（Elasticsearch 和 OpenSearch 作为源）已完成；连接器按 fit 的顺序随后到来；I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`；I192b，其变更事件编解码器和 TiDB，计划中）、I193（Redis，`akit-sync-redis`）、I188-I190b（MongoDB，`akit-sync-mongo`）和 I206-I208 以及 I206b（SQL Server，`akit-sync-mssql`，含其 Windows 与 Entra ID 登录）已完成；I206b（SQL Server 的 Windows 与 Entra ID 登录）计划中 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
 
@@ -151,6 +151,22 @@
   Kafka 3.9.1（三个 KRaft broker）和 Redpanda 25.2：每种编解码器写入和读取，在 Kafka 上还由 broker 重新压缩；
   SASL PLAIN、SCRAM-SHA-256 和 -512 经 SASL_PLAINTEXT 和 SASL_SSL，错误密码和未知 CA 被拒绝；在生产和拉取
   途中停止和杀掉 leader，已确认的消息一条不丢；带键消息的 Kafka 到 Kafka 复制在多次杀进程后保持每个键的顺序。
+### 2026-11-30：I206b，数据同步：SQL Server 的 Windows 与 Entra ID 登录
+
+- 现在接受 `auth`（之前在加载时拒绝）：`kerberos`、`ntlm` 和 `entra`，各有自己的参数，其他方法的参数被拒绝，与 fit 的
+  `authConfig` 相同。
+- Kerberos（`wire::krb5`，fit 的 `krb5`，在 akit 中基于 akio-crypto 实现，决定 192）：用密码加加密时间戳预认证或用 keytab
+  的 AS-REQ、TGS-REQ、SPNEGO 中带双向认证的 AP-REQ；只用 AES；经 akit-sync-net 用 TCP 连 KDC；省略时从 krb5.conf 取领域和
+  KDC；一个连接器的登录共用一个客户端及其票据。
+- 基于 akio 的 MD4（A331；决定 193）的 NTLMv2 SSPI 交换，较弱，文档已注明。
+- Entra ID（`wire::entra`，决定 194）：服务主体的密钥或证书断言、托管标识（IMDS、App Service），或来自变量或文件的令牌，经
+  akio 的 HTTP 客户端获取；令牌保留到结束前五分钟。`wire_config` 接收连接器的 `Net`（决定 195）。
+- 测试：RFC 3961/3962 的向量、keytab 和 krb5.conf 解析、进程内的 KDC 和 acceptor（密码、keytab、双向认证、fit 测试的
+  每种失败）、变异测试；MS-NLMP 的向量以及对着替身 TDS 服务器的 SSPI 交换；每种 Entra ID 方式的替身令牌端点。基准主机
+  上的互通：MIT KDC（`tests/krb5`）和拿到其 SPN keytab 的 SQL Server 2022：客户端用密码和 keytab 取得票据，服务器接受并
+  回答 AP-REP（已检查），然后因没有 Active Directory 拒绝登录（18452），与 fit 的运行结果相同；连接器的
+  `auth.method kerberos` 也一样。没有测试对着真实服务器的 NTLM 和对着 Azure 的 Entra ID（没有 AD，没有 Azure）。
+
 ### 2026-11-30：I206-I208，数据同步：SQL Server
 
 - fit 的 I215（但其 Windows 与 Entra ID 登录，即 I206b，仍在计划中）、I216 和 I217，放在新 crate

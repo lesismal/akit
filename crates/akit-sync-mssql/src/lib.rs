@@ -20,6 +20,10 @@ pub mod values;
 pub mod wire;
 
 #[cfg(test)]
+mod auth_tests;
+#[cfg(test)]
+mod http_fake;
+#[cfg(test)]
 mod sink_fake;
 #[cfg(test)]
 mod sink_tests;
