@@ -48,6 +48,30 @@
 - 供基准任务（规则 30）：源每秒的记录数以及在繁忙写入者之后保持的延迟，按 GTID 和按位置，在 MySQL 8.4 和
   MariaDB 11 上；I182 和 I183 落地后，MySQL 到另一存储，与 Canal 和 Debezium 对比。
 
+### 2026-11-30：I185，PostgreSQL 作为源
+
+- 同 fit 的 I178：源 `postgres`（`akit_sync_postgres::source`，参数在 akit-config 的 `sync/postgres.rs`：连接参数
+  （`PostgresConn`，I187 的目标也用它）、`publication`、`slot`、`tables`、`create`、`snapshot`、`streaming`、
+  `spool_dir`、`status_interval`、`lag_warning`，fit 的默认值和检查；密码变量、TLS 文件和 `spool_dir` 在模块加载时
+  检查，`akit validate` 也如此）。缺少时创建或要求发布和槽；用 `pgoutput` `START_REPLICATION`（服务端支持时为带
+  流式大事务的协议 2，暂存到磁盘并有上限）；relation、insert、update、delete、truncate、begin 和 commit 消息转为按
+  类型 OID 定类型的记录；检查 `REPLICA IDENTITY`；应答 keepalive；报告槽延迟（`report_lag`，落后的 WAL 字节），超过
+  `lag_warning` 时警告；在第一条记录之前保存流的起点（`save_start`），在不含流水线记录的事务结束时以及其间的
+  keepalive 上发出位置（`emit_position`）。
+- 一个泵线程拥有复制连接：读入有界队列，并按定时器、在检查点保存后立即（`Source::confirm`，akit-sync 新增，在保存
+  之后调用：槽的 `confirmed_flush_lsn` 永不超过目标已有的）以及在服务端要求时发送 standby 状态，源在流水线满时
+  等待期间也照常发送；安静一段时间后的状态要求回复，无回复则运行失败（决定 227 和 228）。akit-sync-net 新增
+  `Stream::wait` 及其 `Waker`，一种既不读取也不中断连接的等待。
+- 在 I186 之前 `snapshot` 只接受 `never`（决定 229）；兼容性门禁能区分模块字段上被拒绝的值和字段本身。
+- 测试：移植 fit 的 `source_test.go`、`edges_test.go` 和 `positions_test.go`，针对进程内模拟复制连接，加上沉默的
+  服务端、立即发送的确认、发出被阻塞时的状态、保存的起点和延迟；`tests/interop_source.rs`（fit 的
+  `postgres_source_test.go`）：在基准主机上针对 PostgreSQL 13 至 17，跨表变更、大事务、truncate 和服务端重启，
+  在随机点杀死 akit 不丢失事务。
+- akio 固定在 `915182c5`：io_uring 环在 `ENOMEM` 时的回退以及只在使用时才驻留的提供缓冲区（akio `27b1ef02`，
+  akit 的 io_uring 运行中的 `ENOMEM` 偶发失败），以及 A332。
+- 供基准任务（规则 30）：WAL 到目标每秒的行数，小事务和一个大的流式事务，与 fit 的源和 Debezium 在 PostgreSQL 16
+  上对比，带与不带 TLS；泵的复制；从检查点到 `confirmed_flush_lsn` 的时间。
+
 ### 2026-11-30：I210，数据同步：Loki 和 OpenTelemetry 日志作为目标
 
 - 在 gpu51 上互通（Docker，使用 fit 的 `test/sync/obs.sh` 固定的镜像：`grafana/loki:3.5.5`，单进程配置、无认证；

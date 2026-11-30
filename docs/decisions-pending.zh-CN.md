@@ -194,6 +194,17 @@
 | 217 | 2026-11-30 | akit，I210，重试 | 连接在目标内按 fibrest 的 `DoRetry` 重试（没有应答、408、429 和 5xx 时共五次，从 200 ms 翻倍到 30 s 或 `Retry-After` 的秒数），在写入者线程上用 `Ctx::sleep` 等待，所以停止会结束退避；之后是流水线的重试，与 fit I219 的决定 5 相同 | 只用流水线的重试 |
 | 218 | 2026-11-30 | akit，I210，请求体 | protobuf 用 `pb::message` 嵌套（fit 的 `AppendMessage`，长度超过一字节时把消息体后移），而不是 fit 的先算长度：字节相同，由黄金测试对照 fit 的 `appendProto` 和 `appendJSON` 检查，其字节由经 `go test -overlay` 加入 fit 包的测试打印；不实现一次写入的缓冲区池（fit 2026-11-11 的说明），留给基准任务；超过 4 GiB 的 snappy 请求体被拒绝，因为 akio-snappy 无法描述它；观察时间取每条记录生成时的时间 | 现在就实现 fit 的预算长度和池化暂存 |
 | 219 | 2026-11-30 | akit，I210，测试 | fit 的单元测试针对解码两种编码的替身接收方移植（std `TcpListener`，每个连接一个线程）；不移植 `TestProtoAsNested` 和 `TestCanceledDropsBuffers`（没有预算长度，没有池化缓冲区）；新增连接的 URL 轮换、凭证、`Retry-After`、请求中和退避中的停止、TLS、经注册表的流水线的测试；互通测试由 `AKIT_SYNC_LOKI_URL`、`AKIT_SYNC_OTLP_URL` 和 `AKIT_SYNC_OTLP_FILE` 控制，跨终止的文件测试经 `file` 源（`akit-sync-file` 为开发依赖）；与 fit 相同，Loki 和 Collector 的文件每 200 ms 查询一次直到期限 | 用进程内的 akio 服务器作替身 |
+| 220 | 2026-11-30 | akit，同步，连接器的网络 | `akit-sync-net`，供每个拨号连接服务器的连接器共用的 crate：akio 连接的 I/O 线程只填充有界收件箱（超过水位暂停读取），流水线的线程在截止时间内读写，协议自己读分帧或在明文交换后开始 TLS（akio 的 `BlockingTls`）时当作阻塞的 `Read + Write`（`Io`）；待写字节超过 `max_queued` 时写入等待；停止是携带 `NetError` 的 `ConnectionAborted`；流持有自己的引擎 | 每个连接器各写连接代码，如 akit-tls 的 Redis 客户端 |
+| 221 | 2026-11-30 | akit，I179 和 I184，客户端的上下文 | MySQL 或 PostgreSQL 连接在拨号时取一个 `Ctx`，它能结束任何调用，`Config.timeout`（60 秒）约束每次等待服务端，PostgreSQL 的也一样（规则 10）；fit 的 Go 客户端每次调用取一个上下文，PostgreSQL 的没有超时 | 每次调用一个上下文（`Io::set_ctx`） |
+| 222 | 2026-11-30 | akit，I179 和 I184，借用 | 行、语句的使用和 `COPY` 借用其连接，因此 fit 的忙检查由编译器完成，复制流或 binlog 流除外，流进行期间其他调用都是 `Busy` | fit 在运行时检查 `ErrBusy` |
+| 223 | 2026-11-30 | akit，I179，MySQL 5.7 | MySQL 5.7 的官方镜像只以 RSA 和 DHE 密钥交换提供 TLS，akio 的 TLS 没有它们：akit 以明文连接 5.7，`sha256_password` 经 RSA-OAEP（A329）可用；拒绝 `tls_rsa` | 向 akio 请求 RSA 密钥交换 |
+| 224 | 2026-11-30 | akit，I180，值 | 不是 UTF-8 的 MySQL 字符串为 `Bytes`（Rust 的 `String` 无法容纳 latin1 的字节）；被截断的值对每种类型都是错误（fit 对其中几种取零）；宽于 8 字节的 `ENUM` 被拒绝；行的预算也计算 null | fit 取字节的 `String` 并取零 |
+| 225 | 2026-11-30 | akit，I180，fuzz 目标 | fit 的 fuzz 目标移植为固定种子的测试（fit 的语料、对捕获文件的 4,000 次变异、3,000 个随机事件的文件），检查不 panic；其分配量检查需要计数分配器（`unsafe`），因此略去，它检查的上限在代码中 | 带分配检查的 `cargo fuzz` |
+| 226 | 2026-11-30 | akit，I184，`verify-ca` | `verify-ca` 先不校验地握手，再用 akio-x509 按根证书检查证书链而不检查名称：akio 的校验器无法单独略去名称检查 | 向 akio 请求只检查证书链的校验 |
+| 227 | 2026-11-30 | akit，I185，复制连接 | 一个泵线程拥有复制连接（akio 的 `BlockingTls` 不能在另一线程读取时写入），读入有界队列（4,096 条消息，8 MiB），并按定时器、在流水线确认检查点时（`Source::confirm`，保存之后）立即以及在服务端要求时发送 standby 状态，源在流水线满时等待期间也照常发送；fit 的决定 2 是读取方之外另有一个发送状态的 goroutine | 只在源的两次读取之间发送状态 |
+| 228 | 2026-11-30 | akit，I185，沉默的服务端 | 安静一段时间后发送的状态要求服务端回复；`status_interval` 加 60 秒内无回复则运行失败，从检查点重启（半开连接） | fit 的无上限等待 |
+| 229 | 2026-11-30 | akit，I185，快照 | 在 I186 之前 `snapshot` 只接受 `never`；`initial`（fit 的默认值，因此省略也是）、`snapshot_parallel` 和 `chunk_rows` 作为暂不支持被拒绝并写明 I186，而不是不带已有的行就开始流 | 不带它们开始流并给出警告 |
+| 230 | 2026-11-30 | akit，I185，上限 | 数组文本至多 6 维（PostgreSQL 自己的），100,000 个关系，1,664 列，1,024 个打开的暂存文件，每个暂存文件 1,000,000 个被中止的子事务，每条暂存消息 64 MiB（规则 11）；其余同 fit 的决定 8 和 11 | fit 的无上限映射 |
 | 231 | 2026-11-30 | akit，I181，位置 | 源 `mysql` 与其客户端和解码器同在 `akit-sync-mysql`，参数在 akit-config 的 `sync/mysql.rs`，连接参数（`MysqlConn`，带 `database`）与 I183 的目标共用 | 每个连接器一个 crate |
 | 232 | 2026-11-30 | akit，I181，起点 | 没有检查点时，在第一条记录之前保存服务端当前的位置（`save_start`），使在任何记录之前被杀死的安静运行从原处重新开始，而不是从更晚的“现在”（fit 只在快照前后保存起点） | fit 每次从现在开始 |
 | 233 | 2026-11-30 | akit，I181，快照 | 在 I182 之前 `snapshot` 只接受 `never`；`initial`（默认值）作为暂不支持被拒绝并写明 I182，快照中的检查点亦然；`batch_size` 和 `chunk_rows` 被读取和检查，在此之前不使用 | 不带已有的行就开始流 |

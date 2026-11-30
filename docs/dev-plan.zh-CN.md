@@ -2894,6 +2894,7 @@ TLS 是基于流的 akio `BlockingTls`（A328，akio 的 ADR-201，自 `1174dbf2
   `confirmed_flush_lsn` 永不超过目标已有的；杀死进程不丢失事务。
 - **涉及**：`akit-sync-postgres`、`akit-config`（`sync/postgres.rs`）、`akit`、`tests/compat`、`docs/reference`。
 - **fit**：`sync/postgres/source*.go`；I178。
+- **状态**：done（2026-11-30）；见进度日志。在 I186 之前 `snapshot` 只接受 `never`。
 
 ### I186 同步 VI i：PostgreSQL 快照
 

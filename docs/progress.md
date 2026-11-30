@@ -58,6 +58,40 @@ done and where the work differs from the plan.
   writer, by GTID and by position, on MySQL 8.4 and MariaDB 11; once I182 and I183 land, MySQL to
   another store against Canal and Debezium.
 
+### 2026-11-30: I185, PostgreSQL as a source
+
+- As fit's I178: the source `postgres` (`akit_sync_postgres::source`, params in akit-config's
+  `sync/postgres.rs`: the connection's (`PostgresConn`, which I187's sink takes too), `publication`,
+  `slot`, `tables`, `create`, `snapshot`, `streaming`, `spool_dir`, `status_interval`,
+  `lag_warning`, fit's defaults and checks; the password's variable, the TLS files and `spool_dir`
+  checked when the module loads, as `akit validate` does). The publication and the slot created
+  when missing or required; `START_REPLICATION` with `pgoutput` (protocol 2 with streamed large
+  transactions where the server has them, spooled to disk and bounded); relation, insert, update,
+  delete, truncate, begin and commit messages to records typed by their type OIDs; `REPLICA
+  IDENTITY` checked; keepalives answered; slot lag reported (`report_lag`, bytes of WAL behind) with
+  a warning past `lag_warning`; the stream start saved before the first record (`save_start`), a
+  position emitted at the end of transactions with none of the pipeline's records and on
+  keepalives between them (`emit_position`).
+- A pump thread owns the replication connection: it reads into a bounded queue and sends standby
+  status on its timer, at once when a checkpoint is saved (`Source::confirm`, new in akit-sync,
+  called after the save: the slot's `confirmed_flush_lsn` never passes what the sinks have), and
+  when the server asks, also while the source waits on a full pipeline; a status after a quiet
+  stretch asks for a reply, and none fails the run (decisions 227 and 228). akit-sync-net gains
+  `Stream::wait` and its `Waker`, a wait that neither reads nor breaks the connection.
+- `snapshot` takes `never` alone until I186 (decision 229); the compat gate tells a value refused
+  on a module's field from the field.
+- Tests: fit's `source_test.go`, `edges_test.go` and `positions_test.go` ported against an
+  in-process fake replication connection, with a silent server, a confirm sent at once, statuses
+  while emitting is held, the start saved and lag; `tests/interop_source.rs` (fit's
+  `postgres_source_test.go`): changes across tables, a large transaction, a truncate and server
+  restarts, against PostgreSQL 13 to 17 on the benchmark host, with akit killed at random points
+  losing no transaction.
+- akio pinned at `915182c5`: the io_uring ring's fallback on `ENOMEM` and provided buffers
+  resident only once used (akio `27b1ef02`, the `ENOMEM` flakes of akit's io_uring runs), and A332.
+- For a benchmark task (rule 30): WAL to sink in rows a second, small transactions and one large
+  streamed one, against fit's source and Debezium on PostgreSQL 16, with and without TLS; the
+  pump's copies; the time from a checkpoint to `confirmed_flush_lsn`.
+
 ### 2026-11-30: I210, Sync: Loki and OpenTelemetry logs as sinks
 
 - Interop on gpu51 (Docker, the images fit's `test/sync/obs.sh` pins: `grafana/loki:3.5.5`, its
