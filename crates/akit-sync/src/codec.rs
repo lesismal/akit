@@ -161,6 +161,7 @@ impl Codec for JsonCodec {
             let mut r = Record::from_json(src)?;
             r.position = None;
             r.pipeline = None;
+            r.lineage = None;
             emit(r);
             return Ok(());
         }

@@ -2,7 +2,10 @@
 //! earlier records in batches of other sizes converge, with MERGE and with UPDATE then INSERT,
 //! bulk loaded or not; one row refused fails its record alone; values of a type the column
 //! cannot take fail theirs; `generate`'s records of every type through a pipeline killed at
-//! random points end as their records leave them; SQL Server copied to SQL Server across kills.
+//! random points end as their records leave them; SQL Server copied to SQL Server across kills;
+//! and fit's `exactly_once_test.go` (I198), which fit runs into MySQL and PostgreSQL only: with
+//! `checkpoint: sink`, a trigger counting every row the MERGE inserts or updates sees each record
+//! written once across kills.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI32, Ordering};
@@ -479,5 +482,70 @@ fn mssql_sink_from_mssql() {
             started.elapsed()
         );
         c.close();
+    }
+}
+
+/// fit's `TestMySQLExactlyOnce` and `TestPostgresExactlyOnce` (I198) into SQL Server: a job with
+/// `checkpoint: sink`, killed at random points, writes every record once, by a trigger counting
+/// each row the sink's MERGE inserts or updates (a record written again updates its row); with
+/// `checkpoint: file` some twice.
+#[test]
+fn mssql_exactly_once() {
+    let (_serial, servers) = servers("mssql_exactly_once");
+    for s in servers {
+        let ctx = guard(Duration::from_secs(20 * 60));
+        for ck in ["sink", "file"] {
+            let db = Db::new(&s, &format!("xo_{ck}"), DbOpts::default());
+            let mut c = db.dial(&ctx, Encrypt::On);
+            exec(
+                &mut c,
+                &ctx,
+                "CREATE TABLE dbo.dst (id BIGINT NOT NULL PRIMARY KEY, seq BIGINT NOT NULL)",
+                &[],
+            );
+            exec(
+                &mut c,
+                &ctx,
+                "CREATE TABLE dbo.writes (seq BIGINT NOT NULL)",
+                &[],
+            );
+            exec(
+                &mut c,
+                &ctx,
+                "CREATE TRIGGER dbo.dst_writes ON dbo.dst AFTER INSERT, UPDATE AS INSERT INTO dbo.writes SELECT seq FROM inserted",
+                &[],
+            );
+            let cctx = ctx.clone();
+            let mut count = || {
+                let rows = query(
+                    &mut c,
+                    &cctx,
+                    "SELECT (SELECT COUNT_BIG(*) FROM dbo.dst), COUNT_BIG(*), COUNT_BIG(DISTINCT seq) FROM dbo.writes",
+                    &[],
+                );
+                let n: Vec<i64> = rows[0]
+                    .iter()
+                    .map(|v| match v {
+                        W::Int(n) => *n,
+                        v => panic!("{v:?}"),
+                    })
+                    .collect();
+                (n[0], n[1], n[2])
+            };
+            let sink = format!(
+                r#"{{"module": "mssql", "params": {}, "table": "dbo.dst", "checkpoint": "{ck}"}}}}"#,
+                s.conn_json(&db.name)
+            );
+            crate::exactly_once::exactly_once(
+                &format!("{}-{ck}", s.name),
+                "once",
+                ck,
+                ("x", 3000),
+                &sink,
+                &|r| akit_sync_mssql::register(r),
+                &mut count,
+            );
+            assert!(!ctx.is_done(), "the hang guard");
+        }
     }
 }

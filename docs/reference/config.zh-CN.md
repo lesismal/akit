@@ -5512,7 +5512,7 @@ sync {
 | `auth` | [对象](#cfg-sync-pipelines-sinks-sink-mssql-params-auth) |  | **akit：**Windows 登录，用 Kerberos（在 SPNEGO 中，检查服务器的 AP-REP；只用 AES，经 TCP 连 KDC）或 NTLMv2（较弱：服务器不被认证，交换可被离线猜测），以及用访问令牌的 Entra ID（服务主体的密钥或证书、托管标识，或来自变量或文件的令牌）（I206b）。Kerberos 已对着 MIT KDC 和 Linux 上的 SQL Server 2022 测试，后者接受票据，然后因没有 Active Directory 拒绝登录；NTLM 对着 MS-NLMP 的向量和替身服务器测试；Entra ID 对着替身令牌端点测试，未对着 Azure。 |
 | `bulk_rows` | 整数，≥ 0 | `1000` |  |
 | `ca_file` | 字符串 |  |  |
-| `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。 |
+| `checkpoint` | 字符串：`file`、`sink` | `"file"` |  |
 | `checkpoint_table` | 字符串 | `"_fit_sync_checkpoints"` |  |
 | `database` | 字符串 |  |  |
 | `ddl` | 字符串：`report`、`stop` | `"report"` |  |
@@ -5565,7 +5565,7 @@ sync {
 | `address` | 字符串 | `"127.0.0.1:3306"` |  |
 | `ca_file` | 字符串 |  |  |
 | `cert_file` | 字符串 |  |  |
-| `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。 |
+| `checkpoint` | 字符串：`file`、`sink` | `"file"` |  |
 | `checkpoint_table` | 字符串 | `"_fit_sync_checkpoints"` |  |
 | `database` | 字符串 |  |  |
 | `ddl` | 字符串：`report`、`stop` | `"report"` |  |
@@ -6450,7 +6450,7 @@ sync {
 | `ca_file` | 字符串 |  |  |
 | `cert_file` | 字符串 |  |  |
 | `channel_binding` | 字符串：`prefer`、`require`、`disable` | `"prefer"` |  |
-| `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。 |
+| `checkpoint` | 字符串：`file`、`sink` | `"file"` |  |
 | `checkpoint_table` | 字符串 | `"_fit_sync_checkpoints"` |  |
 | `copy` | 字符串：`auto`、`always`、`never` | `"auto"` |  |
 | `copy_min_rows` | 整数，≥ 0 | `100` |  |
@@ -7018,7 +7018,7 @@ sync {
 | `auth` | [对象](#cfg-sync-pipelines-dead-letter-sink-mssql-params-auth) |  | **akit：**Windows 登录，用 Kerberos（在 SPNEGO 中，检查服务器的 AP-REP；只用 AES，经 TCP 连 KDC）或 NTLMv2（较弱：服务器不被认证，交换可被离线猜测），以及用访问令牌的 Entra ID（服务主体的密钥或证书、托管标识，或来自变量或文件的令牌）（I206b）。Kerberos 已对着 MIT KDC 和 Linux 上的 SQL Server 2022 测试，后者接受票据，然后因没有 Active Directory 拒绝登录；NTLM 对着 MS-NLMP 的向量和替身服务器测试；Entra ID 对着替身令牌端点测试，未对着 Azure。 |
 | `bulk_rows` | 整数，≥ 0 | `1000` |  |
 | `ca_file` | 字符串 |  |  |
-| `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。 |
+| `checkpoint` | 字符串：`file`、`sink` | `"file"` |  |
 | `checkpoint_table` | 字符串 | `"_fit_sync_checkpoints"` |  |
 | `database` | 字符串 |  |  |
 | `ddl` | 字符串：`report`、`stop` | `"report"` |  |
@@ -7071,7 +7071,7 @@ sync {
 | `address` | 字符串 | `"127.0.0.1:3306"` |  |
 | `ca_file` | 字符串 |  |  |
 | `cert_file` | 字符串 |  |  |
-| `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。 |
+| `checkpoint` | 字符串：`file`、`sink` | `"file"` |  |
 | `checkpoint_table` | 字符串 | `"_fit_sync_checkpoints"` |  |
 | `database` | 字符串 |  |  |
 | `ddl` | 字符串：`report`、`stop` | `"report"` |  |
@@ -7956,7 +7956,7 @@ sync {
 | `ca_file` | 字符串 |  |  |
 | `cert_file` | 字符串 |  |  |
 | `channel_binding` | 字符串：`prefer`、`require`、`disable` | `"prefer"` |  |
-| `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。 |
+| `checkpoint` | 字符串：`file`、`sink` | `"file"` |  |
 | `checkpoint_table` | 字符串 | `"_fit_sync_checkpoints"` |  |
 | `copy` | 字符串：`auto`、`always`、`never` | `"auto"` |  |
 | `copy_min_rows` | 整数，≥ 0 | `100` |  |

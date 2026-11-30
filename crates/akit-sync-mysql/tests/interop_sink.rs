@@ -12,8 +12,9 @@
 //! `AKIT_SYNC_MYSQL_PASSWORD` and `AKIT_SYNC_MYSQL_CA` (see `interop_source.rs`) and
 //! `AKIT_SYNC_TIDB` (`host:port`, root without a password or TLS; `none` when the script runs
 //! with `TIDB=0`). Without them each test says why and passes, unless
-//! `AKIT_SYNC_INTEROP=required`. Every wait is bounded. fit's third mode, `checkpoint: sink`,
-//! waits for akit-sync's hook for a sink's checkpoint (I198). MySQL 5.7 is written without TLS:
+//! `AKIT_SYNC_INTEROP=required`. Every wait is bounded. `mysql_exactly_once` is fit's
+//! `TestMySQLExactlyOnce` (I198): with `checkpoint: sink`, a trigger counting every row written
+//! sees each record written once across kills. MySQL 5.7 is written without TLS:
 //! akio-tls has none of the key exchanges its image offers (fit's `tls_rsa`, refused here).
 #![allow(
     clippy::unwrap_used,
@@ -40,6 +41,9 @@ use akit_sync::{
 };
 use akit_sync_mysql::wire::{Config, Conn, DateTime, Param, Value as WValue};
 use akit_sync_net::Net;
+
+#[path = "../../../tests/sync/exactly_once.rs"]
+mod exactly_once;
 
 /// A server the sink writes to: one of `AKIT_SYNC_MYSQL`, or TiDB.
 #[derive(Clone)]
@@ -522,4 +526,76 @@ fn across_kills(m: &Target, mode: &str) {
     );
     exec(&mut c, &format!("DROP DATABASE {db}"));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The first row of `sql`, as numbers.
+fn numbers(c: &mut Conn, sql: &str) -> Vec<i64> {
+    let mut rows = c.query(sql, &[]).unwrap_or_else(|e| panic!("{sql}: {e}"));
+    let mut out = Vec::new();
+    while rows.next_row().unwrap() {
+        for v in rows.values() {
+            out.push(match v {
+                WValue::Bytes(b) => String::from_utf8_lossy(b).parse().unwrap(),
+                WValue::Int(n) => n,
+                WValue::Uint(n) => i64::try_from(n).unwrap(),
+                v => panic!("{v:?}"),
+            });
+        }
+    }
+    rows.close().unwrap();
+    out
+}
+
+/// fit's `TestMySQLExactlyOnce` (I198): a pipeline into each MySQL and MariaDB server with
+/// `checkpoint: sink`, killed at random points, writes every record once, by a trigger that
+/// counts each row written; with `checkpoint: file` it writes some twice. TiDB has no triggers
+/// to count with.
+#[test]
+fn mysql_exactly_once() {
+    each("mysql_exactly_once", |m| {
+        if m.tidb {
+            return;
+        }
+        let mut c = m.root();
+        for ck in ["sink", "file"] {
+            let db = format!("akit_xo_{ck}");
+            database(&mut c, &db);
+            exec(
+                &mut c,
+                "CREATE TABLE dst (id BIGINT NOT NULL PRIMARY KEY, seq BIGINT NOT NULL)",
+            );
+            exec(&mut c, "CREATE TABLE writes (seq BIGINT NOT NULL)");
+            exec(
+                &mut c,
+                "CREATE TRIGGER dst_writes BEFORE INSERT ON dst FOR EACH ROW INSERT INTO writes VALUES (NEW.seq)",
+            );
+            for tx in ["source", "batch"] {
+                exec(&mut c, "DELETE FROM dst");
+                exec(&mut c, "DELETE FROM writes");
+                exec(&mut c, "DROP TABLE IF EXISTS _fit_sync_checkpoints");
+                let mut count = || {
+                    let n = numbers(
+                        &mut c,
+                        "SELECT (SELECT COUNT(*) FROM dst), COUNT(*), COUNT(DISTINCT seq) FROM writes",
+                    );
+                    (n[0], n[1], n[2])
+                };
+                let sink = format!(
+                    r#"{{"module": "mysql", "params": {}}}"#,
+                    m.params(&format!(
+                        r#", "table": "{db}.dst", "database": "{db}", "transactions": "{tx}", "checkpoint": "{ck}""#
+                    ))
+                );
+                exactly_once::exactly_once(
+                    &format!("{}-{ck}-{tx}", m.name),
+                    "once",
+                    ck,
+                    ("x", 3000),
+                    &sink,
+                    &|r| akit_sync_mysql::register(r.engine(Arc::clone(net().engine()))),
+                    &mut count,
+                );
+            }
+        }
+    });
 }

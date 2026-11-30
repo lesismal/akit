@@ -2876,8 +2876,8 @@ TLS 是基于流的 akio `BlockingTls`（A328，akio 的 ADR-201，自 `1174dbf2
   按校验和相等，对 TiDB 亦然。
 - **涉及**：`akit-sync-mysql`、`akit-config`、`tests/compat`、`docs/reference`。
 - **fit**：`sync/mysql/sink.go`、`sync/tidb`；I176。
-- **状态**：done（2026-11-30）；见进度日志。fit 的 `sync/tidb` 是 TiDB 源，随 I192 的 TiCDC 提供；在 I198 之前
-  `checkpoint: sink` 从文件重启。
+- **状态**：done（2026-11-30）；见进度日志。fit 的 `sync/tidb` 是 TiDB 源，随 I192 的 TiCDC 提供；`checkpoint: sink`
+  自 I198 起生效。
 
 ### I184 同步 VI g：PostgreSQL 客户端
 
@@ -2920,7 +2920,7 @@ TLS 是基于流的 akio `BlockingTls`（A328，akio 的 ADR-201，自 `1174dbf2
   和 MySQL 到 PostgreSQL 的流水线在重放和杀死之后按校验和相等。
 - **涉及**：`akit-sync-postgres`、`akit-config`、`tests/compat`、`docs/reference`。
 - **fit**：`sync/postgres/sink`；I180。
-- **状态**：done（2026-11-30）；见进度日志。`checkpoint: sink` 等待 I198 的钩子。
+- **状态**：done（2026-11-30）；见进度日志。`checkpoint: sink` 自 I198 起生效。
 
 ### 消息系统的网络（I191 至 I205）
 
@@ -2990,6 +2990,24 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
   `docs/reference`。
 - **fit**：`sync/redis`；I186。
 - **状态**：已完成（2026-11-30）；见进展日志。
+
+### I198 同步 XIII：写入事务型目标的恰好一次
+
+- **做什么**：在 `akit-sync` 中实现 fit 的 I191：目标可以自己保存流水线的检查点，与它所覆盖的记录写在同一个事务中
+  （`Sink::keeps_checkpoint`、`Sink::read_checkpoint`，即 fit 的 `CheckpointSink`）；每次运行先询问目标，当每个目标
+  保存的位置相同且属于文件的 lineage 时从该位置开始；检查点文件的 `lineage`（每个流在首次启动时生成，每个从源的起点
+  开始的新作业也生成）和 `wrote`（仅位置记录之前交给目标的最后一个位置）；`Record::lineage`，http 目标的幂等键和
+  doris 的 label 都加入它，与 fit 相同。MySQL、PostgreSQL 和 SQL Server 目标的 `checkpoint: sink`（它们已经创建并
+  写入自己的表）从此生效。
+- **完成标准**：fit 的 `sinkcheckpoint_test.go` 移植后通过（测试用的保存检查点的目标在每个点被杀后，每条记录恰好一次；
+  目标领先于文件时采用目标的位置，文件丢失时采用目标的位置，有目标不保存或保存另一个位置时文件生效，读取失败时重试，
+  分块作业使用其文件，停止会结束读取）；fit 的 `exactly_once_test.go` 在基准主机的 Docker 中针对 MySQL、PostgreSQL
+  和 SQL Server：在 `checkpoint: sink` 下经多次杀进程，计数每次写入的触发器看到的写入次数与行数相同。
+- **涉及**：`akit-sync`、`akit-sync-mysql`、`akit-sync-postgres`、`akit-sync-mssql`、`akit-sync-http`、
+  `akit-sync-doris`、`docs/reference`。
+- **fit**：`sync/sinkcheckpoint.go`、`sync/checkpoint.go`、`test/sync/exactly_once_test.go`；I191。
+- **状态**：核心和目标已完成（2026-12-01）；见进度日志。fit 的重置和手动设置位置（会开始新的 lineage）随
+  Admin API（I195）提供。
 
 ### I202 同步 XVII：RabbitMQ 作为源和目标
 

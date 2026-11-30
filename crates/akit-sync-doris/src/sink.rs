@@ -251,11 +251,12 @@ pub fn path_escape(s: &str) -> String {
 
 /// The label of a load of `recs` into `db.table` (fit's `Label`): `prefix`, `_` and 40 hex
 /// digits of a SHA-256 of the database, the table, the first and the last record's origins (or
-/// positions) and the count, so that the same records loaded again, after a crash or a retry,
-/// have the same label and the server refuses them as already loaded; byte for byte fit's for a
-/// checkpoint without a lineage, which akit's checkpoints do not make. A record without an
-/// origin or a position is placed by the nearest one with a position. None when no record has
-/// either.
+/// positions), the count and the lineage of the pipeline's checkpoint ([`Record::lineage`]),
+/// so that the same records loaded again, after a crash or a retry, have the same label and the
+/// server refuses them as already loaded, while those a new job from the source's start reads
+/// again are loaded again; byte for byte fit's. A checkpoint saved before lineages has none, and
+/// its labels stay as they were. A record without an origin or a position is placed by the
+/// nearest one with a position. None when no record has either.
 #[must_use]
 pub fn label(prefix: &str, db: &str, table: &str, recs: &[Arc<Record>]) -> Option<String> {
     let last = recs.len().checked_sub(1)?;
@@ -263,6 +264,9 @@ pub fn label(prefix: &str, db: &str, table: &str, recs: &[Arc<Record>]) -> Optio
     let last = anchor(recs, last)?;
     let mut input = String::new();
     let _ = write!(input, "{db}\0{table}\0{first}\0{last}\0{}", recs.len());
+    if let Some(l) = recs.first().and_then(|r| r.lineage()) {
+        let _ = write!(input, "\0{l}");
+    }
     let sum = Sha256::digest(input.as_bytes());
     let mut out = format!("{prefix}_");
     for byte in sum.iter().take(20) {

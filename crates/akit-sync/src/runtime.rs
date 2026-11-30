@@ -21,7 +21,7 @@ use akit_config::{Error, Errors};
 use akit_observe::Zone;
 use akit_observe::logger::{Level, Logger};
 
-use crate::checkpoint::{SaveError, Store};
+use crate::checkpoint::{SaveError, Store, new_lineage};
 use crate::connector::{
     Chunk, Ctx, MAX_CHUNKS, Registry, SINKS, SOURCES, Sink, Source, SourceLag, TRANSFORMS,
     Transform, lock,
@@ -514,12 +514,13 @@ impl Pipe {
     /// finished job's next run is a new job when `again` is true, and [`Start::Done`]
     /// otherwise. A new job of a source that splits its snapshot starts from its start; one of
     /// any other source from where the last ended, so that a file or a cursor copies what is
-    /// new (fit's `pipe.start`).
+    /// new (fit's `pipe.start`). Where the run starts is then the sinks' when they keep the
+    /// checkpoint ([`sink_checkpoint`](Pipe::sink_checkpoint)), save for a job in chunks.
     fn start(&self, again: bool) -> Result<Option<String>, Start> {
         let l = lock(&self.store).load().map_err(Start::Err)?;
-        let (mut from, mut prog) = (l.position, l.job);
+        let (mut from, mut prog, found) = (l.position, l.job, l.found);
         if !self.cfg.once() {
-            return Ok(from);
+            return self.sink_checkpoint(from, found);
         }
         if prog.as_ref().is_some_and(|p| p.finished.is_some()) {
             if !again {
@@ -557,10 +558,11 @@ impl Pipe {
                 }
                 // The new job is saved at once, its plan with it, so that one interrupted
                 // before its first checkpoint is known to be. One from the source's start is
-                // of a lineage of its own: fit's, kept from an earlier job, is dropped.
+                // of a lineage of its own.
                 let mut store = lock(&self.store);
                 if from.is_none() {
-                    store.lineage = None;
+                    store.lineage = Some(new_lineage());
+                    store.wrote = None;
                 }
                 let crash = || {
                     self.opts
@@ -578,8 +580,132 @@ impl Pipe {
                 p
             }
         };
+        let chunked = !prog.chunks.is_empty();
         lock(&self.job).progress = Some(prog);
+        if chunked {
+            return Ok(from);
+        }
+        self.sink_checkpoint(from, true)
+    }
+
+    /// Saves `from` as the checkpoint now, the job's progress with it, as a run's start.
+    fn save_now(&self, from: Option<&str>) -> Result<(), Start> {
+        let prog = lock(&self.job).progress.clone();
+        let crash = || {
+            self.opts
+                .crash
+                .as_ref()
+                .is_some_and(|h| h(&self.cfg.name, Point::CheckpointWritten))
+        };
+        match lock(&self.store).save(from, prog.as_ref(), &crash) {
+            Ok(()) => Ok(()),
+            Err(SaveError::Crashed) => Err(Start::Crashed),
+            Err(SaveError::Io(e)) => Err(Start::Err(format!("saving its checkpoint: {e}"))),
+        }
+    }
+
+    /// Gives a stream's checkpoint a lineage when it has none and no position, as when it
+    /// starts anew, and saves it at once, so that the sinks' names made with it
+    /// ([`Record::lineage`](crate::Record::lineage)) are the same after a restart. A checkpoint
+    /// of a position and no lineage, saved by an akit or fit before lineages, keeps none, so that
+    /// the names its sinks gave the records stay the same (fit's `mintLineage`).
+    fn mint_lineage(&self, from: Option<String>) -> Result<Option<String>, Start> {
+        {
+            let mut st = lock(&self.store);
+            if st.lineage.as_ref().is_some_and(|l| !l.is_empty()) || from.is_some() {
+                return Ok(from);
+            }
+            st.lineage = Some(new_lineage());
+            st.wrote = None;
+        }
+        self.save_now(None)?;
         Ok(from)
+    }
+
+    /// Where a run starts, `from` being the file's position (`found`: there is a file): the
+    /// sinks' when every sink keeps the checkpoint, at the same position and of the file's
+    /// lineage, or, with no file at all, of a lineage they share. It gives the sinks the lineage
+    /// they write from then on, the file's, or a new one when the file has none (fit's
+    /// `sinkCheckpoint`, its I191).
+    fn sink_checkpoint(&self, from: Option<String>, found: bool) -> Result<Option<String>, Start> {
+        if !self.modules.sinks.iter().any(|s| s.keeps_checkpoint()) {
+            return self.mint_lineage(from);
+        }
+        // A stream whose file is gone, as a state_dir lost, takes the sinks' position; a job's
+        // file holds its plan, and is not made up.
+        let adopt = !found && !self.cfg.once();
+        let file_lineage = if found {
+            lock(&self.store).lineage.clone().filter(|l| !l.is_empty())
+        } else {
+            None
+        };
+        let lineage = file_lineage.clone().unwrap_or_else(new_lineage);
+        lock(&self.store).lineage = Some(lineage.clone());
+        // The reads give up when the pipeline is stopped.
+        let ctx = self.stopping.child();
+        let read = self.read_sinks(&ctx, &lineage, adopt);
+        ctx.cancel();
+        let mut from = from;
+        if let Some(agreed) = read? {
+            let wrote = lock(&self.store).wrote.clone();
+            if found && from.is_some() && wrote.as_deref() == Some(agreed.as_str()) {
+                // The file is past the sinks' position by position-only records alone, which
+                // no sink was handed.
+            } else {
+                let cur = from.as_deref().and_then(|f| crate::json::compact(f).ok());
+                if cur.as_deref() != Some(agreed.as_str()) {
+                    self.log(
+                        Level::Info,
+                        &format!(
+                            "starts from its sinks' checkpoint {agreed}, in preference to its file's"
+                        ),
+                    );
+                    lock(&self.store).wrote = None;
+                }
+                from = Some(agreed);
+            }
+        }
+        // A lineage new to the file is saved before the sinks write it, so that a crash before
+        // the next checkpoint finds it there.
+        if file_lineage.as_deref() != Some(lineage.as_str()) {
+            self.save_now(from.as_deref())?;
+        }
+        Ok(from)
+    }
+
+    /// Asks each sink for the checkpoint it keeps, telling it `lineage`: the position they all
+    /// keep, compacted, when every sink keeps the same one of `lineage` (of any one lineage they
+    /// share when `adopt` is true); `None` otherwise.
+    fn read_sinks(&self, ctx: &Ctx, lineage: &str, adopt: bool) -> Result<Option<String>, Start> {
+        let mut agreed: Option<String> = None;
+        let mut shared: Option<String> = None;
+        let mut all = true;
+        for (i, s) in self.modules.sinks.iter().enumerate() {
+            if !s.keeps_checkpoint() {
+                all = false;
+                continue;
+            }
+            let name = self.cfg.sinks.get(i).map_or("", |s| s.name.as_str());
+            let got = s
+                .read_checkpoint(ctx, &self.cfg.name, lineage)
+                .map_err(|e| Start::Err(format!("reading sink {name}'s checkpoint: {e}")))?;
+            let Some((pos, kept)) = got.filter(|(p, k)| !p.is_empty() && !k.is_empty()) else {
+                all = false;
+                continue;
+            };
+            if (!adopt && kept != lineage) || shared.as_ref().is_some_and(|s| *s != kept) {
+                all = false;
+                continue;
+            }
+            let compact = crate::json::compact(&pos)
+                .map_err(|e| Start::Err(format!("sink {name}'s checkpoint {pos:?}: {e}")))?;
+            if agreed.as_ref().is_some_and(|a| *a != compact) {
+                all = false;
+            }
+            agreed = Some(compact);
+            shared = Some(kept);
+        }
+        Ok(agreed.filter(|_| all))
     }
 
     /// Whether the pipeline's checkpoint is of a job not finished, which a schedule resumes at

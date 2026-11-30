@@ -14,6 +14,11 @@
 //!   `AKIT_SYNC_MYSQL` is set too (`tests/sync/mysql.sh`'s servers), each MySQL server's table
 //!   into the last PostgreSQL server.
 //!
+//! - `postgres_exactly_once`: fit's `TestPostgresExactlyOnce` (I198): a stream into each server
+//!   with `checkpoint: sink`, killed at random points, runs of upserts copied as well as
+//!   inserted, writes every record once, by a trigger that counts each row written; with
+//!   `checkpoint: file` some twice.
+//!
 //! `tests/sync/postgres.sh` starts the servers and runs it with `AKIT_SYNC_POSTGRES`,
 //! `AKIT_SYNC_POSTGRES_PASSWORD` and `AKIT_SYNC_POSTGRES_CA`. Without the servers each test says
 //! why and passes, unless `AKIT_SYNC_INTEROP=required`. Every wait is bounded, and each test
@@ -39,6 +44,9 @@ use akit_sync::{
     Ctx, Field, Op, Options, Point, Record, Registry, Run, Runtime, Sink, Source, Time, Tx, Value,
 };
 use akit_sync_net::Net;
+
+#[path = "../../../tests/sync/exactly_once.rs"]
+mod exactly_once;
 use akit_sync_postgres::PgSink;
 use akit_sync_postgres::wire::{Config, Conn, TlsOptions};
 
@@ -832,5 +840,66 @@ fn mysql_to_postgres() {
             failed.is_empty(),
             "mysql_to_postgres failed against {failed:?}"
         );
+    });
+}
+
+/// fit's `TestPostgresExactlyOnce` (I198): a stream into each PostgreSQL server with
+/// `checkpoint: sink`, killed at random points, writes every record once, by a trigger that
+/// counts each row written, runs of upserts copied (`COPY`) as well as inserted; with
+/// `checkpoint: file` some twice.
+#[test]
+fn postgres_exactly_once() {
+    each("postgres_exactly_once", |s| {
+        let mut c = s.connect();
+        for ck in ["sink", "file"] {
+            let schema = Schema::new(&mut c, s, &format!("akit_xo_{ck}"));
+            let n = &schema.name;
+            exec(
+                &mut c,
+                &format!("CREATE TABLE {n}.dst (id bigint PRIMARY KEY, seq bigint NOT NULL)"),
+            );
+            exec(
+                &mut c,
+                &format!("CREATE TABLE {n}.writes (seq bigint NOT NULL)"),
+            );
+            exec(
+                &mut c,
+                &format!(
+                    "CREATE FUNCTION {n}.count_write() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN INSERT INTO {n}.writes VALUES (NEW.seq); RETURN NEW; END$$"
+                ),
+            );
+            exec(
+                &mut c,
+                &format!(
+                    "CREATE TRIGGER count_write BEFORE INSERT ON {n}.dst FOR EACH ROW EXECUTE FUNCTION {n}.count_write()"
+                ),
+            );
+            let sql = format!(
+                "SELECT (SELECT count(*) FROM {n}.dst), count(*), count(DISTINCT seq) FROM {n}.writes"
+            );
+            let mut count = || {
+                let row = one(&mut c, &sql);
+                let v: Vec<i64> = row
+                    .iter()
+                    .map(|v| v.as_deref().unwrap_or("0").parse().unwrap())
+                    .collect();
+                (v[0], v[1], v[2])
+            };
+            let sink = format!(
+                r#"{{"module": "postgres", "params": {}}}"#,
+                s.sink_params(&format!(
+                    r#", "table": "{n}.dst", "checkpoint": "{ck}", "checkpoint_table": "{n}._fit_sync_checkpoints", "transactions": "source", "copy_min_rows": 3"#
+                ))
+            );
+            exactly_once::exactly_once(
+                &format!("pg{}-{ck}", s.version),
+                "stream",
+                ck,
+                ("x", 3000),
+                &sink,
+                &|r| akit_sync_postgres::register(r.engine(Arc::clone(net().engine()))),
+                &mut count,
+            );
+        }
     });
 }

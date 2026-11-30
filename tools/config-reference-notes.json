@@ -402,14 +402,6 @@
       "en": "Windows logins by Kerberos (in SPNEGO, the server's AP-REP checked; AES only, TCP to the KDC) or NTLMv2 (weaker: the server is not authenticated, and the exchange can be guessed at offline), and Entra ID by an access token (a service principal's secret or certificate, a managed identity, or a token from a variable or a file) (I206b). Kerberos was tested against an MIT KDC and SQL Server 2022 on Linux, which takes the ticket and then refuses the login without Active Directory; NTLM against MS-NLMP's vectors and a stand-in server; Entra ID against stand-in token endpoints, not Azure.",
       "zh": "Windows 登录，用 Kerberos（在 SPNEGO 中，检查服务器的 AP-REP；只用 AES，经 TCP 连 KDC）或 NTLMv2（较弱：服务器不被认证，交换可被离线猜测），以及用访问令牌的 Entra ID（服务主体的密钥或证书、托管标识，或来自变量或文件的令牌）（I206b）。Kerberos 已对着 MIT KDC 和 Linux 上的 SQL Server 2022 测试，后者接受票据，然后因没有 Active Directory 拒绝登录；NTLM 对着 MS-NLMP 的向量和替身服务器测试；Entra ID 对着替身令牌端点测试，未对着 Azure。"
     },
-    "sync.pipelines[].sinks[].sink<mssql>.params.checkpoint": {
-      "en": "`sink` is read but not in force yet: akit-sync has no hook for a sink's checkpoint (fit's), so nothing calls the sink to make or read its table, and until I198 a restart starts from the checkpoint file. Source transactions are still written whole.",
-      "zh": "`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。"
-    },
-    "sync.pipelines[].dead_letter.sink<mssql>.params.checkpoint": {
-      "en": "`sink` is read but not in force yet: akit-sync has no hook for a sink's checkpoint (fit's), so nothing calls the sink to make or read its table, and until I198 a restart starts from the checkpoint file. Source transactions are still written whole.",
-      "zh": "`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。"
-    },
     "sync.pipelines[].sinks[].sink<mysql>.params.tls_rsa": {
       "en": "true is refused: akio-tls has no RSA key exchange, the only one MySQL 5.7's image offers beside DHE. Connect to 5.7 without tls, the password sent with server_public_key_file's key (I181, I183).",
       "zh": "true 会被拒绝：akio-tls 没有 RSA 密钥交换，而 MySQL 5.7 的镜像除 DHE 外只提供它。连接 5.7 时不用 tls，密码用 server_public_key_file 的公钥加密发送（I181、I183）。"
@@ -425,14 +417,6 @@
     "sync.pipelines[].dead_letter.sink<mysql>.params.max_transaction_bytes": {
       "en": "Against MySQL and MariaDB akit bounds a transaction too, at 256 MiB when left out or 0, where fit has no bound: the rows of a source transaction held open across batches are kept in memory to be written again on a new connection, and every buffer of akit's is bounded (rule 11). A source transaction larger than that is committed in parts, with a warning, as against TiDB; set a larger value to keep larger ones whole.",
       "zh": "对 MySQL 和 MariaDB，akit 也限制事务大小，省略或为 0 时为 256 MiB，而 fit 不设上限：跨批次保持打开的源事务的行保存在内存中，以便在新连接上重写，而 akit 的每个缓冲区都有上限（规则 11）。超过它的源事务会分段提交并给出警告，与对 TiDB 相同；要让更大的事务整体提交，请设更大的值。"
-    },
-    "sync.pipelines[].sinks[].sink<mysql>.params.checkpoint": {
-      "en": "`sink` is read but not in force yet: akit-sync has no hook for a sink's checkpoint (fit's), so nothing calls the sink to make or read its table, and until I198 a restart starts from the checkpoint file. Source transactions are still written whole.",
-      "zh": "`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。"
-    },
-    "sync.pipelines[].dead_letter.sink<mysql>.params.checkpoint": {
-      "en": "`sink` is read but not in force yet: akit-sync has no hook for a sink's checkpoint (fit's), so nothing calls the sink to make or read its table, and until I198 a restart starts from the checkpoint file. Source transactions are still written whole.",
-      "zh": "`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。"
     },
     "sync.pipelines[].sinks[].sink<doris>.params.label_prefix": {
       "en": "akit's checkpoints have no lineage yet (fit's I187): the label hashes the database, the table and the run's origins or positions alone, as fit's labels of a checkpoint saved before lineages do, so that a pipeline moved between fit and akit keeps its labels. After a reset, or a table made again within Doris's `label_keep_max_second`, change `label_prefix`, or the records read again are refused as already loaded.",
@@ -454,17 +438,9 @@
       "en": "The name is escaped once in the request's path, so a name with a space or other such character reaches Qdrant as it is; fit escapes it twice (`a%2520b`).",
       "zh": "名称在请求路径中只转义一次，因此含空格等字符的名称原样到达 Qdrant；fit 会转义两次（`a%2520b`）。"
     },
-    "sync.pipelines[].sinks[].sink<postgres>.params.checkpoint": {
-      "en": "`sink` is read but not in force yet: akit-sync has no hook for a sink's checkpoint (fit's), so nothing calls the sink to make or read its table, and until I198 a restart starts from the checkpoint file. Source transactions are still written whole.",
-      "zh": "`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。"
-    },
     "sync.pipelines[].sinks[].sink<postgres>.params.timeout": {
       "en": "Each wait for the server (connecting included) is bounded by it, and a batch sends no statement once it has passed since the write began; the batch is then rolled back and tried again, its connection kept when it can be.",
       "zh": "每次等待服务器（包括连接）都受它限制，写入开始后超过它，批次便不再发送语句；该批次随即回滚并重试，连接能保留时保留。"
-    },
-    "sync.pipelines[].dead_letter.sink<postgres>.params.checkpoint": {
-      "en": "`sink` is read but not in force yet: akit-sync has no hook for a sink's checkpoint (fit's), so nothing calls the sink to make or read its table, and until I198 a restart starts from the checkpoint file. Source transactions are still written whole.",
-      "zh": "`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。"
     },
     "sync.pipelines[].dead_letter.sink<postgres>.params.timeout": {
       "en": "Each wait for the server (connecting included) is bounded by it, and a batch sends no statement once it has passed since the write began; the batch is then rolled back and tried again, its connection kept when it can be.",

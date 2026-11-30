@@ -93,6 +93,7 @@ fn record_round_trip() {
         },
         position: Some(r#"{ "file": "binlog.000001", "offset": 42 }"#.into()),
         pipeline: None,
+        lineage: None,
         origin: crate::Origin::default(),
         sub: 0,
         pos_only: false,

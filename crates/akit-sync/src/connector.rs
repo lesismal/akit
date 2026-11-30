@@ -555,6 +555,41 @@ pub trait Sink: Send + Sync {
     fn parallel_writes(&self) -> bool {
         false
     }
+
+    /// Whether the sink keeps the pipeline's checkpoint itself, written in the same transaction
+    /// of its server's as the records it covers, as its params say (`checkpoint: sink`; fit's
+    /// `CheckpointSink`, its I191): a crash between the sink's commit and the checkpoint file
+    /// then replays nothing into it, for the run starts from the sink's position. `false` by
+    /// default. It does not block.
+    ///
+    /// A checkpoint the sink keeps is used only while it is of the file's lineage, which a new
+    /// job from the source's start changes, so that it is not undone by a sink's older
+    /// position; and only when every sink of the pipeline keeps the same position, the file
+    /// serving otherwise. A job reading a snapshot in chunks uses its file alone.
+    fn keeps_checkpoint(&self) -> bool {
+        false
+    }
+
+    /// Called before each run of a pipeline whose sink
+    /// [keeps the checkpoint](Sink::keeps_checkpoint), on the pipeline's thread, and returns
+    /// once `ctx` is done. It returns the position the sink keeps for `pipeline`, compacted or
+    /// not, and the lineage it was written with; `None` when it holds none. From then on each
+    /// transaction the sink commits writes, under `pipeline`, the position of its last record
+    /// that ends a source transaction, with `lineage`. What the sink held from an earlier run
+    /// and did not commit is dropped: the run starts at or before it.
+    ///
+    /// # Errors
+    ///
+    /// Why the position cannot be read, which retries the run.
+    fn read_checkpoint(
+        &self,
+        ctx: &Ctx,
+        pipeline: &str,
+        lineage: &str,
+    ) -> Result<Option<(String, String)>, String> {
+        let _ = (ctx, pipeline, lineage);
+        Ok(None)
+    }
 }
 
 /// A transform: changes records on their way from the source to the sinks. A module of

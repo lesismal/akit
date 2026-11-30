@@ -22,6 +22,7 @@
 //! parse, is refused rather than read as none. Reading and writing it block: the pipeline's own
 //! threads do it, never an I/O thread.
 
+use std::fmt::Write as _;
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -39,8 +40,17 @@ pub const CHECKPOINT_VERSION: i64 = 1;
 pub struct Loaded {
     /// The position, compacted JSON; `None` when the file has none, or there is no file.
     pub position: Option<String>,
-    /// fit's `lineage` (its I187), kept as it was when the file is written again.
+    /// The line of positions the checkpoint is of (fit's `lineage`, its I191), for the sinks
+    /// that keep the checkpoint too ([`Sink::keeps_checkpoint`](crate::Sink::keeps_checkpoint)):
+    /// a new job from the source's start begins another.
     pub lineage: Option<String>,
+    /// When `position` is a position-only record's
+    /// ([`Run::emit_position`](crate::Run::emit_position)), the position of the last record the
+    /// sinks were handed before it, compacted JSON, which a sink keeping the checkpoint holds:
+    /// the sinks agreeing on it start the run from `position`, not from it (fit's `wrote`).
+    pub wrote: Option<String>,
+    /// There is a file.
+    pub found: bool,
     /// The progress of a job (a pipeline of mode `once`, I174); `None` for others.
     pub job: Option<Progress>,
 }
@@ -50,8 +60,10 @@ pub struct Loaded {
 pub(crate) struct Store {
     pub(crate) dir: PathBuf,
     pub(crate) name: String,
-    /// What [`load`](Store::load) read of fit's that is written back.
+    /// What [`save`](Store::save) writes as the checkpoint's lineage and `wrote`: what
+    /// [`load`](Store::load) read, until the pipeline changes them.
     pub(crate) lineage: Option<String>,
+    pub(crate) wrote: Option<String>,
 }
 
 /// Why a save did not happen.
@@ -86,6 +98,7 @@ impl Store {
             dir: PathBuf::from(dir),
             name: name.to_owned(),
             lineage: None,
+            wrote: None,
         }
     }
 
@@ -116,9 +129,11 @@ impl Store {
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Loaded::default()),
             Err(e) => return Err(format!("the checkpoint {}: {e}", path.display())),
         };
-        let l = read(&String::from_utf8_lossy(&data))
+        let mut l = read(&String::from_utf8_lossy(&data))
             .map_err(|e| format!("the checkpoint {}: {e}", path.display()))?;
+        l.found = true;
         self.lineage.clone_from(&l.lineage);
+        self.wrote.clone_from(&l.wrote);
         Ok(l)
     }
 
@@ -131,7 +146,13 @@ impl Store {
         job: Option<&Progress>,
         crash: &dyn Fn() -> bool,
     ) -> Result<(), SaveError> {
-        let data = format(&self.name, pos, job, self.lineage.as_deref(), &Time::now());
+        let data = format(
+            &self.name,
+            pos,
+            job,
+            (self.lineage.as_deref(), self.wrote.as_deref()),
+            &Time::now(),
+        );
         make_dir(&self.dir)?;
         let tmp = self.dir.join(format!(
             "{}{}{}",
@@ -182,7 +203,7 @@ pub(crate) fn format(
     name: &str,
     pos: Option<&str>,
     job: Option<&Progress>,
-    lineage: Option<&str>,
+    (lineage, wrote): (Option<&str>, Option<&str>),
     saved: &Time,
 ) -> String {
     let mut c = String::from("{\"version\":");
@@ -206,6 +227,12 @@ pub(crate) fn format(
     if let Some(l) = lineage.filter(|l| !l.is_empty()) {
         c.push_str(",\"lineage\":");
         json::append_string(&mut c, l);
+    }
+    if let Some(w) = wrote.filter(|w| !w.is_empty()) {
+        c.push_str(",\"wrote\":");
+        c.push_str(&json::escape_html(
+            &json::compact(w).unwrap_or_else(|_| "null".into()),
+        ));
     }
     c.push('}');
     let mut out = json::indent(&c, "  ");
@@ -233,6 +260,7 @@ pub(crate) fn read(data: &str) -> Result<Loaded, String> {
             }
             ("position", _) => l.position = Some(json::compact(v.raw(data))?),
             ("lineage", Kind::Str(s)) => l.lineage = Some(s.clone()),
+            ("wrote", _) => l.wrote = Some(json::compact(v.raw(data))?),
             ("job", _) => l.job = Some(Progress::read(data, v)?),
             ("pipeline" | "saved", Kind::Str(_)) => {}
             ("version" | "pipeline" | "saved" | "lineage", _) => {
@@ -247,6 +275,19 @@ pub(crate) fn read(data: &str) -> Result<Loaded, String> {
         ));
     }
     Ok(l)
+}
+
+/// A lineage nobody had: 16 random bytes in hex (fit's `newLineage`).
+pub(crate) fn new_lineage() -> String {
+    let mut b = [0u8; 16];
+    // The system's random source does not fail where akio runs; a lineage of zeros would only
+    // match another of zeros.
+    let _ = akio_crypto::rand::fill_random(&mut b);
+    let mut s = String::with_capacity(32);
+    for x in b {
+        let _ = write!(s, "{x:02x}");
+    }
+    s
 }
 
 #[cfg(test)]

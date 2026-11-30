@@ -57,8 +57,10 @@ pub(crate) fn canonical(name: &str) -> String {
 /// digits of a SHA-256 of each record's origin ([`Record::append_origin`]), or its position when
 /// it has none, length first, then the body's, so that a request sent again carries the same,
 /// two of the same body at different positions differ, and an origin keeps the key where a
-/// source's position does not. fit adds its checkpoint's lineage, which akit's checkpoints do
-/// not have yet; a checkpoint without one keeps fit's keys as they were, so the two agree.
+/// source's position does not; and last the lineage of the pipeline's checkpoint
+/// ([`Record::lineage`]), so that the records a new job from the source's start reads again are
+/// sent with new keys. A checkpoint saved before lineages has none, and its keys stay as they
+/// were.
 #[must_use]
 pub fn idempotency_key<R: AsRef<Record>>(recs: &[R], body: &[u8]) -> String {
     let mut h = Sha256::new();
@@ -79,6 +81,9 @@ pub fn idempotency_key<R: AsRef<Record>>(recs: &[R], body: &[u8]) -> String {
     }
     h.update(&len(body.len()).to_be_bytes());
     h.update(body);
+    if let Some(l) = recs.first().and_then(|r| r.as_ref().lineage()) {
+        h.update(l.as_bytes());
+    }
     h.finalize()
         .iter()
         .take(16)

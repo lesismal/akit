@@ -816,6 +816,12 @@ fn idempotency_keys() {
     assert_ne!(idempotency_key(&a, b"x"), idempotency_key(&b, b"x"));
     assert_ne!(idempotency_key(&a, b"x"), idempotency_key(&a, b"y"));
     assert_eq!(idempotency_key(&a, b"").len(), 32);
+    // The checkpoint's lineage changes the key; none keeps it as it was.
+    let mut l = recs(2);
+    Arc::make_mut(&mut l[0]).set_lineage(Some("abc"));
+    assert_ne!(idempotency_key(&a, b"x"), idempotency_key(&l, b"x"));
+    Arc::make_mut(&mut l[0]).set_lineage(None);
+    assert_eq!(idempotency_key(&a, b"x"), idempotency_key(&l, b"x"));
     // Records with an origin keep the key at other positions, as a Kafka source's records
     // replayed after a restart.
     let (mut c, mut d) = (recs(2), recs(2));

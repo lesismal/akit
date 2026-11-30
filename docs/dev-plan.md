@@ -3520,7 +3520,7 @@ fit's do. fit's decisions pending review in each section bind as they stand.
 - **Touches**: `akit-sync-mysql`, `akit-config`, `tests/compat`, `docs/reference`.
 - **fit**: `sync/mysql/sink.go`, `sync/tidb`; I176.
 - **Status**: done (2026-11-30); see the progress log. fit's `sync/tidb` is a TiDB source, which
-  comes with TiCDC in I192; `checkpoint: sink` restarts from the file until I198.
+  comes with TiCDC in I192; `checkpoint: sink` in force since I198.
 
 ### I184 Sync VI g: a PostgreSQL client
 
@@ -3571,7 +3571,7 @@ fit's do. fit's decisions pending review in each section bind as they stand.
   kill.
 - **Touches**: `akit-sync-postgres`, `akit-config`, `tests/compat`, `docs/reference`.
 - **fit**: `sync/postgres/sink`; I180.
-- **Status**: done (2026-11-30); see the progress log. `checkpoint: sink` waits for I198's hook.
+- **Status**: done (2026-11-30); see the progress log. `checkpoint: sink` in force since I198.
 
 ### The message systems' network (I191 to I205)
 
@@ -3660,6 +3660,29 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
   `tests/compat`, `docs/reference`.
 - **fit**: `sync/redis`; I186.
 - **Status**: done (2026-11-30); see the progress log.
+
+### I198 Sync XIII: exactly once into transactional sinks
+
+- **Do**: fit's I191 in `akit-sync`: a sink may keep the pipeline's checkpoint itself, written in
+  the transaction of the records it covers (`Sink::keeps_checkpoint`, `Sink::read_checkpoint`,
+  fit's `CheckpointSink`); each run asks the sinks first and starts from their position when every
+  sink keeps the same one, of the file's lineage; the checkpoint file's `lineage` (minted for every
+  stream at its first start and for each new job from the source's start) and `wrote` (the last
+  position the sinks were handed before position-only records); `Record::lineage`, which the
+  http sink's idempotency key and doris' label add, as fit's. The MySQL, PostgreSQL and SQL Server
+  sinks' `checkpoint: sink`, whose tables they already make and write, brought into force.
+- **Done when**: fit's `sinkcheckpoint_test.go` passes ported (a sink of the tests' that keeps its
+  checkpoint, killed at every point, ends with every record once; the sink ahead of the file is
+  taken, a lost file takes the sinks', a sink keeping none or another position leaves the file
+  serving, a failed read retries, a job in chunks keeps its file, a stop ends a read); fit's
+  `exactly_once_test.go` against MySQL, PostgreSQL and SQL Server in Docker on the benchmark
+  host: a trigger counting every write sees as many writes as rows across kills with
+  `checkpoint: sink`.
+- **Touches**: `akit-sync`, `akit-sync-mysql`, `akit-sync-postgres`, `akit-sync-mssql`,
+  `akit-sync-http`, `akit-sync-doris`, `docs/reference`.
+- **fit**: `sync/sinkcheckpoint.go`, `sync/checkpoint.go`, `test/sync/exactly_once_test.go`; I191.
+- **Status**: the core and the sinks done (2026-12-01); see the progress log. fit's reset and
+  position set by hand, which start a lineage, come with the Admin API (I195).
 
 ### I202 Sync XVII: RabbitMQ as a source and a sink
 

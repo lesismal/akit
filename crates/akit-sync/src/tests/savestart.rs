@@ -289,8 +289,8 @@ fn save_start_once() {
 }
 
 /// fit's `TestSaveStartKilledWriting`: killed while its start is written, the run saves
-/// nothing: `save_start` returns `Stopped`'s error and the checkpoint has no position. (fit's
-/// first write is its new lineage's, akit has none: the start's is the first.)
+/// nothing: `save_start` returns `Stopped`'s error and the checkpoint has no position. The
+/// first checkpoint written is the new lineage's, the second the start's.
 #[test]
 fn save_start_killed_writing() {
     let dir = TempDir::new();
@@ -298,7 +298,7 @@ fn save_start_killed_writing() {
     let written = Arc::new(AtomicUsize::new(0));
     let w2 = Arc::clone(&written);
     let rt = Runtime::new(start_options(Some(Arc::new(move |_: &str, p: Point| {
-        p == Point::CheckpointWritten && w2.fetch_add(1, Ordering::AcqRel) == 0
+        p == Point::CheckpointWritten && w2.fetch_add(1, Ordering::AcqRel) == 1
     }))));
     let params = format!(r#"{{"records": 5, "log": {sn:?}}}"#);
     rt.apply(Some(&start_config(

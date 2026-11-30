@@ -271,3 +271,7 @@
 | 294 | 2026-11-30 | akit，I192b，上限 | 超过 1,024 字节或标度超过 4,096 的 Kafka Connect `Decimal` 保持其 base64 文本；simple 编解码器保留 65,536 个表结构和消息中出现的 64 个时区；快照页在 64 MiB 时也结束；`information_schema` 和当前 TS 在 16 MiB 和 4,096 行内读取（规则 11） | fit 的无上限 |
 | 295 | 2026-11-30 | akit，I192b，畸形输入 | 让 fit panic 的输入（没有 `)` 的 `enum(`、检查点中为负的 `snapshot.table`）是错误；不读 Go 的十六进制浮点数（MySQL 的文本没有）；不是 UTF-8 的 TiDB 行有损读取；编码错误不改变输出（akit 的 `Codec`） | fit 的做法 |
 | 296 | 2026-11-30 | akit，I192b，位置 | 编解码器 `canal_json`、`debezium` 和 `ticdc_simple` 与 `raw` 同在 akit-sync（决定 172），供每个接受编解码器的连接器使用；源 `tidb` 如 fit 的包那样独立成 crate `akit-sync-tidb`，依赖 akit-sync-kafka 和 akit-sync-mysql；fit 自己的编解码器由 `tools/cdc-golden`（Go）与 akit 的对照，测试读取其生成的文件 | 编解码器放在 akit-sync-kafka |
+| 297 | 2026-12-01 | akit，I198，钩子 | `Sink::keeps_checkpoint` 和 `Sink::read_checkpoint`，`Sink` 上两个带默认实现的方法（fit 的 `CheckpointSink`，Go 用类型断言找到它）；MySQL、PostgreSQL 和 SQL Server 目标把它们已有的同名方法交给它们 | 一个单独的 trait，经 `as_checkpoint` 取得 |
+| 298 | 2026-12-01 | akit，I198，重置和手动设置位置 | fit 的重置（留下没有位置的文件，使它不被当作丢失的文件）和手动设置位置会开始新的 lineage；akit 在 Admin API（I195）之前两者都没有，随它一起提供 | — |
+| 299 | 2026-12-01 | akit，I198，每个流的 lineage | 每个流的检查点在首次启动时获得 lineage，并在运行前保存（fit 的 `mintLineage`）：新流水线的文件在第一条记录之前就存在，没有位置；有位置而没有 lineage 的文件保持没有 | 只在有目标保存检查点时生成 lineage |
+| 300 | 2026-12-01 | akit，I198，`Record::lineage` | 分发线程把记录交给目标时，与流水线名一起设置本次运行的 lineage；http 目标的幂等键和 doris 的 label 与 fit 一样加入它（没有 lineage 的记录保持原来的键和 label）；`Record::set_lineage` 供目标的测试使用 | fit 的 `Record.run` 指针 |

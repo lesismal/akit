@@ -748,6 +748,14 @@ fn labels() {
         Some(&l1),
         label("fit", "d", "u", &[Arc::clone(&a), Arc::clone(&b)]).as_ref()
     );
+    // The checkpoint's lineage changes the label; none keeps it as it was.
+    let mut la = (*a).clone();
+    la.set_lineage(Some("abc"));
+    let la = Arc::new(la);
+    assert_ne!(
+        Some(&l1),
+        label("fit", "d", "t", &[Arc::clone(&la), Arc::clone(&b)]).as_ref()
+    );
     assert_eq!(label("fit", "d", "t", &[Arc::clone(&none)]), None);
     assert!(label("fit", "d", "t", &[Arc::clone(&none), Arc::clone(&a)]).is_some());
     assert!(label("fit", "d", "t", &[Arc::clone(&a), Arc::clone(&none)]).is_some());

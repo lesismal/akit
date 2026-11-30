@@ -1120,3 +1120,4 @@ fn role() {
 mod job;
 mod positiononly;
 mod savestart;
+mod sinkcheckpoint;

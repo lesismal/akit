@@ -126,6 +126,10 @@ struct State {
     pending: VecDeque<Entry>,
     from: Option<String>,
     mark: Option<String>,
+    /// When the mark is a position-only record's, the position of the last record the sinks
+    /// were handed before it, which a sink keeping the checkpoint holds (the checkpoint's
+    /// `wrote`, fit's `run.wrote`).
+    wrote: Option<String>,
     /// The mark not yet told to the source ([`Source::acknowledged`](crate::Source::acknowledged)).
     acked: Option<String>,
     dirty: bool,
@@ -207,6 +211,8 @@ pub(crate) struct RunState {
     groups: Vec<Vec<usize>>,
     writer_sink: Vec<usize>,
     pipeline: Arc<str>,
+    /// The checkpoint's lineage as the run started, which its records carry to the sinks.
+    lineage: Option<Arc<str>>,
     /// A job reading its snapshot in chunks.
     snapshot: bool,
     /// A job's records done and failed before the run, from its progress.
@@ -242,6 +248,16 @@ impl RunState {
                 failed,
             )
         });
+        let (lineage, wrote) = {
+            let st = lock(&p.store);
+            (
+                st.lineage
+                    .as_deref()
+                    .filter(|l| !l.is_empty())
+                    .map(Arc::from),
+                st.wrote.clone(),
+            )
+        };
         let r = Arc::new(RunState {
             p: Arc::clone(p),
             ctx,
@@ -252,6 +268,7 @@ impl RunState {
             dl_mu: Mutex::new(()),
             mu: Mutex::new(State {
                 writers: (0..n).map(|_| SinkQueue::default()).collect(),
+                wrote,
                 ..State::default()
             }),
             space: Condvar::new(),
@@ -261,6 +278,7 @@ impl RunState {
             groups,
             writer_sink,
             pipeline: Arc::from(p.cfg.name.as_str()),
+            lineage,
             prior_done,
             prior_failed,
             started: Instant::now(),
@@ -433,6 +451,11 @@ impl RunState {
                 // The mark passes the records the source read and did not emit; the counts
                 // stay those of the records.
                 if e.pos.is_some() {
+                    // The sinks hold the position of the last record they were handed, which
+                    // the mark passes now.
+                    if s.wrote.is_none() {
+                        s.wrote = s.mark.clone().or_else(|| s.from.clone());
+                    }
                     s.acked.clone_from(&e.pos);
                     s.mark = e.pos;
                     s.dirty = true;
@@ -446,6 +469,7 @@ impl RunState {
             if e.boundary && e.pos.is_some() {
                 s.acked.clone_from(&e.pos);
                 s.mark = e.pos;
+                s.wrote = None;
                 s.dirty = true;
                 s.mark_done = s.done;
                 s.mark_failed = s.failed;
@@ -571,7 +595,9 @@ impl RunState {
                     .enumerate()
                     .map(|(j, mut o)| {
                         if o.pipeline.is_none() {
-                            Arc::make_mut(&mut o).pipeline = Some(Arc::clone(&self.pipeline));
+                            let m = Arc::make_mut(&mut o);
+                            m.pipeline = Some(Arc::clone(&self.pipeline));
+                            m.lineage.clone_from(&self.lineage);
                         }
                         let sub = if several {
                             u32::try_from(j).unwrap_or(u32::MAX)
@@ -909,8 +935,13 @@ impl RunState {
             let finishing = s.finishing;
             s.dirty = false;
             s.finishing = false;
-            (s.mark.clone().or_else(|| s.from.clone()), at, finishing)
+            (
+                s.mark.clone().or_else(|| s.from.clone()),
+                at,
+                (finishing, s.wrote.clone()),
+            )
         };
+        let (finishing, wrote) = finishing;
         let prog = self.p.progress(Some(self), Some(at), finishing);
         let crash = || {
             self.p
@@ -919,7 +950,11 @@ impl RunState {
                 .as_ref()
                 .is_some_and(|h| h(&self.p.cfg.name, Point::CheckpointWritten))
         };
-        let res = lock(&self.p.store).save(pos.as_deref(), prog.as_ref(), &crash);
+        let res = {
+            let mut st = lock(&self.p.store);
+            st.wrote = wrote;
+            st.save(pos.as_deref(), prog.as_ref(), &crash)
+        };
         match res {
             Err(SaveError::Crashed) => {
                 self.kill();
@@ -971,7 +1006,11 @@ impl RunState {
                 .as_ref()
                 .is_some_and(|h| h(&self.p.cfg.name, Point::CheckpointWritten))
         };
-        let res = lock(&self.p.store).save(Some(pos), None, &crash);
+        let res = {
+            let mut st = lock(&self.p.store);
+            st.wrote = None;
+            st.save(Some(pos), None, &crash)
+        };
         match res {
             Err(SaveError::Crashed) => {
                 self.kill();

@@ -96,6 +96,8 @@ pub struct Record {
     pub origin: crate::Origin,
     /// The pipeline the record goes through, set before it reaches a sink.
     pub(crate) pipeline: Option<Arc<str>>,
+    /// The lineage of the pipeline's checkpoint the record was read in, set with `pipeline`.
+    pub(crate) lineage: Option<Arc<str>>,
     /// The record's place among those the transforms made of its source record, set by the
     /// pipeline when they made several, so that records sharing an origin have IDs of their own.
     pub(crate) sub: u32,
@@ -119,6 +121,22 @@ impl Record {
     #[must_use]
     pub fn pipeline(&self) -> Option<&str> {
         self.pipeline.as_deref()
+    }
+
+    /// The lineage of the pipeline's checkpoint the record was read in (fit's
+    /// `Record.Lineage`, its I191): a sink that names what it writes by the record's position
+    /// adds it, so that the same records read again after a new job from the source's start
+    /// are not taken for those written before. `None` before the record reaches a sink, and
+    /// for a checkpoint saved before lineages.
+    #[must_use]
+    pub fn lineage(&self) -> Option<&str> {
+        self.lineage.as_deref()
+    }
+
+    /// Sets the record's [`lineage`](Record::lineage), as the pipeline does before a sink sees
+    /// it; for the tests of a sink that names what it writes by it.
+    pub fn set_lineage(&mut self, lineage: Option<&str>) {
+        self.lineage = lineage.map(Arc::from);
     }
 
     /// The record for a transform to change: `r` itself when nothing else holds it (a transform

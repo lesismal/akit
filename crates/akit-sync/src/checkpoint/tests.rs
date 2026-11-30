@@ -12,13 +12,19 @@ fn fit_bytes() {
             "orders",
             Some(r#"{"n":3,"s":"<a&b>","l":[1,{}],"e":[]}"#),
             None,
-            None,
+            (None, None),
             &saved
         ),
         "{\n  \"version\": 1,\n  \"pipeline\": \"orders\",\n  \"position\": {\n    \"n\": 3,\n    \"s\": \"\\u003ca\\u0026b\\u003e\",\n    \"l\": [\n      1,\n      {}\n    ],\n    \"e\": []\n  },\n  \"saved\": \"2026-11-29T08:00:00.123456789Z\"\n}\n"
     );
     assert_eq!(
-        format("p", None, None, Some("abc"), &Time::utc(1_795_939_200, 0)),
+        format(
+            "p",
+            None,
+            None,
+            (Some("abc"), None),
+            &Time::utc(1_795_939_200, 0)
+        ),
         "{\n  \"version\": 1,\n  \"pipeline\": \"p\",\n  \"saved\": \"2026-11-29T08:00:00Z\",\n  \"lineage\": \"abc\"\n}\n"
     );
     // What fit writes, akit reads; fit's later members are ignored.
@@ -29,6 +35,20 @@ fn fit_bytes() {
     .unwrap();
     assert_eq!(l.position.as_deref(), Some(r#"{"n":3}"#));
     assert_eq!(l.lineage.as_deref(), Some("abc"));
+    assert_eq!(l.wrote.as_deref(), Some(r#"{"n":2}"#));
+    // And what akit writes of it, fit reads: wrote last, compacted.
+    assert_eq!(
+        format(
+            "p",
+            Some(r#"{"n": 3}"#),
+            None,
+            (Some("abc"), Some(r#"{"n": 2}"#)),
+            &Time::utc(1_795_939_200, 0)
+        ),
+        "{\n  \"version\": 1,\n  \"pipeline\": \"p\",\n  \"position\": {\n    \"n\": 3\n  },\n  \"saved\": \"2026-11-29T08:00:00Z\",\n  \"lineage\": \"abc\",\n  \"wrote\": {\n    \"n\": 2\n  }\n}\n"
+    );
+    assert_eq!(new_lineage().len(), 32);
+    assert_ne!(new_lineage(), new_lineage());
     assert_eq!(
         read(r#"{"version": 1, "position": null}"#)
             .unwrap()
@@ -116,7 +136,7 @@ fn fit_job_bytes() {
         "copy",
         Some(r#"{"done":"0-1,3","at":[{"chunk":2,"from":{"n":25}}]}"#),
         Some(&job),
-        Some("abc"),
+        (Some("abc"), None),
         &saved,
     );
     assert_eq!(
@@ -151,7 +171,7 @@ fn fit_job_bytes() {
         finished: Some(Time::utc(1_795_939_300, 5_000)),
         ..Progress::default()
     };
-    let got = format("p", None, Some(&finished), None, &saved);
+    let got = format("p", None, Some(&finished), (None, None), &saved);
     assert_eq!(
         got,
         "{\n  \"version\": 1,\n  \"pipeline\": \"p\",\n  \"saved\": \"2026-11-29T08:00:00.123456789Z\",\n  \"job\": {\n    \"started\": \"2026-11-29T07:58:20Z\",\n    \"finished\": \"2026-11-29T08:01:40.000005Z\",\n    \"read\": 0,\n    \"written\": 0,\n    \"failed\": 0\n  }\n}\n"

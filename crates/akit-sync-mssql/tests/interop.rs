@@ -27,6 +27,8 @@
 
 #[path = "interop/codepage.rs"]
 mod codepage;
+#[path = "../../../tests/sync/exactly_once.rs"]
+mod exactly_once;
 #[path = "interop/kerberos.rs"]
 mod kerberos;
 #[path = "interop/sink.rs"]

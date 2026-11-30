@@ -1003,6 +1003,21 @@ impl Sink for PgSink {
     fn parallel_writes(&self) -> bool {
         true
     }
+
+    /// `checkpoint: sink` (I198, fit's `CheckpointSink`): the pipeline starts from what
+    /// `checkpoint_table` holds when every sink keeps the same position.
+    fn keeps_checkpoint(&self) -> bool {
+        PgSink::keeps_checkpoint(self)
+    }
+
+    fn read_checkpoint(
+        &self,
+        ctx: &Ctx,
+        pipeline: &str,
+        lineage: &str,
+    ) -> Result<Option<(String, String)>, String> {
+        PgSink::read_checkpoint(self, ctx, pipeline, lineage)
+    }
 }
 
 impl Drop for PgSink {
