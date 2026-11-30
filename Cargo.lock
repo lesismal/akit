@@ -401,6 +401,7 @@ dependencies = [
  "akit-sync-mongo",
  "akit-sync-mssql",
  "akit-sync-redis",
+ "akit-sync-s3",
  "akit-tls",
  "akit-tunnel",
  "akit-webrtc",
@@ -882,6 +883,20 @@ dependencies = [
  "akit-config",
  "akit-sync",
  "akit-sync-net",
+]
+
+[[package]]
+name = "akit-sync-s3"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-crypto",
+ "akio-deflate",
+ "akio-http",
+ "akio-x509",
+ "akit-config",
+ "akit-observe",
+ "akit-sync",
 ]
 
 [[package]]

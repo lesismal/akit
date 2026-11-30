@@ -64,6 +64,8 @@ akit-sync-redis = { workspace = true }
 akit-sync-clickhouse = { workspace = true }
 # The sync role's HTTP (I178): the source and the sink `http`, and the handler `sync_ingest`.
 akit-sync-http = { workspace = true }
+# The sync role's S3 and compatibles (I194): the source and the sink `s3`.
+akit-sync-s3 = { workspace = true }
 akit-tls = { workspace = true }
 
 [dev-dependencies]

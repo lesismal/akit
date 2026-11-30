@@ -2756,6 +2756,65 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
         );
         let hc = |m: &str| http(&format!(r#", "codec": {m}"#));
         codecs(out, &format!("{path}.sink<http>.params"), &hc);
+        // I194: the sink s3.
+        let s3 = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "s3", "params": {{"bucket": "logs"{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<s3>"),
+            s3(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<s3>.params"),
+            s3(""),
+            Read::Differs(s3(r#", "gzip": true"#)),
+        ));
+        let sp = |m: &str| in_sink(&format!(r#"{{"module": "s3", "params": {m}}}"#));
+        emit(
+            out,
+            &format!("{path}.sink<s3>.params"),
+            &sp,
+            &[("bucket", q("logs"))],
+            vec![
+                f("endpoint", q("http://a:9000"), q("http://b:9000")),
+                f("region", q("us-east-1"), q("eu-west-1")),
+                f("bucket", q("logs"), q("other")),
+                f("addressing", q("path"), q("virtual")),
+                fx(
+                    "access_key_id",
+                    q("a"),
+                    q("b"),
+                    &[("secret_access_key_env", "\"S\"")],
+                ),
+                fx(
+                    "secret_access_key_env",
+                    q("A"),
+                    q("B"),
+                    &[("access_key_id", "\"k\"")],
+                ),
+                fx(
+                    "session_token_env",
+                    q("A"),
+                    q("B"),
+                    &[
+                        ("access_key_id", "\"k\""),
+                        ("secret_access_key_env", "\"S\""),
+                    ],
+                ),
+                f("ca_file", q("a.pem"), q("b.pem")),
+                f("server_name", q("a"), q("b")),
+                f("timeout", q("1s"), q("2s")),
+                f("key", q("{position}"), q("a/{position}")),
+                f("codec", r#"{"module": "line"}"#, r#"{"module": "json"}"#),
+                f("gzip", "false", "true"),
+                f("max_object_bytes", "1", "2"),
+            ],
+        );
+        let sc = |m: &str| s3(&format!(r#", "codec": {m}"#));
+        codecs(out, &format!("{path}.sink<s3>.params"), &sc);
         // I190, I190b: the sink mongo.
         let mongo = |params: &str| {
             in_sink(&format!(
@@ -3251,6 +3310,69 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             f("chunk_rows", "1", "2"),
         ],
     );
+    // I194: the source s3.
+    let s3 = |params: &str| {
+        sw(&format!(
+            r#"{{"module": "s3", "params": {{"bucket": "logs"{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].source<s3>".into(),
+        s3(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<s3>.params".into(),
+        s3(""),
+        Read::Differs(s3(r#", "prefix": "a/""#)),
+    ));
+    let sp = |m: &str| sw(&format!(r#"{{"module": "s3", "params": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<s3>.params",
+        &sp,
+        &[("bucket", q("logs"))],
+        vec![
+            f("endpoint", q("http://a:9000"), q("http://b:9000")),
+            f("region", q("us-east-1"), q("eu-west-1")),
+            f("bucket", q("logs"), q("other")),
+            f("addressing", q("path"), q("virtual")),
+            fx(
+                "access_key_id",
+                q("a"),
+                q("b"),
+                &[("secret_access_key_env", "\"S\"")],
+            ),
+            fx(
+                "secret_access_key_env",
+                q("A"),
+                q("B"),
+                &[("access_key_id", "\"k\"")],
+            ),
+            fx(
+                "session_token_env",
+                q("A"),
+                q("B"),
+                &[
+                    ("access_key_id", "\"k\""),
+                    ("secret_access_key_env", "\"S\""),
+                ],
+            ),
+            f("ca_file", q("a.pem"), q("b.pem")),
+            f("server_name", q("a"), q("b")),
+            f("timeout", q("1s"), q("2s")),
+            f("prefix", q("a/"), q("b/")),
+            f("start_after", q("a"), q("b")),
+            f("codec", r#"{"module": "line"}"#, r#"{"module": "json"}"#),
+            f("decompress", q("auto"), q("none")),
+            f("namespace", q("a"), q("b")),
+            f("poll_interval", q("1s"), q("2s")),
+            f("range_bytes", "1", "2"),
+            f("max_line_bytes", "1", "2"),
+        ],
+    );
+    let sc = |m: &str| s3(&format!(r#", "codec": {m}"#));
+    codecs(out, "sync.pipelines[].source<s3>.params", &sc);
     // I189: the source mongo.
     let mongo = |params: &str| {
         sw(&format!(

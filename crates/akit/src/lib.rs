@@ -113,7 +113,9 @@ pub fn sync_registry() -> akit_sync::Registry {
     // I177: the source and the sink `clickhouse`.
     let r = akit_sync_clickhouse::register(r);
     // I178: the source and the sink `http`.
-    akit_sync_http::register(r)
+    let r = akit_sync_http::register(r);
+    // I194: the source and the sink `s3`.
+    akit_sync_s3::register(r)
 }
 
 /// The role `sync` (I170) with [`sync_registry`]'s modules.

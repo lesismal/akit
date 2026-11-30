@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **2283** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 328 objects akit reads, each has its table below.
+akit reads **2401** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 349 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -4056,6 +4056,99 @@ sync {
 | `username` | string |  | The user, sent with basic authentication; the server's default user when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<s3>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<s3>.params -->
+<a id="cfg-sync-pipelines-source-s3-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `bucket` | string | required | The bucket. It is not made: it is the user's. |
+| `access_key_id` | string |  | The access key's ID, sent in each request's signature; with secret_access_key_env. Requests are not signed when both are left out, for a public bucket. |
+| `addressing` | string: `path`, `virtual` |  | How the bucket is named in a request: path, as https://endpoint/bucket/key, which every compatible takes; virtual, as https://bucket.endpoint/key, as AWS prefers. virtual when endpoint is left out (AWS), path otherwise. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots, for a CA of its own. The check cannot be turned off. |
+| `codec` | [object](#cfg-sync-pipelines-source-s3-params-codec) |  | What makes records of a line: line when left out, a message record holding it as after's line; json reads it as JSON, csv as comma-separated values. A line the codec fails on is a message record of the line and the error. |
+| `decompress` | string: `auto`, `gzip`, `none` | `"auto"` | Which objects are gunzipped: auto, those whose keys end in .gz; gzip, every one; none, none. A gzipped object resumed after a restart is read again from its start, its lines up to the offset skipped. auto when left out. |
+| `endpoint` | string |  | The server, as https://minio.internal:9000 or https://s3.eu-west-1.amazonaws.com, with no path: an S3 compatible's address, or AWS's endpoint of region. https://s3.<region>.amazonaws.com when left out. |
+| `max_line_bytes` | integer, 0 to 67108864 | `1048576` | The longest line, in bytes: a longer one is cut there, its rest skipped, and counted. 1 MiB when left out or 0. |
+| `namespace` | string |  | The records' namespace. The object's key when left out. |
+| `poll_interval` | duration | `"30s"` | How long to wait, once every object listed is read, before listing again for keys past the last. 30s when left out or 0. |
+| `prefix` | string |  | The objects read are those whose keys begin with it, as logs/2026/; every object of the bucket when left out. Keys ending in / (folders' markers) are skipped. |
+| `range_bytes` | integer, 0 to 67108864 | `8388608` | How many bytes of an object one request reads; an object is read in such ranges, so it never needs to be held whole. 8 MiB when left out or 0. |
+| `region` | string | `"us-east-1"` | The region requests are signed for: the bucket's on AWS, and what the server is set to elsewhere (MinIO's and most compatibles' us-east-1, R2's auto). us-east-1 when left out. |
+| `secret_access_key_env` | string |  | The environment variable holding access_key_id's secret, read when the pipeline loads. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; the endpoint's host when left out. |
+| `session_token_env` | string |  | The environment variable holding a session token, for temporary credentials, sent as x-amz-security-token; none when left out. Temporary credentials are read once: they are not renewed while the pipeline runs. |
+| `start_after` | string |  | Where a pipeline without a checkpoint starts: the objects whose keys come after it. The first object under prefix when left out. |
+| `timeout` | duration | `"60s"` | How long one request may take, from connecting to the end of its answer. 60s when left out or 0. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<s3>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<s3>.params.codec -->
+<a id="cfg-sync-pipelines-source-s3-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<s3>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<s3>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-source-s3-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<s3>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<s3>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-source-s3-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<s3>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<s3>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-source-s3-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<s3>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<s3>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-source-s3-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<s3>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<s3>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-source-s3-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<http>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<http>.params -->
@@ -4694,6 +4787,95 @@ sync {
 | `version_field` | string |  | A field of the row (an int, a uint, or a time, in Unix nanoseconds) whose value is the version, for a source whose commit times can tie for one key, as a binlog's seconds; a record without it fails. The commit time when left out, or, when the source gives none, 0: a snapshot's rows never outrank a change, and rows of one version are kept as the last written. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<s3>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<s3>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-s3-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `bucket` | string | required | The bucket. It is not made: it is the user's. |
+| `access_key_id` | string |  | The access key's ID, sent in each request's signature; with secret_access_key_env. Requests are not signed when both are left out, for a public bucket. |
+| `addressing` | string: `path`, `virtual` |  | How the bucket is named in a request: path, as https://endpoint/bucket/key, which every compatible takes; virtual, as https://bucket.endpoint/key, as AWS prefers. virtual when endpoint is left out (AWS), path otherwise. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots, for a CA of its own. The check cannot be turned off. |
+| `codec` | [object](#cfg-sync-pipelines-sinks-sink-s3-params-codec) |  | What makes a line of a record: line when left out, which writes after's line field, or the record's canonical JSON when it has none; json writes it as JSON, csv as comma-separated values. |
+| `endpoint` | string |  | The server, as https://minio.internal:9000 or https://s3.eu-west-1.amazonaws.com, with no path: an S3 compatible's address, or AWS's endpoint of region. https://s3.<region>.amazonaws.com when left out. |
+| `gzip` | boolean |  | Gzip each object, its key ending in .gz through {ext}, with Content-Type application/gzip. false when left out. |
+| `key` | string | `"{namespace}/{date}/{timestamp}-{position}{ext}"` | The objects' keys: text with placeholders, of the object's first record: {namespace} (a leading / dropped), {date} as 2006-01-02, {yyyy}, {mm}, {dd}, {hh}, {timestamp} as 20060102T150405.000000000Z, all from its commit time in UTC (or the time of the write, when it has none), {position}, 20 hex digits from its origin (a Kafka offset, a Pulsar message ID, a CDC transaction and place) or, without one, its position, and {ext}, the codec's extension (.txt for line, .jsonl for json, .csv for csv) and .gz when gzipped. It must have {position}, so that two objects do not have one name. {namespace}/{date}/{timestamp}-{position}{ext} when left out. |
+| `max_object_bytes` | integer, 0 to 5368709120 | `67108864` | The most bytes of lines (before gzip) in one object: a batch larger is written as several, in order. A record larger is an object of its own. 64 MiB when left out or 0. |
+| `region` | string | `"us-east-1"` | The region requests are signed for: the bucket's on AWS, and what the server is set to elsewhere (MinIO's and most compatibles' us-east-1, R2's auto). us-east-1 when left out. |
+| `secret_access_key_env` | string |  | The environment variable holding access_key_id's secret, read when the pipeline loads. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; the endpoint's host when left out. |
+| `session_token_env` | string |  | The environment variable holding a session token, for temporary credentials, sent as x-amz-security-token; none when left out. Temporary credentials are read once: they are not renewed while the pipeline runs. |
+| `timeout` | duration | `"60s"` | How long one request may take, from connecting to the end of its answer. 60s when left out or 0. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<s3>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<s3>.params.codec -->
+<a id="cfg-sync-pipelines-sinks-sink-s3-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<s3>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<s3>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-s3-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<s3>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<s3>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-s3-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<s3>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<s3>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-s3-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<s3>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<s3>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-s3-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<s3>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<s3>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-s3-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<http>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params -->
@@ -5204,6 +5386,95 @@ sync {
 | `username` | string |  | The user, sent with basic authentication; the server's default user when left out. |
 | `version_column` | string | `"_version"` | The UInt64 column each row's version goes in, which a ReplacingMergeTree keeps the greatest of: the record's commit time in Unix nanoseconds, 0 when it has none (a snapshot's rows, which any change then outranks), or version_field's value. _version when left out. |
 | `version_field` | string |  | A field of the row (an int, a uint, or a time, in Unix nanoseconds) whose value is the version, for a source whose commit times can tie for one key, as a binlog's seconds; a record without it fails. The commit time when left out, or, when the source gives none, 0: a snapshot's rows never outrank a change, and rows of one version are kept as the last written. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<s3>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<s3>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-s3-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `bucket` | string | required | The bucket. It is not made: it is the user's. |
+| `access_key_id` | string |  | The access key's ID, sent in each request's signature; with secret_access_key_env. Requests are not signed when both are left out, for a public bucket. |
+| `addressing` | string: `path`, `virtual` |  | How the bucket is named in a request: path, as https://endpoint/bucket/key, which every compatible takes; virtual, as https://bucket.endpoint/key, as AWS prefers. virtual when endpoint is left out (AWS), path otherwise. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots, for a CA of its own. The check cannot be turned off. |
+| `codec` | [object](#cfg-sync-pipelines-dead-letter-sink-s3-params-codec) |  | What makes a line of a record: line when left out, which writes after's line field, or the record's canonical JSON when it has none; json writes it as JSON, csv as comma-separated values. |
+| `endpoint` | string |  | The server, as https://minio.internal:9000 or https://s3.eu-west-1.amazonaws.com, with no path: an S3 compatible's address, or AWS's endpoint of region. https://s3.<region>.amazonaws.com when left out. |
+| `gzip` | boolean |  | Gzip each object, its key ending in .gz through {ext}, with Content-Type application/gzip. false when left out. |
+| `key` | string | `"{namespace}/{date}/{timestamp}-{position}{ext}"` | The objects' keys: text with placeholders, of the object's first record: {namespace} (a leading / dropped), {date} as 2006-01-02, {yyyy}, {mm}, {dd}, {hh}, {timestamp} as 20060102T150405.000000000Z, all from its commit time in UTC (or the time of the write, when it has none), {position}, 20 hex digits from its origin (a Kafka offset, a Pulsar message ID, a CDC transaction and place) or, without one, its position, and {ext}, the codec's extension (.txt for line, .jsonl for json, .csv for csv) and .gz when gzipped. It must have {position}, so that two objects do not have one name. {namespace}/{date}/{timestamp}-{position}{ext} when left out. |
+| `max_object_bytes` | integer, 0 to 5368709120 | `67108864` | The most bytes of lines (before gzip) in one object: a batch larger is written as several, in order. A record larger is an object of its own. 64 MiB when left out or 0. |
+| `region` | string | `"us-east-1"` | The region requests are signed for: the bucket's on AWS, and what the server is set to elsewhere (MinIO's and most compatibles' us-east-1, R2's auto). us-east-1 when left out. |
+| `secret_access_key_env` | string |  | The environment variable holding access_key_id's secret, read when the pipeline loads. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; the endpoint's host when left out. |
+| `session_token_env` | string |  | The environment variable holding a session token, for temporary credentials, sent as x-amz-security-token; none when left out. Temporary credentials are read once: they are not renewed while the pipeline runs. |
+| `timeout` | duration | `"60s"` | How long one request may take, from connecting to the end of its answer. 60s when left out or 0. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<s3>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<s3>.params.codec -->
+<a id="cfg-sync-pipelines-dead-letter-sink-s3-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<s3>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<s3>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-s3-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<s3>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<s3>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-s3-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<s3>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<s3>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-s3-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<s3>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<s3>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-s3-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<s3>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<s3>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-s3-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<http>.params`

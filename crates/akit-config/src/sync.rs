@@ -34,6 +34,7 @@ mod kafka;
 mod mongo;
 mod mssql;
 mod redis;
+mod s3;
 mod transform;
 mod wasm;
 
@@ -88,6 +89,12 @@ pub use redis::{
     DEFAULT_REDIS_ADDRESS, DEFAULT_REDIS_BLOCK, DEFAULT_REDIS_COUNT, DEFAULT_REDIS_MAX_PIPELINE,
     DEFAULT_REDIS_TIMEOUT, MAX_REDIS_COUNT, MAX_REDIS_PIPELINE, REDIS_CLIENT_NAME, RedisConn,
     RedisForm, RedisPart, RedisSink, RedisSource, RedisValue, parse_redis_template,
+};
+pub use s3::{
+    DEFAULT_S3_KEY, DEFAULT_S3_MAX_LINE_BYTES, DEFAULT_S3_MAX_OBJECT_BYTES,
+    DEFAULT_S3_POLL_INTERVAL, DEFAULT_S3_RANGE_BYTES, DEFAULT_S3_REGION, DEFAULT_S3_TIMEOUT,
+    MAX_S3_OBJECT_BYTES, MAX_S3_RANGE_BYTES, S3Conn, S3Decompress, S3KeyPart, S3KeyPh, S3Sink,
+    S3Source, parse_s3_endpoint, parse_s3_key,
 };
 pub use transform::{
     CAST_TYPES, Cast, Condition, Deletes, Envelope, Fields, Filter, Key, KeyFormat, META_NAMES,
@@ -309,6 +316,8 @@ pub enum Source {
     ClickHouse(ClickHouseSource),
     /// `http` (I178), with its params; the module is `akit-sync-http`'s.
     Http(HttpSource),
+    /// `s3` (I194), with its params; the module is `akit-sync-s3`'s.
+    S3(Box<S3Source>),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -334,6 +343,7 @@ impl Source {
             Source::Mssql(_) => "mssql",
             Source::ClickHouse(_) => "clickhouse",
             Source::Http(_) => "http",
+            Source::S3(_) => "s3",
             Source::Module(m) => &m.name,
         }
     }
@@ -426,6 +436,8 @@ pub enum SinkModule {
     ClickHouse(ClickHouseSink),
     /// `http` (I178), with its params; the module is `akit-sync-http`'s.
     Http(HttpSink),
+    /// `s3` (I194), with its params; the module is `akit-sync-s3`'s.
+    S3(Box<S3Sink>),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -446,6 +458,7 @@ impl SinkModule {
             SinkModule::Mssql(_) => "mssql",
             SinkModule::ClickHouse(_) => "clickhouse",
             SinkModule::Http(_) => "http",
+            SinkModule::S3(_) => "s3",
             SinkModule::Module(m) => &m.name,
         }
     }
@@ -490,7 +503,7 @@ const GENERATE_FIELDS: &[&str] = &[
 const MEMORY_SINK_FIELDS: &[&str] = &["store", "max_records"];
 /// fit's sources (`sync.sources`) akit does not have yet.
 const FIT_SYNC_SOURCES: &[&str] = &[
-    "doris", "mqtt", "mysql", "nats", "postgres", "pulsar", "rabbitmq", "s3", "tidb",
+    "doris", "mqtt", "mysql", "nats", "postgres", "pulsar", "rabbitmq", "tidb",
 ];
 /// fit's sinks (`sync.sinks`) akit does not have yet.
 const FIT_SYNC_SINKS: &[&str] = &[
@@ -507,7 +520,6 @@ const FIT_SYNC_SINKS: &[&str] = &[
     "pulsar",
     "qdrant",
     "rabbitmq",
-    "s3",
     "tdengine",
 ];
 /// fit's transforms (`sync.transforms`) akit does not have yet (I165 and I168 bring them).
@@ -816,6 +828,9 @@ fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
     if name == "http" {
         return Some(Source::Http(http::source(d, p, off, &pp)));
     }
+    if name == "s3" {
+        return Some(Source::S3(Box::new(s3::source(d, p, off, &pp))));
+    }
     if name != "generate" {
         return Some(Source::Module(Module {
             name,
@@ -885,6 +900,7 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
         "kafka" => Some(SinkModule::Kafka(kafka::sink(d, p, off, &pp))),
         "clickhouse" => Some(SinkModule::ClickHouse(clickhouse::sink(d, p, off, &pp))),
         "http" => Some(SinkModule::Http(http::sink(d, p, off, &pp))),
+        "s3" => Some(SinkModule::S3(Box::new(s3::sink(d, p, off, &pp)))),
         "memory" => {
             let mut m = Memory::default();
             if let Some(mut o) = params(d, p, &pp) {

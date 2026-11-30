@@ -3551,6 +3551,8 @@ fn akit_config_lists_match_the_inventory() {
         "sync/clickhouse.rs",
         // I178: the http source and sink, and the sync_ingest handler.
         "sync/http.rs",
+        // I194: the s3 sink and source.
+        "sync/s3.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3566,7 +3568,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 327] = [
+    let objects: [(&str, &str, Option<&str>); 348] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4410,6 +4412,112 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_CH_SINK_FIELDS",
             None,
         ),
+        // I194: the s3 sink and source (crate::sync::s3), and their codecs.
+        (
+            "sync.pipelines[].source<s3>.params",
+            "SYNC_S3_SOURCE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<s3>.params",
+            "SYNC_S3_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<s3>.params",
+            "SYNC_S3_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<s3>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<s3>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<s3>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<s3>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<s3>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<s3>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<s3>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<s3>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<s3>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<s3>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<s3>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<s3>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<s3>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<s3>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<s3>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<s3>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<s3>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<s3>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
         // I193: the redis source and sink (crate::sync::redis).
         (
             "sync.pipelines[].source<redis>.params",
@@ -4765,6 +4873,7 @@ fn akit_config_lists_match_the_inventory() {
                 "mssql",
                 "clickhouse",
                 "http",
+                "s3",
             ][..],
         ),
         (
@@ -4782,6 +4891,7 @@ fn akit_config_lists_match_the_inventory() {
                 "mssql",
                 "clickhouse",
                 "http",
+                "s3",
             ][..],
         ),
         (
@@ -4835,6 +4945,22 @@ fn akit_config_lists_match_the_inventory() {
         ),
         (
             "sync.pipelines[].dead_letter.sink<http>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        // I194: an s3 source's or sink's codec.
+        (
+            "sync.pipelines[].source<s3>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<s3>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<s3>.params.codec",
             "FIT_SYNC_CODECS",
             &["line", "json", "csv", "wasm", "raw"][..],
         ),
@@ -4970,7 +5096,10 @@ fn str_lists(src: &str) -> BTreeMap<String, Vec<String>> {
         else {
             continue;
         };
-        if !name.bytes().all(|b| b.is_ascii_uppercase() || b == b'_') {
+        if !name
+            .bytes()
+            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
+        {
             continue;
         }
         let (body, _) = after.split_once("];").unwrap();

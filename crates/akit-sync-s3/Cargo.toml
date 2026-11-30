@@ -1,0 +1,30 @@
+[package]
+name = "akit-sync-s3"
+description = "The sync role's S3 and its compatibles (MinIO, SeaweedFS, Ceph, R2): the sink s3, which writes each batch as objects of lines named by their first record, and the source s3, which reads the objects under a prefix in key order as lines, resuming inside an object; signed with AWS Signature Version 4, through akio's asynchronous HTTP client."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# The engine the HTTP client runs on: the role's, or one of the connection's own (`akit sync run`).
+akio = { workspace = true }
+# SigV4's SHA-256 and HMAC, and the objects' names' SHA-256.
+akio-crypto = { workspace = true }
+# The objects gzipped and gunzipped.
+akio-deflate = { workspace = true }
+# The server's requests: akio's asynchronous client.
+akio-http = { workspace = true }
+akit-config = { workspace = true }
+# Dates' days, the sync logger, the client engine's stop.
+akit-observe = { workspace = true }
+akit-sync = { workspace = true }
+
+[dev-dependencies]
+# The TLS test's certificates.
+akio-x509 = { workspace = true }
+
+[lints]
+workspace = true

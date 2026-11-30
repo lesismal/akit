@@ -176,3 +176,10 @@
 | 199 | 2026-11-30 | akit，I178，幂等键 | 与 fit 字节相同，不含检查点的 lineage（akit 的检查点还没有；fit 的键在没有时相同），对照 fit 的 `IdempotencyKey` 给出的键检查；保留 `Idempotency-Key`，它是标准的名字而不是 fit 的名字（决策 037 在 I171 中没有要改名的）；配置的头按 Go 的规范形式发送 | 现在就有 akit 自己的 lineage |
 | 200 | 2026-11-30 | akit，I178，参数 | akit-config 拒绝它能看到的（URL、头的名字和值、认证字段的配对、没有编解码器的 `content_type` 和 `framing`、上限）；目标加载时读取变量（未设置、为空或含换行的拒绝）和 TLS 文件，与 I177 相同；测试通过 `with_env` 读取密钥 | 全部检查放在加载时 |
 | 201 | 2026-11-30 | akit，I178，测试 | fit 的测试移植后每个等待都等条件（目标的 `Ctx` 也能打开的闸门、槽的条件变量、替身的请求、通道）而不是 sleep；`TestIdempotencyKeyAfterReset` 未移植（akit 没有 lineage 和 `ResetCheckpoint`）；workers 测试中有 `sync_ingest` 的用例（GET 立即得到 405） | fit 把该处理器列为在别处覆盖 |
+| 202 | 2026-11-30 | akit，I194，所在位置 | 独立的 crate `akit-sync-s3`，其 `Conn` 从 `akit-sync-clickhouse` 复制（engine、`Ctx` 钩子、超时、不跟随重定向），应答上限 80 MiB；ClickHouse 的代码未改动，按并行开发连接器的要求 | HTTP 类连接器共享的 HTTP 连接 crate |
+| 203 | 2026-11-30 | akit，I194，SigV4 与 XML | SigV4 写在本 crate 中（`Signer`，fit 的决定 1），基于 akio-crypto 的 SHA-256 和 HMAC，对照 AWS 的四个示例检查；S3 的 XML 应答由本 crate 自己的小读取器读取（按本地名的元素、实体、CDATA、最深 64 层），不用 akit-bittorrent 的订阅读取器 | 两者都依赖的共享 XML 读取器 |
+| 204 | 2026-11-30 | akit，I194，请求体 | 超过 1 MiB 的 `PUT` 请求体用 akio 的 `request_streamed` 和 `Content-Length` 发送，在连接的 I/O 线程上按排空以 256 KiB 的片写入（最多排队 1 MiB），所以 64 MiB 的对象只持有一份，不复制进请求；较小的整体发送 | 像 fit 的客户端那样每个请求体都复制进请求 |
+| 205 | 2026-11-30 | akit，I194，gzip | 对象由 akio-deflate 压缩，其头不含时间和名字，所以在 akit 中重写的一批字节相同；它们不是 Go 的字节，所以流水线在 fit 和 akit 之间迁移后重写的对象名字和行相同、压缩字节不同 | 没有 Go 的 deflate 就没有替代 |
+| 206 | 2026-11-30 | akit，I194，参数 | 静态检查（区域、桶、端点、addressing 和 HTTPS 上含点的桶、密钥对、会话令牌、变量名、键模板）在 akit-config 中，`addressing` 的默认值存为标志；密钥和 CA 文件在模块加载时读取（`akit validate` 会加载）；`Last-Modified` 只读 IMF-fixdate | 全部检查放在加载时，以及 Go 的三种 HTTP 日期形式 |
+| 207 | 2026-11-30 | akit，I194，源的运行 | 位置按 Go 读 fit 结构体的方式读取（名字不分大小写，忽略其他成员，`null` 保持原值）；被停止的运行返回 `Stopped` 的错误；轮询在 `Clock` 上等待（`with_clock`），目标的写入时间也读取它，供测试使用 | fit 的 `context canceled`，以及连接器中的 `time.Now` |
+| 208 | 2026-11-30 | akit，I194，测试 | fit 的假 S3 移植到用 `Signer` 检查每个请求签名的替身上；轮询由测试推进的时钟驱动，每次推进放行一次等待；新增流式对象、位置和令牌的字节、时间、列举、gzip 成员、续传令牌和经注册表的流水线的测试；互操作测试由 `AKIT_SYNC_MINIO_*` 和 `AKIT_SYNC_SEAWEED_*` 控制；兼容门的列表读取允许名字中有数字（`SYNC_S3_*`） | fit 的 10 ms 轮询间隔 |

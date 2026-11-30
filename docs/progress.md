@@ -28,6 +28,81 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: I194, Sync: S3 and compatibles as a source and a sink
+
+- Interop on gpu51 (Docker, the images fit's `test/sync/run.sh` pins:
+  `pgsty/minio:RELEASE.2026-08-04T00-00-00Z` and `chrislusf/seaweedfs:4.50`, each with an access
+  key, over HTTP): fit's four interop tests pass against both on epoll and on io_uring
+  (`AKIT_TEST_BACKEND=uring`, `AKIO_DEFAULT_BACKEND=uring`): 500 records written in batches twice
+  making the same objects and bytes, gzipped and not, their keys from the template and the stream in
+  order; 6,010 lines read across a plain, a gzipped and a third object in 64 KiB ranges and resumed
+  after records 1234, 4567 and 5999 and after a run stopped at 4,000; 2,000 records round-tripped
+  through gzipped objects; a 4 MB object streamed and read back in 1 MiB ranges; the connection
+  tests. Both servers ran on a tmpfs (the host's disk was nearly full for a while): MinIO refused
+  writes on the full disk (`XMinioStorageFull`), and SeaweedFS, which makes volumes for each bucket,
+  needed `-master.volumeSizeLimitMB=16 -volume.max=150` and a fresh start per run to have room for
+  the tests' buckets, a server setting, not akit's. One fix it found in the tests: the poll test's
+  clock lost a tick that came before the wait.
+- fit's I187 in a new crate, `akit-sync-s3` (`sigv4.rs`, `conn.rs`, `sink.rs`, `source.rs`,
+  `times.rs`, `xml.rs`), by I173's recipe: `register` adds the sink and the source `s3`
+  (`Registry::sink_of`, `source_of`), their params read by akit-config (`sync/s3.rs`,
+  `SinkModule::S3`, `Source::S3`, the connection's params in one `S3Conn`), one line in
+  `akit::sync_registry`.
+- SigV4 is akit's own (`Signer`, `escape`, `encode_query`, `canonical_query`, fit's decision 1),
+  on akio-crypto's SHA-256 and HMAC: the body's SHA-256 signed, `host`, `content-type`,
+  `content-md5` and `x-amz-*` signed, a session token sent and signed, the day's signing key
+  kept; checked against AWS's four published examples.
+- The connection (`Conn`), I177's `conn.rs` pattern copied (ClickHouse's untouched): akio's
+  asynchronous client on the role's engine or one of its own, the caller's thread waiting on a
+  channel with a hook on its `Ctx`, `timeout` (60 s) each, connecting by 10 s at most, an answer by
+  80 MiB, no redirects; the `Host` set and signed (the bucket in it with `addressing: virtual`,
+  in the path with `path`); a body past 1 MiB sent with `request_streamed` and a `Content-Length`,
+  written in pieces of 256 KiB on the connection's I/O thread as it drains (1 MiB queued at most),
+  so a 64 MiB object is not copied whole into the request; S3's `Error` XML read by a small XML
+  reader of the crate's own (entities, CDATA, 64 deep), `ListObjectsV2` pages likewise; a ranged
+  `GET` with `If-Match`, 416 as the end, a 200 of the whole object cut at the offset.
+- The sink: objects of lines by the codec (`.txt`, `.jsonl`, `.csv`, `.gz` with gzip, by
+  akio-deflate, whose gzip header has no time, so the same lines make the same bytes), cut past
+  `max_object_bytes` and at a namespace's change when the key names it; the key template
+  (`{namespace}`, `{date}`, `{yyyy}`, `{mm}`, `{dd}`, `{hh}`, `{timestamp}`, `{position}`, `{ext}`)
+  from the first record's commit time in UTC or the clock's (`with_clock`), `{position}` fit's 20
+  hex digits (`position_token`, its origin by `Record::append_origin`); errors as fit's (the first
+  object's the batch's, a later one's a `WriteError` at its first record, the codec's and a key
+  past 1024 bytes for good). Parallel writes.
+- The source: listings from the last key in pages of 1,000, keys ending in `/` skipped, each
+  object in ranges with its `ETag` (412 fails the run, 404 skips it with a warning, an empty range
+  before the end fails), gzip members one after the other (Go's multistream), lines by fit's
+  `lineReader`, records keyed `{object, offset}` (and `n`) with the object's last modification as
+  their commit time (the listing's RFC 3339, or the answer's `Last-Modified`), the position fit's
+  bytes (`Position::to_json`, Go's escaping) and read as Go reads fit's struct; a gzipped object
+  resumed read again from its start and its bytes skipped; a stream listing again every
+  `poll_interval` on a `Clock` (`with_clock`); a run stopped returns `Stopped`'s error.
+- akit-config reads `s3`'s params with fit's checks (the region's and the bucket's names, the
+  endpoint, `addressing` and a dotted bucket over HTTPS, the key pair, the session token, the
+  variables' names, the key template), no longer refused as not supported yet; the module reads
+  the secrets and the CA file when it loads. Their 21 tables in the config reference (the params
+  and their codecs), the inventory (118 more fields supported) and the v1 additions follow; the
+  gate reads list names with digits (`SYNC_S3_*`).
+- The tests: fit's `sigv4_test.go`, `s3_test.go`, `edges_test.go` and `cover_test.go` ported
+  (`src/tests.rs`, 25 with the new) against a stand-in bucket on a port of 127.0.0.1
+  (`tests/fake.rs`) that checks every request's signature with the `Signer`; TLS, a session token
+  and an engine of the role's against an akio TLS server (`tests/tls.rs`); new tests for a 3 MB
+  object streamed and read back, the position's bytes and Go's reading of it, the token's bytes,
+  times, listings and the XML reader, gzip members and a truncated one, 1,200 keys through the
+  continuation tokens, and a pipeline writing and one reading through the registry. The source's
+  polls wait on a clock the test ticks; no test waits on time. fit's interop tests
+  (`test/sync/s3_test.go`) ported, `#[ignore]`d (`tests/interop.rs`), for the servers
+  `AKIT_SYNC_MINIO_URL`, `_ACCESS_KEY`, `_SECRET_KEY` and the same of `AKIT_SYNC_SEAWEED_` name.
+- Where it differs from fit: gzipped objects are akio-deflate's bytes, not Go's (the same lines,
+  the same name, other compressed bytes after a move between fit and akit); the `s3test_notcodec`
+  refusal has no twin (a codec is one by its type); `Last-Modified` is read in HTTP's IMF-fixdate
+  only (Go's `http.ParseTime` also reads RFC 850's and asctime's forms); a body past 1 MiB is
+  streamed (fit's client copies it whole). No akio request, no new dependency (akio-deflate and
+  akio-crypto were already in the workspace). Decision rows 202-208.
+- Left for a benchmark task (rule 30): the `s3` sink's records and bytes a second into MinIO and
+  SeaweedFS and the source's lines a second from them, against fit's, in the Sync row of the dev
+  plan's benchmark table.
+
 ### 2026-11-30: I178, Sync IX: HTTP as a source and a sink
 
 - fit's I171 in a new crate, `akit-sync-http` (`source.rs`, `sink.rs`, `ingest.rs`), by I173's

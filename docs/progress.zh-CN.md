@@ -27,6 +27,48 @@
 
 ## 日志
 
+### 2026-11-30：I194，同步：S3 及兼容存储作为源和目标
+
+- 在 gpu51 上的互操作（Docker，使用 fit 的 `test/sync/run.sh` 固定的镜像：`pgsty/minio:RELEASE.2026-08-04T00-00-00Z` 和 `chrislusf/seaweedfs:4.50`，各带一个访问密钥，走 HTTP）：fit 的四个互操作测试在 epoll 和 io_uring（`AKIT_TEST_BACKEND=uring`、`AKIO_DEFAULT_BACKEND=uring`）上对两者都通过：500 条记录分批写两次得到同样的对象和字节，gzip 与否都如此，键来自模板且流按顺序；在一个普通、一个 gzip 和第三个对象中以 64 KiB 分段读出 6,010 行，并在第 1234、4567、5999 条记录之后以及停在 4,000 条的运行之后恢复；2,000 条记录经 gzip 对象往返；4 MB 的对象流式写入并以 1 MiB 分段读回；连接测试。两个服务器都运行在 tmpfs 上（主机磁盘一度几乎占满）：MinIO 在满盘时拒绝写入（`XMinioStorageFull`），SeaweedFS 为每个桶建卷，需要 `-master.volumeSizeLimitMB=16 -volume.max=150` 并每次运行重新启动才有空间容纳测试的桶，这是服务器设置，不是 akit 的。它在测试中发现一处要修的：轮询测试的时钟会丢失在等待之前到来的推进。
+- 在新 crate `akit-sync-s3`（`sigv4.rs`、`conn.rs`、`sink.rs`、`source.rs`、`times.rs`、`xml.rs`）中按 I173 的做法实现
+  fit 的 I187：`register` 加入目标和源 `s3`（`Registry::sink_of`、`source_of`），参数由 akit-config 读取（`sync/s3.rs`、
+  `SinkModule::S3`、`Source::S3`，连接参数在同一个 `S3Conn` 中），`akit::sync_registry` 中一行。
+- SigV4 是 akit 自己的（`Signer`、`escape`、`encode_query`、`canonical_query`，fit 的决定 1），基于 akio-crypto 的 SHA-256 和
+  HMAC：签请求体的 SHA-256，签 `host`、`content-type`、`content-md5` 和 `x-amz-*`，发送并签会话令牌，缓存当天的签名密钥；对照
+  AWS 公布的四个示例检查。
+- 连接（`Conn`）照搬 I177 的 `conn.rs` 的做法（ClickHouse 的未改动）：akio 的异步客户端，在角色的 engine 或自己的 engine 上，
+  调用者的线程在通道上等待，`Ctx` 上有钩子，每个请求 `timeout`（60 s），连接最多 10 s，应答最多 80 MiB，不跟随重定向；设置并签名
+  `Host`（`addressing: virtual` 时桶在其中，`path` 时在路径中）；超过 1 MiB 的请求体用 `request_streamed` 和 `Content-Length`
+  发送，在连接的 I/O 线程上按排空以 256 KiB 的片写入（最多排队 1 MiB），所以 64 MiB 的对象不会整体复制进请求；S3 的 `Error` XML
+  由本 crate 自己的小 XML 读取器读取（实体、CDATA、最深 64 层），`ListObjectsV2` 的分页同样；分段 `GET` 带 `If-Match`，416 视为
+  末尾，整体返回 200 的对象从偏移处截取。
+- 目标：按编解码器写成由行组成的对象（`.txt`、`.jsonl`、`.csv`，gzip 时加 `.gz`，由 akio-deflate 压缩，其 gzip 头不含时间，所以
+  同样的行得到同样的字节），超过 `max_object_bytes` 或键中有命名空间而命名空间改变时切分；键模板（`{namespace}`、`{date}`、
+  `{yyyy}`、`{mm}`、`{dd}`、`{hh}`、`{timestamp}`、`{position}`、`{ext}`）取第一条记录的 UTC 提交时间或时钟的时间
+  （`with_clock`），`{position}` 是 fit 的 20 个十六进制数字（`position_token`，来源由 `Record::append_origin` 给出）；错误与
+  fit 相同（第一个对象的失败是整批的，之后的是在其第一条记录处的 `WriteError`，编解码器的失败和超过 1024 字节的键永久失败）。支持
+  并行写入。
+- 源：从上一个键起每页 1,000 列举，以 `/` 结尾的键跳过，每个对象带其 `ETag` 分段读取（412 使运行失败，404 带警告跳过，末尾之前
+  的空段失败），多个 gzip 成员依次读取（Go 的 multistream），行按 fit 的 `lineReader`，记录的键为 `{object, offset}`（和 `n`），
+  提交时间为对象的最后修改时间（列举的 RFC 3339，或应答的 `Last-Modified`），位置与 fit 字节相同（`Position::to_json`，Go 的
+  转义），并按 Go 读 fit 结构体的方式读取；gzip 的对象恢复时从头再读并跳过字节；流模式每 `poll_interval` 在 `Clock` 上
+  （`with_clock`）重新列举；被停止的运行返回 `Stopped` 的错误。
+- akit-config 按 fit 的检查读取 `s3` 的参数（区域和桶的名称、端点、`addressing` 和 HTTPS 上含点的桶、密钥对、会话令牌、变量名、
+  键模板），不再以“尚不支持”拒绝；模块加载时读取密钥和 CA 文件。配置参考中的 21 张表（参数及其编解码器）、清单（新增支持 118 个
+  字段）和 v1 新增随之更新；兼容门读取带数字的列表名（`SYNC_S3_*`）。
+- 测试：fit 的 `sigv4_test.go`、`s3_test.go`、`edges_test.go` 和 `cover_test.go` 移植（`src/tests.rs`，连同新增 25 个），针对
+  127.0.0.1 端口上用 `Signer` 检查每个请求签名的替身桶（`tests/fake.rs`）；TLS、会话令牌和角色的 engine 针对 akio 的 TLS 服务器
+  （`tests/tls.rs`）；新增测试：流式发送并读回的 3 MB 对象、位置的字节及 Go 式读取、令牌的字节、时间、列举和 XML 读取器、多个
+  gzip 成员和截断的成员、通过续传令牌的 1,200 个键，以及经注册表写入和读取的流水线。源的轮询等待测试推进的时钟；没有测试按时间等待。
+  fit 的互操作测试（`test/sync/s3_test.go`）移植并 `#[ignore]`（`tests/interop.rs`），针对 `AKIT_SYNC_MINIO_URL`、
+  `_ACCESS_KEY`、`_SECRET_KEY` 以及 `AKIT_SYNC_SEAWEED_` 的同名变量指定的服务器。
+- 与 fit 的不同：gzip 的对象是 akio-deflate 的字节而不是 Go 的（在 fit 和 akit 之间迁移后，同样的行、同样的名称、不同的压缩
+  字节）；`s3test_notcodec` 的拒绝没有对应（编解码器由其类型决定）；`Last-Modified` 只读 HTTP 的 IMF-fixdate（Go 的
+  `http.ParseTime` 还读 RFC 850 和 asctime 的形式）；超过 1 MiB 的请求体流式发送（fit 的客户端整体复制）。没有 akio 请求，没有新
+  依赖（akio-deflate 和 akio-crypto 已在工作区中）。决定行 202-208。
+- 留给基准任务（规则 30）：`s3` 目标每秒写入 MinIO 和 SeaweedFS 的记录数和字节数，源每秒从中读出的行数，对照 fit 的，见开发计划
+  基准表的同步一行。
+
 ### 2026-11-30：I178，同步 IX：HTTP 作为源和目标
 
 - 在新 crate `akit-sync-http`（`source.rs`、`sink.rs`、`ingest.rs`）中按 I173 的做法实现 fit 的 I171：`register`
