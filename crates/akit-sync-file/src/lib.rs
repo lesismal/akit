@@ -30,6 +30,7 @@ use std::sync::Arc;
 use akit_config::sync::{SinkModule, Source as SourceConf};
 use akit_sync::{Registry, Sink, Source};
 
+mod conntest;
 mod glob;
 mod sink;
 mod source;

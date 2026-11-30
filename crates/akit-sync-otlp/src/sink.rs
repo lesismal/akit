@@ -750,6 +750,10 @@ pub fn partial_success(content_type: &str, body: &[u8]) -> (i64, String) {
 }
 
 impl Sink for OtlpLogsSink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Exports the batch in order, a request of up to `max_request_bytes` at a time. It returns
     /// once every record is exported, or at the first one that is not, those before it exported.
     fn write(&self, ctx: &Ctx, batch: &[Arc<Record>]) -> Result<(), WriteError> {

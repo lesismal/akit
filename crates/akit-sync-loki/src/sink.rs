@@ -454,6 +454,10 @@ pub(crate) fn append_json(sts: &[Stream], es: &[Entry]) -> Vec<u8> {
 }
 
 impl Sink for LokiSink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Pushes the batch in order, a request for each run of one tenant's records up to
     /// `max_request_bytes`. It returns once every record is pushed, or at the first one that is
     /// not, those before it pushed.

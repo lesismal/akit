@@ -371,6 +371,10 @@ fn wire_config(c: &Conf, env: &dyn Fn(&str) -> Option<String>) -> Result<wire::C
 }
 
 impl Source for DorisSource {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Reads the rows past the checkpoint's, in pages, and with a cursor polls for more until
     /// `ctx` is done; without one, or in a job, it ends at the last row (fit's `Source.Run`).
     fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String> {

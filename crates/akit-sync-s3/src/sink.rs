@@ -281,6 +281,10 @@ pub fn position_token(batch: &[Arc<Record>], lo: usize, data: &[u8]) -> String {
 }
 
 impl Sink for S3Sink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Puts the batch's records as objects, in order, and returns once every one is stored
     /// (fit's `Write`). A failure past the first object is the batch's from that object's first
     /// record.

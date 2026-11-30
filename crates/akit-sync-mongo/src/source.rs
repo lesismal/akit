@@ -488,6 +488,10 @@ impl MongoSource {
 }
 
 impl Source for MongoSource {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Reads the snapshot, unless the checkpoint is past it or `snapshot` is `never`, then the
     /// change stream.
     fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String> {

@@ -19,12 +19,58 @@ done and where the work differs from the plan.
 | akio requests | A1–A24, A29, A30, A32, A33, A35–A38, A45, A48, A49, A51–A54, A57, A58, A63–A66, A75, A78, A79, A90–A94, A105, A108, A109, A111–A113, A117, A132–A135, A148, A165–A172, A180, A200, A214, A215, A220, A230–A238, A245 and A247–A249 on akio's main and pinned; A225 (an external review, L15) requested ([akio API requests](akio-api-requests.md)) |
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
-| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`), I176 (Elasticsearch and OpenSearch as a source) and I177 (ClickHouse as a sink and a source, `akit-sync-clickhouse`) done; the connectors come by fit's order, on `akit-sync-net`: I191 and I192 (Kafka and Redpanda, `akit-sync-kafka`; I192b, its change-event codecs and TiDB, planned), I193 (Redis, `akit-sync-redis`), I188-I190b (MongoDB, `akit-sync-mongo`), I202 (RabbitMQ, `akit-sync-rabbitmq`) and I206-I208 with I206b (SQL Server, `akit-sync-mssql`, its Windows and Entra ID logins too) done, and I198 (exactly once into the MySQL, PostgreSQL and SQL Server sinks, `checkpoint: sink`) done; I206b (SQL Server's Windows and Entra ID logins) planned |
+| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`), I176 (Elasticsearch and OpenSearch as a source) and I177 (ClickHouse as a sink and a source, `akit-sync-clickhouse`) done; the connectors come by fit's order, on `akit-sync-net`: I179–I187 (MySQL, MariaDB and PostgreSQL, `akit-sync-mysql` and `akit-sync-postgres`), I191 and I192 (Kafka and Redpanda, `akit-sync-kafka`), I192b (its change-event codecs and TiDB, `akit-sync-tidb`), I203 (NATS, `akit-sync-nats`), I193 (Redis, `akit-sync-redis`), I188-I190b (MongoDB, `akit-sync-mongo`), I202 (RabbitMQ, `akit-sync-rabbitmq`) and I206-I208 with I206b (SQL Server, `akit-sync-mssql`, its Windows and Entra ID logins too) done, and I198 (exactly once into the MySQL, PostgreSQL and SQL Server sinks, `checkpoint: sink`) done; I195 and I195b (the Admin API's `/sync/...`, `akit sync`, the connectors' connection tests) done |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
 | BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing), I157 (the Admin API, events, `akit bt`, metrics) and I159 (passkeys, RSS auto-download, the tracker's shared store in Redis) and I158 (the pages: their endpoints behind the console, the assistant's BitTorrent tools) done, on akio's A283–A288 since `575ab8fe` |
 
 ## Log
 
+### 2026-12-01: I195, I195b, the Admin API and `akit sync`; connection tests
+
+- fit's I188 in `akit-sync`'s `runtime/control.rs`: the runtime's controls. **Pause** holds the
+  source at its next `emit` (and a chunk reader's), what it read still written and the checkpoint
+  saved, the state `paused`; **resume** lets it go on, and starts again a pipeline that stopped or
+  was killed. **Snapshot** and **reset** remove the checkpoint and restart the pipeline (a snapshot
+  runs a job at once whatever its schedule, a reset leaves it to its schedule); **set** stops it,
+  saves the position given (compacted, a job's progress kept, its `finished` cleared) and restarts
+  it. A change that would skip or replay records needs `confirm`, else `CtlError::Confirm` with
+  what the checkpoint is. A restart stops the pipeline as a reload does, then runs it again as a
+  new `Pipe` that shares its modules, pause, counts, errors and lag (`Pipe::again`), so that its
+  loaded connectors are not loaded twice. The checkpoint is read without touching the temporary
+  files a running pipeline may be writing.
+- The status (`Status`, written as fit's JSON by `append_json`): `paused`, `error_at`, and the
+  counts since the runtime started the pipeline (records read and their bytes, acknowledged,
+  failed), the throughput over the last ten seconds, the last commit time acknowledged and its lag,
+  kept by a meter the pipeline's `emit` and mark update (two atomics a record read, one lock a mark
+  moved).
+- Connection tests: `Source::connection_test` and `Sink::connection_test` (fit's `Tester` and
+  `WarningTester` in one: warnings with a pass), run at once on threads of their own, 10 s at most;
+  `generate`, `memory` and `stdout` pass. A dry run loads the source and transforms anew (no sink),
+  reads `limit` records (10, at most 1,000), 4 MiB or what comes in `timeout` (5 s, at most 1 m) as
+  pipeline `<name>#dry-run`, and answers each record's canonical JSON with what the transforms made
+  of it; a source that does not return within 5 s of its stop is answered without and let go.
+  `parse_pipeline`, `test_pipeline` and `dry_run_pipeline` for a config not applied.
+- `akit-sync`'s `admin.rs`: fit's `/sync/...` endpoints, the same paths, bodies and statuses (404
+  for no role or pipeline, 409 for a change not confirmed, 400 and 415 for a bad request, 500 for a
+  checkpoint file that cannot be read), every answer made on akio's logical pool. `akit run` serves
+  them with its connectors' registry; `GET /node` lists the capability `sync`.
+- `akit sync status|pause|resume|snapshot|checkpoint|test|dry-run` (`sync_admin.rs`), through the
+  Admin API as `akit bt`, printing fit's tables and lines; 1 when the API refuses or a test fails, 2
+  used wrongly.
+- I195b: every connector with a test in fit answers `connection_test` (31 that had their `test`
+  already, the `mssql` source with its warnings); the Elasticsearch sink's asks the root endpoint
+  again; the `http` source passes at once; the file source lists its globs' roots and opens their
+  files (1,000 at most), the file sink opens its path for appending or makes and removes a file
+  beside it, refusing a path another sink or a directory holds.
+- Tests: fit's `control_test.go` ported (pause and resume, counts and JSON, the checkpoint controls,
+  a scheduled job's snapshot, a stopped pipeline resumed, the dry run, the connection tests, a
+  broken checkpoint); the endpoints' routes and bodies; `akit sync`'s printing; `tests/sync_admin.rs`
+  driving every endpoint through `akit run` and `akit sync`; the file connectors' tests.
+- With I198's lineages (decision 298): a checkpoint set by hand starts a lineage, and a reset or a
+  snapshot of a pipeline whose sinks keep the checkpoint leaves a file of a new lineage and no
+  position, so that the sinks' position is taken as dropped, not as a lost file's, as fit's. For a
+  benchmark task (rule 30): a pipeline's records a second before and after I195 (the meter's two atomics a record
+  and its lock a mark), on the throughput row.
 ### 2026-12-01: I198, exactly once into transactional sinks
 
 - fit's I191 in `akit-sync`: `Sink::keeps_checkpoint` and `Sink::read_checkpoint` (fit's

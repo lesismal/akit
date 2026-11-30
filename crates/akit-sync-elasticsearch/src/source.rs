@@ -1078,6 +1078,10 @@ impl ElasticsearchSource {
 }
 
 impl Source for ElasticsearchSource {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String> {
         self.read(ctx, run.from.as_deref(), run.once, &mut |r| {
             run.emit(r).map_err(stopped)

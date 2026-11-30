@@ -982,6 +982,10 @@ fn on_conflict(it: &Item) -> String {
 }
 
 impl Sink for PgSink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     fn write(&self, ctx: &Ctx, batch: &[Arc<Record>]) -> Result<(), WriteError> {
         let mut held = self.source.then(|| lock(&self.held));
         let start = Instant::now();

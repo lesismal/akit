@@ -371,6 +371,10 @@ pub(crate) fn produce_options(conf: &Conf) -> Result<ProduceOptions, String> {
 }
 
 impl Sink for KafkaSink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     fn write(&self, ctx: &Ctx, batch: &[Arc<Record>]) -> Result<(), WriteError> {
         let sticky = {
             let mut s = lock(&self.state);

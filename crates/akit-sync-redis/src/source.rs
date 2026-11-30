@@ -275,6 +275,10 @@ fn entry(e: &Reply) -> Result<(String, &[Reply]), String> {
 }
 
 impl Source for RedisSource {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     fn run(&self, ctx: &Ctx, r: &Run<'_>) -> Result<(), String> {
         let mut ids = self.start(ctx, r.from.as_deref())?;
         let count = self.conf.count().to_string();

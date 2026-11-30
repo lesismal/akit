@@ -66,6 +66,7 @@ API 默认监听 127.0.0.1:2019，也可以监听 Unix 套接字（`unix//run/ak
 | `GET /dashboard/` | 状态和配置的只读仪表盘 |
 | `GET /tokens`、`GET` 和 `POST /tokens/{成员}`、`PATCH` 和 `DELETE /tokens/{成员}/{id}` | 隧道 hub 和 LLM 角色的监听方签发的链路 token（`tunnel.hub`、`llm.hub`、`llm.node`、`llm.proxy`）：列出（带过期时间、最后使用、成员和链路）；签发（`{name, note, ttl \| expires_at}`，token 只显示一次，形如 `akitt1.<id>.<secret>`）；修改过期时间；撤销。每个修改都是对成员的一次编辑，记录到 `admin` 日志器；`akit token` 调用它们 |
 | `/bittorrent/...` | BitTorrent 角色的种子、事件和统计（[见下](#bittorrent)）；`akit bt` 调用它们 |
+| `/sync/...` | sync 角色的流水线：其状态、暂停和恢复、新的快照、检查点、连接测试和试运行（[见下](#sync)）；`akit sync` 调用它们 |
 | `/cluster/...` | 集群管理端（`admin.cluster`）上的成员、状态、分组、漂移、差异、序列、证书、日志和发布，以名为 `Admin API` 的集群范围管理员身份行事（[集群指南](cluster.zh-CN.md#akit-cluster)）；`akit cluster` 调用它们；不管理成员的 akit 回答 404 |
 
 带 `If-Match: <etag>` 的修改，若配置在读取之后已被改变，则以 412 拒绝，这样两个客户端不会互相覆盖。带 `?dry_run=1` 时，修改
@@ -162,6 +163,32 @@ akit bt rm -c akit.json -delete-data ubuntu
 tracker 带有其 announce 状态，并给出按来源的 peer 和 web seed 的状态；重新校验原地检查每个分片，种子保留其位置、计数和暂停状态（akio 的 A288）。
 `akit bt rss`（fit 的 `fit bt rss`）列出订阅源和规则、见过的条目，立即轮询订阅源，并开启、关闭订阅源或规则（`-rule`）
 或恢复为配置。
+
+## Sync
+
+`sync` 运行时，API 在 `/sync/` 下提供其流水线（fit 的 I188，路径和请求体相同），在 akio 的逻辑池上处理：会重启流水线的
+控制会等它写完所持有的记录。
+
+| 端点 | 作用 |
+| --- | --- |
+| `GET /sync/pipelines`、`GET /sync/pipelines/{name}` | 每条流水线的状态 `{pipelines}`，或其中一条的：状态（暂停时为 `paused`）、检查点、队列及其上限、启动以来读取、确认和失败的记录数、最近十秒的吞吐、从记录提交时间到其确认的延迟、源报告的落后其服务器的程度，以及错误数和最后一个错误 |
+| `POST /sync/pipelines/{name}` | `{"action": "pause"}` 挂起其源（已读取的仍会写入，检查点照常保存）；`"resume"` 让它继续，并重新启动因错误停止的流水线；`{"action": "snapshot", "confirm": true}` 删除其检查点，立即从源的起点运行 |
+| `GET`、`PUT`、`DELETE /sync/pipelines/{name}/checkpoint` | 检查点文件 `{"checkpoint"}`；设置它，`{"position", "confirm"}`，流水线从该处重启；重置它，`?confirm=1`，源从其参数所说的位置开始 |
+| `POST /sync/pipelines/{name}/test` | 测试每个连接器的连接，按它连接服务器的方式，不写入任何东西：`{ok, results: [{part, module, tested, ok, error, warnings, took_ms}]}` |
+| `POST /sync/pipelines/{name}/dry-run` | 读取最初的若干记录并经过其变换，不写入、不保存位置：`{"limit"`（10，最多 1,000），`"timeout"`（5s，最多 1m），`"from": "checkpoint" \| "start"}` |
+| `POST /sync/test`、`POST /sync/dry-run` | 对一条未应用的流水线配置 `{"pipeline": {...}}` 做同样的事，不需要角色在运行；试运行从源的起点读取 |
+
+会跳过或重放记录的检查点变更（另一个位置，或有检查点时的重置或快照）除非带上 `confirm`，否则回答 409，并给出检查点当前的内容。
+暂停属于运行时而非配置：它在流水线重启和不改变它的重载之后依然有效，但改变它的重载或 akit 重新启动后不再有效。角色未运行的流水线
+回答 404；检查点文件无法读取的，回答 500。`akit sync` 调用这些端点：
+
+```sh
+akit sync status -c akit.json            # 每条流水线一行；akit sync status orders 显示一条的全部
+akit sync pause -c akit.json orders      # 然后：akit sync resume -c akit.json orders
+akit sync checkpoint -c akit.json -set '{"file": "binlog.000042", "pos": 4}' -confirm orders
+akit sync test -c akit.json orders       # 有测试失败时退出码为 1
+akit sync dry-run -c akit.json -limit 5 -from-start orders
+```
 
 ## 指标和追踪
 

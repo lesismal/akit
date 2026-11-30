@@ -538,6 +538,10 @@ impl S3Source {
 }
 
 impl Source for S3Source {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Reads the objects past the checkpoint, the one it is inside first, and, in a stream,
     /// lists again every `poll_interval` for more (fit's `Source.Run`).
     fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String> {

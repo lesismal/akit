@@ -409,6 +409,15 @@ pub trait Source: Send + Sync {
     /// pipeline's checkpoint thread, while the source runs, and must not block. Nothing by
     /// default.
     fn confirm(&self, _position: &str) {}
+
+    /// Checks that the source reaches what it reads, as a database's connector connects and
+    /// authenticates, without reading records (I195, fit's `Tester` and `WarningTester`): `Ok`
+    /// with what it found that passes but loses data, as warnings. It may be called while the
+    /// source runs, on a thread of the Admin API's, and returns once `ctx` is done. `None`, the
+    /// default, is a source with no test: a dry run reads from it instead.
+    fn connection_test(&self, _ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        None
+    }
 }
 
 /// The most chunks a snapshot may be split into (fit's `MaxChunks`).
@@ -589,6 +598,15 @@ pub trait Sink: Send + Sync {
     ) -> Result<Option<(String, String)>, String> {
         let _ = (ctx, pipeline, lineage);
         Ok(None)
+    }
+
+    /// Checks that the sink reaches what it writes, as a database's connector connects and
+    /// authenticates, writing no record (I195, fit's `Tester` and `WarningTester`): `Ok` with
+    /// what it found that passes but loses data, as warnings. It may be called while the sink
+    /// writes, on a thread of the Admin API's, and returns once `ctx` is done. `None`, the
+    /// default, is a sink with no test.
+    fn connection_test(&self, _ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        None
     }
 }
 

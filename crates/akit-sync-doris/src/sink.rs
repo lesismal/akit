@@ -697,6 +697,10 @@ fn status_error(what: &str, resp: &Response) -> String {
 }
 
 impl Sink for DorisSink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Loads the batch in order, each run of records for one table a load with a label from
     /// its positions (fit's `Sink.Write`). It returns `Ok` once every record is loaded, or an
     /// error at the first one that is not: those before it are loaded.

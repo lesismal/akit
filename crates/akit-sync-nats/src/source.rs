@@ -786,6 +786,10 @@ impl NatsSource {
 }
 
 impl Source for NatsSource {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Reads the stream from its consumer, or the subjects, until `ctx` is done, or, in a job,
     /// until the stream's last message as it was when the job started.
     fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String> {

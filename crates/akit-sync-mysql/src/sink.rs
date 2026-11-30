@@ -311,6 +311,10 @@ impl MysqlSink {
 }
 
 impl Sink for MysqlSink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     fn write(&self, ctx: &Ctx, batch: &[Arc<Record>]) -> Result<(), WriteError> {
         let mut w = lock(&self.idle).pop().unwrap_or_default();
         let ck = lock(&self.ck).clone();

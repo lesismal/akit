@@ -205,6 +205,11 @@ fn position_n(p: &str) -> Result<u64, String> {
 }
 
 impl Source for Generate {
+    /// Passes at once: generate reads nothing from anywhere (fit's `Test`, I195).
+    fn connection_test(&self, _ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(Ok(Vec::new()))
+    }
+
     fn chunker(&self) -> Option<&dyn Chunker> {
         Some(self)
     }
@@ -375,6 +380,11 @@ impl Memory {
 }
 
 impl Sink for Memory {
+    /// Passes at once: the store is in memory (fit's `Test`, I195).
+    fn connection_test(&self, _ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(Ok(Vec::new()))
+    }
+
     fn write(&self, ctx: &Ctx, batch: &[Arc<Record>]) -> Result<(), WriteError> {
         self.store.write(ctx, batch, self.max_records)
     }
@@ -403,6 +413,11 @@ pub fn set_stdout(w: Option<Box<dyn Write + Send>>) {
 pub struct Stdout;
 
 impl Sink for Stdout {
+    /// Passes at once: standard output is always there (fit's `Test`, I195).
+    fn connection_test(&self, _ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(Ok(Vec::new()))
+    }
+
     fn write(&self, _ctx: &Ctx, batch: &[Arc<Record>]) -> Result<(), WriteError> {
         let mut buf = String::new();
         for r in batch {

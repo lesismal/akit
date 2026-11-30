@@ -31,7 +31,7 @@ use crate::connector::{
 use crate::job::{ChunkRun, Progress, count_ranges, done_of, eta, lane_of};
 use crate::record::{Op, Record};
 use crate::runtime::Pipe;
-use crate::value::{Field, Value};
+use crate::value::{Field, Time, Value};
 
 /// Where a crash hook may kill a pipeline (fit's `Point`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -90,6 +90,8 @@ struct Entry {
     /// A position-only record ([`Run::emit_position`](crate::Run::emit_position)), which counts
     /// as none.
     pos_only: bool,
+    /// The record's commit time, for the status's lag (I195).
+    commit: Option<Time>,
 }
 
 /// A record a sink is to write, and the number of the source record it came from.
@@ -366,6 +368,14 @@ impl RunState {
         let size64 = u64::try_from(size).unwrap_or(u64::MAX);
         let (lim_records, lim_bytes) = (self.p.cfg.records(), self.p.cfg.bytes());
         let mut s = self.state();
+        // A pause holds the source here (I195, fit's `held`): what it read is still written.
+        // A resume wakes this wait under the state's lock ([`RunState::wake_paused`]).
+        while self.p.ctl.paused() {
+            if self.src_ctx.is_done() {
+                return Err(Stopped);
+            }
+            s = self.space.wait(s).unwrap_or_else(PoisonError::into_inner);
+        }
         while s.in_records > 0
             && (s.in_records.saturating_add(1) > lim_records
                 || s.in_bytes.saturating_add(size64) > lim_bytes)
@@ -391,9 +401,11 @@ impl RunState {
             boundary: rec.boundary(),
             failed: false,
             pos_only: rec.pos_only,
+            commit: rec.commit_time,
         });
         if !rec.pos_only {
             s.read = s.read.saturating_add(1);
+            self.p.ctl.meter.read(size64);
         }
         s.in_records = s.in_records.saturating_add(1);
         s.in_bytes = s.in_bytes.saturating_add(size64);
@@ -437,6 +449,7 @@ impl RunState {
     /// the mark to the last of them that ends a transaction.
     fn advance(&self, s: &mut State) {
         let mut freed = false;
+        let (mut n, mut failed, mut commit) = (0u64, 0u64, None);
         while s.pending.front().is_some_and(|e| e.left == Some(0)) {
             let Some(e) = s.pending.pop_front() else {
                 break;
@@ -463,8 +476,13 @@ impl RunState {
                 continue;
             }
             s.done = s.done.saturating_add(1);
+            n = n.saturating_add(1);
             if e.failed {
                 s.failed = s.failed.saturating_add(1);
+                failed = failed.saturating_add(1);
+            }
+            if e.commit.is_some() {
+                commit = e.commit;
             }
             if e.boundary && e.pos.is_some() {
                 s.acked.clone_from(&e.pos);
@@ -478,6 +496,16 @@ impl RunState {
         if freed {
             self.space.notify_all();
         }
+        if n > 0 {
+            self.p.ctl.meter.passed(n, failed, commit);
+        }
+    }
+
+    /// Wakes the source's emit a pause holds, under the state's lock so that the wake is not
+    /// lost (I195).
+    pub(crate) fn wake_paused(&self) {
+        let _g = self.state();
+        self.space.notify_all();
     }
 
     /// Records that a sink wrote `items`.

@@ -432,6 +432,10 @@ fn anchor(recs: &[Arc<Record>], i: usize) -> Option<String> {
 }
 
 impl Sink for ClickHouseSink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Writes the batch in order (fit's `Sink.Write`): each run of records for one table an
     /// `INSERT`, with a deduplication token from its first and last positions, and each run of
     /// lightweight deletes a `DELETE`. It returns `Ok` once every record is written, or an

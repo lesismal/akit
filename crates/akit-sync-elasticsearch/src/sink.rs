@@ -622,6 +622,13 @@ fn with_later(items: &mut [Item], retry: &[usize], sent: &[usize]) -> Vec<usize>
 }
 
 impl Sink for ElasticsearchSink {
+    /// The connection's test (fit's `Sink.Test`, I195b): the root endpoint asked again, so that
+    /// the cluster answers, the credentials are taken and it is Elasticsearch or OpenSearch.
+    /// Whether it may write the indices is not known without writing.
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.conn.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Sends the batch's records in `_bulk` requests, in order (fit's `Sink.Write`). An item the
     /// cluster refuses for being busy (429) or failing (5xx) is sent again with a backoff,
     /// taking with it the later items of the same document so that they land after it: a 429

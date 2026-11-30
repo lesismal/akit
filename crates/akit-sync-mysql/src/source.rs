@@ -481,6 +481,10 @@ pub(crate) fn binlog_status(c: &mut dyn SrcConn, srv: Server) -> Result<Position
 }
 
 impl Source for MysqlSource {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Reads the snapshot, when the checkpoint is inside one or `snapshot` says so, then the
     /// binlog from the checkpoint, from the snapshot's start, or from now.
     fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String> {

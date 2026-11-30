@@ -52,20 +52,23 @@ const FLAGS: &[Spec] = &[
     },
 ];
 
-/// `akit sync <command>`.
+/// `akit sync <command>`: `run` here, the others through the Admin API ([`crate::cli::sync_admin`]).
 pub(crate) fn sync(args: &[String]) -> ExitCode {
+    let all = crate::cli::sync_admin::USAGE;
     let Some((cmd, rest)) = args.split_first() else {
-        eprint!("{USAGE}");
+        eprint!("{all}");
         return ExitCode::from(2);
     };
     match cmd.as_str() {
         "run" => run(rest),
+        // The pipelines of a running akit, through its Admin API (I195).
+        c if crate::cli::sync_admin::COMMANDS.contains(&c) => crate::cli::sync_admin::run(c, rest),
         "-h" | "-help" | "--help" | "help" => {
-            print!("{USAGE}");
+            print!("{all}");
             ExitCode::SUCCESS
         }
         other => {
-            eprint!("akit sync: unknown command {other:?}\n\n{USAGE}");
+            eprint!("akit sync: unknown command {other:?}\n\n{all}");
             ExitCode::from(2)
         }
     }

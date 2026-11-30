@@ -368,6 +368,10 @@ impl RedisSink {
 }
 
 impl Sink for RedisSink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     fn write(&self, ctx: &Ctx, batch: &[Arc<Record>]) -> Result<(), WriteError> {
         let items: Vec<Item> = batch.iter().map(|r| self.build(r)).collect();
         let max = self.conf.max_pipeline();

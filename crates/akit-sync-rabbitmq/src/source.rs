@@ -459,6 +459,10 @@ impl Drop for RabbitSource {
 }
 
 impl Source for RabbitSource {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Consumes the queues and streams until `ctx` ends or the connection is lost, or, in a job,
     /// until none has had a message for `idle_end`, every record acknowledged.
     fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String> {

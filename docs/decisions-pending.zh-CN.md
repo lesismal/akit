@@ -275,3 +275,11 @@
 | 298 | 2026-12-01 | akit，I198，重置和手动设置位置 | fit 的重置（留下没有位置的文件，使它不被当作丢失的文件）和手动设置位置会开始新的 lineage；akit 在 Admin API（I195）之前两者都没有，随它一起提供 | — |
 | 299 | 2026-12-01 | akit，I198，每个流的 lineage | 每个流的检查点在首次启动时获得 lineage，并在运行前保存（fit 的 `mintLineage`）：新流水线的文件在第一条记录之前就存在，没有位置；有位置而没有 lineage 的文件保持没有 | 只在有目标保存检查点时生成 lineage |
 | 300 | 2026-12-01 | akit，I198，`Record::lineage` | 分发线程把记录交给目标时，与流水线名一起设置本次运行的 lineage；http 目标的幂等键和 doris 的 label 与 fit 一样加入它（没有 lineage 的记录保持原来的键和 label）；`Record::set_lineage` 供目标的测试使用 | fit 的 `Record.run` 指针 |
+| 301 | 2026-12-01 | akit，I195，端点如何找到运行时 | akit-sync 的 `admin` 模块中的 `/sync/...` 端点在运行中的角色里，把 sync 角色的句柄当作运行时找到（`Role::api`，与 BitTorrent 的端点相同）；提交到 `/sync/test` 和 `/sync/dry-run` 的流水线配置用运行中角色的注册表加载，角色未运行时用 akit 的连接器，在监听器的引擎上 | fit 的 `Register(engine, rt)` 和 `Lookup` |
+| 302 | 2026-12-01 | akit，I195，控制的重启 | 会重启流水线的控制像重载那样停止它，再以一个共享已加载模块、暂停状态、计数、错误和延迟的新 `Pipe`（`Pipe::again`）运行；期间持有运行时的锁，与 fit 的 `rt.mu` 相同，因此查看状态会等待重启，最多停止超时那么久 | fit 的单个 pipe，重新创建其通道 |
+| 303 | 2026-12-01 | akit，I195，暂停 | 暂停在 `emit` 中、在运行的状态锁下、于其自身的条件变量上挂起源，因此恢复时无需通道即可唤醒它；被挂起的 emit 不计为等待空间，不会让目标写出未满的批 | — |
+| 304 | 2026-12-01 | akit，I195，连接测试 | 在 `Source` 和 `Sink` 上各一个方法 `connection_test`：`None` 表示没有测试，`Some(Ok(warnings))` 表示通过，代替 fit 在 Go 中通过类型断言找到的 `Tester` 和 `WarningTester`；测试各在自己的作用域线程上运行，其上下文在 10 s 时取消 | 两个 trait |
+| 305 | 2026-12-01 | akit，I195，显示的检查点 | `GET .../checkpoint` 回答文件本身压缩后的 JSON，对 fit 和 akit 写的文件，这就是 fit 的 `Checkpoint`；控制读取文件时不删除崩溃留下的临时文件，因为运行中的流水线可能正在写它们 | fit 重新序列化的结构体 |
+| 306 | 2026-12-01 | akit，I195，状态中的数字 | 状态中的计数是运行时启动该流水线以来的，在控制的重启之后延续；`Status` 因两个浮点字段（`throughput`、`lag_seconds`）不再实现 `Eq`，按 Go 的 `encoding/json` 写 float64 的方式输出 | — |
+| 307 | 2026-12-01 | akit，I195，`/node` | 不论角色是否运行，`GET /node` 都列出能力 `sync`，与 fit 相同：角色未运行时端点回答 404 | 只在角色运行时列出 |
+| 308 | 2026-12-01 | akit，I195b，文件目标的测试 | 目标的测试在其路径旁创建并删除的文件名为 `.<name>.akit-test-<pid><n>`（fit 的 `.<name>.fit-test-*`，按决定 037 用 akit 的名字）；fit 未测试的 PostgreSQL 目标保留它已有的测试 | — |

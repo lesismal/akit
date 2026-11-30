@@ -1189,3 +1189,56 @@ fn stops_when_told() {
     assert_eq!(stop.stop().unwrap_err(), "context canceled");
     assert_eq!(s.open_files(), 0);
 }
+
+/// fit's `conntest_test.go` (I195b): the source's test lists the globs' roots and opens their
+/// files; the sink's opens its file or makes one beside it, and refuses a path another sink or a
+/// directory holds.
+#[test]
+fn connection_tests() {
+    let d = TempDir::new();
+    let ctx = Ctx::new();
+    // The source: a root that is not there fails; a glob matching nothing passes.
+    let s = source(&format!(r#"{{"paths": [{:?}]}}"#, d.join("none/*.log")));
+    assert!(s.test(&ctx).unwrap_err().contains("none"));
+    let s = source(&format!(r#"{{"paths": [{:?}]}}"#, d.join("*.log")));
+    s.test(&ctx).unwrap();
+    append(&d.join("a.log"), "x\n");
+    s.test(&ctx).unwrap();
+    fs::create_dir_all(d.join("dir.log")).unwrap();
+    s.test(&ctx).unwrap();
+    assert!(s.connection_test(&ctx).unwrap().is_ok());
+
+    // The sink: none there, a file is made and removed beside it; one there opens.
+    let files = Files::default();
+    let k = sink(&files, &format!(r#"{{"path": {:?}}}"#, d.join("out.log")));
+    k.test(&ctx).unwrap();
+    assert!(!fs::exists(d.join("out.log")).unwrap());
+    let left: Vec<_> = fs::read_dir(&d.0)
+        .unwrap()
+        .flatten()
+        .map(|e| e.file_name())
+        .collect();
+    assert!(
+        !left
+            .iter()
+            .any(|n| n.to_string_lossy().contains("akit-test")),
+        "{left:?}"
+    );
+    append(&d.join("out.log"), "");
+    k.test(&ctx).unwrap();
+    // A directory in its place, or a directory that is not there, fails.
+    let k = sink(&files, &format!(r#"{{"path": {:?}}}"#, d.join("dir.log")));
+    assert!(k.test(&ctx).unwrap_err().contains("not a regular file"));
+    let k = sink(
+        &files,
+        &format!(r#"{{"path": {:?}}}"#, d.join("none/out.log")),
+    );
+    assert!(k.test(&ctx).unwrap_err().contains("takes no new file"));
+    // Another sink writing the path fails it.
+    let a = sink(&files, &format!(r#"{{"path": {:?}}}"#, d.join("w.log")));
+    let b = sink(&files, &format!(r#"{{"path": {:?}}}"#, d.join("w.log")));
+    a.write(&ctx, &[Arc::new(Record::default())]).unwrap();
+    a.test(&ctx).unwrap();
+    assert!(b.test(&ctx).unwrap_err().contains("another sync file sink"));
+    assert!(b.connection_test(&ctx).unwrap().is_err());
+}

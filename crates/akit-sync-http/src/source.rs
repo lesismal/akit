@@ -629,6 +629,12 @@ impl HttpSource {
 }
 
 impl Source for HttpSource {
+    /// Passes at once (fit's `Source.Test`, I195b): it reaches nothing, its clients reach akit;
+    /// whether it takes requests is the pipeline's state, not a connection.
+    fn connection_test(&self, _ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(Ok(Vec::new()))
+    }
+
     /// Registers the source under its pipeline, and reads the bodies offered to it into records
     /// until `ctx` is done. It never ends by itself, in a job (mode `once`) too.
     fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String> {

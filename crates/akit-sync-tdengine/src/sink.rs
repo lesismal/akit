@@ -310,6 +310,10 @@ impl TdengineSink {
 }
 
 impl Sink for TdengineSink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Writes the batch's rows in requests of at most `max_request_bytes`, in order (fit's
     /// `Write`). A record that cannot be a row, or that the server refuses, fails for good at its
     /// index, those before it written.

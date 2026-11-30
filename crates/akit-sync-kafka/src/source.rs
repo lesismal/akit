@@ -464,6 +464,10 @@ fn read_position(from: &str) -> Result<BTreeMap<String, BTreeMap<String, i64>>, 
 }
 
 impl Source for KafkaSource {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String> {
         let from = match &run.from {
             Some(f) => read_position(f)?,

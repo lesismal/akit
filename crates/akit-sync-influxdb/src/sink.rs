@@ -303,6 +303,10 @@ fn has_buckets(body: &[u8]) -> bool {
 }
 
 impl Sink for InfluxSink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Writes the batch's points in requests of at most `max_request_bytes`, in order (fit's
     /// `Write`). A record that cannot be a point, or that the server refuses, fails for good at
     /// its index, those before it written.

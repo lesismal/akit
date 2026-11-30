@@ -413,6 +413,10 @@ impl QdrantSink {
 }
 
 impl Sink for QdrantSink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Writes the batch: each ID's last record, upserts and deletes, in requests of at most
     /// `max_request_bytes` per collection. A record that cannot be a point, or that Qdrant
     /// refuses, fails for good at its index, those before it written.

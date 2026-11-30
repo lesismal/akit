@@ -508,6 +508,10 @@ impl MilvusSink {
 }
 
 impl Sink for MilvusSink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Writes the batch: each key's last record, upserts and deletes, in requests of at most
     /// `max_request_bytes` per collection. A record that cannot be an entity, or that Milvus
     /// refuses, fails for good at its index, those before it written.

@@ -47,7 +47,36 @@ impl std::fmt::Debug for FileSink {
     }
 }
 
+/// The sink that writes `path`, by its id, if one does.
+pub(crate) fn path_owner(path: &str) -> Option<u64> {
+    lock(paths()).get(path).copied()
+}
+
 impl FileSink {
+    /// The path it writes.
+    pub(crate) fn path(&self) -> &str {
+        &self.path
+    }
+
+    pub(crate) fn id(&self) -> u64 {
+        self.id
+    }
+
+    /// It has its file open.
+    pub(crate) fn is_open(&self) -> bool {
+        lock(&self.file).is_some()
+    }
+
+    /// One of akit's log files is its path.
+    pub(crate) fn writes_log(&self) -> bool {
+        self.files.get(&self.path).is_some()
+    }
+
+    /// `rotate` makes new files beside it.
+    pub(crate) fn rotates(&self) -> bool {
+        self.rotation.is_some()
+    }
+
     /// The sink its params `c` set, writing through the process's log files; the file opens at
     /// the first write, so that `akit validate` opens none.
     ///
@@ -139,6 +168,10 @@ impl FileSink {
 }
 
 impl Sink for FileSink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     fn write(&self, _ctx: &Ctx, batch: &[Arc<Record>]) -> Result<(), WriteError> {
         let mut g = lock(&self.file);
         let f = self.open(&mut g).map_err(WriteError::whole)?;

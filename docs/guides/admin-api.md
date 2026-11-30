@@ -73,6 +73,7 @@ What it serves:
 | `GET /dashboard/` | a read-only dashboard of the status and the config |
 | `GET /tokens`, `GET` and `POST /tokens/{member}`, `PATCH` and `DELETE /tokens/{member}/{id}` | the link tokens the tunnel's hub and the LLM roles' listeners issue (`tunnel.hub`, `llm.hub`, `llm.node`, `llm.proxy`): listed with their expiry, last use, members and links; issued (`{name, note, ttl \| expires_at}`, the token shown once, `akitt1.<id>.<secret>`); their expiry changed; revoked. Each change is an edit of the member, logged to the `admin` logger; `akit token` calls them |
 | `/bittorrent/...` | the BitTorrent roles' torrents, events and statistics ([below](#bittorrent)); `akit bt` calls them |
+| `/sync/...` | the sync role's pipelines: their state, pause and resume, a new snapshot, the checkpoint, connection tests and dry runs ([below](#sync)); `akit sync` calls them |
 | `/cluster/...` | on a cluster manager (`admin.cluster`), its members, states, groups, drift, diffs, series, certificates, logs and rollouts, acting as a cluster-wide admin named `Admin API` ([the cluster guide](cluster.md#akit-cluster)); `akit cluster` calls them; 404 on an akit that manages no members |
 
 A change sent with `If-Match: <etag>` is refused with 412 if the config changed since it was read,
@@ -184,6 +185,36 @@ file, 1 to 4 are normal, 5 to 7 come first). A torrent's trackers come with
 the state of their announces, its peers by source and its web seeds' state, and a recheck checks
 every piece in place, the torrent keeping its place, counters and pause (akio's A288). `akit bt rss` (fit's `fit bt rss`) lists the feeds and the rules, the items seen,
 polls a feed and turns a feed or a rule (`-rule`) on, off or back to the config.
+
+## Sync
+
+With `sync` running, the API serves its pipelines below `/sync/` (fit's I188, the same paths and
+bodies), on akio's logical pool: a control that restarts a pipeline waits for it to write what it
+holds.
+
+| Endpoint | What |
+| --- | --- |
+| `GET /sync/pipelines`, `GET /sync/pipelines/{name}` | every pipeline's state, `{pipelines}`, or one's: its state (`paused` while held), checkpoint, queue against its bounds, records read, acknowledged and failed since it started, throughput over the last ten seconds, the lag from a record's commit time to its acknowledgement, how far behind its server a source says it is, and its errors with the last |
+| `POST /sync/pipelines/{name}` | `{"action": "pause"}` holds its source (what it read is still written and its checkpoint saved); `"resume"` lets it go on, and starts again one that stopped on an error; `{"action": "snapshot", "confirm": true}` removes its checkpoint and runs it at once from its source's start |
+| `GET`, `PUT`, `DELETE /sync/pipelines/{name}/checkpoint` | the checkpoint file, `{"checkpoint"}`; set it, `{"position", "confirm"}`, the pipeline restarted from it; reset it, `?confirm=1`, the source starting where its params say |
+| `POST /sync/pipelines/{name}/test` | each connector's connection tested, as it reaches its server, writing nothing: `{ok, results: [{part, module, tested, ok, error, warnings, took_ms}]}` |
+| `POST /sync/pipelines/{name}/dry-run` | its first records read through its transforms, writing nothing and saving no position: `{"limit"` (10, at most 1,000), `"timeout"` (5s, at most 1m), `"from": "checkpoint" \| "start"}` |
+| `POST /sync/test`, `POST /sync/dry-run` | the same for a pipeline's config not applied, `{"pipeline": {...}}`, which needs no running role; a dry run reads it from its source's start |
+
+A change of the checkpoint that would skip or replay records (another position, a reset or a
+snapshot while there is a checkpoint) is answered 409, with what the checkpoint is, unless it says
+`confirm`. A pause is the runtime's, not the config's: it holds across the pipeline's restarts and
+reloads that leave it as it is, not across one that changes it or akit starting again. A pipeline
+the role does not run is 404; one whose checkpoint file cannot be read, 500. `akit sync` calls these
+endpoints:
+
+```sh
+akit sync status -c akit.json            # every pipeline, a line each; akit sync status orders, one in full
+akit sync pause -c akit.json orders      # then: akit sync resume -c akit.json orders
+akit sync checkpoint -c akit.json -set '{"file": "binlog.000042", "pos": 4}' -confirm orders
+akit sync test -c akit.json orders       # exits 1 when a test failed
+akit sync dry-run -c akit.json -limit 5 -from-start orders
+```
 
 ## Metrics and tracing
 

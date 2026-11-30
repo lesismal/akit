@@ -1117,6 +1117,7 @@ fn role() {
     engine.wait();
 }
 
+mod control;
 mod job;
 mod positiononly;
 mod savestart;

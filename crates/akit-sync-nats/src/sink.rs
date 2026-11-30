@@ -179,6 +179,10 @@ impl NatsSink {
 }
 
 impl Sink for NatsSink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Publishes the batch, and returns once the stream has acknowledged each message, or, in
     /// core, the server has read them.
     fn write(&self, ctx: &Ctx, batch: &[Arc<Record>]) -> Result<(), WriteError> {

@@ -50,6 +50,7 @@ pub(crate) mod flags;
 mod hash_password;
 mod media_token;
 mod store_cli;
+mod sync_admin;
 mod sync_cli;
 mod token;
 
@@ -1573,6 +1574,13 @@ fn run(args: &[String]) -> ExitCode {
                 .endpoints
                 .push(akit_bittorrent::admin::endpoint(roles.apis()));
             api_opts.streamed.push(akit_bittorrent::admin::PREFIX);
+            // The sync role's pipelines, /sync/... (I195): a pipeline's config posted to
+            // /sync/test and /sync/dry-run is loaded with akit's connectors, on the listeners'
+            // engine, when the role does not run.
+            api_opts.endpoints.push(akit_sync::admin::endpoint(
+                roles.apis(),
+                crate::sync_registry().engine(Arc::clone(&engine)),
+            ));
             // A media library's uploads stream their bodies in, the reads held while each piece
             // is written (I149); its other endpoints read theirs themselves.
             api_opts.streamed.push(akit_media::library::admin::PREFIX);

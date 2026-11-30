@@ -31,6 +31,13 @@ use crate::pipeline::{MarkState, Outcome, Point, QueueStatus, RunState};
 use crate::testconn::{Generate, Memory, Stdout};
 use crate::value::Time;
 
+mod control;
+pub use control::{
+    CtlError, DEFAULT_DRY_RUN_RECORDS, DEFAULT_DRY_RUN_TIMEOUT, DryRun, DryRunOptions,
+    DryRunRecord, MAX_DRY_RUN_BYTES, MAX_DRY_RUN_RECORDS, MAX_DRY_RUN_TIMEOUT, TEST_TIMEOUT,
+    TestResult, dry_run_pipeline, parse_pipeline, passed, test_pipeline,
+};
+
 /// A crash hook, for tests: asked at each [`Point`] of each pipeline, by its name; true kills
 /// the pipeline there, as `kill -9` would: it writes and saves nothing more, its checkpoint
 /// included, and is not restarted.
@@ -85,8 +92,14 @@ fn no_module(name: &str, ns: &str) -> String {
     format!("no module {name:?} in {ns}")
 }
 
-/// Loads `p`'s modules, `at` its path in the config.
-fn load(p: &Pipeline, reg: &Registry, at: &str) -> Result<Modules, Vec<(String, String)>> {
+/// Loads `p`'s modules, `at` its path in the config; its sinks only when `with_sinks` (a dry
+/// run loads none).
+fn load(
+    p: &Pipeline,
+    reg: &Registry,
+    at: &str,
+    with_sinks: bool,
+) -> Result<Modules, Vec<(String, String)>> {
     let mut errs: Vec<(String, String)> = Vec::new();
     let source: Option<Arc<dyn Source>> = match &p.source {
         SourceRef::Generate(g) => Some(Arc::new(Generate::of(g))),
@@ -156,15 +169,18 @@ fn load(p: &Pipeline, reg: &Registry, at: &str) -> Result<Modules, Vec<(String, 
         }
     };
     let mut sinks = Vec::new();
-    for (i, s) in p.sinks.iter().enumerate() {
-        if let Some(k) = sink(&s.sink, format!("{at}.sinks[{i}].sink")) {
-            sinks.push(k);
+    let mut dead_letter = None;
+    if with_sinks {
+        for (i, s) in p.sinks.iter().enumerate() {
+            if let Some(k) = sink(&s.sink, format!("{at}.sinks[{i}].sink")) {
+                sinks.push(k);
+            }
         }
+        dead_letter = p
+            .dead_letter
+            .as_ref()
+            .and_then(|d| sink(&d.sink, format!("{at}.dead_letter.sink")));
     }
-    let dead_letter = p
-        .dead_letter
-        .as_ref()
-        .and_then(|d| sink(&d.sink, format!("{at}.dead_letter.sink")));
     // A job's schedule, in its zone, loaded here, on the control plane: it reads files.
     let schedule = match p.schedule() {
         Ok(None) => None,
@@ -205,7 +221,7 @@ pub fn check(s: Option<&SyncConfig>, reg: &Registry) -> Result<(), Errors> {
     let Some(s) = s else { return Ok(()) };
     let mut errs = Vec::new();
     for (i, p) in s.pipelines.iter().enumerate() {
-        if let Err(e) = load(p, reg, &format!("sync.pipelines[{i}]")) {
+        if let Err(e) = load(p, reg, &format!("sync.pipelines[{i}]"), true) {
             errs.extend(e.into_iter().map(|(path, msg)| Error {
                 file: None,
                 path,
@@ -222,19 +238,25 @@ pub fn check(s: Option<&SyncConfig>, reg: &Registry) -> Result<(), Errors> {
     }
 }
 
-/// A pipeline's state, as the role's status shows it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A pipeline's state, as the role's status shows it, and the Admin API's `GET
+/// /sync/pipelines` (I195, fit's I188): [`append_json`](Status::append_json) writes it as fit's.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Status {
     /// The pipeline's name.
     pub name: String,
-    /// `starting`, `running`, `retrying` (its source failed, or its checkpoint cannot be read,
+    /// `starting`, `running`, `paused` (running, its source held by
+    /// [`Runtime::pause`]), `retrying` (its source failed, or its checkpoint cannot be read,
     /// and it starts again after a backoff), `finished` (its source ended, all written),
     /// `stopped` (on_error stop, a dead letter not written, or a source failing past
     /// `source_attempts`), `scheduled` (a job waiting for its schedule's next time) or `killed`
     /// (by a crash hook).
     pub state: &'static str,
+    /// [`Runtime::pause`] holds its source, whatever the state.
+    pub paused: bool,
     /// The last error, if any.
     pub error: Option<String>,
+    /// When the last error came.
+    pub error_at: Option<Time>,
     /// The errors since the pipeline started: failed writes (each attempt), records a transform
     /// failed, dead letters not written, the source's failures.
     pub errors: u64,
@@ -253,12 +275,29 @@ pub struct Status {
     /// How far behind its server's head the source last said it is
     /// ([`Run::report_lag`](crate::Run::report_lag)); `None` until it says (fit's `source_lag`).
     pub source_lag: Option<SourceLag>,
+    /// The source's records read since the runtime started the pipeline; records read again
+    /// after a restart count again.
+    pub read: u64,
+    /// Their bytes, as the queue reckons them.
+    pub read_bytes: u64,
+    /// The records every sink acknowledged, those on_error took among them.
+    pub acknowledged: u64,
+    /// The records on_error took.
+    pub failed: u64,
+    /// The records acknowledged a second, over the last ten seconds.
+    pub throughput: f64,
+    /// The commit time of the last record acknowledged that has one; `None` when the records
+    /// carry none.
+    pub last_commit: Option<Time>,
+    /// How long after its commit time that record was acknowledged, in seconds.
+    pub lag_seconds: f64,
 }
 
 #[derive(Default)]
 struct PipeStatus {
     state: &'static str,
     error: Option<String>,
+    error_at: Option<Time>,
     errors: u64,
     saved: Option<String>,
     /// The run under way; it holds the pipe, so it is let go once it ends.
@@ -289,7 +328,8 @@ pub(crate) struct Pipe {
     pub(crate) cfg: Pipeline,
     dir: String,
     pub(crate) opts: Options,
-    pub(crate) modules: Modules,
+    /// Shared with the pipe a control restarts it as ([`Pipe::again`]).
+    pub(crate) modules: Arc<Modules>,
     pub(crate) store: Mutex<Store>,
     /// Done once the pipeline is to stop.
     pub(crate) stopping: Ctx,
@@ -305,6 +345,11 @@ pub(crate) struct Pipe {
     one_run: bool,
     /// The source's last [`SourceLag`], kept across its runs (fit's `meter.lag`).
     lag: Mutex<Option<SourceLag>>,
+    /// A control's restart (I195, fit's `force`): a job runs at once, anew when it had finished,
+    /// and then by its schedule.
+    force: bool,
+    /// The pause and the counts, shared with the pipe a control restarts it as.
+    pub(crate) ctl: Arc<control::Shared>,
 }
 
 impl Pipe {
@@ -317,8 +362,50 @@ impl Pipe {
         one_run: bool,
     ) -> Arc<Pipe> {
         static IDS: AtomicU64 = AtomicU64::new(1);
+        Pipe::make(
+            IDS.fetch_add(1, Ordering::Relaxed),
+            (dir, cfg, opts),
+            Arc::new(modules),
+            ev,
+            (one_run, false),
+            Arc::new(control::Shared::default()),
+        )
+    }
+
+    /// The pipe `old` runs again as, after a control stopped it (I195): its modules, pause,
+    /// counts, errors and lag carried over; `force` as [`Pipe::force`].
+    fn again(old: &Pipe, force: bool) -> Arc<Pipe> {
+        let p = Pipe::make(
+            old.id,
+            (&old.dir, &old.cfg, &old.opts),
+            Arc::clone(&old.modules),
+            &old.rt_events,
+            (old.one_run, force),
+            Arc::clone(&old.ctl),
+        );
+        {
+            let o = lock(&old.status);
+            let mut s = lock(&p.status);
+            s.error.clone_from(&o.error);
+            s.error_at = o.error_at;
+            s.errors = o.errors;
+            s.saved.clone_from(&o.saved);
+            s.last = o.last;
+        }
+        lock(&p.lag).clone_from(&lock(&old.lag));
+        p
+    }
+
+    fn make(
+        id: u64,
+        (dir, cfg, opts): (&str, &Pipeline, &Options),
+        modules: Arc<Modules>,
+        ev: &Arc<Events>,
+        (one_run, force): (bool, bool),
+        ctl: Arc<control::Shared>,
+    ) -> Arc<Pipe> {
         let p = Arc::new(Pipe {
-            id: IDS.fetch_add(1, Ordering::Relaxed),
+            id,
             cfg: cfg.clone(),
             dir: dir.to_owned(),
             opts: opts.clone(),
@@ -335,6 +422,8 @@ impl Pipe {
             job: Mutex::new(JobState::default()),
             lag: Mutex::new(None),
             one_run,
+            force,
+            ctl,
         });
         let weak = Arc::downgrade(&p);
         p.stopping.on_cancel(move || {
@@ -405,6 +494,7 @@ impl Pipe {
             let mut s = lock(&self.status);
             s.errors = s.errors.saturating_add(1);
             s.error = Some(msg.to_owned());
+            s.error_at = Some(Time::now());
         }
         self.rt_events.bump();
     }
@@ -430,6 +520,7 @@ impl Pipe {
             s.state = state;
             if let Some(e) = err {
                 s.error = Some(e.to_owned());
+                s.error_at = Some(Time::now());
             }
         }
         self.rt_events.bump();
@@ -443,7 +534,9 @@ impl Pipe {
                 Status {
                     name: self.cfg.name.clone(),
                     state: s.state,
+                    paused: false,
                     error: s.error.clone(),
+                    error_at: s.error_at,
                     errors: s.errors,
                     checkpoint: s.saved.clone(),
                     queue: s.cur.as_ref().map_or(s.last, |r| r.queue_status()),
@@ -452,9 +545,17 @@ impl Pipe {
                     job: None,
                     next: None,
                     source_lag: lock(&self.lag).clone(),
+                    read: 0,
+                    read_bytes: 0,
+                    acknowledged: 0,
+                    failed: 0,
+                    throughput: 0.0,
+                    last_commit: None,
+                    lag_seconds: 0.0,
                 },
             )
         };
+        self.ctl.fill(&mut st);
         st.job = self.progress(cur.as_deref(), None, false);
         if st.state == "scheduled" {
             st.next = lock(&self.job).next;
@@ -759,8 +860,8 @@ impl Pipe {
     /// resumed at once; until it is stopped, or ends with no schedule (fit's `pipe.loop`).
     fn run(self: &Arc<Pipe>) {
         let scheduled = self.modules.schedule.is_some() && !self.one_run && self.cfg.once();
-        let mut again = self.one_run;
-        if scheduled && !self.interrupted() {
+        let mut again = self.one_run || self.force;
+        if scheduled && !self.force && !self.interrupted() {
             if !self.wait_schedule() {
                 return;
             }
@@ -939,7 +1040,12 @@ impl Runtime {
             if pipes.get(*name).is_some_and(|r| same(r, p)) {
                 continue;
             }
-            match load(p, &self.opts.registry, &format!("sync.pipelines[{i}]")) {
+            match load(
+                p,
+                &self.opts.registry,
+                &format!("sync.pipelines[{i}]"),
+                true,
+            ) {
                 Ok(m) => start.push(Pipe::new(dir, p, &self.opts, m, &self.events, false)),
                 Err(e) => errs.extend(e.into_iter().map(|(at, msg)| format!("{at}: {msg}"))),
             }
@@ -955,36 +1061,32 @@ impl Runtime {
         let stopped: Vec<Running> = stop.iter().filter_map(|n| pipes.remove(n)).collect();
         self.stop_all(stopped, self.opts.stop_timeout);
         for p in start {
-            let name = p.cfg.name.clone();
             p.log(Level::Info, "starts");
-            let runner = Arc::clone(&p);
-            let thread = thread::Builder::new()
-                .name(format!("akit-sync-{name}"))
-                .spawn(move || runner.run());
-            match thread {
-                Ok(h) => {
-                    pipes.insert(
-                        name,
-                        Running {
-                            pipe: p,
-                            thread: Some(h),
-                        },
-                    );
-                }
-                Err(e) => {
-                    p.set_state("stopped", Some(&format!("starting its thread: {e}")));
-                    pipes.insert(
-                        name,
-                        Running {
-                            pipe: p,
-                            thread: None,
-                        },
-                    );
-                }
-            }
+            pipes.insert(p.cfg.name.clone(), Runtime::spawn(p));
         }
         self.events.bump();
         Ok(())
+    }
+
+    /// Runs `p` on a thread of its own.
+    fn spawn(p: Arc<Pipe>) -> Running {
+        let runner = Arc::clone(&p);
+        let thread = thread::Builder::new()
+            .name(format!("akit-sync-{}", p.cfg.name))
+            .spawn(move || runner.run());
+        match thread {
+            Ok(h) => Running {
+                pipe: p,
+                thread: Some(h),
+            },
+            Err(e) => {
+                p.set_state("stopped", Some(&format!("starting its thread: {e}")));
+                Running {
+                    pipe: p,
+                    thread: None,
+                }
+            }
+        }
     }
 
     /// Stops `pipes` at once, waiting for each to write what it holds and its checkpoint,
@@ -1090,7 +1192,7 @@ pub fn run_pipeline(
     if opts.stop_timeout.is_zero() {
         opts.stop_timeout = DEFAULT_STOP_TIMEOUT;
     }
-    let m = load(cfg, &opts.registry, &format!("sync.pipelines[{i}]")).map_err(|e| {
+    let m = load(cfg, &opts.registry, &format!("sync.pipelines[{i}]"), true).map_err(|e| {
         e.into_iter()
             .map(|(at, msg)| format!("{at}: {msg}"))
             .collect::<Vec<_>>()

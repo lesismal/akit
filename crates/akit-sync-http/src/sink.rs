@@ -409,6 +409,10 @@ impl HttpSink {
 }
 
 impl Sink for HttpSink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Sends the batch in requests of up to `max_request_bytes`, in order. A request that fails
     /// ends the write, naming its first record when those before it were sent.
     fn write(&self, ctx: &Ctx, batch: &[Arc<Record>]) -> Result<(), WriteError> {

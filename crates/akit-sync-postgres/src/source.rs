@@ -870,6 +870,10 @@ impl PgSource {
 }
 
 impl Source for PgSource {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String> {
         let (from, prev) = parse_source_position(run.from.as_deref())?;
         let conn_ctx = ctx.child();

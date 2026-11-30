@@ -553,6 +553,10 @@ fn current_ts(c: &mut dyn Db) -> Result<u64, String> {
 }
 
 impl Source for TidbSource {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String> {
         let mut p = match &run.from {
             Some(f) => Position::read(f)?,

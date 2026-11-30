@@ -439,6 +439,10 @@ impl MongoSink {
 }
 
 impl Sink for MongoSink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Writes the batch: each document's last record, upserts and deletes of each collection in
     /// one unordered bulk write (or several, by `max_request_bytes`), earlier records of a
     /// document covered by its last. When a document fails, the records from its first in the

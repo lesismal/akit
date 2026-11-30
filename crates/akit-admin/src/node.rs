@@ -75,6 +75,8 @@ pub const CAP_LOGS_RECENT: &str = "logs.recent";
 pub const CAP_TOKENS: &str = "tokens";
 /// `GET /schema`.
 pub const CAP_SCHEMA: &str = "schema";
+/// The sync role's pipelines, `/sync/...` (I195): served whether or not the role runs, as fit's.
+pub const CAP_SYNC: &str = "sync";
 /// `admin.store` keeps the config and the console users.
 pub const CAP_STORE: &str = "store";
 /// `admin.console` runs: its login answers `{"user", "csrf"}`, and every request but a read
@@ -329,6 +331,7 @@ fn capabilities(configs: &Configs, live: &NodeLive, metrics: bool) -> Vec<&'stat
         CAP_LOGS_RECENT,
         CAP_TOKENS,
         CAP_SCHEMA,
+        CAP_SYNC,
         crate::managed::CAP_MANAGED,
     ];
     if metrics {

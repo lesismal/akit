@@ -54,6 +54,11 @@ impl std::fmt::Debug for FileSource {
 }
 
 impl FileSource {
+    /// The paths and globs it reads.
+    pub(crate) fn paths(&self) -> &[String] {
+        &self.c.paths
+    }
+
     /// The source its params `c` set, its codec made by `reg`.
     ///
     /// # Errors
@@ -306,6 +311,10 @@ struct Tail<'a, 'r> {
 }
 
 impl Source for FileSource {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String> {
         let mut t = Tail {
             s: self,

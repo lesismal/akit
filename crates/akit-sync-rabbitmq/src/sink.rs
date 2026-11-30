@@ -141,6 +141,10 @@ impl RabbitSink {
 }
 
 impl Sink for RabbitSink {
+    fn connection_test(&self, ctx: &Ctx) -> Option<Result<Vec<String>, String>> {
+        Some(self.test(ctx).map(|()| Vec::new()))
+    }
+
     /// Publishes the batch, in order, and returns once the broker has confirmed all of it.
     fn write(&self, ctx: &Ctx, batch: &[Arc<Record>]) -> Result<(), WriteError> {
         if batch.is_empty() {
