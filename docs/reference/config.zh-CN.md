@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3047** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 415 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3064** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 416 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -4881,6 +4881,32 @@ sync {
 | `shape` | 字符串：`flat`、`pair`、`debezium` | `"flat"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].transforms[]<embed>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<embed>.params -->
+<a id="cfg-sync-pipelines-transforms-embed-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-transforms-embed-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `fields` | 字符串的列表 | 必填 |  |
+| `model` | 字符串 | 必填 |  |
+| `api_key_env` | 字符串 |  |  |
+| `attempts` | 整数，0 到 10 | `3` |  |
+| `batch_records` | 整数，0 到 2048 | `64` |  |
+| `ca_file` | 字符串 |  |  |
+| `cache_bytes` | 整数，≥ 0 | `33554432` |  |
+| `dimensions` | 整数，≥ 0 |  | **akit：**最多 65536，应答中向量的数字更多时其记录失败：这是 akit 的上限，fit 没有。 |
+| `into` | 字符串 | `"embedding"` |  |
+| `max_parallel` | 整数，0 到 16 | `4` | **akit：**流水线的分发线程发送一个请求并等待它；其余请求由该批次自己的作用域线程发送，随批次创建、随批次结束。 |
+| `max_text_bytes` | 整数，≥ 0 | `32768` |  |
+| `separator` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `timeout` | 时长 | `"30s"` |  |
+| `url` | 字符串 |  | **akit：**省略时，变换调用 `llm.proxy.api.address` 所写的地址（通配地址改为回环地址），与 fit 相同；端口为 0 的地址只有运行中的代理知道，会被拒绝：给 api 一个端口，或设置 `url`。 |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].transforms[]<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].transforms[]<wasm>.params -->
@@ -5803,7 +5829,7 @@ sync {
 | `payload` | 字符串的列表 |  |  |
 | `server_name` | 字符串 |  |  |
 | `timeout` | 时长 | `"30s"` |  |
-| `vector_field` | 字符串 | `"embedding"` | **akit：**akit 还没有 `embed` 变换（fit 的 I221）：向量来自源的行，或设置它的变换（`fields` 的 `set`、WASM 插件）。 |
+| `vector_field` | 字符串 | `"embedding"` |  |
 | `vector_name` | 字符串 |  |  |
 <!-- END GENERATED -->
 
@@ -5821,7 +5847,7 @@ sync {
 | `ca_file` | 字符串 |  |  |
 | `cert_file` | 字符串 |  |  |
 | `database` | 字符串 |  |  |
-| `fields` | 字符串的列表 |  | **akit：**akit 还没有 `embed` 变换（fit 的 I221）：向量来自源的行，或设置它们的变换（`fields` 的 `set`、WASM 插件）。 |
+| `fields` | 字符串的列表 |  |  |
 | `key_file` | 字符串 |  |  |
 | `max_request_bytes` | 整数，≥ 0 | `8388608` |  |
 | `password_env` | 字符串 |  |  |
@@ -7008,7 +7034,7 @@ sync {
 | `payload` | 字符串的列表 |  |  |
 | `server_name` | 字符串 |  |  |
 | `timeout` | 时长 | `"30s"` |  |
-| `vector_field` | 字符串 | `"embedding"` | **akit：**akit 还没有 `embed` 变换（fit 的 I221）：向量来自源的行，或设置它的变换（`fields` 的 `set`、WASM 插件）。 |
+| `vector_field` | 字符串 | `"embedding"` |  |
 | `vector_name` | 字符串 |  |  |
 <!-- END GENERATED -->
 
@@ -7026,7 +7052,7 @@ sync {
 | `ca_file` | 字符串 |  |  |
 | `cert_file` | 字符串 |  |  |
 | `database` | 字符串 |  |  |
-| `fields` | 字符串的列表 |  | **akit：**akit 还没有 `embed` 变换（fit 的 I221）：向量来自源的行，或设置它们的变换（`fields` 的 `set`、WASM 插件）。 |
+| `fields` | 字符串的列表 |  |  |
 | `key_file` | 字符串 |  |  |
 | `max_request_bytes` | 整数，≥ 0 | `8388608` |  |
 | `password_env` | 字符串 |  |  |

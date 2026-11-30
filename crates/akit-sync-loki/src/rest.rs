@@ -143,6 +143,7 @@ pub struct Conn {
     headers: Vec<(String, String)>,
     server_name: String,
     timeout: Duration,
+    max_response: usize,
     backoff: (Duration, Duration),
     engine: Option<Arc<Engine>>,
     state: Mutex<State>,
@@ -259,6 +260,7 @@ impl Conn {
             headers,
             server_name: c.server_name.clone(),
             timeout: c.timeout(),
+            max_response: MAX_RESPONSE_BYTES,
             backoff: (BACKOFF_FIRST, BACKOFF_MOST),
             engine: engine.cloned(),
             state: Mutex::new(State {
@@ -275,6 +277,23 @@ impl Conn {
     #[must_use]
     pub fn with_backoff(mut self, first: Duration, most: Duration) -> Conn {
         self.backoff = (first, most);
+        self
+    }
+
+    /// The connection with answers of up to `n` bytes read, in place of [`MAX_RESPONSE_BYTES`]
+    /// (fit's `fibrest.Params.MaxResponseBytes`: the embed transform's 64 MiB of vectors).
+    #[must_use]
+    pub fn with_max_response_bytes(mut self, n: usize) -> Conn {
+        self.max_response = n;
+        self
+    }
+
+    /// The connection with `tls` in place of what its params' files make (fit's
+    /// `fibrest.Params.PinnedCert`: the embed transform pins llm.proxy's certificate). Before
+    /// the first request.
+    #[must_use]
+    pub fn with_tls(self, tls: ClientConfig) -> Conn {
+        lock(&self.state).tls = Some(tls);
         self
     }
 
@@ -309,7 +328,7 @@ impl Conn {
             }
         };
         let mut opts = ClientOptions::default();
-        opts.max_body_bytes = MAX_RESPONSE_BYTES;
+        opts.max_body_bytes = self.max_response;
         opts.max_idle_per_host = 16;
         opts.max_idle = 16;
         opts.idle_timeout = Some(Duration::from_secs(90));

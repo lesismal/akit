@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use akit_config::sync::{SinkModule, Source as SourceConf};
+use akit_config::sync::{SinkModule, Source as SourceConf, Transform as TransformConf};
 use akit_config::value::Value as Params;
 
 use crate::record::Record;
@@ -575,6 +575,13 @@ pub trait Transform: Send {
     fn as_batch(&mut self) -> Option<&mut dyn BatchTransform> {
         None
     }
+
+    /// Called on the dispatcher's thread as each run of the pipeline starts, with the run's
+    /// `ctx`, done once the run stops: a transform that waits on the network (`embed`) gives up
+    /// then rather than hold the stop. Nothing by default.
+    fn bind(&mut self, ctx: &Ctx) {
+        let _ = ctx;
+    }
 }
 
 /// A [`Transform`] that takes records several at a time, as a WASM plugin does, to spare a call
@@ -621,6 +628,10 @@ pub type NewSink = Arc<dyn Fn(Option<&Params>) -> Result<Arc<dyn Sink>, String> 
 /// Makes a transform of its params.
 pub type NewTransform =
     Arc<dyn Fn(Option<&Params>) -> Result<Box<dyn Transform>, String> + Send + Sync>;
+/// Makes a transform of its config, params read by akit-config (`Transform::Embed`), with the
+/// registry for the engine it may need, as [`NewSinkOf`] a sink.
+pub type NewTransformOf =
+    Arc<dyn Fn(&TransformConf, &Registry) -> Result<Box<dyn Transform>, String> + Send + Sync>;
 /// Makes a codec of its params.
 pub type NewCodec = Arc<dyn Fn(Option<&Params>) -> Result<Arc<dyn Codec>, String> + Send + Sync>;
 /// Makes a source of its config, params read by akit-config (`Source::File` and the like), with
@@ -639,7 +650,7 @@ pub type NewSinkOf =
 pub struct Registry {
     sources: BTreeMap<String, NewSourceOf>,
     sinks: BTreeMap<String, NewSinkOf>,
-    transforms: BTreeMap<String, NewTransform>,
+    transforms: BTreeMap<String, NewTransformOf>,
     codecs: BTreeMap<String, NewCodec>,
     engine: Option<Arc<akio::Engine>>,
 }
@@ -755,12 +766,33 @@ impl Registry {
         self.engine.as_ref()
     }
 
-    /// Adds the transform `name`.
+    /// Adds the transform `name`, of a module whose params the config keeps as written
+    /// (`Transform::Module`).
     #[must_use]
     pub fn transform(
-        mut self,
+        self,
         name: &str,
         f: impl Fn(Option<&Params>) -> Result<Box<dyn Transform>, String> + Send + Sync + 'static,
+    ) -> Registry {
+        self.transform_of(name, move |t, _| match t {
+            TransformConf::Module(m) => f(m.params.as_ref()),
+            other => Err(format!(
+                "the transform {:?} has params of its own",
+                other.name()
+            )),
+        })
+    }
+
+    /// Adds the transform `name`, made of its config as akit-config reads it (`embed`), as
+    /// [`sink_of`](Registry::sink_of) a sink.
+    #[must_use]
+    pub fn transform_of(
+        mut self,
+        name: &str,
+        f: impl Fn(&TransformConf, &Registry) -> Result<Box<dyn Transform>, String>
+        + Send
+        + Sync
+        + 'static,
     ) -> Registry {
         self.transforms.insert(name.to_owned(), Arc::new(f));
         self
@@ -780,7 +812,7 @@ impl Registry {
         self.engine.as_ref()
     }
 
-    pub(crate) fn new_transform(&self, name: &str) -> Option<&NewTransform> {
+    pub(crate) fn new_transform(&self, name: &str) -> Option<&NewTransformOf> {
         self.transforms.get(name)
     }
 }

@@ -29,6 +29,7 @@ mod codec;
 pub mod cron;
 mod doris;
 mod elasticsearch;
+mod embed;
 mod file;
 mod http;
 mod influxdb;
@@ -66,6 +67,13 @@ pub use elasticsearch::{
     DEFAULT_ES_MAX_REQUEST_BYTES, DEFAULT_ES_PAGE_SIZE, DEFAULT_ES_POLL_INTERVAL,
     DEFAULT_ES_TIMEOUT, ElasticsearchSink, ElasticsearchSource, EsAction, EsDate, EsIndexPart,
     EsSnapshot, MAX_ES_PAGE_SIZE, MAX_ES_SLICES, parse_es_index,
+};
+pub(crate) use embed::link as link_embed;
+pub use embed::{
+    DEFAULT_EMBED_ATTEMPTS, DEFAULT_EMBED_BATCH_RECORDS, DEFAULT_EMBED_CACHE_BYTES,
+    DEFAULT_EMBED_INTO, DEFAULT_EMBED_MAX_PARALLEL, DEFAULT_EMBED_MAX_TEXT_BYTES,
+    DEFAULT_EMBED_TIMEOUT, Embed, EmbedProxy, MAX_EMBED_ATTEMPTS, MAX_EMBED_BATCH_RECORDS,
+    MAX_EMBED_DIMENSIONS, MAX_EMBED_MAX_PARALLEL,
 };
 pub use file::{
     DEFAULT_FILE_CLOSE_AFTER, DEFAULT_FILE_FINGERPRINT_BYTES, DEFAULT_FILE_MAX_FILES,
@@ -607,8 +615,8 @@ const MEMORY_SINK_FIELDS: &[&str] = &["store", "max_records"];
 const FIT_SYNC_SOURCES: &[&str] = &["mqtt", "pulsar", "rabbitmq", "tidb"];
 /// fit's sinks (`sync.sinks`) akit does not have yet.
 const FIT_SYNC_SINKS: &[&str] = &["dead_letters", "mqtt", "pulsar", "rabbitmq"];
-/// fit's transforms (`sync.transforms`) akit does not have yet (I165 and I168 bring them).
-const FIT_SYNC_TRANSFORMS: &[&str] = &["embed"];
+/// fit's transforms (`sync.transforms`) akit does not have yet none since `embed`.
+const FIT_SYNC_TRANSFORMS: &[&str] = &[];
 
 fn bad_name(s: &str) -> String {
     crate::model::bad_name(s)

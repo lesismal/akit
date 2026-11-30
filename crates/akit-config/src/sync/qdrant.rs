@@ -185,7 +185,7 @@ impl QdrantSink {
 
 /// Whether `s` is an `http` or `https` URL of a host, with no query, fragment or user (fit's
 /// check of `url`), and it without a trailing `/`.
-fn base_url(s: &str) -> Option<String> {
+pub(super) fn base_url(s: &str) -> Option<String> {
     let (scheme, rest) = s.split_once("://")?;
     if scheme != "http" && scheme != "https" {
         return None;

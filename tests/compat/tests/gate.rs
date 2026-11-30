@@ -3586,6 +3586,8 @@ fn akit_config_lists_match_the_inventory() {
         "sync/milvus.rs",
         // I203: the nats source and sink.
         "sync/nats.rs",
+        // I212: the embed transform.
+        "sync/embed.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3601,7 +3603,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 414] = [
+    let objects: [(&str, &str, Option<&str>); 415] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4169,6 +4171,12 @@ fn akit_config_lists_match_the_inventory() {
         (
             "sync.pipelines[].transforms[]<envelope>.params",
             "SYNC_ENVELOPE_FIELDS",
+            None,
+        ),
+        // I212: the embed transform (crate::sync::embed, fit's I221).
+        (
+            "sync.pipelines[].transforms[]<embed>.params",
+            "SYNC_EMBED_FIELDS",
             None,
         ),
         // I172: the wasm transform, source and sink (crate::sync::wasm).
@@ -5284,7 +5292,7 @@ fn akit_config_lists_match_the_inventory() {
             "sync.pipelines[].transforms[]",
             "FIT_SYNC_TRANSFORMS",
             &[
-                "filter", "route", "fields", "key", "cast", "mask", "envelope", "wasm",
+                "filter", "route", "fields", "key", "cast", "mask", "envelope", "wasm", "embed",
             ][..],
         ),
         // I173: a file source's or sink's codec; I192: raw, and a kafka source's or sink's.

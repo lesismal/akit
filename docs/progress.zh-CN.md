@@ -27,6 +27,40 @@
 
 ## 日志
 
+### 2026-11-30：同步变换 `embed`
+
+- fit 的 I221 的变换 `embed`（`sync/embed`），即 I212 未做的部分，按 fit 的包放在独立的 crate `akit-sync-embed` 中
+  （`register` 注册它；`akit::sync_registry` 中一行）。在分发线程上运行的 `BatchTransform`：对行中有 `fields` 之一的每条
+  insert、update 和 message，各文本以 `separator` 连接，`POST {url}/embeddings` 应答的向量设入 `into`；没有这些字段的
+  记录、delete、DDL 以及行不是映射的记录原样通过。批次中未缓存的文本各发一次，每个请求 `batch_records` 条，同时
+  `max_parallel` 个（分发线程和该批次自己的作用域线程，决定 284）；`attempts` 次并用 fibrest 的退避；被拒绝的请求（400、
+  413、422）逐条文本重新请求；超过 `max_text_bytes` 的文本使其记录失败；向量按模型、维数和文本的 SHA-256 缓存在
+  `cache_bytes` 之内，最少使用的先丢弃。请求经 akit-sync-loki 的 `rest::Conn` 走 akio 的异步客户端，与 I211 和 I212
+  的用法相同；它新增 `with_tls`（固定证书）和 `with_max_response_bytes`（fit 为向量设的 64 MiB）（决定 286）。
+- llm.proxy：未给出 `url` 时，变换调用配置所写的 `llm.proxy` 的 API，走回环地址（通配地址改为 `127.0.0.1` 或 `[::1]`），
+  API 有证书时经 HTTPS 并固定 `cert_file` 的证书（fit 的 `ProxyURL`）。akit-config 在合并配置文件时把 `llm.proxy.api`
+  的地址和证书交给每个没有 `url` 的 `embed`（`akit_config::sync::EmbedProxy`，即 fit 的 `module.Env.LLMProxy`），配置
+  没有带 `api` 的 `llm.proxy`（fit 的 `Provision` 的错误）或 api 的端口为 0 时，在该变换的 `url` 处拒绝配置（决定 282）。
+  `llm.proxy.api` 的变化会改变流水线的配置，使其重新加载。
+- akit-sync：`Registry::transform_of`（由 akit-config 读取的配置构造的变换，与 `sink_of` 相同；`transform` 仍用于原样
+  参数的模块）和 `Transform::bind`，分发线程在每次运行开始时以本次运行的 `Ctx` 调用它，使停止时进行中的请求随即放弃
+  （fit 的 `Cleanup`，决定 283）。
+- 配置：`embed` 由 akit-config 读取（`sync/embed.rs`，`Transform::Embed`），使用 fit 的字段、默认值和上下限，
+  `dimensions` 最多 65,536（决定 285），不再以“尚不支持”拒绝；`tests/compat/supported.txt` 中 17 条路径，闸门的对象和
+  列表、字段样例、参考文档的表（附 akit 对 `url`、`dimensions` 和 `max_parallel` 的说明；删去说 akit 没有 `embed` 的
+  说明）、清单、v1 新增项和闸门报告均重新生成：fit 的示例 `sync-postgres-to-vectors` 现在有效（68 个有效，11 个仅因尚不
+  支持而被拒绝）。
+- 测试：fit 的 `TestEmbed`、`TestFailures`、`TestLLMProxy`、`TestProvisionErrors` 和 `TestCache` 针对 0 端口上的替身
+  嵌入 API 移植（文本的向量为其长度和首字节，含 `refuse` 的被拒绝）；请求体与 Go 的 `json.Marshal` 写 fit 的映射逐字节
+  相同（`tests/fit_bodies.txt`，含转义）；针对 akio TLS 服务器经 TLS 调用 llm.proxy 的 API，固定其证书并拒绝另一张；挂起
+  请求中的停止；一条流水线（`generate`、`embed`、memory；API 的前两次应答为 503）；以及一条经 akit 自己的 `llm.proxy`、
+  其 hub 和 node 到替身模型的流水线（`tests/llm_proxy.rs`：node 以模型的上游名称和密钥调用）。配置的参数、llm.proxy 的
+  关联以及各种拒绝在 akit-config 中测试。
+- 未做：以 `embed` 代替 `fields` 的 I212 互通测试（fit 的 `TestEmbedToVectorsAcrossKills`）未在 gpu51 上运行：需要在那里
+  启动向量数据库，这一负载留给维护者（规则 30）。
+- akio：无需改动（没有请求）。
+- 基准测试：未运行（规则 30）；开发计划的同步吞吐量一行写明了 `embed` 针对替身 API 每秒处理的记录数，对照 fit 的变换。
+
 ### 2026-11-30：I203，NATS JetStream 作为源和目标
 
 - 同 fit 的 I212，在新 crate `akit-sync-nats` 中，基于消息系统会话的草稿：`wire`（基于 `akit-sync-net` 的 NATS 文本

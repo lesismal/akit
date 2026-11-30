@@ -399,6 +399,7 @@ dependencies = [
  "akit-sync-clickhouse",
  "akit-sync-doris",
  "akit-sync-elasticsearch",
+ "akit-sync-embed",
  "akit-sync-file",
  "akit-sync-http",
  "akit-sync-influxdb",
@@ -795,6 +796,22 @@ dependencies = [
  "akit-config",
  "akit-observe",
  "akit-sync",
+]
+
+[[package]]
+name = "akit-sync-embed"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-crypto",
+ "akio-http",
+ "akio-x509",
+ "akit-config",
+ "akit-llm",
+ "akit-roles",
+ "akit-sync",
+ "akit-sync-loki",
+ "akit-sync-qdrant",
 ]
 
 [[package]]

@@ -135,7 +135,9 @@ pub fn sync_registry() -> akit_sync::Registry {
     // I212: the sink `milvus`.
     let r = akit_sync_milvus::register(r);
     // I203: the source and the sink `nats`.
-    akit_sync_nats::register(r)
+    let r = akit_sync_nats::register(r);
+    // I212 (fit's I221): the transform `embed`.
+    akit_sync_embed::register(r)
 }
 
 /// The role `sync` (I170) with [`sync_registry`]'s modules.

@@ -1,0 +1,33 @@
+[package]
+name = "akit-sync-embed"
+description = "The sync role's transform embed: a vector computed from text fields of each record through an OpenAI-compatible embeddings API (the config's own llm.proxy when given no url), through akio's asynchronous HTTP client, cached by a hash of its text."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# The pinned TLS of llm.proxy's API.
+akio = { workspace = true }
+# The cache's keys (SHA-256) and llm.proxy's certificate's pin.
+akio-crypto = { workspace = true }
+# The requests' methods.
+akio-http = { workspace = true }
+# llm.proxy's certificate, read and checked before it is pinned.
+akio-x509 = { workspace = true }
+akit-config = { workspace = true }
+akit-sync = { workspace = true }
+# The connection (fit's sync/internal/fibrest): akit-sync-loki's rest::Conn.
+akit-sync-loki = { workspace = true }
+# The connection's params and secrets as the vector sinks read them (fit's fibrest.New, Secret).
+akit-sync-qdrant = { workspace = true }
+
+[dev-dependencies]
+# The pipeline through akit's own llm.proxy: its hub, node and proxy roles, on the role host.
+akit-llm = { workspace = true }
+akit-roles = { workspace = true }
+
+[lints]
+workspace = true

@@ -3411,3 +3411,22 @@ sync.pipelines[].source<nats>.params.timeout
 sync.pipelines[].source<nats>.params.tls
 sync.pipelines[].source<nats>.params.token_env
 sync.pipelines[].source<nats>.params.username
+# I212 (fit's I221): the transform embed (akit-sync-embed), its params read strictly with fit's
+# defaults and checks; given no url, it calls this config's llm.proxy's api.
+sync.pipelines[].transforms[]<embed>
+sync.pipelines[].transforms[]<embed>.params
+sync.pipelines[].transforms[]<embed>.params.api_key_env
+sync.pipelines[].transforms[]<embed>.params.attempts
+sync.pipelines[].transforms[]<embed>.params.batch_records
+sync.pipelines[].transforms[]<embed>.params.ca_file
+sync.pipelines[].transforms[]<embed>.params.cache_bytes
+sync.pipelines[].transforms[]<embed>.params.dimensions
+sync.pipelines[].transforms[]<embed>.params.fields
+sync.pipelines[].transforms[]<embed>.params.into
+sync.pipelines[].transforms[]<embed>.params.max_parallel
+sync.pipelines[].transforms[]<embed>.params.max_text_bytes
+sync.pipelines[].transforms[]<embed>.params.model
+sync.pipelines[].transforms[]<embed>.params.separator
+sync.pipelines[].transforms[]<embed>.params.server_name
+sync.pipelines[].transforms[]<embed>.params.timeout
+sync.pipelines[].transforms[]<embed>.params.url

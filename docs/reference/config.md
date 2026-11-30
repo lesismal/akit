@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **3047** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 415 objects akit reads, each has its table below.
+akit reads **3064** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 416 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -4553,6 +4553,30 @@ sync {
 | `shape` | string: `flat`, `pair`, `debezium` | `"flat"` | flat makes the document the row (after, or before for a delete, or the key's fields when a delete has no before) with the meta fields added; pair makes it {"before": ..., "after": ...} with the meta fields; debezium makes it Debezium's envelope: before, after, source (name, namespace, db and table split at the namespace's first '.', ts_ms), op (c, u or d), ts_ms (the commit time in milliseconds, null when unknown) and transaction ({"id"}, or null). flat when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].transforms[]<embed>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].transforms[]<embed>.params -->
+<a id="cfg-sync-pipelines-transforms-embed-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `fields` | list of string | required | The row's fields whose text is embedded, joined by separator in this order; a field missing or null is left out. A record with none of them passes without a vector. |
+| `model` | string | required | The model the vectors are computed by, as text-embedding-3-small. |
+| `api_key_env` | string |  | The environment variable holding the API's key, sent as Authorization: Bearer, read when the pipeline loads: one of llm.proxy's api_keys for it. None when left out. |
+| `attempts` | integer, 0 to 10 | `3` | How many times a request is sent while it fails to be answered or is answered 408, 429 or 5xx, with a backoff between, before its records fail. 3 when left out or 0. |
+| `batch_records` | integer, 0 to 2048 | `64` | The most texts one request carries. 64 when left out or 0. |
+| `ca_file` | string |  | A PEM file of the certificates the API's is checked against, in place of the system's roots. The check cannot be turned off; llm.proxy's own certificate is pinned. |
+| `cache_bytes` | integer, 0 or more | `33554432` | The most bytes of vectors kept, by a hash of the model, the dimensions and the text, the least used dropped first, so that a text seen again is not sent again: a replay, an update that leaves the text as it was. 32 MiB when left out or 0. |
+| `dimensions` | integer, 0 or more |  | The vectors' size asked of a model that can shorten them (OpenAI's text-embedding-3 models); the model's own when left out or 0. **akit:** At most 65536, and an answer's vector of more numbers fails its records: akit's bound, fit has none. |
+| `into` | string | `"embedding"` | The row's field the vector is set in, an array of floats, replacing what is there. embedding when left out. |
+| `max_parallel` | integer, 0 to 16 | `4` | The most requests a batch sends at once. 4 when left out or 0. **akit:** The pipeline's dispatcher thread sends one request and waits for it; the others go from scoped threads of the batch's own, made for the batch and gone with it. |
+| `max_text_bytes` | integer, 0 or more | `32768` | The longest text embedded; a record whose text is longer fails, which on_error takes, rather than be cut. Keep it within the model's input tokens. 32 KiB when left out or 0. |
+| `separator` | string |  | What joins the fields' texts. A line break when left out. |
+| `server_name` | string |  | The name the API's certificate must have, and the TLS server name sent; the URL's host when left out. |
+| `timeout` | duration | `"30s"` | How long one request may take, from connecting to the end of its answer. 30s when left out or 0. |
+| `url` | string |  | The API's base URL, to which /embeddings is added, as https://api.openai.com/v1 or http://ollama:11434/v1. This config's llm.proxy's api, on loopback, when left out; one or the other is needed. **akit:** Left out, the transform calls the address `llm.proxy.api.address` writes (a wildcard on loopback), as fit does; an address of port 0, which only the running proxy knows, is refused: give the api a port, or `url`. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].transforms[]<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].transforms[]<wasm>.params -->
@@ -5371,7 +5395,7 @@ sync {
 | `payload` | list of string |  | The row's fields kept in the point's payload; every field but vector_field when left out. |
 | `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; the URL's host when left out. |
 | `timeout` | duration | `"30s"` | How long one request may take, from connecting to the end of its answer. 30s when left out or 0. |
-| `vector_field` | string | `"embedding"` | The row's field holding the point's vector: an array of numbers, or JSON of one, as the embed transform makes. A record without it fails. embedding when left out. **akit:** akit has no `embed` transform yet (fit's I221): the vector comes from the source's rows, or a transform that sets it (`fields`' `set`, a WASM plugin). |
+| `vector_field` | string | `"embedding"` | The row's field holding the point's vector: an array of numbers, or JSON of one, as the embed transform makes. A record without it fails. embedding when left out. |
 | `vector_name` | string |  | The collection's named vector the vector is, for a collection of several; its one unnamed vector when left out. |
 <!-- END GENERATED -->
 
@@ -5387,7 +5411,7 @@ sync {
 | `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots. The check cannot be turned off. |
 | `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
 | `database` | string |  | The database of the collections; default when left out. |
-| `fields` | list of string |  | The row's fields written, the vector fields among them, beside the primary key; every field of the row when left out, which the collection takes when its schema has them or its dynamic field is on. Vectors are arrays of numbers, as the embed transform makes. **akit:** akit has no `embed` transform yet (fit's I221): the vectors come from the source's rows, or a transform that sets them (`fields`' `set`, a WASM plugin). |
+| `fields` | list of string |  | The row's fields written, the vector fields among them, beside the primary key; every field of the row when left out, which the collection takes when its schema has them or its dynamic field is on. Vectors are arrays of numbers, as the embed transform makes. |
 | `key_file` | string |  | The PEM file of cert_file's private key. |
 | `max_request_bytes` | integer, 0 or more | `8388608` | The most bytes of one request; a batch larger is sent in several, and an entity larger fails its record. 8 MiB when left out or 0. |
 | `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |
@@ -6438,7 +6462,7 @@ sync {
 | `payload` | list of string |  | The row's fields kept in the point's payload; every field but vector_field when left out. |
 | `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; the URL's host when left out. |
 | `timeout` | duration | `"30s"` | How long one request may take, from connecting to the end of its answer. 30s when left out or 0. |
-| `vector_field` | string | `"embedding"` | The row's field holding the point's vector: an array of numbers, or JSON of one, as the embed transform makes. A record without it fails. embedding when left out. **akit:** akit has no `embed` transform yet (fit's I221): the vector comes from the source's rows, or a transform that sets it (`fields`' `set`, a WASM plugin). |
+| `vector_field` | string | `"embedding"` | The row's field holding the point's vector: an array of numbers, or JSON of one, as the embed transform makes. A record without it fails. embedding when left out. |
 | `vector_name` | string |  | The collection's named vector the vector is, for a collection of several; its one unnamed vector when left out. |
 <!-- END GENERATED -->
 
@@ -6454,7 +6478,7 @@ sync {
 | `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots. The check cannot be turned off. |
 | `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
 | `database` | string |  | The database of the collections; default when left out. |
-| `fields` | list of string |  | The row's fields written, the vector fields among them, beside the primary key; every field of the row when left out, which the collection takes when its schema has them or its dynamic field is on. Vectors are arrays of numbers, as the embed transform makes. **akit:** akit has no `embed` transform yet (fit's I221): the vectors come from the source's rows, or a transform that sets them (`fields`' `set`, a WASM plugin). |
+| `fields` | list of string |  | The row's fields written, the vector fields among them, beside the primary key; every field of the row when left out, which the collection takes when its schema has them or its dynamic field is on. Vectors are arrays of numbers, as the embed transform makes. |
 | `key_file` | string |  | The PEM file of cert_file's private key. |
 | `max_request_bytes` | integer, 0 or more | `8388608` | The most bytes of one request; a batch larger is sent in several, and an entity larger fails its record. 8 MiB when left out or 0. |
 | `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |

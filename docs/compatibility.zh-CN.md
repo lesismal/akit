@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 3047 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 3064 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -442,7 +442,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sources/tidb`](#fields-sync-sources-tidb) | 39 | 0 | 39 |
 | [`sync.sources/wasm`](#fields-sync-sources-wasm) | 10 | 10 | 0 |
 | [`sync.transforms/cast`](#fields-sync-transforms-cast) | 3 | 3 | 0 |
-| [`sync.transforms/embed`](#fields-sync-transforms-embed) | 17 | 0 | 17 |
+| [`sync.transforms/embed`](#fields-sync-transforms-embed) | 17 | 17 | 0 |
 | [`sync.transforms/envelope`](#fields-sync-transforms-envelope) | 5 | 5 | 0 |
 | [`sync.transforms/fields`](#fields-sync-transforms-fields) | 10 | 10 | 0 |
 | [`sync.transforms/filter`](#fields-sync-transforms-filter) | 11 | 11 | 0 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 3047 | 774 |
+| **合计** | 3821 | 3064 | 757 |
 
 <a id="fields-access"></a>
 
@@ -4685,23 +4685,23 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].transforms[]<embed>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<embed>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<embed>.params.api_key_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<embed>.params.attempts` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<embed>.params.batch_records` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<embed>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<embed>.params.cache_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<embed>.params.dimensions` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<embed>.params.fields` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<embed>.params.into` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<embed>.params.max_parallel` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<embed>.params.max_text_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<embed>.params.model` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<embed>.params.separator` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<embed>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<embed>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].transforms[]<embed>.params.url` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].transforms[]<embed>` | `module` | 已支持 |
+| `sync.pipelines[].transforms[]<embed>.params` | `object` | 已支持 |
+| `sync.pipelines[].transforms[]<embed>.params.api_key_env` | `string` | 已支持 |
+| `sync.pipelines[].transforms[]<embed>.params.attempts` | `integer` | 已支持 |
+| `sync.pipelines[].transforms[]<embed>.params.batch_records` | `integer` | 已支持 |
+| `sync.pipelines[].transforms[]<embed>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].transforms[]<embed>.params.cache_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].transforms[]<embed>.params.dimensions` | `integer` | 已支持 |
+| `sync.pipelines[].transforms[]<embed>.params.fields` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].transforms[]<embed>.params.into` | `string` | 已支持 |
+| `sync.pipelines[].transforms[]<embed>.params.max_parallel` | `integer` | 已支持 |
+| `sync.pipelines[].transforms[]<embed>.params.max_text_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].transforms[]<embed>.params.model` | `string, required` | 已支持 |
+| `sync.pipelines[].transforms[]<embed>.params.separator` | `string` | 已支持 |
+| `sync.pipelines[].transforms[]<embed>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].transforms[]<embed>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].transforms[]<embed>.params.url` | `string` | 已支持 |
 
 <a id="fields-sync-transforms-envelope"></a>
 

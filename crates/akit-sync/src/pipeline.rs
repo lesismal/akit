@@ -493,6 +493,10 @@ impl RunState {
             .iter()
             .map(akit_config::sync::Transform::name)
             .collect();
+        // The run's stop reaches the transforms that wait on the network (embed).
+        for t in transforms.iter_mut() {
+            t.bind(&self.ctx);
+        }
         let mut key_buf = String::new();
         loop {
             let mut s = self.state();

@@ -28,6 +28,54 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: the sync transform `embed`
+
+- fit's I221's transform `embed` (`sync/embed`), the part I212 left out, in a crate of its own,
+  `akit-sync-embed`, as fit's package (`register` adds it; one line in `akit::sync_registry`). A
+  `BatchTransform` on the dispatcher's thread: of each insert, update and message whose row has one
+  of `fields`, the texts joined by `separator`, the vector of `POST {url}/embeddings` set in
+  `into`; a record with none of the fields, a delete, a DDL and a row that is not a map pass. A
+  batch's texts not cached go each once in requests of `batch_records`, `max_parallel` at once (the
+  dispatcher and scoped threads of the batch's own, decision 284); `attempts` with fibrest's
+  backoff; a refused request (400, 413, 422) asked again text by text; a text past
+  `max_text_bytes` fails its record; the vectors cached by a SHA-256 of the model, the dimensions
+  and the text within `cache_bytes`, least used dropped first. Requests through akit-sync-loki's
+  `rest::Conn` on akio's asynchronous client, as I211 and I212 use it; it gains `with_tls` (a pinned
+  certificate) and `with_max_response_bytes` (fit's 64 MiB for vectors) (decision 286).
+- llm.proxy: given no `url`, the transform calls `llm.proxy`'s API as the config writes it, on
+  loopback (a wildcard address made `127.0.0.1` or `[::1]`), over HTTPS with the certificate of
+  `cert_file` pinned when the API has one (fit's `ProxyURL`). akit-config hands `llm.proxy.api`'s
+  address and certificate to each `embed` without a `url` when the config's files are merged
+  (`akit_config::sync::EmbedProxy`, fit's `module.Env.LLMProxy`), and refuses the config, at the
+  transform's `url`, when it runs no `llm.proxy` with an `api` (fit's `Provision`'s error) or the
+  api's port is 0 (decision 282). A change of `llm.proxy.api` changes the pipeline's config, which
+  loads it again.
+- akit-sync: `Registry::transform_of` (a transform made of its config as akit-config reads it, as
+  `sink_of`; `transform` keeps the modules of raw params) and `Transform::bind`, called by the
+  dispatcher with the run's `Ctx` as each run starts, so that a stop lets the requests under way go
+  (fit's `Cleanup`, decision 283).
+- The config: `embed` read by akit-config (`sync/embed.rs`, `Transform::Embed`) with fit's fields,
+  defaults and bounds, `dimensions` at most 65,536 (decision 285), no longer refused as not supported
+  yet; 17 paths in `tests/compat/supported.txt`, the gate's objects and lists, the field samples, the
+  reference's table (with akit's notes on `url`, `dimensions` and `max_parallel`; the notes that said
+  akit had no `embed` gone), the inventory, the v1 additions and the gate report regenerated: fit's
+  example `sync-postgres-to-vectors` is valid (68 valid, 11 refused only as not supported yet).
+- Tests: fit's `TestEmbed`, `TestFailures`, `TestLLMProxy`, `TestProvisionErrors` and `TestCache`
+  ported against a stand-in embeddings API on port 0 (its vector of a text its length and its first
+  byte, `refuse` refused); the request bodies byte for byte as Go's `json.Marshal` writes fit's map
+  (`tests/fit_bodies.txt`, escapes included); llm.proxy's API over TLS against an akio TLS server,
+  its certificate pinned and another refused; a stop during a hanging request; a pipeline
+  (`generate`, `embed`, memory; the API's first two answers 503); and a pipeline through akit's
+  own `llm.proxy`, its hub and node, to a stand-in model (`tests/llm_proxy.rs`: the node calls the
+  model's upstream name with its key). The config's params, the llm.proxy link and the refusals in
+  akit-config.
+- Not done: the I212 interop tests with `embed` in place of `fields` (fit's
+  `TestEmbedToVectorsAcrossKills`) were not run on gpu51: they need the vector databases started
+  there, a load this feature task leaves to the maintainer (rule 30).
+- akio: nothing needed (no request).
+- Benchmarks: none run (rule 30); the dev plan's Sync throughput row names `embed`'s records a
+  second against a stand-in API and fit's transform.
+
 ### 2026-11-30: I203, NATS JetStream as a source and a sink
 
 - As fit's I212, in a new crate, `akit-sync-nats`, from the message systems' session's draft:

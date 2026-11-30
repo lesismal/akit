@@ -4369,7 +4369,7 @@ fn codecs(out: &mut Vec<(String, String, Read)>, at: &str, cw: Wrap<'_>) {
 fn transforms(out: &mut Vec<(String, String, Read)>, tw: Wrap<'_>) {
     const T: &str = "sync.pipelines[].transforms[]";
     // Each module with a valid params object, and another.
-    let modules: [(&str, &str, &str); 7] = [
+    let modules: [(&str, &str, &str); 8] = [
         ("filter", r#"{"ops": ["insert"]}"#, r#"{"ops": ["update"]}"#),
         ("route", r#"{"map": {"a": "b"}}"#, r#"{"map": {"a": "c"}}"#),
         ("fields", r#"{"drop": ["a"]}"#, r#"{"drop": ["b"]}"#),
@@ -4385,6 +4385,12 @@ fn transforms(out: &mut Vec<(String, String, Read)>, tw: Wrap<'_>) {
             r#"{"fields": ["b"], "with": "sha256"}"#,
         ),
         ("envelope", r#"{}"#, r#"{"shape": "pair"}"#),
+        // I212: embed (fit's I221).
+        (
+            "embed",
+            r#"{"url": "http://a/v1", "model": "m", "fields": ["a"]}"#,
+            r#"{"url": "http://a/v1", "model": "n", "fields": ["a"]}"#,
+        ),
     ];
     for (m, a, b) in modules {
         let module = |params: &str| tw(&format!(r#"{{"module": "{m}", "params": {params}}}"#));
@@ -4524,6 +4530,34 @@ fn transforms(out: &mut Vec<(String, String, Read)>, tw: Wrap<'_>) {
             f("shape", q("flat"), q("pair")),
             f("meta", r#"{"op": "o"}"#, r#"{"op": "p"}"#),
             f("deletes", q("keep"), q("drop")),
+        ],
+    );
+    // I212: embed (fit's I221).
+    emit(
+        out,
+        &format!("{T}<embed>.params"),
+        &params("embed"),
+        &[
+            ("url", q("http://a/v1")),
+            ("model", q("m")),
+            ("fields", r#"["a"]"#.to_owned()),
+        ],
+        vec![
+            f("url", q("http://a/v1"), q("https://b/v1")),
+            f("model", q("m"), q("n")),
+            f("api_key_env", q("A"), q("B")),
+            f("fields", r#"["a"]"#, r#"["b"]"#),
+            f("separator", q("/"), q("-")),
+            f("into", q("a"), q("b")),
+            f("dimensions", "1", "2"),
+            f("batch_records", "1", "2"),
+            f("max_parallel", "1", "2"),
+            f("max_text_bytes", "1", "2"),
+            f("cache_bytes", "1", "2"),
+            f("timeout", q("1s"), q("2s")),
+            f("attempts", "1", "2"),
+            f("ca_file", q("a.pem"), q("b.pem")),
+            f("server_name", q("a"), q("b")),
         ],
     );
 }

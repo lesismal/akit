@@ -1,0 +1,4 @@
+{"dimensions":2,"encoding_format":"float","input":["a | bb","c"],"model":"m"}
+{"dimensions":2,"encoding_format":"float","input":["42"],"model":"m"}
+{"dimensions":2,"encoding_format":"float","input":["\u003c\u0026\u003e \u2028 é \u0001"],"model":"m"}
+{"encoding_format":"float","input":["x"],"model":"m"}

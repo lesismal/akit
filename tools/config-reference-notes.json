@@ -446,29 +446,13 @@
       "en": "The status is also sent at once when the pipeline saves a checkpoint and when the server asks, and goes on while the records wait for room in the pipeline's queue; a status after a quiet stretch asks the server for a reply, so a server silent for `status_interval` plus a minute fails the run, which starts again.",
       "zh": "流水线保存检查点时以及服务器请求时也会立即发送状态，记录在流水线队列中等待空间时也照常发送；一段静默之后的状态会请求服务器回复，因此服务器沉默超过 `status_interval` 加一分钟时，本次运行失败并重新开始。"
     },
-    "sync.pipelines[].sinks[].sink<qdrant>.params.vector_field": {
-      "en": "akit has no `embed` transform yet (fit's I221): the vector comes from the source's rows, or a transform that sets it (`fields`' `set`, a WASM plugin).",
-      "zh": "akit 还没有 `embed` 变换（fit 的 I221）：向量来自源的行，或设置它的变换（`fields` 的 `set`、WASM 插件）。"
-    },
     "sync.pipelines[].sinks[].sink<qdrant>.params.collection": {
       "en": "The name is escaped once in the request's path, so a name with a space or other such character reaches Qdrant as it is; fit escapes it twice (`a%2520b`).",
       "zh": "名称在请求路径中只转义一次，因此含空格等字符的名称原样到达 Qdrant；fit 会转义两次（`a%2520b`）。"
     },
-    "sync.pipelines[].sinks[].sink<milvus>.params.fields": {
-      "en": "akit has no `embed` transform yet (fit's I221): the vectors come from the source's rows, or a transform that sets them (`fields`' `set`, a WASM plugin).",
-      "zh": "akit 还没有 `embed` 变换（fit 的 I221）：向量来自源的行，或设置它们的变换（`fields` 的 `set`、WASM 插件）。"
-    },
-    "sync.pipelines[].dead_letter.sink<qdrant>.params.vector_field": {
-      "en": "akit has no `embed` transform yet (fit's I221): the vector comes from the source's rows, or a transform that sets it (`fields`' `set`, a WASM plugin).",
-      "zh": "akit 还没有 `embed` 变换（fit 的 I221）：向量来自源的行，或设置它的变换（`fields` 的 `set`、WASM 插件）。"
-    },
     "sync.pipelines[].dead_letter.sink<qdrant>.params.collection": {
       "en": "The name is escaped once in the request's path, so a name with a space or other such character reaches Qdrant as it is; fit escapes it twice (`a%2520b`).",
       "zh": "名称在请求路径中只转义一次，因此含空格等字符的名称原样到达 Qdrant；fit 会转义两次（`a%2520b`）。"
-    },
-    "sync.pipelines[].dead_letter.sink<milvus>.params.fields": {
-      "en": "akit has no `embed` transform yet (fit's I221): the vectors come from the source's rows, or a transform that sets them (`fields`' `set`, a WASM plugin).",
-      "zh": "akit 还没有 `embed` 变换（fit 的 I221）：向量来自源的行，或设置它们的变换（`fields` 的 `set`、WASM 插件）。"
     },
     "sync.pipelines[].sinks[].sink<postgres>.params.checkpoint": {
       "en": "`sink` is read but not in force yet: akit-sync has no hook for a sink's checkpoint (fit's), so nothing calls the sink to make or read its table, and until I198 a restart starts from the checkpoint file. Source transactions are still written whole.",
@@ -501,6 +485,18 @@
     "sync.pipelines[].source<nats>.params.name": {
       "en": "akit's connections are named `akit-sync` when it is left out, fit's `fit-sync` renamed (decision 037).",
       "zh": "省略时 akit 的连接名为 `akit-sync`，即 fit 的 `fit-sync` 改名（决定 037）。"
+    },
+    "sync.pipelines[].transforms[]<embed>.params.url": {
+      "en": "Left out, the transform calls the address `llm.proxy.api.address` writes (a wildcard on loopback), as fit does; an address of port 0, which only the running proxy knows, is refused: give the api a port, or `url`.",
+      "zh": "省略时，变换调用 `llm.proxy.api.address` 所写的地址（通配地址改为回环地址），与 fit 相同；端口为 0 的地址只有运行中的代理知道，会被拒绝：给 api 一个端口，或设置 `url`。"
+    },
+    "sync.pipelines[].transforms[]<embed>.params.dimensions": {
+      "en": "At most 65536, and an answer's vector of more numbers fails its records: akit's bound, fit has none.",
+      "zh": "最多 65536，应答中向量的数字更多时其记录失败：这是 akit 的上限，fit 没有。"
+    },
+    "sync.pipelines[].transforms[]<embed>.params.max_parallel": {
+      "en": "The pipeline's dispatcher thread sends one request and waits for it; the others go from scoped threads of the batch's own, made for the batch and gone with it.",
+      "zh": "流水线的分发线程发送一个请求并等待它；其余请求由该批次自己的作用域线程发送，随批次创建、随批次结束。"
     }
   }
 }

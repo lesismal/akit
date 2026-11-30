@@ -83,6 +83,8 @@ akit-sync-tdengine = { workspace = true }
 # The sync role's vector databases (I212): the sinks `qdrant` and `milvus`.
 akit-sync-qdrant = { workspace = true }
 akit-sync-milvus = { workspace = true }
+# The sync role's transform `embed` (I212, fit's I221).
+akit-sync-embed = { workspace = true }
 akit-tls = { workspace = true }
 
 [dev-dependencies]

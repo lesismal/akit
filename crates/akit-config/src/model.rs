@@ -3309,6 +3309,15 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
         }
         s
     });
+    // The embed transforms given no url call this config's llm.proxy (fit's I221), once every
+    // file is read.
+    if let Some((s, file)) = &mut sync {
+        let api = llm
+            .as_ref()
+            .and_then(|(l, _)| l.proxy.as_ref())
+            .and_then(|p| p.api.as_ref());
+        crate::sync::link_embed(ds.get_mut(*file), &mut s.pipelines, api);
+    }
     let limits = limits.map(|(l, _)| l).unwrap_or_default();
     Config {
         schema_version: schema.map_or(SCHEMA_VERSION, |(v, _)| v),

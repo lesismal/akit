@@ -230,7 +230,8 @@ fn sync() {
             format!(
                 r#"[{{"name": "a", "source": {{"module": "g"}}, "transforms": [{{"module": "embed"}}], "sinks": [{SINK}]}}]"#
             ),
-            r#"sync.pipelines[0].transforms[0].module: not supported yet: the "embed" transform"#,
+            // I212: embed is read; with no url, it needs llm.proxy.
+            r#"sync.pipelines[0].transforms[0].params.model: missing"#,
         ),
     ];
     for (doc, want) in bad {

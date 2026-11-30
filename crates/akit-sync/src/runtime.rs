@@ -125,13 +125,12 @@ fn load(p: &Pipeline, reg: &Registry, at: &str) -> Result<Modules, Vec<(String, 
             }
             continue;
         }
-        let TransformRef::Module(m) = t else { continue };
-        match reg.new_transform(&m.name) {
+        match reg.new_transform(t.name()) {
             None => errs.push((
                 format!("{at}.transforms[{i}].module"),
-                no_module(&m.name, TRANSFORMS),
+                no_module(t.name(), TRANSFORMS),
             )),
-            Some(f) => match f(m.params.as_ref()) {
+            Some(f) => match f(t, reg) {
                 Ok(t) => transforms.push(t),
                 Err(e) => errs.push((format!("{at}.transforms[{i}].params"), e)),
             },

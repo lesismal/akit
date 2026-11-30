@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 3047 supported.
+3821 fields in 121 sections, at fit `7daee573`; 3064 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -512,7 +512,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sources/tidb`](#fields-sync-sources-tidb) | 39 | 0 | 39 |
 | [`sync.sources/wasm`](#fields-sync-sources-wasm) | 10 | 10 | 0 |
 | [`sync.transforms/cast`](#fields-sync-transforms-cast) | 3 | 3 | 0 |
-| [`sync.transforms/embed`](#fields-sync-transforms-embed) | 17 | 0 | 17 |
+| [`sync.transforms/embed`](#fields-sync-transforms-embed) | 17 | 17 | 0 |
 | [`sync.transforms/envelope`](#fields-sync-transforms-envelope) | 5 | 5 | 0 |
 | [`sync.transforms/fields`](#fields-sync-transforms-fields) | 10 | 10 | 0 |
 | [`sync.transforms/filter`](#fields-sync-transforms-filter) | 11 | 11 | 0 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 3047 | 774 |
+| **Total** | 3821 | 3064 | 757 |
 
 <a id="fields-access"></a>
 
@@ -4755,23 +4755,23 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].transforms[]<embed>` | `module` | not supported yet |
-| `sync.pipelines[].transforms[]<embed>.params` | `object` | not supported yet |
-| `sync.pipelines[].transforms[]<embed>.params.api_key_env` | `string` | not supported yet |
-| `sync.pipelines[].transforms[]<embed>.params.attempts` | `integer` | not supported yet |
-| `sync.pipelines[].transforms[]<embed>.params.batch_records` | `integer` | not supported yet |
-| `sync.pipelines[].transforms[]<embed>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].transforms[]<embed>.params.cache_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].transforms[]<embed>.params.dimensions` | `integer` | not supported yet |
-| `sync.pipelines[].transforms[]<embed>.params.fields` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].transforms[]<embed>.params.into` | `string` | not supported yet |
-| `sync.pipelines[].transforms[]<embed>.params.max_parallel` | `integer` | not supported yet |
-| `sync.pipelines[].transforms[]<embed>.params.max_text_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].transforms[]<embed>.params.model` | `string, required` | not supported yet |
-| `sync.pipelines[].transforms[]<embed>.params.separator` | `string` | not supported yet |
-| `sync.pipelines[].transforms[]<embed>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].transforms[]<embed>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].transforms[]<embed>.params.url` | `string` | not supported yet |
+| `sync.pipelines[].transforms[]<embed>` | `module` | supported |
+| `sync.pipelines[].transforms[]<embed>.params` | `object` | supported |
+| `sync.pipelines[].transforms[]<embed>.params.api_key_env` | `string` | supported |
+| `sync.pipelines[].transforms[]<embed>.params.attempts` | `integer` | supported |
+| `sync.pipelines[].transforms[]<embed>.params.batch_records` | `integer` | supported |
+| `sync.pipelines[].transforms[]<embed>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].transforms[]<embed>.params.cache_bytes` | `integer` | supported |
+| `sync.pipelines[].transforms[]<embed>.params.dimensions` | `integer` | supported |
+| `sync.pipelines[].transforms[]<embed>.params.fields` | `array<string>, required` | supported |
+| `sync.pipelines[].transforms[]<embed>.params.into` | `string` | supported |
+| `sync.pipelines[].transforms[]<embed>.params.max_parallel` | `integer` | supported |
+| `sync.pipelines[].transforms[]<embed>.params.max_text_bytes` | `integer` | supported |
+| `sync.pipelines[].transforms[]<embed>.params.model` | `string, required` | supported |
+| `sync.pipelines[].transforms[]<embed>.params.separator` | `string` | supported |
+| `sync.pipelines[].transforms[]<embed>.params.server_name` | `string` | supported |
+| `sync.pipelines[].transforms[]<embed>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].transforms[]<embed>.params.url` | `string` | supported |
 
 <a id="fields-sync-transforms-envelope"></a>
 

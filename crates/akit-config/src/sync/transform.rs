@@ -63,6 +63,8 @@ pub enum Transform {
     Envelope(Envelope),
     /// `wasm` (I172): a WebAssembly plugin.
     Wasm(super::WasmTransform),
+    /// `embed` (fit's I221): a vector of text fields from an embeddings API.
+    Embed(super::Embed),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -80,6 +82,7 @@ impl Transform {
             Transform::Mask(_) => "mask",
             Transform::Envelope(_) => "envelope",
             Transform::Wasm(_) => "wasm",
+            Transform::Embed(_) => "embed",
             Transform::Module(m) => &m.name,
         }
     }
@@ -371,6 +374,7 @@ pub(super) fn read(
         "cast" => Transform::Cast(cast(d, &mut o)),
         "mask" => Transform::Mask(mask(d, &mut o)),
         "envelope" => Transform::Envelope(envelope(d, &mut o)),
+        "embed" => Transform::Embed(super::embed::read(d, &mut o)),
         _ => {
             return (
                 Transform::Module(Module {
@@ -389,6 +393,7 @@ pub(super) fn read(
         Transform::Cast(_) => SYNC_CAST_FIELDS,
         Transform::Mask(_) => SYNC_MASK_FIELDS,
         Transform::Envelope(_) => SYNC_ENVELOPE_FIELDS,
+        Transform::Embed(_) => super::embed::SYNC_EMBED_FIELDS,
         Transform::Wasm(_) | Transform::Module(_) => &[],
     };
     o.finish(d, known, &[]);

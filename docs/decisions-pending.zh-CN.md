@@ -255,3 +255,9 @@
 | 278 | 2026-11-30 | akit，I203，键 | 不是 UTF-8 的字节 `Fit-Key` 以有损方式写入和读取，与 akit 的 RabbitMQ 相同；保留 fit 的头名称（`Fit-Key`、`Fit-Op`、`Fit-Namespace`） | fit 的原始字节 |
 | 279 | 2026-11-30 | akit，I203，迟到的确认 | 运行结束后做出的确认在保留的客户端上发送，不等待服务端的应答；fit 的确认者在运行期间等待最后一个的应答 | fit 的做法 |
 | 280 | 2026-11-30 | akit，I203，名称 | CONNECT 声明 `lang` 为 `rust`、`version` 为 `akit`；默认 `name` 为 `akit-sync`（以参考说明给出，保持冻结的 v1 默认值） | fit 的做法 |
+| 281 | 2026-11-30 | akit，I212，`embed`，位置 | 变换 `embed` 按 fit 的包放在独立的 crate `akit-sync-embed` 中，以 akit-sync-loki 的 `rest::Conn` 和 akit-sync-qdrant 的 `vecutil`（`connect`、`secret`）为依赖 | 放在 `akit-sync-qdrant` 中，与向量目标同处 |
+| 282 | 2026-11-30 | akit，I212，`embed`，llm.proxy 的地址 | 未给出 `url` 时，`embed` 调用 `llm.proxy.api.address` 所写的地址（通配地址改为回环地址，固定 `cert_file` 的证书），由 akit-config 在合并配置文件时交给它（`EmbedProxy`），与 fit 的 `module.Env.LLMProxy` 相同；没有 `llm.proxy` 的 `api` 或其端口为 0 的配置在该变换的 `url` 处被拒绝；`llm.proxy.api` 的变化会改变流水线的配置，使其重新加载 | 运行中的代理角色所绑定的地址，经角色宿主的句柄（`Role::api`）在每个批次查找 |
+| 283 | 2026-11-30 | akit，I212，`embed`，停止 | akit-sync 的 `Transform` 新增 `bind(&Ctx)`，分发线程在每次运行开始时以本次运行的 `Ctx` 调用它，使流水线停止时 `embed` 的请求随即放弃（fit 的 `Cleanup` 取消其 context）；不等待的变换忽略它 | 请求只受 `timeout` 和 `attempts` 限制 |
+| 284 | 2026-11-30 | akit，I212，`embed`，同时的请求 | 一个批次的 `max_parallel` 个请求由分发线程和该批次自己的至多 `max_parallel - 1` 个作用域线程（`std::thread::scope`，最多 16 个）发出，各自经 `rest::Conn` 等待 akio 的异步客户端；只有一个请求时只由分发线程发出（fit 用 goroutine） | `rest::Conn` 上的非阻塞批量 API |
+| 285 | 2026-11-30 | akit，I212，`embed`，上限 | `dimensions` 最多 65,536，应答中数字更多的向量被拒绝（fit 没有上限）；应答最多读 64 MiB，与 fit 相同；应答的键精确匹配（Go 的解码器忽略大小写）；失败不标为永久，因为 akit 的流水线无论如何都会立即把变换的失败交给 `on_error` | 与 fit 相同 |
+| 286 | 2026-11-30 | akit，I212，`rest::Conn` | akit-sync-loki 的 `rest::Conn` 新增 `with_tls`（调用方的 TLS 配置，即 `embed` 固定的证书）和 `with_max_response_bytes`（代替其 16 MiB），默认行为不变 | `embed` 自己的连接 |
