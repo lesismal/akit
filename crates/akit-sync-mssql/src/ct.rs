@@ -6,7 +6,7 @@
 
 use akit_sync::{Ctx, Op, Record, Tx, Value};
 
-use crate::cdc::Emitter;
+use crate::cdc::{Emitter, LAG_VERSIONS};
 use crate::snapshot::{after, in_snapshot, key_of, list, record, select_list};
 use crate::source::{Db, NEED_SNAPSHOT, Position, Reader, Table, str_param};
 use crate::values::{quote_name, row};
@@ -37,6 +37,8 @@ impl Reader<'_, '_> {
                 Some(e) => p.version.min(e),
                 None => p.version,
             };
+            self.run
+                .report_lag(p.version.saturating_sub(v), LAG_VERSIONS);
             if cur <= v {
                 if self.run.once {
                     return Ok(());
@@ -83,7 +85,18 @@ impl Reader<'_, '_> {
             },
         )?;
         let Some(mut rec) = e.held.take() else {
-            return Ok(());
+            // Versions of none of the read tables' changes move the checkpoint all the same
+            // (fit's I216 decision 12).
+            return self
+                .run
+                .emit_position(|| {
+                    Position {
+                        version: cur,
+                        ..Position::default()
+                    }
+                    .marshal()
+                })
+                .map_err(|e| e.to_string());
         };
         if e.n > 1 {
             rec.tx = Tx {

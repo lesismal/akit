@@ -465,6 +465,101 @@ fn resume() {
     );
 }
 
+/// fit's `TestSourceSavesStart`: the stream's start, the snapshot not begun, is saved before
+/// the first record; a run from it reads the snapshot whole, then the stream from that start.
+/// A start not saved fails the run.
+#[test]
+fn saves_start() {
+    let f = SrcFake::new();
+    seed(&f);
+    let s = src_of(&f, db("d", &["a"]));
+    let starts = Mutex::new(Vec::<String>::new());
+    let save = |p: &str| {
+        starts.lock().unwrap().push(p.to_owned());
+        Ok(())
+    };
+    let n = AtomicUsize::new(0);
+    let emit = |_: Record| {
+        assert_eq!(
+            starts.lock().unwrap().len(),
+            1,
+            "a record before the start was saved"
+        );
+        n.fetch_add(1, Ordering::SeqCst);
+        Err(Stopped)
+    };
+    let g = guard();
+    let r = s.run(&g.0, &Run::new(None, false, "p", &emit).with_start(&save));
+    let starts = starts.into_inner().unwrap();
+    assert!(r.is_err(), "{r:?}");
+    assert_eq!(n.load(Ordering::SeqCst), 1);
+    assert_eq!(starts.len(), 1, "{starts:?}");
+    assert!(
+        starts[0].starts_with(r#"{"start":{"map":{"_data":"#) && !starts[0].contains(r#""ns""#),
+        "{starts:?}"
+    );
+    f.emit(vec![ins("a", 7)]);
+    let (recs, r) = collect(&s, Some(&starts[0]), true);
+    assert_eq!(
+        (summary(&recs).as_str(), r),
+        (
+            r#"insert d.a/1; insert d.a/2; insert d.a/"x"; insert d.a/7"#,
+            Ok(())
+        )
+    );
+    // A run from a checkpoint saves no start.
+    let saved = AtomicUsize::new(0);
+    let count = |_: &str| {
+        saved.fetch_add(1, Ordering::SeqCst);
+        Ok(())
+    };
+    let ok = |_: Record| Ok(());
+    let r = s.run(
+        &g.0,
+        &Run::new(Some(starts[0].clone()), true, "p", &ok).with_start(&count),
+    );
+    assert_eq!((r, saved.load(Ordering::SeqCst)), (Ok(()), 0));
+    // A start that cannot be saved ends the run before any record.
+    let broke = |_: &str| Err("the disk is full".to_owned());
+    let none = |_: Record| -> Result<(), Stopped> { panic!("a record") };
+    let r = s.run(&g.0, &Run::new(None, false, "p", &none).with_start(&broke));
+    assert_eq!(r, Err("the disk is full".to_owned()));
+}
+
+/// An empty snapshot, then the run killed before its first record: the restart reads from the
+/// saved start, and loses no change made in between, which a new start would.
+#[test]
+fn empty_snapshot_killed_restarts_from_start() {
+    let f = SrcFake::new();
+    seed(&f);
+    // The run is killed once its start is saved: its context cancelled (after 10s at the
+    // latest, a hang guard should no start be saved).
+    let ctx = cancelled_after(Duration::from_secs(10));
+    let saved = Mutex::new(None::<String>);
+    let save = |p: &str| {
+        *saved.lock().unwrap() = Some(p.to_owned());
+        ctx.cancel();
+        Ok(())
+    };
+    let none = |_: Record| -> Result<(), Stopped> { panic!("a record of an empty collection") };
+    let s = src_of(&f, db("d", &["z"]));
+    let r = s.run(&ctx, &Run::new(None, false, "p", &none).with_start(&save));
+    assert!(r.is_err(), "the killed run: {r:?}");
+    let start = saved
+        .into_inner()
+        .unwrap()
+        .expect("no start saved before the first record");
+    // A change made while the pipeline was down.
+    f.emit(vec![ins("z", 7)]);
+    // The restart, a new process: its own client, from the saved start.
+    let s = src_of(&f, db("d", &["z"]));
+    let (recs, r) = collect(&s, Some(&start), true);
+    assert_eq!((summary(&recs).as_str(), r), ("insert d.z/7", Ok(())));
+    // Without the saved start, a run takes a newer one and misses the change.
+    let (recs, r) = collect(&s, None, true);
+    assert_eq!((recs.len(), r), (0, Ok(())));
+}
+
 /// Opens the stream of a deployment and of several collections; the deployment's snapshot
 /// lists its databases.
 #[test]

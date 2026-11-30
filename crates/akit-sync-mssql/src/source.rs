@@ -22,7 +22,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::fmt;
 use std::fmt::Write as _;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use akit_config::medialib::path_match;
 use akit_config::sync::MssqlSource as Params;
@@ -845,9 +845,25 @@ impl Source for MssqlSource {
                 let at = f.snapshot.take();
                 rd.snapshot(ctx, f, at)?
             }
-            _ if snap => rd.snapshot(ctx, head, None)?,
+            f if snap => {
+                if f.is_none() {
+                    // The changes' start with the snapshot not begun is the pipeline's
+                    // checkpoint before its first record: a run killed before any is
+                    // acknowledged reads the snapshot again and the changes from this start,
+                    // not from a later one, which would lose those made in between.
+                    let at = Position {
+                        snapshot: Some(SnapPos::default()),
+                        ..head.clone()
+                    };
+                    run.save_start(&at.marshal())?;
+                }
+                rd.snapshot(ctx, head, None)?
+            }
             Some(f) => f,
-            None => head,
+            None => {
+                run.save_start(&head.marshal())?;
+                head
+            }
         };
         if self.tracking() {
             rd.track(ctx, from)
@@ -870,6 +886,8 @@ pub(crate) struct Reader<'a, 'r> {
     pub(crate) tables: Vec<Table>,
     /// The columns [`warn_lossy`](Reader::warn_lossy) logged, as `schema.table.column collation`.
     warned: HashSet<String>,
+    /// When the lag was last counted.
+    pub(crate) lag_at: Option<Instant>,
 }
 
 impl<'a, 'r> Reader<'a, 'r> {
@@ -881,6 +899,7 @@ impl<'a, 'r> Reader<'a, 'r> {
             srv: Server::default(),
             tables: Vec::new(),
             warned: HashSet::new(),
+            lag_at: None,
         }
     }
 

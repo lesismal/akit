@@ -512,6 +512,11 @@ impl Source for MongoSource {
                     .value()
                     .map_err(|e| format!("mongo: the change stream's token: {e}"))?,
             )?;
+            // The stream's start with the snapshot not begun is the pipeline's checkpoint
+            // before its first record: a run killed before the next reads the snapshot again
+            // and streams from this start, replaying the changes since over it, rather than
+            // from a later one, which would lose them.
+            run.save_start(&pos_json(None, Some(&start), "", None))?;
             self.snapshot(ctx, run, &start, &Pos::default())?;
             Some((start, tok))
         } else {

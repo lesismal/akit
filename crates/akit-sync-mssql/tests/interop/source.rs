@@ -307,6 +307,17 @@ pub(crate) fn run_source(
     parent: &Ctx,
     hook: Arc<dyn Fn(&Record) + Send + Sync>,
 ) -> Running {
+    run_source_started(src, parent, hook, None)
+}
+
+/// [`run_source`], `started` sent to once the source saved its start (akit-sync's
+/// `save_start`): where its changes begin is then read.
+pub(crate) fn run_source_started(
+    src: Arc<MssqlSource>,
+    parent: &Ctx,
+    hook: Arc<dyn Fn(&Record) + Send + Sync>,
+    started: Option<mpsc::Sender<()>>,
+) -> Running {
     let (tx, rx) = mpsc::channel();
     let ctx = parent.child();
     let c = ctx.clone();
@@ -319,7 +330,13 @@ pub(crate) fn run_source(
                 .send(Msg::Rec(Box::new(r)))
                 .map_err(|_| Stopped)
         };
-        let run = Run::new(None, false, "p", &emit);
+        let start = move |_: &str| -> Result<(), String> {
+            if let Some(s) = &started {
+                let _ = s.send(());
+            }
+            Ok(())
+        };
+        let run = Run::new(None, false, "p", &emit).with_start(&start);
         let r = src.run(&c, &run);
         let _ = tx.send(Msg::Done(r));
     });
@@ -365,9 +382,7 @@ impl Running {
 
 /// fit's `TestMSSQLSourceDroppedInstance`: an older capture instance dropped, while the source
 /// runs, before it read that instance's changes up to the newer one's start, fails the source
-/// asking for a new snapshot, rather than losing them unnoticed. fit holds the source at its
-/// first change, after its start hook said it started; akit's `Run` has no start hook, so the
-/// source holds at its snapshot's one row instead, its changes all unread.
+/// asking for a new snapshot, rather than losing them unnoticed.
 #[test]
 fn mssql_source_dropped_instance() {
     let (_serial, servers) = servers("mssql_source_dropped_instance");
@@ -391,15 +406,10 @@ fn mssql_source_dropped_instance() {
             &[],
         );
         capture(&mut c, &ctx, table);
-        exec(
-            &mut c,
-            &ctx,
-            &format!("INSERT INTO dbo.{table} (id, v) VALUES (1, N'a')"),
-            &[],
-        );
         let (older, newer) = (format!("dbo_{table}"), format!("{table}_2"));
         let src = Arc::new(source(&s, &db.name, |p| {
             p.tables = vec![format!("dbo.{table}")];
+            "never".clone_into(&mut p.snapshot);
         }));
         // The source holds its first record until the older instance is dropped: the changes
         // after it are then unread.
@@ -413,7 +423,19 @@ fn mssql_source_dropped_instance() {
                 let _ = gate_rx.lock().unwrap().recv();
             }
         });
-        let mut r = run_source(src, &ctx, hook);
+        let (started_tx, started_rx) = mpsc::channel::<()>();
+        let mut r = run_source_started(src, &ctx, hook, Some(started_tx));
+        assert!(
+            started_rx.recv_timeout(Duration::from_secs(2 * 60)).is_ok(),
+            "not started; {:?}",
+            r.next(Instant::now())
+        );
+        exec(
+            &mut c,
+            &ctx,
+            &format!("INSERT INTO dbo.{table} (id, v) VALUES (1, N'a')"),
+            &[],
+        );
         assert!(
             held_rx.recv_timeout(Duration::from_secs(2 * 60)).is_ok(),
             "no record; {:?}",

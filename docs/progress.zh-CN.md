@@ -27,6 +27,17 @@
 
 ## 日志
 
+### 2026-11-30：MongoDB 与 SQL Server 源采用同步核心的新钩子
+
+- MongoDB 源像 fit 那样在快照的第一条记录之前保存其流的起点（`{"start": <令牌>}`）（决定 163 已解决）：一次在空快照之后、
+  第一条记录之前被杀的运行，会重新读取快照并从该起点读流，不丢失其间的变更。fit 的源既不用只含位置的记录也不报告延迟，
+  akit 的也一样。
+- SQL Server 源（决定 180 已解决）保存其起点（发现之前读到的头部加一个空的快照位置，`snapshot: never` 时则是头部本身），在
+  每个不含其表变更的窗口（CDC）或轮询（变更跟踪）之后发出只含位置的记录，使安静的表的检查点跟上日志，并报告其延迟：CDC
+  以事务计（窗口的计数，窗口满时每秒至多一次取 `cdc.lsn_time_mapping` 的计数），变更跟踪以版本计。
+- 测试：fit 的 `TestSourceSavesStart`、`TestPositionOnlyCDC`、`TestPositionOnlyChangeTracking` 和 `TestLag`，以及每个源
+  一次在空快照之后、第一条记录之前被杀的运行，从保存的起点重新开始并读到其停止期间所做的变更；SQL Server 互通的
+  被删除实例测试恢复为 fit 的形式（停在其第一条变更上）。
 ### 2026-11-30：I181，MySQL 和 MariaDB 作为源
 
 - 同 fit 的 I174：源 `mysql`（`akit_sync_mysql::source`，参数在 akit-config 的 `sync/mysql.rs`：连接参数

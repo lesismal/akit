@@ -5,12 +5,19 @@
 //! transaction of too many read a table at a time in pages. A table's capture instances are read
 //! in turn, each from its start to the next one's; DDL comes from `cdc.ddl_history`.
 
+use std::time::{Duration, Instant};
+
 use akit_sync::{Ctx, Field, Op, Record, Time, Tx, Value};
 
 use crate::snapshot::{key_of, record, select_list};
 use crate::source::{Instance, NEED_SNAPSHOT, Position, Reader, SnapPos, Table, text};
 use crate::values::{Lsn, quote_name, row, unhex};
 use crate::wire::{self, Column, Param};
+
+/// The units of the source's lag: CDC's transactions in `cdc.lsn_time_mapping`, change
+/// tracking's versions.
+pub(crate) const LAG_TRANSACTIONS: &str = "transactions";
+pub(crate) const LAG_VERSIONS: &str = "versions";
 
 /// CDC's operations.
 const CDC_DELETE: i64 = 1;
@@ -246,6 +253,7 @@ impl Reader<'_, '_> {
                 }
             }
             let txs = self.window(ctx, &at, &head, self.s.p.window_transactions())?;
+            self.lag(ctx, &at, &head, txs.len())?;
             if !txs.is_empty() {
                 match self.read(ctx, &at, txs, since) {
                     Ok(l) => at = l,
@@ -253,6 +261,18 @@ impl Reader<'_, '_> {
                     // its changes are lost.
                     Err((e, l)) => return Err(self.why_failed(ctx, e, &l)),
                 }
+                // A window of none of the read tables' changes moves the checkpoint all the
+                // same (fit's I216 decision 12): a quiet table's checkpoint follows the log.
+                self.run
+                    .emit_position(|| {
+                        Position {
+                            lsn: at.clone(),
+                            since,
+                            ..Position::default()
+                        }
+                        .marshal()
+                    })
+                    .map_err(|e| e.to_string())?;
                 continue;
             }
             if self.run.once {
@@ -338,6 +358,34 @@ impl Reader<'_, '_> {
                 }
             }
         }
+        Ok(())
+    }
+
+    /// Reports the transactions after `at` to `head`, of which a window read `n`: `n` when the
+    /// window held them all, or counted, at most once a second.
+    fn lag(&mut self, ctx: &Ctx, at: &Lsn, head: &Lsn, n: usize) -> Result<(), String> {
+        if n < self.s.p.window_transactions() {
+            self.run
+                .report_lag(i64::try_from(n).unwrap_or(i64::MAX), LAG_TRANSACTIONS);
+            return Ok(());
+        }
+        if self
+            .lag_at
+            .is_some_and(|t| t.elapsed() < Duration::from_secs(1))
+        {
+            return Ok(());
+        }
+        let (_, rows) = self.c.query_all(
+            ctx,
+            "SELECT COUNT_BIG(*) FROM cdc.lsn_time_mapping WHERE start_lsn > @p1 AND start_lsn <= @p2",
+            &[at.param(), head.param()],
+        )?;
+        let behind = match rows.first().and_then(|r| r.first()) {
+            Some(wire::Value::Int(n)) => *n,
+            _ => 0,
+        };
+        self.run.report_lag(behind, LAG_TRANSACTIONS);
+        self.lag_at = Some(Instant::now());
         Ok(())
     }
 

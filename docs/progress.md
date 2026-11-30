@@ -28,6 +28,22 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: the MongoDB and SQL Server sources on the sync core's new hooks
+
+- The MongoDB source saves its stream's start (`{"start": <token>}`) before the snapshot's first
+  record, as fit's does (decision 163 resolved): a run killed after an empty snapshot and before
+  its first record reads the snapshot again and streams from that start, losing no change made
+  in between. fit's source uses neither position-only records nor lag, and neither does akit's.
+- The SQL Server source (decision 180 resolved) saves its start (the head read before discovery,
+  with an empty snapshot position, or the head itself with `snapshot: never`), emits a
+  position-only record after each window with none of its tables' changes (CDC) or each poll
+  with none (change tracking), so a quiet table's checkpoint follows the log, and reports its
+  lag: CDC in transactions (a window's count, or `cdc.lsn_time_mapping`'s at most once a second
+  when the window is full), change tracking in versions.
+- Tests: fit's `TestSourceSavesStart`, `TestPositionOnlyCDC`, `TestPositionOnlyChangeTracking`
+  and `TestLag`, and for each source a run killed after an empty snapshot, before its first
+  record, restarting from its saved start and reading a change made while it was down; the SQL
+  Server interop's dropped-instance test back in fit's form (held at its first change).
 ### 2026-11-30: I181, MySQL and MariaDB as a source
 
 - As fit's I174: the source `mysql` (`akit_sync_mysql::source`, params in akit-config's

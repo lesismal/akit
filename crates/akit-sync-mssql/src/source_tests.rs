@@ -12,7 +12,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use akit_config::sync::{MssqlAuth, MssqlEncrypt, MssqlSource as Params};
-use akit_sync::{Chunker, Ctx, Date, Field, Op, Record, Registry, Run, Source, Stopped, Time};
+use akit_sync::{
+    Chunker, Ctx, Date, Field, Op, Record, Registry, Run, Source, SourceLag, Stopped, Time,
+};
 use akit_sync::{Value as RValue, append_plain};
 
 use crate::auth_tests::test_net;
@@ -1615,4 +1617,246 @@ fn wire_conn() {
     c.begin(&ctx, "SNAPSHOT").unwrap_err();
     drop(c);
     server.join().unwrap();
+}
+
+/// What a run handed its pipeline's hooks: the starts it saved, its position-only records'
+/// positions, its lags as `behind unit`.
+#[derive(Debug, Default)]
+struct Hooks {
+    starts: Vec<String>,
+    positions: Vec<Position>,
+    lags: Vec<String>,
+}
+
+/// Runs `s` from `from`, as a job when `once`, with the pipeline's hooks, which keep what they
+/// are handed (every position-only record: the pipeline's gate is not here).
+fn run_hooked(
+    s: &MssqlSource,
+    from: Option<String>,
+    once: bool,
+) -> (Vec<Record>, Hooks, Result<(), String>) {
+    let recs = Mutex::new(Vec::new());
+    let hooks = Mutex::new(Hooks::default());
+    let emit = |r: Record| -> Result<(), Stopped> {
+        recs.lock().unwrap().push(r);
+        Ok(())
+    };
+    let start = |p: &str| -> Result<(), String> {
+        hooks.lock().unwrap().starts.push(p.to_owned());
+        Ok(())
+    };
+    let positions = |f: &mut dyn FnMut() -> String| -> Result<(), Stopped> {
+        let p = Position::parse(&f()).unwrap();
+        hooks.lock().unwrap().positions.push(p);
+        Ok(())
+    };
+    let lag = |l: SourceLag| {
+        hooks
+            .lock()
+            .unwrap()
+            .lags
+            .push(format!("{} {}", l.behind, l.unit));
+    };
+    let run = Run::new(from, once, "p", &emit)
+        .with_start(&start)
+        .with_positions(&positions)
+        .with_lag(&lag);
+    let ctx = deadline(Duration::from_secs(10));
+    let res = s.run(&ctx, &run);
+    ctx.cancel();
+    (recs.into_inner().unwrap(), hooks.into_inner().unwrap(), res)
+}
+
+/// The start the source saves before its first record (akit-sync's `save_start`; fit's
+/// `TestFollow` and `TestErrors`, their start parts): the changes' start with the snapshot not
+/// begun, or with none the changes' start. A run of an empty snapshot (or of none) killed
+/// before its first record starts again from it and reads the change made while it was down,
+/// which a start from the server's now skips. None is saved over a checkpoint; a start that
+/// cannot be saved fails the run before any record.
+#[test]
+fn saved_start() {
+    for mode in ["initial", "never"] {
+        let f = Fake::new();
+        let t = f.table("t", 0);
+        let i = f.capture(&t, "dbo_t");
+        f.commit(&[]);
+        let mut s = source(&f, |p| mode.clone_into(&mut p.snapshot));
+        // Killed at its first poll, with nothing read.
+        set_steps(&mut s, Vec::new());
+        let (recs, hooks, res) = run_hooked(&s, None, false);
+        assert_eq!(res, Err(stopped()), "{mode}");
+        assert!(recs.is_empty(), "{mode}: {recs:?}");
+        assert_eq!(hooks.starts.len(), 1, "{mode}: {hooks:?}");
+        let saved = hooks.starts[0].clone();
+        let p = Position::parse(&saved).unwrap();
+        assert_eq!(p.lsn, Lsn(lsn_of(1)), "{mode}: {saved}");
+        assert!(p.since.is_some(), "{mode}: {saved}");
+        if mode == "initial" {
+            assert!(saved.contains(r#""snapshot":{}"#), "{saved}");
+        } else {
+            assert_eq!(p.snapshot, None, "{saved}");
+        }
+        // A change made while the run was down; the server's now is past it.
+        f.commit(&[(&i, INSERT, row2(1, "a"))]);
+        let (recs, hooks, res) = run_hooked(&s, Some(saved), true);
+        res.unwrap();
+        assert!(
+            hooks.starts.is_empty(),
+            "{mode}: a start saved over a checkpoint"
+        );
+        let change = r#"insert dbo.t {"id":1} {"id":1,"v":"a"} @2"#;
+        if mode == "initial" {
+            // The snapshot read again, then the changes from the start saved.
+            check_recs(
+                &recs,
+                &[r#"insert dbo.t {"id":1} {"id":1,"v":"a"} @1"#, change],
+            );
+        } else {
+            check_recs(&recs, &[change]);
+            // From the server's now, the change is lost.
+            let (recs, _, res) = run_hooked(&s, None, true);
+            assert!(res.is_ok() && recs.is_empty(), "{recs:?} {res:?}");
+        }
+    }
+    // Change tracking's start is its version.
+    let f = Fake::new();
+    f.lock().ct = true;
+    let t = f.table("t", 0);
+    f.lock().tables.get_mut(&t).unwrap().ct = true;
+    f.ct_change(&t, "I", row2(1, "a"));
+    let s = source(&f, |p| {
+        "change_tracking".clone_into(&mut p.mode);
+        "never".clone_into(&mut p.snapshot);
+    });
+    let (_, hooks, res) = run_hooked(&s, None, true);
+    res.unwrap();
+    assert_eq!(hooks.starts.len(), 1, "{hooks:?}");
+    assert_eq!(Position::parse(&hooks.starts[0]).unwrap().version, 1);
+    // A start that cannot be saved.
+    let f = Fake::new();
+    let t = f.table("t", 1);
+    f.capture(&t, "dbo_t");
+    for mode in ["initial", "never"] {
+        let s = source(&f, |p| mode.clone_into(&mut p.snapshot));
+        let n = AtomicUsize::new(0);
+        let emit = |_: Record| -> Result<(), Stopped> {
+            n.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        };
+        let save = |_: &str| Err("saving the source's start as the checkpoint: no disk".to_owned());
+        let res = s.run(
+            &deadline(Duration::from_secs(10)),
+            &Run::new(None, false, "p", &emit).with_start(&save),
+        );
+        assert!(res.unwrap_err().contains("no disk"), "{mode}");
+        assert_eq!(n.load(Ordering::SeqCst), 0, "{mode}");
+    }
+}
+
+/// fit's `TestPositionOnlyCDC`: windows of none of the read tables' changes, of tables CDC
+/// captures and the source does not read and of tables CDC does not capture, hand on their end
+/// as a position-only record (fit's I216 decision 12), so that a quiet table's checkpoint
+/// follows the log.
+#[test]
+fn position_only_cdc() {
+    let f = Fake::new();
+    let a = f.table("a", 1);
+    let ia = f.capture(&a, "dbo_a");
+    let b = f.table("b", 0);
+    let ib = f.capture(&b, "dbo_b");
+    let s = source(&f, |p| {
+        p.tables = strs(&["dbo.a"]);
+        "never".clone_into(&mut p.snapshot);
+    });
+    let from = pos(&lsn_of(f.commit(&[(&ia, INSERT, row2(2, "b"))])));
+    f.commit(&[(&ib, INSERT, row2(1, "x"))]);
+    let last = f.commit(&[]);
+    let (recs, hooks, res) = run_hooked(&s, Some(from.clone()), true);
+    res.unwrap();
+    assert!(recs.is_empty(), "{recs:?}");
+    assert_eq!(hooks.positions.len(), 1, "{hooks:?}");
+    assert_eq!(hooks.positions[0].lsn, Lsn(lsn_of(last)));
+    // Its error is the run's.
+    f.commit(&[]);
+    let emit = |_: Record| -> Result<(), Stopped> { Ok(()) };
+    let positions = |_: &mut dyn FnMut() -> String| -> Result<(), Stopped> { Err(Stopped) };
+    let res = s.run(
+        &deadline(Duration::from_secs(10)),
+        &Run::new(Some(from), true, "p", &emit).with_positions(&positions),
+    );
+    assert_eq!(res, Err(stopped()));
+}
+
+/// fit's `TestPositionOnlyChangeTracking`: versions of none of the read tables' changes hand on
+/// the version as a position-only record.
+#[test]
+fn position_only_change_tracking() {
+    let f = Fake::new();
+    f.lock().ct = true;
+    let t = f.table("t", 0);
+    f.lock().tables.get_mut(&t).unwrap().ct = true;
+    let u = f.table("u", 0);
+    f.lock().tables.get_mut(&u).unwrap().ct = true;
+    let s = source(&f, |p| {
+        "change_tracking".clone_into(&mut p.mode);
+        "never".clone_into(&mut p.snapshot);
+        p.tables = strs(&["dbo.t"]);
+    });
+    f.ct_change(&u, "I", row2(1, "a"));
+    f.ct_change(&u, "I", row2(2, "b"));
+    let (recs, hooks, res) = run_hooked(&s, Some(Position::default().marshal()), true);
+    res.unwrap();
+    assert!(recs.is_empty(), "{recs:?}");
+    assert_eq!(hooks.positions.len(), 1, "{hooks:?}");
+    assert_eq!(hooks.positions[0].version, 2);
+}
+
+/// fit's `TestLag`: the transactions behind CDC's head, counted when a window is full, and
+/// change tracking's versions behind.
+#[test]
+fn lag() {
+    let f = Fake::new();
+    let t = f.table("t", 0);
+    let i = f.capture(&t, "dbo_t");
+    for n in 1..=5 {
+        f.commit(&[(&i, INSERT, row2(n, "a"))]);
+    }
+    let s = source(&f, |p| {
+        "never".clone_into(&mut p.snapshot);
+        p.window_transactions = 2;
+    });
+    let (recs, hooks, res) = run_hooked(&s, Some(zero()), true);
+    res.unwrap();
+    assert_eq!(recs.len(), 5);
+    // Counted once (then not again within a second), then the windows'.
+    assert_eq!(
+        hooks.lags.join(","),
+        "5 transactions,1 transactions,0 transactions"
+    );
+    f.fail("SELECT COUNT_BIG(*)", "fake: down");
+    let (_, _, res) = run_hooked(&s, Some(zero()), true);
+    assert!(res.unwrap_err().contains("fake: down"));
+
+    let f = Fake::new();
+    f.lock().ct = true;
+    let t = f.table("t", 1);
+    f.lock().tables.get_mut(&t).unwrap().ct = true;
+    f.lock().ct_version = 5;
+    let s = source(&f, |p| {
+        "change_tracking".clone_into(&mut p.mode);
+        "never".clone_into(&mut p.snapshot);
+    });
+    let (_, hooks, res) = run_hooked(
+        &s,
+        Some(
+            Position {
+                version: 3,
+                ..Position::default()
+            }
+            .marshal(),
+        ),
+        true,
+    );
+    res.unwrap();
+    assert_eq!(hooks.lags.join(","), "2 versions,0 versions");
 }
