@@ -3563,7 +3563,7 @@ fn akit_config_lists_match_the_inventory() {
         "sync/kafka.rs",
         // I206-I208: the mssql source and sink.
         "sync/mssql.rs",
-        // I181: the mysql source.
+        // I181, I183: the mysql source and sink.
         "sync/mysql.rs",
         // I177: the clickhouse sink and source.
         "sync/clickhouse.rs",
@@ -3599,7 +3599,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 389] = [
+    let objects: [(&str, &str, Option<&str>); 391] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4946,6 +4946,17 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_MYSQL_SOURCE_FIELDS",
             None,
         ),
+        // I183: the mysql sink (crate::sync::mysql).
+        (
+            "sync.pipelines[].sinks[].sink<mysql>.params",
+            "SYNC_MYSQL_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<mysql>.params",
+            "SYNC_MYSQL_SINK_FIELDS",
+            None,
+        ),
     ];
     let mapped: BTreeSet<&str> = objects
         .iter()
@@ -5134,6 +5145,7 @@ fn akit_config_lists_match_the_inventory() {
                 "mongo",
                 "kafka",
                 "mssql",
+                "mysql",
                 "clickhouse",
                 "http",
                 "s3",

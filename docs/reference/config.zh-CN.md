@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **2831** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 390 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **2871** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 392 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -5060,6 +5060,35 @@ sync {
 | `token_file` | 字符串 |  |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<mysql>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mysql>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mysql-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-mysql-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `username` | 字符串 | 必填 |  |
+| `address` | 字符串 | `"127.0.0.1:3306"` |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。 |
+| `checkpoint_table` | 字符串 | `"_fit_sync_checkpoints"` |  |
+| `database` | 字符串 |  |  |
+| `ddl` | 字符串：`report`、`stop` | `"report"` |  |
+| `key_file` | 字符串 |  |  |
+| `max_transaction_bytes` | 整数，≥ 0 |  |  |
+| `password_env` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `server_public_key_file` | 字符串 |  |  |
+| `table` | 字符串 | `"{namespace}"` |  |
+| `timeout` | 时长 | `"60s"` |  |
+| `tls` | 布尔值 |  |  |
+| `tls_rsa` | 布尔值 |  | **akit：**true 会被拒绝：akio-tls 没有 RSA 密钥交换，而 MySQL 5.7 的镜像除 DHE 外只提供它。连接 5.7 时不用 tls，密码用 server_public_key_file 的公钥加密发送（I181、I183）。 |
+| `transactions` | 字符串：`source`、`batch` | `"source"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<redis>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<redis>.params -->
@@ -6098,6 +6127,35 @@ sync {
 | `tenant_id` | 字符串 |  |  |
 | `token_env` | 字符串 |  |  |
 | `token_file` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mysql>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mysql>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mysql-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-mysql-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `username` | 字符串 | 必填 |  |
+| `address` | 字符串 | `"127.0.0.1:3306"` |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。 |
+| `checkpoint_table` | 字符串 | `"_fit_sync_checkpoints"` |  |
+| `database` | 字符串 |  |  |
+| `ddl` | 字符串：`report`、`stop` | `"report"` |  |
+| `key_file` | 字符串 |  |  |
+| `max_transaction_bytes` | 整数，≥ 0 |  |  |
+| `password_env` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `server_public_key_file` | 字符串 |  |  |
+| `table` | 字符串 | `"{namespace}"` |  |
+| `timeout` | 时长 | `"60s"` |  |
+| `tls` | 布尔值 |  |  |
+| `tls_rsa` | 布尔值 |  | **akit：**true 会被拒绝：akio-tls 没有 RSA 密钥交换，而 MySQL 5.7 的镜像除 DHE 外只提供它。连接 5.7 时不用 tls，密码用 server_public_key_file 的公钥加密发送（I181、I183）。 |
+| `transactions` | 字符串：`source`、`batch` | `"source"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<redis>.params`

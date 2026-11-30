@@ -1,13 +1,15 @@
 #!/bin/sh
-# MySQL 5.7, 8.0 and 8.4 and MariaDB 10.11 and 11 in Docker for akit-sync-mysql's interop tests
-# (the client's, I179, the source's, I181, and its snapshot's, I182; fit's test/sync/mysql.sh):
+# MySQL 5.7, 8.0 and 8.4, MariaDB 10.11 and 11, and TiDB in Docker for akit-sync-mysql's interop
+# tests (the client's, I179, the source's, I181, its snapshot's, I182, and the sink's, I183; fit's
+# test/sync/mysql.sh):
 # each server with TLS (a CA and a server certificate for localhost and 127.0.0.1, made with
 # openssl, the host's or a mysql image's), a root password,
 # mysql_native_password enabled (8.4), a max_allowed_packet of 64 MiB, the binlog on in row
 # format (GTIDs on for MySQL; MariaDB has its own always) and secure_file_priv off. Run alone, it
 # starts the servers, runs
 #
-#   cargo test -p akit-sync-mysql --test interop --test interop_source --test interop_snapshot -- --test-threads=4
+#   cargo test -p akit-sync-mysql --test interop --test interop_source --test interop_snapshot \
+#     --test interop_sink -- --test-threads=4
 #
 # (cargo runs the binaries one after the other: the source's test purges binlogs, which the
 # client's replica test must not be reading meanwhile) with the environment the tests read, and removes the servers (KEEP=1 keeps them, and a second
@@ -16,25 +18,32 @@
 #   AKIT_SYNC_MYSQL           mysql57=127.0.0.1:29210,mysql80=127.0.0.1:29211,...
 #   AKIT_SYNC_MYSQL_PASSWORD  root's password
 #   AKIT_SYNC_MYSQL_CA        the CA's PEM, which every server's certificate chains to
+#   AKIT_SYNC_TIDB            127.0.0.1:29217, TiDB (root without a password or TLS), for the
+#                             sink's test; none with TIDB=0
 #   AKIT_SYNC_INTEROP=required  a missing server is a failure, not a skip
 #
 # MYSQL_SERVERS ("mysql57 mysql80 mysql84 mariadb1011 mariadb11") picks the servers; MYSQL_PORT
 # (29210, the first of five host ports, one a server in that order) and MYSQL_PREFIX
-# (akit-sync-my-) choose the rest. TiDB (fit's beside them) is left out for now. Load tests and
-# benchmarks are not run here; this is the client's and the source's interop, for the benchmark
-# host (rules 23 and 30).
+# (akit-sync-my-) choose the rest. TiDB (TIDB_IMAGE, pingcap/tidb:v8.5.3, standalone on its own
+# storage) runs beside them as ${MYSQL_PREFIX}tidb on TIDB_PORT (29217), for the sink's test, as
+# fit's; TIDB=0 leaves it out. Load tests and benchmarks are not run here; this is the client's,
+# the source's and the sink's interop, for the benchmark host (rules 23 and 30).
 set -eu
 
 MYSQL_SERVERS=${MYSQL_SERVERS:-mysql57 mysql80 mysql84 mariadb1011 mariadb11}
 MYSQL_PREFIX=${MYSQL_PREFIX:-akit-sync-my-}
 MYSQL_PORT=${MYSQL_PORT:-29210}
 MYSQL_PASSWORD=${MYSQL_PASSWORD:-Akit-sync-1nterop!}
+TIDB=${TIDB:-1}
+TIDB_IMAGE=${TIDB_IMAGE:-pingcap/tidb:v8.5.3}
+TIDB_PORT=${TIDB_PORT:-29217}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 
 names() {
 	for s in $MYSQL_SERVERS; do
 		printf '%s ' "$MYSQL_PREFIX$s"
 	done
+	[ "$TIDB" != 1 ] || printf '%s ' "${MYSQL_PREFIX}tidb"
 }
 
 # mysql_image name: the server's image and its options.
@@ -123,9 +132,29 @@ for s in $MYSQL_SERVERS; do
 	done
 done
 
+# TiDB: the image has no client, so its log says when it listens.
+tidb=none
+if [ "$TIDB" = 1 ]; then
+	name=${MYSQL_PREFIX}tidb
+	if ! docker inspect "$name" >/dev/null 2>&1; then
+		docker run -d --name "$name" -p "127.0.0.1:$TIDB_PORT:4000" "$TIDB_IMAGE" >/dev/null
+	fi
+	i=0
+	until docker logs "$name" 2>&1 | grep -q 'server is running MySQL protocol'; do
+		i=$((i + 1))
+		if [ $i -gt 180 ]; then
+			echo "$name did not start:" >&2
+			docker logs --tail 50 "$name" >&2
+			exit 1
+		fi
+		sleep 1
+	done
+	tidb=127.0.0.1:$TIDB_PORT
+fi
+
 CA=$TLS_DIR/ca.pem
 if [ "${KEEP:-}" = 1 ]; then
-	echo "kept: export AKIT_SYNC_MYSQL='$addrs' AKIT_SYNC_MYSQL_PASSWORD='$MYSQL_PASSWORD' AKIT_SYNC_MYSQL_CA='$CA'" >&2
+	echo "kept: export AKIT_SYNC_MYSQL='$addrs' AKIT_SYNC_MYSQL_PASSWORD='$MYSQL_PASSWORD' AKIT_SYNC_MYSQL_CA='$CA' AKIT_SYNC_TIDB='$tidb'" >&2
 	echo "remove with: docker rm -f $(names); rm -rf $TLS_DIR" >&2
 fi
 
@@ -134,5 +163,6 @@ cd "$ROOT"
 triple=$(rustc -vV | sed -n 's/^host: //p' | tr 'a-z-' 'A-Z_')
 export "CARGO_TARGET_${triple}_RUNNER=$ROOT/tools/test-timeout.sh"
 AKIT_SYNC_MYSQL=$addrs AKIT_SYNC_MYSQL_PASSWORD=$MYSQL_PASSWORD AKIT_SYNC_MYSQL_CA=$CA \
-	AKIT_SYNC_INTEROP=${AKIT_SYNC_INTEROP:-required} \
-	cargo test -p akit-sync-mysql --test interop --test interop_source --test interop_snapshot -- --test-threads=4 "$@"
+	AKIT_SYNC_TIDB=$tidb AKIT_SYNC_INTEROP=${AKIT_SYNC_INTEROP:-required} \
+	cargo test -p akit-sync-mysql --test interop --test interop_source --test interop_snapshot \
+	--test interop_sink -- --test-threads=4 "$@"

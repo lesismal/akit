@@ -1418,7 +1418,7 @@ fn wire_src() {
 
 /// A server on loopback that logs a client in with `mysql_native_password` and answers every
 /// command OK, but `SELECT 'row'` with a row (fit's `fakeServer`); it serves one connection.
-fn serve_fake(version: &'static str) -> String {
+pub(crate) fn serve_fake(version: &'static str) -> String {
     let l = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = l.local_addr().unwrap().to_string();
     std::thread::spawn(move || {

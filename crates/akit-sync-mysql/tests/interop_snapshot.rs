@@ -4,12 +4,9 @@
 //! snapshot is read 50 rows a page, the pipeline killed at random points (inside the snapshot
 //! too) and started again; a job of 2,000 rows in chunks of 300 read four at a time, killed and
 //! finished on its restart, resuming at its next chunk; and a stream copied across kills. Each
-//! ends with the copy equal to the table, row by row as the server writes it (fit compares a
-//! server-side checksum of the same text).
-//!
-//! fit copies into a table through its sink `mysql`, which akit has not yet (I183): here the
-//! pipelines write to a `memory` sink, and the records it took, applied in order (an insert or
-//! an update keeps the row, a delete drops it), are the copy. `tests/sync/mysql.sh` starts the
+//! copies the table into a table of another database of the same server through the sink
+//! `mysql` (I183), and ends with the copy equal to the table, row by row as the server writes
+//! them (fit compares a server-side checksum of the same text). `tests/sync/mysql.sh` starts the
 //! servers and runs it with `AKIT_SYNC_MYSQL`, `AKIT_SYNC_MYSQL_PASSWORD` and
 //! `AKIT_SYNC_MYSQL_CA` (see `interop_source.rs`); without them each test says why and passes,
 //! unless `AKIT_SYNC_INTEROP=required`. Every wait is bounded. fit's server restart under the
@@ -26,16 +23,14 @@
     missing_docs
 )]
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write as _;
+use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use akio::tls::{ClientConfig, RootCerts};
 use akit_observe::Zone;
-use akit_sync::testconn::{MemStore, memory_store};
-use akit_sync::{Ctx, Op, Options, Point, Registry, Runtime, Value, run_pipeline};
+use akit_sync::{Ctx, Options, Point, Registry, Runtime, run_pipeline};
 use akit_sync_mysql::wire::{Config, Conn, DateTime, Param, Value as WValue};
 use akit_sync_net::Net;
 
@@ -166,6 +161,21 @@ impl Server {
             server_id()
         )
     }
+
+    /// The sink's params, writing to `table`: as the source's connection.
+    fn sink_params(&self, table: &str) -> String {
+        let tls = if self.no_tls() {
+            String::new()
+        } else {
+            let ca = std::env::var("AKIT_SYNC_MYSQL_CA").unwrap();
+            format!(r#", "tls": true, "ca_file": "{ca}""#)
+        };
+        format!(
+            r#"{{"address": "{}", "username": "root", "password_env": "AKIT_SYNC_MYSQL_PASSWORD",
+			  "table": "{table}"{tls}}}"#,
+            self.addr
+        )
+    }
 }
 
 fn exec(c: &mut Conn, sql: &str) {
@@ -210,57 +220,11 @@ fn table_rows(c: &mut Conn, table: &str) -> Vec<String> {
     )
 }
 
-/// A value of a record's row as the server writes the column's in `table_rows`.
-fn text(v: Option<&Value>) -> String {
-    match v {
-        None | Some(Value::Null) => "-".to_owned(),
-        Some(Value::Int(n)) => n.to_string(),
-        Some(Value::Uint(n)) => n.to_string(),
-        Some(Value::Bytes(b)) => b.iter().fold(String::new(), |mut s, x| {
-            let _ = write!(s, "{x:02X}");
-            s
-        }),
-        Some(Value::Time(t)) => {
-            let d = DateTime::from_unix(t.secs, t.nanos / 1000, &Zone::utc());
-            format!(
-                "{:04}-{:02}-{:02} {:02}:{:02}:{:02}.{:06}",
-                d.year, d.month, d.day, d.hour, d.minute, d.second, d.microsecond
-            )
-        }
-        Some(v) => v.text().to_owned(),
-    }
-}
-
-/// The copy: the memory sink's records applied in order, each row as `table_rows` writes it.
-fn copy_rows(mem: &MemStore) -> Vec<String> {
-    let mut rows: BTreeMap<i64, String> = BTreeMap::new();
-    for r in mem.records() {
-        let Some(id) = r.key.get("id").map(Value::as_int) else {
-            continue;
-        };
-        match r.op {
-            Some(Op::Delete) => {
-                rows.remove(&id);
-            }
-            Some(Op::Insert | Op::Update) => {
-                let line = ["id", "v", "n", "at", "j", "b"]
-                    .iter()
-                    .map(|c| text(r.after.get(c)))
-                    .collect::<Vec<_>>()
-                    .join("|");
-                rows.insert(id, line);
-            }
-            _ => {}
-        }
-    }
-    rows.into_values().collect()
-}
-
-/// Waits, `guard` at most, until the copy equals the table.
-fn equal(c: &mut Conn, table: &str, mem: &MemStore, guard: Duration) -> Result<(), String> {
+/// Waits, `guard` at most, until the copy `dst` equals the table `src`.
+fn equal(c: &mut Conn, src: &str, dst: &str, guard: Duration) -> Result<(), String> {
     let deadline = Instant::now() + guard;
     loop {
-        let (want, got) = (table_rows(c, table), copy_rows(mem));
+        let (want, got) = (table_rows(c, src), table_rows(c, dst));
         if want == got {
             return Ok(());
         }
@@ -437,12 +401,12 @@ fn fill(c: &mut Conn, table: &str, n: i64, w: &mut Writer) {
     w.rows.extend(0..n);
 }
 
-/// A pipeline from the source to the memory store `store`, as fit's `mysqlCopyConfig`.
+/// A pipeline from the source to the sink writing `dst`, as fit's `mysqlCopyConfig`.
 fn copy_config(
     s: &Server,
     rnd: &mut Rnd,
     state_dir: &str,
-    store: &str,
+    dst: &str,
     src_extra: &str,
     extra: &str,
 ) -> akit_config::sync::Sync {
@@ -451,11 +415,12 @@ fn copy_config(
 		"retry": {{"max_attempts": 1000, "backoff": "50ms", "max_backoff": "1s"}},
 		"queue": {{"max_records": {}}},
 		"source": {{"module": "mysql", "params": {}}},
-		"sinks": [{{"name": "m", "batch": {{"max_records": {}, "max_wait": "1ms"}},
-		  "sink": {{"module": "memory", "params": {{"store": {store:?}}}}}}}]{extra}}}"#,
+		"sinks": [{{"name": "my", "batch": {{"max_records": {}, "max_wait": "1ms"}},
+		  "sink": {{"module": "mysql", "params": {}}}}}]{extra}}}"#,
         20 + rnd.n(300),
         s.params(src_extra),
-        1 + rnd.n(60)
+        1 + rnd.n(60),
+        s.sink_params(dst)
     );
     let src = format!(r#"{{"sync": {{"state_dir": {state_dir:?}, "pipelines": [{pipeline}]}}}}"#);
     akit_config::from_json(&src, None)
@@ -498,11 +463,9 @@ fn crash_runtime(cfg: &akit_config::sync::Sync, rnd: &mut Rnd, wait: Duration) -
     killed
 }
 
-/// A state directory and a memory store of the test's own.
+/// A state directory of the test's own.
 struct Scratch {
     dir: std::path::PathBuf,
-    store: String,
-    mem: Arc<MemStore>,
 }
 
 impl Scratch {
@@ -515,10 +478,7 @@ impl Scratch {
         );
         let dir = std::env::temp_dir().join(format!("akit-mysql-{tag}"));
         let _ = std::fs::remove_dir_all(&dir);
-        let store = format!("mysql-{tag}");
-        let mem = memory_store(&store);
-        mem.reset();
-        Scratch { dir, store, mem }
+        Scratch { dir }
     }
 
     fn dir(&self) -> String {
@@ -528,7 +488,6 @@ impl Scratch {
 
 impl Drop for Scratch {
     fn drop(&mut self) {
-        self.mem.reset();
         let _ = std::fs::remove_dir_all(&self.dir);
     }
 }
@@ -544,9 +503,13 @@ fn mysql_source_snapshot() {
         let mut rnd = Rnd(seed);
         let db = format!("akit_snap_{}", s.name);
         let mut c = s.root();
+        let dst_db = format!("{db}_dst");
+        database(&mut c, &dst_db);
+        exec(&mut c, &format!("CREATE TABLE t {LOAD_COLUMNS}"));
         database(&mut c, &db);
         exec(&mut c, &format!("CREATE TABLE t {LOAD_COLUMNS}"));
         let table = format!("{db}.t");
+        let dst = format!("{dst_db}.t");
         let mut w = Writer::new(&table, seed ^ 7, 3000);
         fill(&mut c, &table, 3000, &mut w);
         let sc = Scratch::new("snapshot", s);
@@ -554,7 +517,7 @@ fn mysql_source_snapshot() {
             s,
             &mut rnd,
             &sc.dir(),
-            &sc.store,
+            &dst,
             &format!(r#", "tables": ["{table}"], "batch_size": 50"#),
             "",
         );
@@ -573,7 +536,7 @@ fn mysql_source_snapshot() {
         let w = writer.join().unwrap();
         let rt = Runtime::new(options(None));
         rt.apply(Some(&cfg)).unwrap();
-        let r = equal(&mut c, &table, &sc.mem, Duration::from_secs(180));
+        let r = equal(&mut c, &table, &dst, Duration::from_secs(180));
         let st = rt.status();
         rt.close(Duration::from_secs(30));
         if let Err(e) = r {
@@ -586,6 +549,7 @@ fn mysql_source_snapshot() {
             w.n
         );
         exec(&mut c, &format!("DROP DATABASE {db}"));
+        exec(&mut c, &format!("DROP DATABASE {dst_db}"));
     });
 }
 
@@ -599,9 +563,13 @@ fn mysql_source_job() {
         let mut rnd = Rnd(seed);
         let db = format!("akit_job_{}", s.name);
         let mut c = s.root();
+        let dst_db = format!("{db}_dst");
+        database(&mut c, &dst_db);
+        exec(&mut c, &format!("CREATE TABLE t {LOAD_COLUMNS}"));
         database(&mut c, &db);
         exec(&mut c, &format!("CREATE TABLE t {LOAD_COLUMNS}"));
         let table = format!("{db}.t");
+        let dst = format!("{dst_db}.t");
         fill(&mut c, &table, 2000, &mut Writer::new(&table, seed, 300));
         exec(&mut c, "ANALYZE TABLE t");
         let sc = Scratch::new("job", s);
@@ -609,7 +577,7 @@ fn mysql_source_job() {
             s,
             &mut rnd,
             &sc.dir(),
-            &sc.store,
+            &dst,
             &format!(r#", "tables": ["{table}"], "batch_size": 100, "chunk_rows": 300"#),
             r#", "mode": "once", "job": {"max_parallel": 4}"#,
         );
@@ -631,13 +599,14 @@ fn mysql_source_job() {
             "{}: {st:?}",
             s.name
         );
-        if let Err(e) = equal(&mut c, &table, &sc.mem, Duration::from_secs(10)) {
+        if let Err(e) = equal(&mut c, &table, &dst, Duration::from_secs(10)) {
             panic!("{}: the copy differs: {e}", s.name);
         }
         let chunks = st.job.as_ref().map_or(0, |j| j.chunks.len());
         assert_eq!(chunks, 7, "{}: 2,000 rows in chunks of 300", s.name);
         eprintln!("{}: 2,000 rows in {chunks} chunks, killed {killed}", s.name);
         exec(&mut c, &format!("DROP DATABASE {db}"));
+        exec(&mut c, &format!("DROP DATABASE {dst_db}"));
     });
 }
 
@@ -652,16 +621,20 @@ fn mysql_source_across_kills() {
         let mut rnd = Rnd(seed);
         let db = format!("akit_kills_{}", s.name);
         let mut c = s.root();
+        let dst_db = format!("{db}_dst");
+        database(&mut c, &dst_db);
+        exec(&mut c, &format!("CREATE TABLE t {LOAD_COLUMNS}"));
         database(&mut c, &db);
         exec(&mut c, &format!("CREATE TABLE t {LOAD_COLUMNS}"));
         let table = format!("{db}.t");
+        let dst = format!("{dst_db}.t");
         let mut w = Writer::new(&table, seed ^ 7, 300);
         let sc = Scratch::new("kills", s);
         let cfg = copy_config(
             s,
             &mut rnd,
             &sc.dir(),
-            &sc.store,
+            &dst,
             &format!(r#", "tables": ["{table}"]"#),
             "",
         );
@@ -677,7 +650,7 @@ fn mysql_source_across_kills() {
             rt.status()
         );
         w.write(&mut c, 1);
-        if let Err(e) = equal(&mut c, &table, &sc.mem, Duration::from_secs(60)) {
+        if let Err(e) = equal(&mut c, &table, &dst, Duration::from_secs(60)) {
             panic!("{}: the first transaction is not copied: {e}", s.name);
         }
         rt.close(Duration::from_secs(30));
@@ -700,7 +673,7 @@ fn mysql_source_across_kills() {
         }
         let rt = Runtime::new(options(None));
         rt.apply(Some(&cfg)).unwrap();
-        let r = equal(&mut c, &table, &sc.mem, Duration::from_secs(180));
+        let r = equal(&mut c, &table, &dst, Duration::from_secs(180));
         let st = rt.status();
         rt.close(Duration::from_secs(30));
         if let Err(e) = r {
@@ -713,5 +686,6 @@ fn mysql_source_across_kills() {
             w.n
         );
         exec(&mut c, &format!("DROP DATABASE {db}"));
+        exec(&mut c, &format!("DROP DATABASE {dst_db}"));
     });
 }

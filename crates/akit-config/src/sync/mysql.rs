@@ -1,8 +1,9 @@
-//! The `mysql` source's params (I181 and I182; fit's I174 and I175: `sync/mysql`'s `Source`), read with fit's
-//! fields, defaults, bounds and checks. The connector itself is `akit-sync-mysql`'s.
+//! The `mysql` source's params (I181 and I182; fit's I174 and I175: `sync/mysql`'s `Source`) and
+//! the `mysql` sink's (I183; fit's I176: `Sink`), read with fit's fields, defaults, bounds and
+//! checks. The connectors themselves are `akit-sync-mysql`'s.
 //!
-//! The connection's params ([`MysqlConn`], fit's `connParams`) come first, as the sink (I183)
-//! will declare them too. What needs the environment or the files (the password, the TLS and key
+//! The connection's params ([`MysqlConn`], fit's `connParams`) come first, as both declare
+//! them. What needs the environment or the files (the password, the TLS and key
 //! files) is checked when the module loads, as fit checks it when it provisions the module. What
 //! is left out is kept zero; the methods give fit's defaults.
 //!
@@ -31,6 +32,14 @@ pub const DEFAULT_MYSQL_BATCH_SIZE: usize = 1000;
 pub const MAX_MYSQL_BATCH_SIZE: usize = 100_000;
 /// The source's `chunk_rows` default: the rows of a chunk of a job's snapshot.
 pub const DEFAULT_MYSQL_CHUNK_ROWS: u64 = 100_000;
+/// The sink's `table` default: the record's namespace.
+pub const DEFAULT_MYSQL_TABLE: &str = "{namespace}";
+/// The sink's `checkpoint_table` default (fit's `_fit_sync_checkpoints`, renamed as akit's
+/// defaults are, decision 037).
+pub const DEFAULT_MYSQL_CHECKPOINT_TABLE: &str = "_akit_sync_checkpoints";
+/// The sink's `max_transaction_bytes` against TiDB when left out: well below its
+/// `txn-total-size-limit` of 100 MiB, which counts a row's indexes too.
+pub const DEFAULT_TIDB_TRANSACTION_BYTES: u64 = 16 << 20;
 
 /// The source's params: the connection's ([`MysqlConn`]), then its own.
 const SYNC_MYSQL_SOURCE_FIELDS: &[&str] = &[
@@ -53,6 +62,28 @@ const SYNC_MYSQL_SOURCE_FIELDS: &[&str] = &[
     "snapshot",
     "batch_size",
     "chunk_rows",
+];
+
+/// The sink's params: the connection's ([`MysqlConn`], `database` among them), then its own.
+const SYNC_MYSQL_SINK_FIELDS: &[&str] = &[
+    "address",
+    "username",
+    "password_env",
+    "database",
+    "tls",
+    "ca_file",
+    "cert_file",
+    "key_file",
+    "server_name",
+    "tls_rsa",
+    "server_public_key_file",
+    "timeout",
+    "table",
+    "transactions",
+    "ddl",
+    "checkpoint",
+    "checkpoint_table",
+    "max_transaction_bytes",
 ];
 
 fn or<T: PartialEq + Default>(v: T, def: T) -> T {
@@ -154,6 +185,78 @@ impl MysqlSource {
     #[must_use]
     pub fn chunk_rows(&self) -> u64 {
         or(self.chunk_rows, DEFAULT_MYSQL_CHUNK_ROWS)
+    }
+}
+
+/// The sink `mysql`'s params (fit's `syncmysql.Sink`).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct MysqlSink {
+    /// How to reach the server, and the database of a table named without one.
+    pub conn: MysqlConn,
+    /// `table`: a template of `{namespace}` (or `{$namespace}`); [`DEFAULT_MYSQL_TABLE`] when
+    /// empty.
+    pub table: String,
+    /// `transactions`: `source` when empty; `batch`.
+    pub transactions: String,
+    /// `ddl`: `report` when empty; `stop`.
+    pub ddl: String,
+    /// `checkpoint`: `file` when empty; `sink`.
+    pub checkpoint: String,
+    /// `checkpoint_table`: [`DEFAULT_MYSQL_CHECKPOINT_TABLE`] when empty.
+    pub checkpoint_table: String,
+    /// `max_transaction_bytes`: 0 for none against MySQL and MariaDB, and
+    /// [`DEFAULT_TIDB_TRANSACTION_BYTES`] against TiDB.
+    pub max_transaction_bytes: u64,
+}
+
+impl MysqlSink {
+    /// `table`, or its default.
+    #[must_use]
+    pub fn table(&self) -> &str {
+        if self.table.is_empty() {
+            DEFAULT_MYSQL_TABLE
+        } else {
+            &self.table
+        }
+    }
+
+    /// Whether a batch's source transactions go in one of the server's.
+    #[must_use]
+    pub fn batch_transactions(&self) -> bool {
+        self.transactions == "batch"
+    }
+
+    /// Whether a `ddl` record fails.
+    #[must_use]
+    pub fn ddl_stops(&self) -> bool {
+        self.ddl == "stop"
+    }
+
+    /// Whether the checkpoint is kept in the sink's table.
+    #[must_use]
+    pub fn checkpoint_in_sink(&self) -> bool {
+        self.checkpoint == "sink"
+    }
+
+    /// `checkpoint_table`, or its default.
+    #[must_use]
+    pub fn checkpoint_table(&self) -> &str {
+        if self.checkpoint_table.is_empty() {
+            DEFAULT_MYSQL_CHECKPOINT_TABLE
+        } else {
+            &self.checkpoint_table
+        }
+    }
+
+    /// The most bytes of values one of the server's transactions holds, against TiDB (`tidb`)
+    /// or another server; 0 for no bound.
+    #[must_use]
+    pub fn max_transaction_bytes(&self, tidb: bool) -> u64 {
+        if tidb && self.max_transaction_bytes == 0 {
+            DEFAULT_TIDB_TRANSACTION_BYTES
+        } else {
+            self.max_transaction_bytes
+        }
     }
 }
 
@@ -359,5 +462,54 @@ pub(super) fn source(
             .unwrap_or(0);
     }
     o.finish(d, SYNC_MYSQL_SOURCE_FIELDS, &[]);
+    s
+}
+
+/// The sink `mysql`'s params, with fit's checks: a `table` with a brace other than
+/// `{namespace}`'s, a `checkpoint_table` without a database when `database` is not set.
+pub(super) fn sink(d: &mut Decoder<'_>, params: Option<&Node>, off: usize, pp: &str) -> MysqlSink {
+    let none = empty_params(off);
+    let Some(mut o) = d.object(params_or_empty(params, &none), pp) else {
+        return MysqlSink::default();
+    };
+    let mut s = MysqlSink {
+        conn: conn(d, &mut o, true),
+        ..MysqlSink::default()
+    };
+    if let Some((t, toff)) = text_at(d, &mut o, "table") {
+        let tmpl = t.replace("{$namespace}", "{namespace}");
+        if tmpl.replace("{namespace}", "").contains(['{', '}']) {
+            d.error(
+                toff,
+                &o.at("table"),
+                format!("{t:?} has a brace other than {{namespace}}'s (or {{$namespace}}'s)"),
+            );
+        }
+        s.table = t;
+    }
+    s.transactions = choice(d, &mut o, "transactions", &["source", "batch"]);
+    s.ddl = choice(d, &mut o, "ddl", &["report", "stop"]);
+    s.checkpoint = choice(d, &mut o, "checkpoint", &["file", "sink"]);
+    let ck_off = o.key_off("checkpoint_table").unwrap_or(o.off);
+    if let Some((t, _)) = text_at(d, &mut o, "checkpoint_table") {
+        s.checkpoint_table = t;
+    }
+    if s.checkpoint_in_sink() && !s.checkpoint_table().contains('.') && s.conn.database.is_empty() {
+        d.error(
+            ck_off,
+            &o.at("checkpoint_table"),
+            format!(
+                "{} names no database, and database is not set",
+                s.checkpoint_table()
+            ),
+        );
+    }
+    if let Some(v) = o.take("max_transaction_bytes") {
+        s.max_transaction_bytes = d
+            .int(v, &o.at("max_transaction_bytes"), 0, i64::MAX)
+            .and_then(|n| u64::try_from(n).ok())
+            .unwrap_or(0);
+    }
+    o.finish(d, SYNC_MYSQL_SINK_FIELDS, &[]);
     s
 }

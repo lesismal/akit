@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **2831** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 390 objects akit reads, each has its table below.
+akit reads **2871** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 392 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -4712,6 +4712,33 @@ sync {
 | `token_file` | string |  | With entra, a file holding an access token for https://database.windows.net/, read at each connection, so that whatever renews it may replace it. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<mysql>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mysql>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mysql-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `username` | string | required | The user to log in as, which needs INSERT, UPDATE and DELETE on the tables written. |
+| `address` | string | `"127.0.0.1:3306"` | The server's host and port: MySQL 5.7 or later, MariaDB 10.11 or later, or TiDB. 127.0.0.1:3306 when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots, for a CA of its own; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs tls and key_file. |
+| `checkpoint` | string: `file`, `sink` | `"file"` | Where the pipeline's checkpoint is kept: file, in the pipeline's file alone, so that a crash between a commit and the file's next checkpoint writes the records after it again (to the same rows); sink, also in checkpoint_table, written in the same transaction as the records it covers and read back when the pipeline starts, in preference to the file, so that no record is written twice: exactly once, while every sink of the pipeline keeps it. file when left out. **akit:** `sink` creates and reads the table, but akit-sync has no hook yet for a sink's checkpoint (fit's): until I198 the checkpoint file is the one a restart starts from. |
+| `checkpoint_table` | string | `"_fit_sync_checkpoints"` | With checkpoint sink, the table the checkpoint is kept in, a row a pipeline, made when missing (which needs CREATE on it); db.table names the database too, database's otherwise. _akit_sync_checkpoints when left out. |
+| `database` | string |  | The database of a table named without one. |
+| `ddl` | string: `report`, `stop` | `"report"` | What a ddl record does: report, logged and not applied; stop, fails, so that on_error takes it, which with on_error stop stops the pipeline before it, for a person to change the table. report when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_transaction_bytes` | integer, 0 or more |  | The most bytes of values one of the server's transactions holds: past it, a transaction is committed at the next record that ends a source transaction, and a source transaction larger than this alone is committed in parts, with a warning. Against TiDB, whose transactions are bounded by txn-total-size-limit, 16 MiB when left out or 0; no bound against MySQL and MariaDB. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads; none when left out. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; address's host when left out. |
+| `server_public_key_file` | string |  | A PEM file of the server's RSA public key, with which caching_sha2_password and sha256_password send the password without TLS. Without it and without TLS, a user of those plugins logs in only through the server's cache. |
+| `table` | string | `"{namespace}"` | The table a record goes to: text with {namespace} (or {$namespace}, as record templates write it), the record's namespace; db.table names the database too. The table is not made: it is the user's, with a primary or unique key on the record's key columns, which the upserts rely on. {namespace} when left out. |
+| `timeout` | duration | `"60s"` | How long connecting, and each wait for the server in a statement, may take. 60s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, required: a server that does not offer it is refused, never spoken to in plain text. The server's certificate is checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `tls_rsa` | boolean |  | Offer TLS's RSA key exchange besides the default suites, for MySQL 5.7's image, which offers no other that Go has; needs tls. false when left out. **akit:** true is refused: akio-tls has no RSA key exchange, the only one MySQL 5.7's image offers beside DHE. Connect to 5.7 without tls, the password sent with server_public_key_file's key (I181, I183). |
+| `transactions` | string: `source`, `batch` | `"source"` | How records are grouped in the server's transactions: source, each source transaction as one, and the records without one (a snapshot's) of a batch together; batch, a batch's records up to the last that ends a source transaction in one, several source transactions together, and those after it, a part of one source transaction, in one held open into the next batch. Either way a source transaction is never committed in part, unless it is larger than max_transaction_bytes. source when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<redis>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<redis>.params -->
@@ -5630,6 +5657,33 @@ sync {
 | `tenant_id` | string |  | With entra, the service principal's directory (tenant) ID or domain. |
 | `token_env` | string |  | With entra, the environment variable holding an access token for https://database.windows.net/, read at each connection, for a token got elsewhere. |
 | `token_file` | string |  | With entra, a file holding an access token for https://database.windows.net/, read at each connection, so that whatever renews it may replace it. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mysql>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mysql>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mysql-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `username` | string | required | The user to log in as, which needs INSERT, UPDATE and DELETE on the tables written. |
+| `address` | string | `"127.0.0.1:3306"` | The server's host and port: MySQL 5.7 or later, MariaDB 10.11 or later, or TiDB. 127.0.0.1:3306 when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots, for a CA of its own; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs tls and key_file. |
+| `checkpoint` | string: `file`, `sink` | `"file"` | Where the pipeline's checkpoint is kept: file, in the pipeline's file alone, so that a crash between a commit and the file's next checkpoint writes the records after it again (to the same rows); sink, also in checkpoint_table, written in the same transaction as the records it covers and read back when the pipeline starts, in preference to the file, so that no record is written twice: exactly once, while every sink of the pipeline keeps it. file when left out. **akit:** `sink` creates and reads the table, but akit-sync has no hook yet for a sink's checkpoint (fit's): until I198 the checkpoint file is the one a restart starts from. |
+| `checkpoint_table` | string | `"_fit_sync_checkpoints"` | With checkpoint sink, the table the checkpoint is kept in, a row a pipeline, made when missing (which needs CREATE on it); db.table names the database too, database's otherwise. _akit_sync_checkpoints when left out. |
+| `database` | string |  | The database of a table named without one. |
+| `ddl` | string: `report`, `stop` | `"report"` | What a ddl record does: report, logged and not applied; stop, fails, so that on_error takes it, which with on_error stop stops the pipeline before it, for a person to change the table. report when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_transaction_bytes` | integer, 0 or more |  | The most bytes of values one of the server's transactions holds: past it, a transaction is committed at the next record that ends a source transaction, and a source transaction larger than this alone is committed in parts, with a warning. Against TiDB, whose transactions are bounded by txn-total-size-limit, 16 MiB when left out or 0; no bound against MySQL and MariaDB. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads; none when left out. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; address's host when left out. |
+| `server_public_key_file` | string |  | A PEM file of the server's RSA public key, with which caching_sha2_password and sha256_password send the password without TLS. Without it and without TLS, a user of those plugins logs in only through the server's cache. |
+| `table` | string | `"{namespace}"` | The table a record goes to: text with {namespace} (or {$namespace}, as record templates write it), the record's namespace; db.table names the database too. The table is not made: it is the user's, with a primary or unique key on the record's key columns, which the upserts rely on. {namespace} when left out. |
+| `timeout` | duration | `"60s"` | How long connecting, and each wait for the server in a statement, may take. 60s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, required: a server that does not offer it is refused, never spoken to in plain text. The server's certificate is checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `tls_rsa` | boolean |  | Offer TLS's RSA key exchange besides the default suites, for MySQL 5.7's image, which offers no other that Go has; needs tls. false when left out. **akit:** true is refused: akio-tls has no RSA key exchange, the only one MySQL 5.7's image offers beside DHE. Connect to 5.7 without tls, the password sent with server_public_key_file's key (I181, I183). |
+| `transactions` | string: `source`, `batch` | `"source"` | How records are grouped in the server's transactions: source, each source transaction as one, and the records without one (a snapshot's) of a batch together; batch, a batch's records up to the last that ends a source transaction in one, several source transactions together, and those after it, a part of one source transaction, in one held open into the next batch. Either way a source transaction is never committed in part, unless it is larger than max_transaction_bytes. source when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<redis>.params`

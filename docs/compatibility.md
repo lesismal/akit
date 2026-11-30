@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 2831 supported.
+3821 fields in 121 sections, at fit `7daee573`; 2871 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -480,7 +480,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/mongo`](#fields-sync-sinks-mongo) | 44 | 44 | 0 |
 | [`sync.sinks/mqtt`](#fields-sync-sinks-mqtt) | 70 | 0 | 70 |
 | [`sync.sinks/mssql`](#fields-sync-sinks-mssql) | 66 | 66 | 0 |
-| [`sync.sinks/mysql`](#fields-sync-sinks-mysql) | 40 | 0 | 40 |
+| [`sync.sinks/mysql`](#fields-sync-sinks-mysql) | 40 | 40 | 0 |
 | [`sync.sinks/nats`](#fields-sync-sinks-nats) | 42 | 0 | 42 |
 | [`sync.sinks/otlp_logs`](#fields-sync-sinks-otlp-logs) | 52 | 52 | 0 |
 | [`sync.sinks/postgres`](#fields-sync-sinks-postgres) | 42 | 0 | 42 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 2831 | 990 |
+| **Total** | 3821 | 2871 | 950 |
 
 <a id="fields-access"></a>
 
@@ -3667,46 +3667,46 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<mysql>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.address` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.checkpoint` | `enum(file\|sink)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.checkpoint_table` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.ddl` | `enum(report\|stop)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.max_transaction_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.server_public_key_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.table` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.tls_rsa` | `boolean` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.transactions` | `enum(source\|batch)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.username` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.address` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.checkpoint` | `enum(file\|sink)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.checkpoint_table` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.ddl` | `enum(report\|stop)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.max_transaction_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.server_public_key_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.table` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.tls_rsa` | `boolean` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.transactions` | `enum(source\|batch)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mysql>.params.username` | `string, required` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<mysql>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.address` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.checkpoint` | `enum(file\|sink)` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.checkpoint_table` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.database` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.ddl` | `enum(report\|stop)` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.key_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.max_transaction_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.password_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.server_name` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.server_public_key_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.table` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.tls` | `boolean` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.tls_rsa` | `boolean` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.transactions` | `enum(source\|batch)` | supported |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.username` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.address` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.checkpoint` | `enum(file\|sink)` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.checkpoint_table` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.database` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.ddl` | `enum(report\|stop)` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.key_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.max_transaction_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.password_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.server_name` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.server_public_key_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.table` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.tls` | `boolean` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.tls_rsa` | `boolean` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.transactions` | `enum(source\|batch)` | supported |
+| `sync.pipelines[].sinks[].sink<mysql>.params.username` | `string, required` | supported |
 
 <a id="fields-sync-sinks-nats"></a>
 

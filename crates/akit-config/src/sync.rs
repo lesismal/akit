@@ -110,8 +110,9 @@ pub use mssql::{
     MssqlSink, MssqlSource,
 };
 pub use mysql::{
-    DEFAULT_MYSQL_ADDRESS, DEFAULT_MYSQL_BATCH_SIZE, DEFAULT_MYSQL_CHUNK_ROWS,
-    DEFAULT_MYSQL_HEARTBEAT, DEFAULT_MYSQL_TIMEOUT, MAX_MYSQL_BATCH_SIZE, MysqlConn, MysqlSource,
+    DEFAULT_MYSQL_ADDRESS, DEFAULT_MYSQL_BATCH_SIZE, DEFAULT_MYSQL_CHECKPOINT_TABLE,
+    DEFAULT_MYSQL_CHUNK_ROWS, DEFAULT_MYSQL_HEARTBEAT, DEFAULT_MYSQL_TABLE, DEFAULT_MYSQL_TIMEOUT,
+    DEFAULT_TIDB_TRANSACTION_BYTES, MAX_MYSQL_BATCH_SIZE, MysqlConn, MysqlSink, MysqlSource,
 };
 pub use otlp::{
     DEFAULT_OTLP_ATTRIBUTES, DEFAULT_OTLP_MAX_REQUEST_BYTES, DEFAULT_OTLP_SERVICE_NAME,
@@ -488,6 +489,8 @@ pub enum SinkModule {
     Kafka(KafkaSink),
     /// `mssql` (I208), with its params; the module is `akit-sync-mssql`'s.
     Mssql(Box<MssqlSink>),
+    /// `mysql` (I183), with its params; the module is `akit-sync-mysql`'s.
+    Mysql(Box<MysqlSink>),
     /// `clickhouse` (I177), with its params; the module is `akit-sync-clickhouse`'s.
     ClickHouse(ClickHouseSink),
     /// `http` (I178), with its params; the module is `akit-sync-http`'s.
@@ -526,6 +529,7 @@ impl SinkModule {
             SinkModule::Mongo(_) => "mongo",
             SinkModule::Kafka(_) => "kafka",
             SinkModule::Mssql(_) => "mssql",
+            SinkModule::Mysql(_) => "mysql",
             SinkModule::ClickHouse(_) => "clickhouse",
             SinkModule::Http(_) => "http",
             SinkModule::S3(_) => "s3",
@@ -584,7 +588,6 @@ const FIT_SYNC_SOURCES: &[&str] = &["mqtt", "nats", "pulsar", "rabbitmq", "tidb"
 const FIT_SYNC_SINKS: &[&str] = &[
     "dead_letters",
     "mqtt",
-    "mysql",
     "nats",
     "postgres",
     "pulsar",
@@ -970,6 +973,7 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
         "file" => Some(SinkModule::File(file::sink(d, p, off, &pp))),
         "mongo" => Some(SinkModule::Mongo(Box::new(mongo::sink(d, p, off, &pp)))),
         "mssql" => Some(SinkModule::Mssql(Box::new(mssql::sink(d, p, off, &pp)))),
+        "mysql" => Some(SinkModule::Mysql(Box::new(mysql::sink(d, p, off, &pp)))),
         "elasticsearch" => Some(SinkModule::Elasticsearch(elasticsearch::sink(
             d, p, off, &pp,
         ))),

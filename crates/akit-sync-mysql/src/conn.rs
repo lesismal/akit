@@ -1,4 +1,4 @@
-//! The connection params of the source (and, with I183, the sink) (fit's `conn.go`):
+//! The connection params of the source and the sink (fit's `conn.go`):
 //! `akit_config`'s [`MysqlConn`] made a client's [`Config`], the password read from the
 //! environment and the TLS and key files read when the connector is made, as fit checks them when
 //! it provisions the module.

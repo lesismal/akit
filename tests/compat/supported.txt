@@ -2456,6 +2456,50 @@ sync.pipelines[].source<mysql>.params.tls
 sync.pipelines[].source<mysql>.params.tls_rsa
 sync.pipelines[].source<mysql>.params.username
 
+# I183: MySQL, MariaDB and TiDB as a sink (fit's I176): the mysql sink (akit-sync-mysql), upserts
+# and deletes by key in the source's transactions, its params read strictly with fit's defaults and
+# checks; tls_rsa refused as the source's.
+sync.pipelines[].dead_letter.sink<mysql>
+sync.pipelines[].dead_letter.sink<mysql>.params
+sync.pipelines[].dead_letter.sink<mysql>.params.address
+sync.pipelines[].dead_letter.sink<mysql>.params.ca_file
+sync.pipelines[].dead_letter.sink<mysql>.params.cert_file
+sync.pipelines[].dead_letter.sink<mysql>.params.checkpoint
+sync.pipelines[].dead_letter.sink<mysql>.params.checkpoint_table
+sync.pipelines[].dead_letter.sink<mysql>.params.database
+sync.pipelines[].dead_letter.sink<mysql>.params.ddl
+sync.pipelines[].dead_letter.sink<mysql>.params.key_file
+sync.pipelines[].dead_letter.sink<mysql>.params.max_transaction_bytes
+sync.pipelines[].dead_letter.sink<mysql>.params.password_env
+sync.pipelines[].dead_letter.sink<mysql>.params.server_name
+sync.pipelines[].dead_letter.sink<mysql>.params.server_public_key_file
+sync.pipelines[].dead_letter.sink<mysql>.params.table
+sync.pipelines[].dead_letter.sink<mysql>.params.timeout
+sync.pipelines[].dead_letter.sink<mysql>.params.tls
+sync.pipelines[].dead_letter.sink<mysql>.params.tls_rsa
+sync.pipelines[].dead_letter.sink<mysql>.params.transactions
+sync.pipelines[].dead_letter.sink<mysql>.params.username
+sync.pipelines[].sinks[].sink<mysql>
+sync.pipelines[].sinks[].sink<mysql>.params
+sync.pipelines[].sinks[].sink<mysql>.params.address
+sync.pipelines[].sinks[].sink<mysql>.params.ca_file
+sync.pipelines[].sinks[].sink<mysql>.params.cert_file
+sync.pipelines[].sinks[].sink<mysql>.params.checkpoint
+sync.pipelines[].sinks[].sink<mysql>.params.checkpoint_table
+sync.pipelines[].sinks[].sink<mysql>.params.database
+sync.pipelines[].sinks[].sink<mysql>.params.ddl
+sync.pipelines[].sinks[].sink<mysql>.params.key_file
+sync.pipelines[].sinks[].sink<mysql>.params.max_transaction_bytes
+sync.pipelines[].sinks[].sink<mysql>.params.password_env
+sync.pipelines[].sinks[].sink<mysql>.params.server_name
+sync.pipelines[].sinks[].sink<mysql>.params.server_public_key_file
+sync.pipelines[].sinks[].sink<mysql>.params.table
+sync.pipelines[].sinks[].sink<mysql>.params.timeout
+sync.pipelines[].sinks[].sink<mysql>.params.tls
+sync.pipelines[].sinks[].sink<mysql>.params.tls_rsa
+sync.pipelines[].sinks[].sink<mysql>.params.transactions
+sync.pipelines[].sinks[].sink<mysql>.params.username
+
 # I177: ClickHouse as a sink and a source (fit's I170): the clickhouse sink and source
 # (akit-sync-clickhouse), their params read strictly with fit's defaults and checks.
 sync.pipelines[].dead_letter.sink<clickhouse>

@@ -3234,6 +3234,64 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
         );
         let aw = |m: &str| mp(&format!(r#"{{"username": "u", "auth": {m}}}"#));
         mssql_auth(out, &format!("{path}.sink<mssql>.params.auth"), &aw);
+        // I183: the sink mysql.
+        let mysql = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "mysql", "params": {{"username": "u"{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<mysql>"),
+            mysql(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<mysql>.params"),
+            mysql(""),
+            Read::Differs(mysql(r#", "table": "b""#)),
+        ));
+        let myp = |m: &str| in_sink(&format!(r#"{{"module": "mysql", "params": {m}}}"#));
+        emit(
+            out,
+            &format!("{path}.sink<mysql>.params"),
+            &myp,
+            &[("username", q("u"))],
+            vec![
+                f("address", q("a:3306"), q("b:3306")),
+                f("username", q("a"), q("b")),
+                f("password_env", q("A"), q("B")),
+                f("database", q("a"), q("b")),
+                f("tls", "true", "false"),
+                fx("ca_file", q("a.pem"), q("b.pem"), &[("tls", "true")]),
+                fx(
+                    "cert_file",
+                    q("a.pem"),
+                    q("b.pem"),
+                    &[("tls", "true"), ("key_file", r#""k""#)],
+                ),
+                fx(
+                    "key_file",
+                    q("a.key"),
+                    q("b.key"),
+                    &[("tls", "true"), ("cert_file", r#""c""#)],
+                ),
+                fx("server_name", q("a"), q("b"), &[("tls", "true")]),
+                refused("tls_rsa", "true", "tls_rsa needs tls"),
+                f("server_public_key_file", q("a.pem"), q("b.pem")),
+                f("timeout", q("30s"), q("40s")),
+                f("table", q("a"), q("b")),
+                f("transactions", q("source"), q("batch")),
+                f("ddl", q("report"), q("stop")),
+                fx(
+                    "checkpoint",
+                    q("file"),
+                    q("sink"),
+                    &[("database", r#""d""#)],
+                ),
+                f("checkpoint_table", q("a"), q("b")),
+                f("max_transaction_bytes", "1", "2"),
+            ],
+        );
     }
     let qw = |m: &str| with("queue", m);
     emit(

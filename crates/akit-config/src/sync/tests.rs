@@ -1175,6 +1175,117 @@ fn mssql_modules() {
     }
 }
 
+/// The sink `mysql` (I183): the connection's params with `database`, its own, their defaults,
+/// and the checks fit makes when it provisions the sink; `tls_rsa` refused as the source's.
+#[test]
+fn mysql_sink() {
+    let c = load(
+        r#"[{"name": "a", "source": {"module": "generate"},
+		"sinks": [{"name": "m", "sink": {"module": "mysql", "params": {"address": "db:3307", "username": "w",
+		  "password_env": "MYSQL_PW", "database": "shop", "tls": true, "ca_file": "/ca.pem", "server_name": "db",
+		  "timeout": "30s", "table": "copy.{$namespace}", "transactions": "batch", "ddl": "stop",
+		  "checkpoint": "sink", "checkpoint_table": "ck", "max_transaction_bytes": 1000}}}],
+		"on_error": "dead_letter", "dead_letter": {"name": "dl", "sink": {"module": "mysql", "params": {"username": "d"}}}}]"#,
+    )
+    .unwrap();
+    let p = &c.sync.as_ref().unwrap().pipelines[0];
+    let SinkModule::Mysql(k) = &p.sinks[0].sink else {
+        panic!("{:?}", p.sinks[0].sink)
+    };
+    assert_eq!(p.sinks[0].sink.name(), "mysql");
+    assert_eq!(
+        (k.conn.address(), k.conn.database.as_str(), k.conn.timeout()),
+        ("db:3307", "shop", Duration::from_secs(30))
+    );
+    assert_eq!(k.table(), "copy.{$namespace}");
+    assert!(k.batch_transactions() && k.ddl_stops() && k.checkpoint_in_sink());
+    assert_eq!(
+        (
+            k.checkpoint_table(),
+            k.max_transaction_bytes(false),
+            k.max_transaction_bytes(true)
+        ),
+        ("ck", 1000, 1000)
+    );
+    let d = p.dead_letter.as_ref().unwrap();
+    let SinkModule::Mysql(k) = &d.sink else {
+        panic!("{:?}", d.sink)
+    };
+    assert_eq!(
+        (k.conn.address(), k.conn.timeout(), k.table()),
+        (
+            DEFAULT_MYSQL_ADDRESS,
+            DEFAULT_MYSQL_TIMEOUT,
+            DEFAULT_MYSQL_TABLE
+        )
+    );
+    assert!(!k.batch_transactions() && !k.ddl_stops() && !k.checkpoint_in_sink());
+    assert_eq!(
+        (
+            k.checkpoint_table(),
+            k.max_transaction_bytes(false),
+            k.max_transaction_bytes(true)
+        ),
+        (
+            DEFAULT_MYSQL_CHECKPOINT_TABLE,
+            0,
+            DEFAULT_TIDB_TRANSACTION_BYTES
+        )
+    );
+    let ok = r#""username": "u""#;
+    for (params, want) in [
+        ("{}".to_owned(), "username is required"),
+        (
+            format!(r#"{{{ok}, "password_env": "a-b"}}"#),
+            "is not an environment variable's name",
+        ),
+        (format!(r#"{{{ok}, "ca_file": "/c"}}"#), "ca_file needs tls"),
+        (format!(r#"{{{ok}, "tls_rsa": true}}"#), "tls_rsa needs tls"),
+        (
+            format!(r#"{{{ok}, "tls": true, "tls_rsa": true}}"#),
+            "RSA key exchange is not offered",
+        ),
+        (
+            format!(r#"{{{ok}, "tls": true, "cert_file": "/c"}}"#),
+            "cert_file and key_file go together",
+        ),
+        (format!(r#"{{{ok}, "table": "{{db}}.t"}}"#), "brace"),
+        (
+            format!(r#"{{{ok}, "transactions": "none"}}"#),
+            "is not one of source, batch",
+        ),
+        (
+            format!(r#"{{{ok}, "ddl": "apply"}}"#),
+            "is not one of report, stop",
+        ),
+        (
+            format!(r#"{{{ok}, "checkpoint": "db"}}"#),
+            "is not one of file, sink",
+        ),
+        (
+            format!(r#"{{{ok}, "checkpoint": "sink"}}"#),
+            "_akit_sync_checkpoints names no database, and database is not set",
+        ),
+        (
+            format!(r#"{{{ok}, "max_transaction_bytes": -1}}"#),
+            "max_transaction_bytes",
+        ),
+        (format!(r#"{{{ok}, "server_id": 1}}"#), "server_id"),
+    ] {
+        let e = load(&format!(
+            r#"[{{"name": "a", "source": {{"module": "generate"}}, "sinks": [{{"name": "m", "sink": {{"module": "mysql", "params": {params}}}}}]}}]"#
+        ))
+        .unwrap_err();
+        assert!(e.contains(want), "{params}: {e}");
+    }
+    // A checkpoint table naming its database needs no database.
+    load(&format!(
+        r#"[{{"name": "a", "source": {{"module": "generate"}}, "sinks": [{{"name": "m", "sink": {{"module": "mysql",
+		"params": {{{ok}, "checkpoint": "sink", "checkpoint_table": "meta.ck"}}}}}}]}}]"#
+    ))
+    .unwrap();
+}
+
 /// The source `mysql` (I181, I182): the connection's params, the replica's, the snapshot's, and
 /// the checks fit makes when it provisions the source; `tls_rsa` refused.
 #[test]

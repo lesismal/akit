@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2831 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2871 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -410,7 +410,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/mongo`](#fields-sync-sinks-mongo) | 44 | 44 | 0 |
 | [`sync.sinks/mqtt`](#fields-sync-sinks-mqtt) | 70 | 0 | 70 |
 | [`sync.sinks/mssql`](#fields-sync-sinks-mssql) | 66 | 66 | 0 |
-| [`sync.sinks/mysql`](#fields-sync-sinks-mysql) | 40 | 0 | 40 |
+| [`sync.sinks/mysql`](#fields-sync-sinks-mysql) | 40 | 40 | 0 |
 | [`sync.sinks/nats`](#fields-sync-sinks-nats) | 42 | 0 | 42 |
 | [`sync.sinks/otlp_logs`](#fields-sync-sinks-otlp-logs) | 52 | 52 | 0 |
 | [`sync.sinks/postgres`](#fields-sync-sinks-postgres) | 42 | 0 | 42 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 2831 | 990 |
+| **合计** | 3821 | 2871 | 950 |
 
 <a id="fields-access"></a>
 
@@ -3597,46 +3597,46 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<mysql>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.address` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.checkpoint` | `enum(file\|sink)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.checkpoint_table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.ddl` | `enum(report\|stop)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.max_transaction_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.server_public_key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.tls_rsa` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.transactions` | `enum(source\|batch)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mysql>.params.username` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.address` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.checkpoint` | `enum(file\|sink)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.checkpoint_table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.ddl` | `enum(report\|stop)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.max_transaction_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.server_public_key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.tls_rsa` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.transactions` | `enum(source\|batch)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mysql>.params.username` | `string, required` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<mysql>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.address` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.checkpoint` | `enum(file\|sink)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.checkpoint_table` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.ddl` | `enum(report\|stop)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.max_transaction_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.server_public_key_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.table` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.tls_rsa` | `boolean` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.transactions` | `enum(source\|batch)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mysql>.params.username` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.address` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.checkpoint` | `enum(file\|sink)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.checkpoint_table` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.ddl` | `enum(report\|stop)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.max_transaction_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.server_public_key_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.table` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.tls_rsa` | `boolean` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.transactions` | `enum(source\|batch)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mysql>.params.username` | `string, required` | 已支持 |
 
 <a id="fields-sync-sinks-nats"></a>
 

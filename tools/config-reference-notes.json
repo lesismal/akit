@@ -410,6 +410,22 @@
       "en": "`sink` creates and reads the table, but akit-sync has no hook yet for a sink's checkpoint (fit's): until I198 the checkpoint file is the one a restart starts from.",
       "zh": "`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。"
     },
+    "sync.pipelines[].sinks[].sink<mysql>.params.tls_rsa": {
+      "en": "true is refused: akio-tls has no RSA key exchange, the only one MySQL 5.7's image offers beside DHE. Connect to 5.7 without tls, the password sent with server_public_key_file's key (I181, I183).",
+      "zh": "true 会被拒绝：akio-tls 没有 RSA 密钥交换，而 MySQL 5.7 的镜像除 DHE 外只提供它。连接 5.7 时不用 tls，密码用 server_public_key_file 的公钥加密发送（I181、I183）。"
+    },
+    "sync.pipelines[].dead_letter.sink<mysql>.params.tls_rsa": {
+      "en": "true is refused: akio-tls has no RSA key exchange, the only one MySQL 5.7's image offers beside DHE. Connect to 5.7 without tls, the password sent with server_public_key_file's key (I181, I183).",
+      "zh": "true 会被拒绝：akio-tls 没有 RSA 密钥交换，而 MySQL 5.7 的镜像除 DHE 外只提供它。连接 5.7 时不用 tls，密码用 server_public_key_file 的公钥加密发送（I181、I183）。"
+    },
+    "sync.pipelines[].sinks[].sink<mysql>.params.checkpoint": {
+      "en": "`sink` creates and reads the table, but akit-sync has no hook yet for a sink's checkpoint (fit's): until I198 the checkpoint file is the one a restart starts from.",
+      "zh": "`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。"
+    },
+    "sync.pipelines[].dead_letter.sink<mysql>.params.checkpoint": {
+      "en": "`sink` creates and reads the table, but akit-sync has no hook yet for a sink's checkpoint (fit's): until I198 the checkpoint file is the one a restart starts from.",
+      "zh": "`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。"
+    },
     "sync.pipelines[].sinks[].sink<doris>.params.label_prefix": {
       "en": "akit's checkpoints have no lineage yet (fit's I187): the label hashes the database, the table and the run's origins or positions alone, as fit's labels of a checkpoint saved before lineages do, so that a pipeline moved between fit and akit keeps its labels. After a reset, or a table made again within Doris's `label_keep_max_second`, change `label_prefix`, or the records read again are refused as already loaded.",
       "zh": "akit 的检查点还没有 lineage（fit 的 I187）：标签只对数据库、表和这一段记录的 origin 或位置做哈希，与 fit 对没有 lineage 的旧检查点所做的相同，因此流水线在 fit 和 akit 之间迁移时标签不变。重置之后，或在 Doris 的 `label_keep_max_second` 之内重建了表时，要改 `label_prefix`，否则再次读到的记录会被当作已经导入而拒绝。"

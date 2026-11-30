@@ -1,6 +1,6 @@
 [package]
 name = "akit-sync-mysql"
-description = "The sync role's MySQL and MariaDB: a client of their protocol (connections, authentication, queries, prepared statements, multi-row inserts and the replica's commands), the binlog decoder (events, table maps and rows as the sync role's values) and the source mysql, a snapshot of the tables by key then the binlog followed as a replica."
+description = "The sync role's MySQL and MariaDB: a client of their protocol (connections, authentication, queries, prepared statements, multi-row inserts and the replica's commands), the binlog decoder (events, table maps and rows as the sync role's values), the source mysql, a snapshot of the tables by key then the binlog followed as a replica, and the sink mysql (MySQL, MariaDB and TiDB), upserts and deletes by key in the source's transactions."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
