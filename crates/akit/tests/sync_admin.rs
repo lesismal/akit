@@ -247,3 +247,109 @@ fn akit_sync_through_the_admin_api() {
     let _ = std::fs::remove_file(&sock);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// I196 (fit's I189): a pipeline's dead letters through `akit sync dead-letters` and the Admin
+/// API: listed in pages, replayed (still failing: kept, exit 1), dropped by id and all; the
+/// status's sinks and dead letters; a pipeline that keeps none refused with 404; the metrics.
+#[test]
+fn akit_sync_dead_letters() {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("sync-dead-letters");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let sock = std::env::temp_dir().join(format!("akit-sync-dl-{}.sock", std::process::id()));
+    let _ = std::fs::remove_file(&sock);
+    let path = dir.join("akit.json");
+    // The cast of name, "record-N", to an integer fails every record.
+    std::fs::write(
+        &path,
+        format!(
+            r#"{{"admin": {{"address": "unix/{}"}},
+                "sync": {{"state_dir": {:?}, "pipelines": [
+                  {{"name": "p", "on_error": "dead_letter",
+                    "source": {{"module": "generate", "params": {{"records": 3}}}},
+                    "transforms": [{{"module": "cast", "params": {{"fields": {{"name": "int"}}}}}}],
+                    "sinks": [{{"name": "f", "sink": {{"module": "file", "params": {{"path": {:?}}}}}, "batch": {{"max_wait": "5ms"}}}}],
+                    "dead_letter": {{"name": "dl", "sink": {{"module": "dead_letters"}}}}}},
+                  {{"name": "q", "source": {{"module": "generate", "params": {{"records": 1}}}},
+                    "sinks": [{{"name": "s", "sink": {{"module": "stdout"}}}}]}}]}}}}"#,
+            sock.display(),
+            dir.join("state").to_str().unwrap(),
+            dir.join("out.jsonl").to_str().unwrap()
+        ),
+    )
+    .unwrap();
+    let akit = run(&path);
+    wait_for("the dead letters", || {
+        akit_sync(&path, &["status", "p"])
+            .1
+            .contains("dead       3 written")
+    });
+    let (code, out, err) = akit_sync(&path, &["status", "p"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(
+        out.contains(
+            "\nsink f     0 records, 0 bytes in 0 batches; 0 errors, 0 retries, 0 failed\n"
+        ) && out.contains("\ndead       3 written, 0 not written, 0 replayed; 3 kept of 10000\n"),
+        "{out}"
+    );
+    let (code, out, err) = akit_sync(&path, &["dead-letters", "p"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(
+        out.starts_with("ID  SAVED")
+            && out.contains("transform 0 (cast)")
+            && out.contains("3 dead letters kept ("),
+        "{out}"
+    );
+    let (status, body) = call(&sock, "GET", "/sync/pipelines/p/dead-letters?limit=1", "");
+    assert_eq!(status, 200, "{body}");
+    assert!(
+        body.contains(r#"{"letters":[{"id":1,"saved":""#) && body.contains(r#""more":true"#),
+        "{body}"
+    );
+    let (code, out, err) = akit_sync(&path, &["dead-letters", "-after", "2", "p"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("\n3 ") && !out.contains("\n1 "), "{out}");
+    // Still failing: kept.
+    let (code, out, err) = akit_sync(&path, &["dead-letters", "-replay", "p", "1"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(
+        out == "0 dead letters replayed and dropped\n"
+            && err.contains("dead letter 1 kept: transform 0 (cast)"),
+        "{out}{err}"
+    );
+    let (code, out, err) = akit_sync(&path, &["dead-letters", "-drop", "p", "1"]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(out, "1 dead letters dropped\n");
+    let (code, out, err) = akit_sync(&path, &["dead-letters", "-drop", "-all", "p"]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(out, "2 dead letters dropped\n");
+    // Refusals.
+    let (code, _, err) = akit_sync(&path, &["dead-letters", "q"]);
+    assert_eq!(code, 1);
+    assert!(err.contains("the Admin API answered 404"), "{err}");
+    for bad in [
+        &["dead-letters", "-replay", "-drop", "-all", "p"][..],
+        &["dead-letters", "-replay", "p"],
+        &["dead-letters", "p", "1"],
+        &["dead-letters", "-drop", "p", "x"],
+    ] {
+        assert_eq!(akit_sync(&path, bad).0, 2, "{bad:?}");
+    }
+    let (status, _) = call(&sock, "DELETE", "/sync/pipelines/p/dead-letters", "");
+    assert_eq!(status, 400);
+    let (status, _) = call(&sock, "POST", "/sync/pipelines/p/dead-letters/replay", "{}");
+    assert_eq!(status, 400);
+    let (status, _) = call(&sock, "GET", "/sync/pipelines/p/dead-letters?limit=0", "");
+    assert_eq!(status, 400);
+    // The metrics.
+    let (status, body) = call(&sock, "GET", "/metrics", "");
+    assert_eq!(status, 200);
+    assert!(
+        body.contains(r#"akit_sync_dead_letters_total{pipeline="p",result="written"} 3"#)
+            && body.contains(r#"akit_sync_dead_letters_kept{pipeline="p"} 0"#),
+        "{body}"
+    );
+    drop(akit);
+    let _ = std::fs::remove_file(&sock);
+    let _ = std::fs::remove_dir_all(&dir);
+}

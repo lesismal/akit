@@ -74,9 +74,10 @@ pub use recordid::{Origin, record_ids};
 pub use role::{SYNC, role};
 pub use runtime::{
     CrashHook, CtlError, DEFAULT_DRY_RUN_RECORDS, DEFAULT_DRY_RUN_TIMEOUT, DEFAULT_STOP_TIMEOUT,
-    DryRun, DryRunOptions, DryRunRecord, LogFn, MAX_DRY_RUN_BYTES, MAX_DRY_RUN_RECORDS,
-    MAX_DRY_RUN_TIMEOUT, Options, Runtime, Status, TEST_TIMEOUT, TestResult, check,
-    dry_run_pipeline, parse_pipeline, passed, run_pipeline, test_pipeline,
+    DeadLetterStatus, DryRun, DryRunOptions, DryRunRecord, LogFn, MAX_DRY_RUN_BYTES,
+    MAX_DRY_RUN_RECORDS, MAX_DRY_RUN_TIMEOUT, Options, Replay, ReplayFailure, Runtime, SinkStatus,
+    Status, TEST_TIMEOUT, TestResult, check, dry_run_pipeline, parse_pipeline, passed,
+    run_pipeline, test_pipeline,
 };
 pub use transform::{append_plain, row_of, text_of};
 pub use value::{Date, Field, Kind, Time, Value};

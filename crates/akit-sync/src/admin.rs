@@ -18,6 +18,14 @@
 //!                                           "start"}
 //! POST   /sync/test                         the same for a pipeline's config not applied:
 //! POST   /sync/dry-run                      {"pipeline": {...}, ...}
+//! GET    /sync/pipelines/{name}/dead-letters
+//!                                           the dead letters a dead_letters sink keeps,
+//!                                           oldest first: ?after=ID&limit=N (I196)
+//! POST   /sync/pipelines/{name}/dead-letters/replay
+//!                                           write them to the sinks again: {"ids": [...]}
+//!                                           or {"all": true}
+//! DELETE /sync/pipelines/{name}/dead-letters
+//!                                           drop them: ?id=ID&id=... or ?all=1
 //! ```
 //!
 //! A change of the checkpoint that would skip or replay records (setting another position, a
@@ -38,6 +46,7 @@ use akit_roles::host::{Apis, api_in};
 use akit_roles::pages::{fail, json as json_response};
 
 use crate::connector::{Ctx, Registry};
+use crate::deadletters::{DeadLetterError, MAX_DEAD_LETTER_PAGE};
 use crate::json::{self, Kind, Node};
 use crate::runtime::{
     CtlError, DryRun, DryRunOptions, MAX_DRY_RUN_RECORDS, MAX_DRY_RUN_TIMEOUT, Runtime, Status,
@@ -81,6 +90,8 @@ pub const ROUTES: &[(&str, &[&str])] = &[
     ),
     ("/sync/pipelines/{name}/test", &["POST"]),
     ("/sync/pipelines/{name}/dry-run", &["POST"]),
+    ("/sync/pipelines/{name}/dead-letters", &["GET", "DELETE"]),
+    ("/sync/pipelines/{name}/dead-letters/replay", &["POST"]),
     ("/sync/test", &["POST"]),
     ("/sync/dry-run", &["POST"]),
 ];
@@ -151,6 +162,26 @@ fn ctl_error(e: &CtlError) -> Response {
         CtlError::Failed(_) => 500,
     };
     fail(status, &e.to_string())
+}
+
+/// A dead letters' control's error, as fit's `syncError` answers it.
+fn dl_error(e: &DeadLetterError) -> Response {
+    let status = match e {
+        DeadLetterError::NoPipeline(_) | DeadLetterError::NoDeadLetters(_) => 404,
+        DeadLetterError::Failed(_) => 500,
+    };
+    fail(status, &e.to_string())
+}
+
+/// The values of the query's parameter `key`, each percent-decoded (Go's `URL.Query()[key]`).
+fn query_all(query: Option<&str>, key: &str) -> Vec<String> {
+    query
+        .unwrap_or("")
+        .split('&')
+        .filter_map(|kv| kv.split_once('=').or(Some((kv, ""))))
+        .filter(|(k, _)| *k == key)
+        .map(|(_, v)| akio_http::message::percent_decode(v).unwrap_or_else(|| v.to_owned()))
+        .collect()
 }
 
 fn status_body(st: &Status) -> Response {
@@ -258,6 +289,22 @@ impl Body {
                 .parse()
                 .map_err(|_| Bad::new(400, &format!("the body: {name} is an integer"))),
             Some(_) => Err(Bad::new(400, &format!("the body: {name} is an integer"))),
+        }
+    }
+
+    /// An array of dead letters' ids; none when left out.
+    fn ids(&self, name: &str) -> Result<Vec<u64>, Bad> {
+        let bad = || Bad::new(400, &format!("the body: {name} is an array of ids"));
+        match self.get(name).map(|v| &v.kind) {
+            None => Ok(Vec::new()),
+            Some(Kind::Arr(items)) => items
+                .iter()
+                .map(|v| match v.kind {
+                    Kind::Num => v.raw(&self.src).parse().map_err(|_| bad()),
+                    _ => Err(bad()),
+                })
+                .collect(),
+            Some(_) => Err(bad()),
         }
     }
 
@@ -398,6 +445,109 @@ fn serve(apis: &Apis, registry: &Arc<Registry>, ctx: &mut Context) {
             on_pool(ctx, move || match rt.reset_checkpoint(&name, confirm_q) {
                 Ok(st) => status_body(&st),
                 Err(e) => ctl_error(&e),
+            });
+        }
+        ("/sync/pipelines/{name}/dead-letters", "GET") => {
+            let q = ctx.req().query().map(str::to_owned);
+            let after = query_all(q.as_deref(), "after").pop().unwrap_or_default();
+            let limit = query_all(q.as_deref(), "limit").pop().unwrap_or_default();
+            let after = if after.is_empty() {
+                0
+            } else {
+                match after.parse::<u64>() {
+                    Ok(n) => n,
+                    Err(_) => {
+                        return ctx.respond(fail(
+                            400,
+                            &format!("after is a dead letter's id, not {after:?}"),
+                        ));
+                    }
+                }
+            };
+            let limit = if limit.is_empty() {
+                0
+            } else {
+                match limit.parse::<usize>() {
+                    Ok(n) if (1..=MAX_DEAD_LETTER_PAGE).contains(&n) => n,
+                    _ => {
+                        return ctx.respond(fail(
+                            400,
+                            &format!("limit is from 1 to {MAX_DEAD_LETTER_PAGE}"),
+                        ));
+                    }
+                }
+            };
+            on_pool(ctx, move || match rt.dead_letters(&name, after, limit) {
+                Ok(p) => {
+                    let mut b = String::new();
+                    p.append_json(&mut b);
+                    b.push('\n');
+                    json_response(200, b)
+                }
+                Err(e) => dl_error(&e),
+            });
+        }
+        ("/sync/pipelines/{name}/dead-letters", _) => {
+            let q = ctx.req().query().map(str::to_owned);
+            let all = parse_bool(query_all(q.as_deref(), "all").first().map(String::as_str));
+            let mut ids = Vec::new();
+            for v in query_all(q.as_deref(), "id") {
+                match v.parse::<u64>() {
+                    Ok(n) => ids.push(n),
+                    Err(_) => {
+                        return ctx
+                            .respond(fail(400, &format!("id is a dead letter's id, not {v:?}")));
+                    }
+                }
+            }
+            match (all, ids.is_empty()) {
+                (true, false) => return ctx.respond(fail(400, "give id or all, not both")),
+                (false, true) => {
+                    return ctx.respond(fail(
+                        400,
+                        "name the dead letters to drop: ?id=ID, or ?all=1",
+                    ));
+                }
+                _ => {}
+            }
+            on_pool(ctx, move || {
+                let ids = (!all).then_some(ids);
+                match rt.drop_dead_letters(&name, ids.as_deref()) {
+                    Ok(n) => json_response(200, format!("{{\"dropped\":{n}}}\n")),
+                    Err(e) => dl_error(&e),
+                }
+            });
+        }
+        ("/sync/pipelines/{name}/dead-letters/replay", _) => {
+            let all = match body.bool("all") {
+                Ok(a) => a,
+                Err(r) => return ctx.respond(r.into()),
+            };
+            let ids = match body.ids("ids") {
+                Ok(v) => v,
+                Err(r) => return ctx.respond(r.into()),
+            };
+            match (all, ids.is_empty()) {
+                (true, false) => return ctx.respond(fail(400, "give ids or all, not both")),
+                (false, true) => {
+                    return ctx.respond(fail(
+                        400,
+                        "name the dead letters to replay: {\"ids\": [...]}, or {\"all\": true}",
+                    ));
+                }
+                _ => {}
+            }
+            on_pool(ctx, move || {
+                let ids = (!all).then_some(ids);
+                match rt.replay_dead_letters(&Ctx::new(), &name, ids.as_deref()) {
+                    Ok(r) => {
+                        let mut b = String::new();
+                        r.append_json(&mut b);
+                        b.push('\n');
+                        json_response(200, b)
+                    }
+                    Err(e) => dl_error(&e),
+                }
             });
         }
         ("/sync/pipelines/{name}/test", _) => {

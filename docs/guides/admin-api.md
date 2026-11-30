@@ -194,19 +194,23 @@ holds.
 
 | Endpoint | What |
 | --- | --- |
-| `GET /sync/pipelines`, `GET /sync/pipelines/{name}` | every pipeline's state, `{pipelines}`, or one's: its state (`paused` while held), checkpoint, queue against its bounds, records read, acknowledged and failed since it started, throughput over the last ten seconds, the lag from a record's commit time to its acknowledgement, how far behind its server a source says it is, and its errors with the last |
+| `GET /sync/pipelines`, `GET /sync/pipelines/{name}` | every pipeline's state, `{pipelines}`, or one's: its state (`paused` while held), checkpoint, queue against its bounds, records read, acknowledged and failed since it started, throughput over the last ten seconds, the lag from a record's commit time to its acknowledgement, how far behind its server a source says it is, each sink's records and bytes written, batches, errors, retries and records failed (`sinks`), the dead letters written, not written and replayed and the `dead_letters` file's (`dead_letters`), and its errors with the last |
 | `POST /sync/pipelines/{name}` | `{"action": "pause"}` holds its source (what it read is still written and its checkpoint saved); `"resume"` lets it go on, and starts again one that stopped on an error; `{"action": "snapshot", "confirm": true}` removes its checkpoint and runs it at once from its source's start |
 | `GET`, `PUT`, `DELETE /sync/pipelines/{name}/checkpoint` | the checkpoint file, `{"checkpoint"}`; set it, `{"position", "confirm"}`, the pipeline restarted from it; reset it, `?confirm=1`, the source starting where its params say |
 | `POST /sync/pipelines/{name}/test` | each connector's connection tested, as it reaches its server, writing nothing: `{ok, results: [{part, module, tested, ok, error, warnings, took_ms}]}` |
 | `POST /sync/pipelines/{name}/dry-run` | its first records read through its transforms, writing nothing and saving no position: `{"limit"` (10, at most 1,000), `"timeout"` (5s, at most 1m), `"from": "checkpoint" \| "start"}` |
 | `POST /sync/test`, `POST /sync/dry-run` | the same for a pipeline's config not applied, `{"pipeline": {...}}`, which needs no running role; a dry run reads it from its source's start |
+| `GET /sync/pipelines/{name}/dead-letters` | the dead letters its `dead_letters` sink keeps, oldest first, `?after=ID&limit=N` (100, at most 1,000): `{letters: [{id, saved, error, at, attempts, record}], store, more}` |
+| `POST /sync/pipelines/{name}/dead-letters/replay` | `{"ids": [...]}` or `{"all": true}`: their records written again to the sinks they failed at (through the transforms when a transform failed them), the pipeline stopped meanwhile and started again after; those written are dropped: `{replayed, failed: [{id, error}], status}` |
+| `DELETE /sync/pipelines/{name}/dead-letters` | `?id=ID&id=...` or `?all=1`: drops them, `{dropped}` |
 
 A change of the checkpoint that would skip or replay records (another position, a reset or a
 snapshot while there is a checkpoint) is answered 409, with what the checkpoint is, unless it says
 `confirm`. A pause is the runtime's, not the config's: it holds across the pipeline's restarts and
 reloads that leave it as it is, not across one that changes it or akit starting again. A pipeline
-the role does not run is 404; one whose checkpoint file cannot be read, 500. `akit sync` calls these
-endpoints:
+the role does not run is 404, and so the dead letters of one whose `dead_letter` sink is not
+`dead_letters`; one whose checkpoint file cannot be read, 500. A replay writes a record as it was: a
+later change of its key that reached the sink is overwritten. `akit sync` calls these endpoints:
 
 ```sh
 akit sync status -c akit.json            # every pipeline, a line each; akit sync status orders, one in full
@@ -214,12 +218,15 @@ akit sync pause -c akit.json orders      # then: akit sync resume -c akit.json o
 akit sync checkpoint -c akit.json -set '{"file": "binlog.000042", "pos": 4}' -confirm orders
 akit sync test -c akit.json orders       # exits 1 when a test failed
 akit sync dry-run -c akit.json -limit 5 -from-start orders
+akit sync dead-letters -c akit.json orders              # then -replay orders 4 7, or -drop -all orders
 ```
 
 ## Metrics and tracing
 
 `GET /metrics` serves akit's metrics: upstreams and their addresses, certificates, connections,
-reloads, akio's engine, and, with `metrics {}`, requests by listener and route. `telemetry` exports
+reloads, akio's engine, the sync role's pipelines (`akit_sync_*`: state, records read,
+acknowledged and failed, errors, the queue, lag, each sink's records, bytes, batches, errors,
+retries and failures, and the dead letters), and, with `metrics {}`, requests by listener and route. `telemetry` exports
 traces of requests and the same metrics over OTLP/HTTP to a collector
 ([telemetry](../reference/config.md#telemetry)).
 

@@ -171,16 +171,20 @@ tracker 带有其 announce 状态，并给出按来源的 peer 和 web seed 的�
 
 | 端点 | 作用 |
 | --- | --- |
-| `GET /sync/pipelines`、`GET /sync/pipelines/{name}` | 每条流水线的状态 `{pipelines}`，或其中一条的：状态（暂停时为 `paused`）、检查点、队列及其上限、启动以来读取、确认和失败的记录数、最近十秒的吞吐、从记录提交时间到其确认的延迟、源报告的落后其服务器的程度，以及错误数和最后一个错误 |
+| `GET /sync/pipelines`、`GET /sync/pipelines/{name}` | 每条流水线的状态 `{pipelines}`，或其中一条的：状态（暂停时为 `paused`）、检查点、队列及其上限、启动以来读取、确认和失败的记录数、最近十秒的吞吐、从记录提交时间到其确认的延迟、源报告的落后其服务器的程度、每个目标写入的记录和字节、批次、错误、重试和失败的记录（`sinks`）、写入、未写入和重放的死信及 `dead_letters` 文件的情况（`dead_letters`），以及错误数和最后一个错误 |
 | `POST /sync/pipelines/{name}` | `{"action": "pause"}` 挂起其源（已读取的仍会写入，检查点照常保存）；`"resume"` 让它继续，并重新启动因错误停止的流水线；`{"action": "snapshot", "confirm": true}` 删除其检查点，立即从源的起点运行 |
 | `GET`、`PUT`、`DELETE /sync/pipelines/{name}/checkpoint` | 检查点文件 `{"checkpoint"}`；设置它，`{"position", "confirm"}`，流水线从该处重启；重置它，`?confirm=1`，源从其参数所说的位置开始 |
 | `POST /sync/pipelines/{name}/test` | 测试每个连接器的连接，按它连接服务器的方式，不写入任何东西：`{ok, results: [{part, module, tested, ok, error, warnings, took_ms}]}` |
 | `POST /sync/pipelines/{name}/dry-run` | 读取最初的若干记录并经过其变换，不写入、不保存位置：`{"limit"`（10，最多 1,000），`"timeout"`（5s，最多 1m），`"from": "checkpoint" \| "start"}` |
 | `POST /sync/test`、`POST /sync/dry-run` | 对一条未应用的流水线配置 `{"pipeline": {...}}` 做同样的事，不需要角色在运行；试运行从源的起点读取 |
+| `GET /sync/pipelines/{name}/dead-letters` | 其 `dead_letters` 目标保存的死信，最旧的在前，`?after=ID&limit=N`（100，最多 1,000）：`{letters: [{id, saved, error, at, attempts, record}], store, more}` |
+| `POST /sync/pipelines/{name}/dead-letters/replay` | `{"ids": [...]}` 或 `{"all": true}`：把它们的记录再次写入失败所在的目标（由变换导致失败的会再经过变换），期间流水线停止，之后重新启动；写入的死信被删除：`{replayed, failed: [{id, error}], status}` |
+| `DELETE /sync/pipelines/{name}/dead-letters` | `?id=ID&id=...` 或 `?all=1`：删除它们，`{dropped}` |
 
 会跳过或重放记录的检查点变更（另一个位置，或有检查点时的重置或快照）除非带上 `confirm`，否则回答 409，并给出检查点当前的内容。
 暂停属于运行时而非配置：它在流水线重启和不改变它的重载之后依然有效，但改变它的重载或 akit 重新启动后不再有效。角色未运行的流水线
-回答 404；检查点文件无法读取的，回答 500。`akit sync` 调用这些端点：
+回答 404，`dead_letter` 目标不是 `dead_letters` 的流水线的死信也是；检查点文件无法读取的，回答 500。重放按记录原样写入：该键之后
+已到达目标的变更会被覆盖。`akit sync` 调用这些端点：
 
 ```sh
 akit sync status -c akit.json            # 每条流水线一行；akit sync status orders 显示一条的全部
@@ -188,11 +192,13 @@ akit sync pause -c akit.json orders      # 然后：akit sync resume -c akit.jso
 akit sync checkpoint -c akit.json -set '{"file": "binlog.000042", "pos": 4}' -confirm orders
 akit sync test -c akit.json orders       # 有测试失败时退出码为 1
 akit sync dry-run -c akit.json -limit 5 -from-start orders
+akit sync dead-letters -c akit.json orders              # 然后：-replay orders 4 7，或 -drop -all orders
 ```
 
 ## 指标和追踪
 
-`GET /metrics` 提供 akit 的指标：上游及其地址、证书、连接、重载、akio 引擎，以及（设置 `metrics {}` 时）按监听器和路由统计的
+`GET /metrics` 提供 akit 的指标：上游及其地址、证书、连接、重载、akio 引擎、sync 角色的流水线（`akit_sync_*`：状态、读取、确认和
+失败的记录、错误、队列、延迟、每个目标的记录、字节、批次、错误、重试和失败，以及死信），以及（设置 `metrics {}` 时）按监听器和路由统计的
 请求。`telemetry` 经 OTLP/HTTP 把请求的追踪和同样的指标导出到 collector（[遥测](../reference/config.zh-CN.md#遥测)）。
 
 ## 尚不支持

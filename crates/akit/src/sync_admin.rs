@@ -1,4 +1,4 @@
-//! `akit sync status|pause|resume|snapshot|checkpoint|test|dry-run` (I195, fit's
+//! `akit sync status|pause|resume|snapshot|checkpoint|test|dry-run|dead-letters` (I195, I196, fit's
 //! `cli/syncadmin.go`, its I188): the pipelines of a running akit seen and steered through its
 //! Admin API, which the bootstrap config's `admin` names, as `akit token` and `akit bt` reach it.
 //! Exits 1 when the Admin API refuses or a connection test fails, 2 when used wrongly.
@@ -38,6 +38,16 @@ See and steer the pipelines of a running akit, through its Admin API:
 	akit sync dry-run [-limit N] [-wait D] [-from-start] <pipeline>
 	                                        read its first records through its
 	                                        transforms, writing nothing
+	akit sync dead-letters [-after ID] [-limit N] <pipeline>
+	                                        list the dead letters its dead_letters
+	                                        sink keeps
+	akit sync dead-letters -replay [-all] <pipeline> [ID...]
+	                                        write them, or every one, to the
+	                                        sinks they failed at again, and drop
+	                                        those written; the pipeline stops
+	                                        meanwhile and starts again after
+	akit sync dead-letters -drop [-all] <pipeline> [ID...]
+	                                        drop them, or every one
 
 A change of the checkpoint that would skip or replay records is refused
 without -confirm. Every command takes -c, the bootstrap config whose admin
@@ -125,6 +135,34 @@ const DRY_RUN: &[Spec] = &[
     },
 ];
 
+const DEAD_LETTERS: &[Spec] = &[
+    Spec {
+        name: "after",
+        bool: false,
+        usage: "list the dead letters after this id",
+    },
+    Spec {
+        name: "limit",
+        bool: false,
+        usage: "how many to list (100 when 0, at most 1000)",
+    },
+    Spec {
+        name: "replay",
+        bool: true,
+        usage: "replay the dead letters named, or every one with -all",
+    },
+    Spec {
+        name: "drop",
+        bool: true,
+        usage: "drop the dead letters named, or every one with -all",
+    },
+    Spec {
+        name: "all",
+        bool: true,
+        usage: "with -replay or -drop, every dead letter",
+    },
+];
+
 /// The commands this module runs.
 pub(crate) const COMMANDS: &[&str] = &[
     "status",
@@ -134,6 +172,7 @@ pub(crate) const COMMANDS: &[&str] = &[
     "checkpoint",
     "test",
     "dry-run",
+    "dead-letters",
 ];
 
 fn usage_error(cmd: &str, msg: &str) -> ExitCode {
@@ -160,9 +199,10 @@ pub(crate) fn run(cmd: &str, args: &[String]) -> ExitCode {
         "snapshot" => [COMMON, SNAPSHOT].concat(),
         "checkpoint" => [COMMON, CHECKPOINT].concat(),
         "dry-run" => [COMMON, DRY_RUN].concat(),
+        "dead-letters" => [COMMON, DEAD_LETTERS].concat(),
         _ => COMMON.to_vec(),
     };
-    let (given, names) = match flags::parse_args(&format!("sync {cmd}"), args, &specs) {
+    let (given, mut names) = match flags::parse_args(&format!("sync {cmd}"), args, &specs) {
         Ok((f, n)) => (Given(f), n),
         Err(u) => {
             eprintln!("{}", u.0);
@@ -171,6 +211,33 @@ pub(crate) fn run(cmd: &str, args: &[String]) -> ExitCode {
     };
     let flag = |n: &str| given.0.iter().any(|(k, _)| *k == n);
     let on = |n: &str| given.get(n) == "true";
+    // dead-letters: the names after the pipeline's are the letters' ids.
+    let mut ids: Vec<u64> = Vec::new();
+    if cmd == "dead-letters" && names.len() > 1 {
+        for a in names.split_off(1) {
+            match a.parse() {
+                Ok(id) => ids.push(id),
+                Err(_) => return usage_error(cmd, &format!("{a:?} is not a dead letter's id")),
+            }
+        }
+    }
+    let (replay, drop_letters, all) = (on("replay"), on("drop"), on("all"));
+    if replay && drop_letters {
+        return usage_error(cmd, "give -replay or -drop, not both");
+    }
+    if (replay || drop_letters) && all == !ids.is_empty() {
+        return usage_error(cmd, "name the dead letters by their ids, or give -all");
+    }
+    if !replay && !drop_letters && (all || !ids.is_empty()) {
+        return usage_error(cmd, "ids and -all go with -replay or -drop");
+    }
+    let after = match given.get("after") {
+        "" => 0u64,
+        a => match a.parse::<u64>() {
+            Ok(n) => n,
+            Err(_) => return usage_error(cmd, &format!("invalid value {a:?} for flag -after")),
+        },
+    };
     let set = given.get("set").to_owned();
     if names.len() > 1 || (names.is_empty() && cmd != "status") {
         return usage_error(cmd, "name one pipeline");
@@ -248,6 +315,33 @@ pub(crate) fn run(cmd: &str, args: &[String]) -> ExitCode {
         "test" => {
             method = Method::Post;
             path.push_str("/test");
+        }
+        "dead-letters" => {
+            path.push_str("/dead-letters");
+            let mut q: Vec<String> = Vec::new();
+            if replay {
+                method = Method::Post;
+                path.push_str("/replay");
+                let list: Vec<String> = ids.iter().map(u64::to_string).collect();
+                body = Some(format!("{{\"ids\":[{}],\"all\":{all}}}", list.join(",")));
+            } else if drop_letters {
+                method = Method::Delete;
+                if all {
+                    q.push("all=1".into());
+                }
+                q.extend(ids.iter().map(|id| format!("id={id}")));
+            } else {
+                if after > 0 {
+                    q.push(format!("after={after}"));
+                }
+                if limit > 0 {
+                    q.push(format!("limit={limit}"));
+                }
+            }
+            if !q.is_empty() {
+                path.push('?');
+                path.push_str(&q.join("&"));
+            }
         }
         "dry-run" => {
             method = Method::Post;
@@ -428,6 +522,61 @@ pub(crate) fn print(cmd: &str, v: &Value) -> (String, String, bool) {
             }
             _ => out.push_str("no checkpoint yet\n"),
         },
+        "dead-letters" => {
+            if v.get("dropped").is_some() {
+                let _ = writeln!(out, "{} dead letters dropped", i(v, "dropped"));
+            } else if let Some(st @ Value::Object(_)) = v.get("store") {
+                let mut rows = vec![vec![
+                    "ID".into(),
+                    "SAVED".into(),
+                    "AT".into(),
+                    "ATTEMPTS".into(),
+                    "ERROR".into(),
+                ]];
+                if let Some(Value::Array(ls)) = v.get("letters") {
+                    for l in ls {
+                        rows.push(vec![
+                            i(l, "id"),
+                            rfc3339(&s(l, "saved")),
+                            s(l, "at"),
+                            i(l, "attempts"),
+                            s(l, "error").trim().to_owned(),
+                        ]);
+                        rows.push(vec![
+                            String::new(),
+                            l.get("record").map_or_else(String::new, compact),
+                        ]);
+                    }
+                }
+                out.push_str(&table(&rows));
+                let more = if b(v, "more") {
+                    "; more after the last, with -after"
+                } else {
+                    ""
+                };
+                let _ = writeln!(
+                    out,
+                    "{} dead letters kept ({} of {} bytes, at most {}) in {}{more}",
+                    i(st, "kept"),
+                    i(st, "bytes"),
+                    i(st, "max_bytes"),
+                    i(st, "max_records"),
+                    s(st, "path")
+                );
+            } else {
+                let n = match v.get("replayed") {
+                    Some(Value::Array(a)) => a.len(),
+                    _ => 0,
+                };
+                let _ = writeln!(out, "{n} dead letters replayed and dropped");
+                if let Some(Value::Array(fs)) = v.get("failed") {
+                    for f in fs {
+                        let _ = writeln!(err, "dead letter {} kept: {}", i(f, "id"), s(f, "error"));
+                    }
+                    ok = fs.is_empty();
+                }
+            }
+        }
         "test" => {
             let mut rows = vec![vec!["PART".into(), "MODULE".into(), "RESULT".into()]];
             if let Some(Value::Array(rs)) = v.get("results") {
@@ -575,6 +724,34 @@ fn status_text(v: &Value) -> String {
             s(l, "unit"),
             rfc3339(&s(l, "at"))
         );
+    }
+    if let Some(Value::Array(sinks)) = v.get("sinks") {
+        for k in sinks {
+            let _ = writeln!(
+                out,
+                "sink {:<5} {} records, {} bytes in {} batches; {} errors, {} retries, {} failed",
+                s(k, "name"),
+                i(k, "records"),
+                i(k, "bytes"),
+                i(k, "batches"),
+                i(k, "errors"),
+                i(k, "retries"),
+                i(k, "failed")
+            );
+        }
+    }
+    if let Some(d @ Value::Object(_)) = v.get("dead_letters") {
+        let _ = write!(
+            out,
+            "dead       {} written, {} not written, {} replayed",
+            i(d, "written"),
+            i(d, "not_written"),
+            i(d, "replayed")
+        );
+        if let Some(st @ Value::Object(_)) = d.get("store") {
+            let _ = write!(out, "; {} kept of {}", i(st, "kept"), i(st, "max_records"));
+        }
+        out.push('\n');
     }
     if let Some(j @ Value::Object(_)) = v.get("job") {
         let _ = write!(

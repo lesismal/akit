@@ -1118,6 +1118,7 @@ fn role() {
 }
 
 mod control;
+mod deadletters;
 mod job;
 mod positiononly;
 mod savestart;

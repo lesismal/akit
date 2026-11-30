@@ -32,11 +32,17 @@ use crate::testconn::{Generate, Memory, Stdout};
 use crate::value::Time;
 
 mod control;
+mod metrics;
+mod replay;
+
 pub use control::{
     CtlError, DEFAULT_DRY_RUN_RECORDS, DEFAULT_DRY_RUN_TIMEOUT, DryRun, DryRunOptions,
     DryRunRecord, MAX_DRY_RUN_BYTES, MAX_DRY_RUN_RECORDS, MAX_DRY_RUN_TIMEOUT, TEST_TIMEOUT,
     TestResult, dry_run_pipeline, parse_pipeline, passed, test_pipeline,
 };
+pub(crate) use metrics::append_store;
+pub use metrics::{DeadLetterStatus, SinkStatus};
+pub use replay::{Replay, ReplayFailure};
 
 /// A crash hook, for tests: asked at each [`Point`] of each pipeline, by its name; true kills
 /// the pipeline there, as `kill -9` would: it writes and saves nothing more, its checkpoint
@@ -300,6 +306,10 @@ pub struct Status {
     pub last_commit: Option<Time>,
     /// How long after its commit time that record was acknowledged, in seconds.
     pub lag_seconds: f64,
+    /// What each sink did, in the config's order (I196).
+    pub sinks: Vec<SinkStatus>,
+    /// What became of the dead letters, with a `dead_letter` sink (I196).
+    pub dead_letters: Option<DeadLetterStatus>,
 }
 
 #[derive(Default)]
@@ -359,6 +369,8 @@ pub(crate) struct Pipe {
     force: bool,
     /// The pause and the counts, shared with the pipe a control restarts it as.
     pub(crate) ctl: Arc<control::Shared>,
+    /// The error lines held back (I196).
+    err_log: Mutex<metrics::ErrLog>,
 }
 
 impl Pipe {
@@ -377,7 +389,7 @@ impl Pipe {
             Arc::new(modules),
             ev,
             (one_run, false),
-            Arc::new(control::Shared::default()),
+            Arc::new(control::Shared::new(cfg.sinks.len())),
         )
     }
 
@@ -437,6 +449,7 @@ impl Pipe {
             one_run,
             force,
             ctl,
+            err_log: Mutex::new(metrics::ErrLog::default()),
         });
         let weak = Arc::downgrade(&p);
         p.stopping.on_cancel(move || {
@@ -565,10 +578,13 @@ impl Pipe {
                     throughput: 0.0,
                     last_commit: None,
                     lag_seconds: 0.0,
+                    sinks: Vec::new(),
+                    dead_letters: None,
                 },
             )
         };
         self.ctl.fill(&mut st);
+        self.fill_metrics(&mut st);
         st.job = self.progress(cur.as_deref(), None, false);
         if st.state == "scheduled" {
             st.next = lock(&self.job).next;

@@ -24,6 +24,14 @@ fn routes() {
         Some(("/sync/pipelines/{name}/dry-run", "p".into()))
     );
     assert_eq!(r("/sync/test"), Some(("/sync/test", String::new())));
+    assert_eq!(
+        r("/sync/pipelines/p/dead-letters"),
+        Some(("/sync/pipelines/{name}/dead-letters", "p".into()))
+    );
+    assert_eq!(
+        r("/sync/pipelines/p/dead-letters/replay"),
+        Some(("/sync/pipelines/{name}/dead-letters/replay", "p".into()))
+    );
     for bad in [
         "/sync",
         "/sync/",
@@ -54,6 +62,24 @@ fn bodies() {
     for bad in [&b"[]"[..], b"{", b"\xff"] {
         assert_eq!(Body::read(bad, json).err().unwrap().0, 400);
     }
+    let b = Body::read(br#"{"ids": [3, 1], "all": false}"#, json).unwrap();
+    assert_eq!(b.ids("ids").unwrap(), [3, 1]);
+    assert!(b.ids("none").unwrap().is_empty());
+    for bad in [
+        &br#"{"ids": 3}"#[..],
+        br#"{"ids": ["1"]}"#,
+        br#"{"ids": [-1]}"#,
+    ] {
+        assert_eq!(
+            Body::read(bad, json).unwrap().ids("ids").err().unwrap().0,
+            400
+        );
+    }
+    assert_eq!(
+        query_all(Some("id=1&all=1&id=2%32&x"), "id"),
+        ["1".to_owned(), "22".to_owned()]
+    );
+    assert!(query_all(None, "id").is_empty());
     assert!(parse_bool(Some("1")) && parse_bool(Some("true")) && !parse_bool(Some("yes")));
     assert!(!parse_bool(None));
 }

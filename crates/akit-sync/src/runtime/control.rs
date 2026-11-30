@@ -66,9 +66,22 @@ const RATE_WINDOW: i64 = 10;
 pub(crate) struct Shared {
     paused: AtomicBool,
     pub(crate) meter: Meter,
+    /// Each sink's counts, in the config's order, and the dead letters' (I196).
+    pub(super) sinks: Vec<super::metrics::SinkMeter>,
+    pub(super) dead_letters: super::metrics::DeadLetterMeter,
 }
 
 impl Shared {
+    /// The shared state of a pipeline of `sinks` sinks.
+    pub(crate) fn new(sinks: usize) -> Shared {
+        Shared {
+            sinks: (0..sinks)
+                .map(|_| super::metrics::SinkMeter::default())
+                .collect(),
+            ..Shared::default()
+        }
+    }
+
     /// Whether [`Runtime::pause`] holds the source.
     pub(crate) fn paused(&self) -> bool {
         self.paused.load(Ordering::Acquire)
@@ -226,6 +239,7 @@ impl Status {
             append_time(b, &l.at);
             b.push('}');
         }
+        super::metrics::append_json(self, b);
         if let Some(c) = self.checkpoint.as_deref().filter(|c| !c.is_empty()) {
             b.push_str(",\"checkpoint\":");
             b.push_str(&json::compact(c).unwrap_or_else(|_| "null".into()));
@@ -353,7 +367,7 @@ impl Runtime {
     /// with the pipe it runs again as, and runs that: with `force`, a job runs at once, anew if
     /// it had finished, whatever its schedule (fit's `restart`). `pipes` is the runtime's, held.
     /// The pipeline runs again even when `between` fails, whose error is returned.
-    fn restart(
+    pub(super) fn restart(
         &self,
         pipes: &mut BTreeMap<String, Running>,
         name: &str,

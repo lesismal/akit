@@ -93,6 +93,54 @@ pub struct DeadLetterPage {
     pub more: bool,
 }
 
+impl DeadLetterPage {
+    /// Appends the page's compact JSON, as Go's `encoding/json` writes fit's
+    /// `DeadLetterPage`.
+    pub fn append_json(&self, b: &mut String) {
+        b.push_str("{\"letters\":[");
+        for (i, l) in self.letters.iter().enumerate() {
+            if i > 0 {
+                b.push(',');
+            }
+            l.append_json(b);
+        }
+        b.push_str("],\"store\":");
+        crate::runtime::append_store(&self.store, b);
+        if self.more {
+            b.push_str(",\"more\":true");
+        }
+        b.push('}');
+    }
+}
+
+impl DeadLetter {
+    /// Appends the letter's compact JSON, as fit's `DeadLetter`: the record as the JSON it is.
+    pub fn append_json(&self, b: &mut String) {
+        b.push_str("{\"id\":");
+        b.push_str(&self.id.to_string());
+        b.push_str(",\"saved\":\"");
+        json::append_time(b, &self.saved);
+        b.push('"');
+        if !self.error.is_empty() {
+            b.push_str(",\"error\":");
+            json::append_string(b, &self.error);
+        }
+        if !self.at.is_empty() {
+            b.push_str(",\"at\":");
+            json::append_string(b, &self.at);
+        }
+        if self.attempts != 0 {
+            b.push_str(",\"attempts\":");
+            b.push_str(&self.attempts.to_string());
+        }
+        b.push_str(",\"record\":");
+        b.push_str(&json::escape_html(
+            &json::compact(&self.record).unwrap_or_else(|_| "null".into()),
+        ));
+        b.push('}');
+    }
+}
+
 /// A dead letter as the file keeps it.
 #[derive(Debug, Clone)]
 pub(crate) struct Stored {

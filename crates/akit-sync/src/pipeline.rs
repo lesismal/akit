@@ -602,7 +602,7 @@ impl RunState {
                 }
                 if let Some((t, e)) = staged.errs.get(i).cloned().flatten() {
                     let name = names.get(t).copied().unwrap_or_default();
-                    self.p.log_error(&format!(
+                    self.p.log_err(&format!(
                         "transform {t} ({name}) failed a record of {}: {e}",
                         rec.namespace
                     ));
@@ -688,7 +688,7 @@ impl RunState {
         }
         match policy {
             OnError::Skip => {
-                self.p.log_error(&format!(
+                self.p.log_err(&format!(
                     "{at}: a record of {} is skipped after {attempts} attempts: {err}",
                     rec.namespace
                 ));
@@ -742,7 +742,8 @@ impl RunState {
         loop {
             match dl.write(&self.ctx, std::slice::from_ref(&letter)) {
                 Ok(()) => {
-                    self.p.log_error(&format!(
+                    self.p.dead_letter_meter().written();
+                    self.p.log_err(&format!(
                         "{at}: a record of {} failed after {attempts} attempts and is kept as a dead letter: {cause}",
                         rec.namespace
                     ));
@@ -753,10 +754,11 @@ impl RunState {
                         return false;
                     }
                     self.p.note_err(&format!("dead_letter sink {dl_name}: {e}"));
-                    self.p.log_error(&format!(
+                    self.p.log_err(&format!(
                         "dead_letter sink {dl_name}: attempt {n} failed: {e}"
                     ));
                     if n >= self.p.cfg.attempts() {
+                        self.p.dead_letter_meter().not_written();
                         self.fail(format!(
                             "dead_letter sink {dl_name}: {e}; the record had failed at {at}: {cause}"
                         ));
@@ -859,8 +861,19 @@ impl RunState {
                 return false;
             }
             let res = sink.write(&self.ctx, recs.get(at..).unwrap_or_default());
+            let meter = self.p.sink_meter(i);
+            let bytes = |items: &[Item]| {
+                items
+                    .iter()
+                    .map(|it| u64::try_from(it.size).unwrap_or(u64::MAX))
+                    .fold(0u64, u64::saturating_add)
+            };
             let mut err = match res {
                 Ok(()) => {
+                    if let Some(m) = meter {
+                        let done = batch.get(at..).unwrap_or_default();
+                        m.wrote(done.len(), bytes(done), false);
+                    }
                     if self.crash(Point::Written) {
                         return false;
                     }
@@ -870,6 +883,11 @@ impl RunState {
                 Err(e) => e,
             };
             let left = batch.len().saturating_sub(at);
+            if let Some(m) = meter {
+                let ix = err.index.filter(|ix| *ix < left).unwrap_or(0);
+                let done = batch.get(at..at.saturating_add(ix)).unwrap_or_default();
+                m.wrote(done.len(), bytes(done), true);
+            }
             if let Some(ix) = err.index.filter(|ix| *ix < left) {
                 if ix > 0 {
                     self.ack(batch.get(at..at.saturating_add(ix)).unwrap_or_default());
@@ -885,16 +903,22 @@ impl RunState {
             let msg = err.to_string();
             self.p.note_err(&format!("sink {name}: {msg}"));
             self.p
-                .log_error(&format!("sink {name}: attempt {attempt} failed: {msg}"));
+                .log_err(&format!("sink {name}: attempt {attempt} failed: {msg}"));
             if attempt < self.p.cfg.attempts() && !err.permanent {
                 if !self.ctx.sleep(self.p.cfg.backoff(attempt)) {
                     return false;
+                }
+                if let Some(m) = meter {
+                    m.retried();
                 }
                 continue;
             }
             let Some(it) = batch.get(at) else {
                 return true;
             };
+            if let Some(m) = meter {
+                m.failed();
+            }
             if !self.failed_on(it.seq, &it.rec, &msg, &format!("sink {name}"), attempt) {
                 return false;
             }

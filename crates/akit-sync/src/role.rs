@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use akit_config::Config;
-use akit_roles::host::{Api, Host, Info, Role};
+use akit_roles::host::{Api, Host, Info, MetricsFn, Role};
 
 use crate::connector::Registry;
 use crate::runtime::{Options, Runtime};
@@ -49,6 +49,16 @@ impl Role for SyncRole {
 
     fn stop(&mut self, grace: Duration) {
         self.rt.close(grace);
+    }
+
+    /// The pipelines' `akit_sync_*` families (I196, fit's `role.WriteMetrics`).
+    fn metrics(&self) -> Option<MetricsFn> {
+        let rt = Arc::clone(&self.rt);
+        Some(Arc::new(move |out: &mut Vec<u8>| {
+            let mut w = akit_observe::metrics::TextWriter::new(std::mem::take(out));
+            rt.write_metrics(&mut w);
+            *out = w.out;
+        }))
     }
 
     fn api(&self) -> Option<Api> {
