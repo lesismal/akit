@@ -594,13 +594,7 @@ const MEMORY_SINK_FIELDS: &[&str] = &["store", "max_records"];
 /// fit's sources (`sync.sources`) akit does not have yet.
 const FIT_SYNC_SOURCES: &[&str] = &["mqtt", "nats", "pulsar", "rabbitmq", "tidb"];
 /// fit's sinks (`sync.sinks`) akit does not have yet.
-const FIT_SYNC_SINKS: &[&str] = &[
-    "dead_letters",
-    "mqtt",
-    "nats",
-    "pulsar",
-    "rabbitmq",
-];
+const FIT_SYNC_SINKS: &[&str] = &["dead_letters", "mqtt", "nats", "pulsar", "rabbitmq"];
 /// fit's transforms (`sync.transforms`) akit does not have yet (I165 and I168 bring them).
 const FIT_SYNC_TRANSFORMS: &[&str] = &["embed"];
 
