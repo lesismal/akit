@@ -438,8 +438,16 @@ impl Slot {
         }
     }
 
+    /// Makes `it` the pipeline's source; the one it replaces stops taking bodies before the
+    /// slot's lock is let go, so that no one finds `it` here while the old one still takes them.
+    /// The slot's lock is taken before an intake's, never after.
     fn set(&self, it: &Arc<Intake>) -> Option<Arc<Intake>> {
-        let old = lock(&self.cur).replace(Arc::clone(it));
+        let mut cur = lock(&self.cur);
+        let old = cur.replace(Arc::clone(it));
+        if let Some(o) = old.as_ref().filter(|o| !Arc::ptr_eq(o, it)) {
+            o.st().running = false;
+        }
+        drop(cur);
         self.cv.notify_all();
         old
     }
@@ -637,10 +645,8 @@ impl Source for HttpSource {
             it.finish(w.answer, Outcome::of(503, "the pipeline restarted"));
         }
         let slot = slot(run.pipeline);
-        let old = slot.set(it);
-        if let Some(old) = old.filter(|o| !Arc::ptr_eq(o, it)) {
-            old.st().running = false;
-        }
+        // The source it replaces stops taking bodies as the slot changes (`Slot::set`).
+        let _ = slot.set(it);
         let wake = Arc::downgrade(it);
         let hook = ctx.on_cancel(move || {
             if let Some(it) = wake.upgrade() {
