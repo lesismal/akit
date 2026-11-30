@@ -3561,6 +3561,8 @@ fn akit_config_lists_match_the_inventory() {
         "sync/mongo.rs",
         // I192: the kafka source and sink.
         "sync/kafka.rs",
+        // I202: the rabbitmq source and sink.
+        "sync/rabbitmq.rs",
         // I206-I208: the mssql source and sink.
         "sync/mssql.rs",
         // I181, I183: the mysql source and sink.
@@ -3603,7 +3605,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 415] = [
+    let objects: [(&str, &str, Option<&str>); 436] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4303,6 +4305,112 @@ fn akit_config_lists_match_the_inventory() {
         ),
         (
             "sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        // I202: the rabbitmq source and sink (crate::sync::rabbitmq).
+        (
+            "sync.pipelines[].source<rabbitmq>.params",
+            "SYNC_RABBITMQ_SOURCE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<rabbitmq>.params",
+            "SYNC_RABBITMQ_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<rabbitmq>.params",
+            "SYNC_RABBITMQ_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<rabbitmq>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<rabbitmq>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<rabbitmq>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<rabbitmq>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<rabbitmq>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<rabbitmq>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<rabbitmq>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<raw>.params",
             "SYNC_RAW_CODEC_FIELDS",
             None,
         ),
@@ -5258,6 +5366,7 @@ fn akit_config_lists_match_the_inventory() {
                 "doris",
                 "postgres",
                 "nats",
+                "rabbitmq",
             ][..],
         ),
         (
@@ -5286,6 +5395,7 @@ fn akit_config_lists_match_the_inventory() {
                 "milvus",
                 "postgres",
                 "nats",
+                "rabbitmq",
             ][..],
         ),
         (
@@ -5339,6 +5449,22 @@ fn akit_config_lists_match_the_inventory() {
         ),
         (
             "sync.pipelines[].dead_letter.sink<nats>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        // I202: a rabbitmq source's or sink's codec.
+        (
+            "sync.pipelines[].source<rabbitmq>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<rabbitmq>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec",
             "FIT_SYNC_CODECS",
             &["line", "json", "csv", "wasm", "raw"][..],
         ),

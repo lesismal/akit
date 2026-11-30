@@ -2549,6 +2549,74 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
         );
         let nc = |m: &str| nats(&format!(r#", "codec": {m}"#));
         codecs(out, &format!("{path}.sink<nats>.params"), &nc);
+        // I202: the sink rabbitmq.
+        let rabbitmq = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "rabbitmq", "params": {{"addresses": ["a:1"], "username": "u", "password_env": "P"{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<rabbitmq>"),
+            rabbitmq(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<rabbitmq>.params"),
+            rabbitmq(""),
+            Read::Differs(rabbitmq(r#", "transient": true"#)),
+        ));
+        let rp = |m: &str| in_sink(&format!(r#"{{"module": "rabbitmq", "params": {m}}}"#));
+        emit(
+            out,
+            &format!("{path}.sink<rabbitmq>.params"),
+            &rp,
+            &[
+                ("addresses", r#"["a:1"]"#.to_owned()),
+                ("username", q("u")),
+                ("password_env", q("P")),
+            ],
+            vec![
+                f("addresses", r#"["a:1"]"#, r#"["b:1"]"#),
+                f("vhost", q("a"), q("b")),
+                f("username", q("a"), q("b")),
+                f("password_env", q("A"), q("B")),
+                f("tls", "false", "true"),
+                fx("ca_file", q("a"), q("b"), &[("tls", "true")]),
+                fx(
+                    "cert_file",
+                    q("a"),
+                    q("b"),
+                    &[("tls", "true"), ("key_file", "\"k\"")],
+                ),
+                fx(
+                    "key_file",
+                    q("a"),
+                    q("b"),
+                    &[("tls", "true"), ("cert_file", "\"c\"")],
+                ),
+                fx("server_name", q("a"), q("b"), &[("tls", "true")]),
+                f("timeout", q("1s"), q("2s")),
+                f("heartbeat", q("1s"), q("2s")),
+                f("frame_max", "4096", "8192"),
+                f("max_message_bytes", "1", "2"),
+                f("codec", r#"{"module": "line"}"#, r#"{"module": "json"}"#),
+                f("exchange", q("a"), q("b")),
+                f("routing_key", q("a"), q("b")),
+                f("content_type", q("a"), q("b")),
+                f("transient", "false", "true"),
+                f("unroutable", q("error"), q("drop")),
+            ],
+        );
+        // auth: PLAIN's user, or EXTERNAL's certificate and no user.
+        out.push((
+            format!("{path}.sink<rabbitmq>.params.auth"),
+            rp(r#"{"addresses": ["a:1"], "auth": "PLAIN", "username": "u", "password_env": "P"}"#),
+            Read::Differs(rp(
+                r#"{"addresses": ["a:1"], "auth": "EXTERNAL", "tls": true, "cert_file": "c", "key_file": "k"}"#,
+            )),
+        ));
+        let rc = |m: &str| rabbitmq(&format!(r#", "codec": {m}"#));
+        codecs(out, &format!("{path}.sink<rabbitmq>.params"), &rc);
         // I193: the sink redis.
         let redis =
             |params: &str| in_sink(&format!(r#"{{"module": "redis", "params": {{{params}}}}}"#));
@@ -3633,6 +3701,76 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
     );
     let nc = |m: &str| nats(&format!(r#", "codec": {m}"#));
     codecs(out, "sync.pipelines[].source<nats>.params", &nc);
+    // I202: the source rabbitmq.
+    let rabbitmq = |params: &str| {
+        sw(&format!(
+            r#"{{"module": "rabbitmq", "params": {{"addresses": ["a:1"], "username": "u", "password_env": "P", "queues": ["q"]{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].source<rabbitmq>".into(),
+        rabbitmq(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<rabbitmq>.params".into(),
+        rabbitmq(""),
+        Read::Differs(rabbitmq(r#", "prefetch": 5"#)),
+    ));
+    let rp = |m: &str| sw(&format!(r#"{{"module": "rabbitmq", "params": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<rabbitmq>.params",
+        &rp,
+        &[
+            ("addresses", r#"["a:1"]"#.to_owned()),
+            ("username", q("u")),
+            ("password_env", q("P")),
+            ("queues", r#"["q"]"#.to_owned()),
+        ],
+        vec![
+            f("addresses", r#"["a:1"]"#, r#"["b:1"]"#),
+            f("vhost", q("a"), q("b")),
+            f("username", q("a"), q("b")),
+            f("password_env", q("A"), q("B")),
+            f("tls", "false", "true"),
+            fx("ca_file", q("a"), q("b"), &[("tls", "true")]),
+            fx(
+                "cert_file",
+                q("a"),
+                q("b"),
+                &[("tls", "true"), ("key_file", "\"k\"")],
+            ),
+            fx(
+                "key_file",
+                q("a"),
+                q("b"),
+                &[("tls", "true"), ("cert_file", "\"c\"")],
+            ),
+            fx("server_name", q("a"), q("b"), &[("tls", "true")]),
+            f("timeout", q("1s"), q("2s")),
+            f("heartbeat", q("1s"), q("2s")),
+            f("frame_max", "4096", "8192"),
+            f("max_message_bytes", "1", "2"),
+            f("codec", r#"{"module": "line"}"#, r#"{"module": "json"}"#),
+            f("queues", r#"["a"]"#, r#"["b"]"#),
+            f("streams", r#"["s"]"#, r#"["t"]"#),
+            f("stream_start", q("first"), q("next")),
+            f("prefetch", "1", "2"),
+            f("namespace", q("a"), q("b")),
+            f("metadata_field", q("a"), q("b")),
+            f("idle_end", q("1s"), q("2s")),
+        ],
+    );
+    out.push((
+        "sync.pipelines[].source<rabbitmq>.params.auth".into(),
+        rp(r#"{"addresses": ["a:1"], "auth": "PLAIN", "username": "u", "password_env": "P", "queues": ["q"]}"#),
+        Read::Differs(rp(
+            r#"{"addresses": ["a:1"], "auth": "EXTERNAL", "tls": true, "cert_file": "c", "key_file": "k", "queues": ["q"]}"#,
+        )),
+    ));
+    let rc = |m: &str| rabbitmq(&format!(r#", "codec": {m}"#));
+    codecs(out, "sync.pipelines[].source<rabbitmq>.params", &rc);
     // I193: the source redis.
     let redis = |params: &str| {
         sw(&format!(

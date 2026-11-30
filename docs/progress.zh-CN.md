@@ -18,15 +18,31 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
-| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）、I176（Elasticsearch 和 OpenSearch 作为源）和 I177（ClickHouse 作为目标和源，`akit-sync-clickhouse`）已完成；连接器按 fit 的顺序随后到来 |
-| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）和 I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）已完成；连接器按 fit 的顺序随后到来；I193（Redis，`akit-sync-redis`）和 I188-I190b（MongoDB，`akit-sync-mongo`）已完成 |
-| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）和 I176（Elasticsearch 和 OpenSearch 作为源）已完成；连接器按 fit 的顺序随后到来；I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`；I192b，其变更事件编解码器和 TiDB，计划中）、I193（Redis，`akit-sync-redis`）和 I188-I190b（MongoDB，`akit-sync-mongo`）已完成 |
-| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）和 I176（Elasticsearch 和 OpenSearch 作为源）已完成；连接器按 fit 的顺序随后到来；I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`；I192b，其变更事件编解码器和 TiDB，计划中）、I193（Redis，`akit-sync-redis`）、I188-I190b（MongoDB，`akit-sync-mongo`）和 I206-I208 以及 I206b（SQL Server，`akit-sync-mssql`，含其 Windows 与 Entra ID 登录）已完成；I206b（SQL Server 的 Windows 与 Entra ID 登录）计划中 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）、I176（Elasticsearch 和 OpenSearch 作为源）和 I177（ClickHouse 作为目标和源，`akit-sync-clickhouse`）已完成；连接器按 fit 的顺序随后到来；I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`；I192b，其变更事件编解码器和 TiDB，计划中）、I193（Redis，`akit-sync-redis`）、I188-I190b（MongoDB，`akit-sync-mongo`）、I202（RabbitMQ，`akit-sync-rabbitmq`）和 I206-I208 以及 I206b（SQL Server，`akit-sync-mssql`，含其 Windows 与 Entra ID 登录）已完成；I206b（SQL Server 的 Windows 与 Entra ID 登录）计划中 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
 
 ## 日志
 
+### 2026-11-30：I202，同步 XVII：RabbitMQ 作为源和目标
+
+- `akit-sync-rabbitmq` 的 `wire`（fit 的 `sync/rabbitmq/wire`）：基于 `akit-sync-net` 流的 AMQP 0-9-1 客户端，
+  连接 `addresses` 中第一个应答的节点，PLAIN 或 EXTERNAL，TLS，心跳（取双方请求的较小值，由连接自带的 ticker
+  线程发送，连续两次未收到即失败），`connection.blocked` 和 `channel.flow` 暂停发布，单通道，`basic.qos`、消费、
+  ack 和 nack，发布确认（含 multiple 的 ack 和 nack），`basic.return`；帧受协商的 `frame_max` 限制，消息体受
+  `max_message_bytes` 限制。连接由拥有它的线程驱动（决定 287）。
+- 源 `rabbitmq`：以 prefetch 消费 classic 和 quorum 队列，每个投递在所有 sink 都拿到其记录后才确认
+  （`Source::acknowledged` 唤醒运行线程发送一次 multiple ack；迟到的确认排入运行结束后保留的连接，决定 288）；
+  stream 队列从检查点的偏移量开始（`x-stream-offset`，早于所请求偏移量的投递不读即确认），否则从 `stream_start`；
+  记录由编解码器生成（默认 `raw`），消息元数据放在消息记录的字段旁或 `metadata_field` 下，键取自 `fit-key`；
+  延迟为各队列就绪消息数，每 10 秒一次；作业在 `idle_end` 内没有消息到来、所有记录都已确认后结束。
+- 目标 `rabbitmq`：按 `routing_key` 模板（`{namespace}`、`{key}`）发布到 `exchange`，持久（或 `transient`），
+  `message_id` 取自 `record_ids`，头 `fit-key`、`fit-op`、`fit-namespace`（决定 289）；一批消息在 broker 全部
+  确认后才返回；被 nack 的消息从该处失败，无处可路由的消息永久失败（`unroutable: drop` 时丢弃）；连接丢失后重新拨号。
+- 测试：fit 的 wire 和连接器测试针对进程内 broker（回环 TCP；TLS 和 EXTERNAL 只在互通测试中，决定 290）；在基准主机上
+  （`crates/akit-sync-rabbitmq/tests/rabbitmq.sh`）与 RabbitMQ 3.13 和 4.1 互通：quorum 队列经多次杀进程复制到另一个
+  队列，不丢消息且源队列清空；stream 队列从偏移量续读；经 TLS 确认 500 条记录；无处可路由的记录被拒绝；CA 受校验；
+  EXTERNAL 以客户端证书双向读写。
 ### 2026-11-30：同步变换 `embed`
 
 - fit 的 I221 的变换 `embed`（`sync/embed`），即 I212 未做的部分，按 fit 的包放在独立的 crate `akit-sync-embed` 中

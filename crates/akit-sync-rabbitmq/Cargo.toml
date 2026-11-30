@@ -1,0 +1,20 @@
+[package]
+name = "akit-sync-rabbitmq"
+description = "The sync role's RabbitMQ: the source rabbitmq, which consumes queues with a prefetch and acknowledges each delivery once every sink has its records, and stream queues from offsets in the checkpoint, and the sink rabbitmq, which publishes records to an exchange, a batch held until the broker confirms all of it, over AMQP 0-9-1."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# TLS client configurations.
+akio = { workspace = true }
+akit-config = { workspace = true }
+akit-sync = { workspace = true }
+# The connections: akio's, on the role's engine, over TCP or TLS.
+akit-sync-net = { workspace = true }
+
+[lints]
+workspace = true

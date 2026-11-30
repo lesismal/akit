@@ -3677,7 +3677,7 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
 - **Touches**: `akit-sync-rabbitmq` (new), `akit-config` (`sync/rabbitmq.rs`), `akit`,
   `tests/compat`, `docs/reference`.
 - **fit**: `sync/rabbitmq`; I211.
-- **Status**: planned.
+- **Status**: done (2026-11-30).
 
 ### I203 Sync XVIII: NATS JetStream as a source and a sink
 

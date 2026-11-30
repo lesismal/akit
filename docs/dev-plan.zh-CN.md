@@ -3004,7 +3004,7 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
 - **涉及**：`akit-sync-rabbitmq`（新）、`akit-config`（`sync/rabbitmq.rs`）、`akit`、`tests/compat`、
   `docs/reference`。
 - **fit**：`sync/rabbitmq`；I211。
-- **状态**：计划中。
+- **状态**：已完成（2026-11-30）。
 
 ### I203 同步 XVIII：NATS JetStream 作为源和目标
 

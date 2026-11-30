@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **3064** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 416 objects akit reads, each has its table below.
+akit reads **3198** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 437 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -4013,6 +4013,103 @@ sync {
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<rabbitmq>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<rabbitmq>.params -->
+<a id="cfg-sync-pipelines-source-rabbitmq-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `addresses` | list of string | required | The nodes, host:port each (5672, or 5671 for TLS), tried in order until one answers. |
+| `auth` | string: `PLAIN`, `EXTERNAL` | `"PLAIN"` | How to authenticate: PLAIN, with username and password_env (over TLS, or the password goes in clear); EXTERNAL, with the TLS client certificate of cert_file, as the rabbitmq_auth_mechanism_ssl plugin takes it. PLAIN when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the nodes' are checked against, in place of the system's roots; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, for nodes that ask for one or for EXTERNAL; needs tls and key_file. |
+| `codec` | [object](#cfg-sync-pipelines-source-rabbitmq-params-codec) |  | What makes records of a message's body: raw when left out, a message record holding it as after's value. |
+| `frame_max` | integer, 0 or more | `131072` | The largest frame asked for, the broker's when lower; larger messages come in several frames. 131072 when left out or 0. |
+| `heartbeat` | duration | `"30s"` | The heartbeat interval asked for, the broker's when lower: a connection silent for two of them is lost. 30s when left out or 0. |
+| `idle_end` | duration | `"2s"` | In a job (mode once), the source ends once no message has come for this long, every record acknowledged. 2s when left out or 0. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_message_bytes` | integer, 0 or more | `16777216` | The largest message body taken: a larger one ends the connection, as a broken one would. 16 MiB when left out or 0. |
+| `metadata_field` | string |  | A field of after to put the message's metadata in (exchange, routing_key, queue, redelivered, headers and the properties set), on the records a codec makes rows of; a message record has them as fields of its own. None when left out. |
+| `namespace` | string |  | The records' namespace. The codec's, or the queue's name, when left out. |
+| `password_env` | string |  | The environment variable holding the password, read when the pipeline loads. |
+| `prefetch` | integer, 0 to 65535 | `1000` | How many deliveries of each queue may be unacknowledged at once (basic.qos): bounds what the broker sends ahead of the sinks. 1000 when left out or 0. |
+| `queues` | list of string |  | The classic and quorum queues consumed, by name; they are not declared, and must exist. Their messages are acknowledged once every sink has them, so a restart delivers again what was not. |
+| `server_name` | string |  | The name the nodes' certificates must have; each node's host when left out. |
+| `stream_start` | string: `first`, `last`, `next` | `"first"` | Where a stream the checkpoint has no offset of starts: first, its oldest message kept; last, its last chunk; next, after its end, reading only what comes after. first when left out. |
+| `streams` | list of string |  | The stream queues consumed, by name, each from the offset after the last one in the checkpoint, or from stream_start without one. At least one of queues and streams. |
+| `timeout` | duration | `"30s"` | How long connecting, each answer of the broker, each write and closing may take. 30s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the nodes' certificates checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `username` | string |  | The user, for PLAIN. |
+| `vhost` | string | `"/"` | The virtual host. / when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<rabbitmq>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<rabbitmq>.params.codec -->
+<a id="cfg-sync-pipelines-source-rabbitmq-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<rabbitmq>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<rabbitmq>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-source-rabbitmq-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<rabbitmq>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<rabbitmq>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-source-rabbitmq-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<rabbitmq>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<rabbitmq>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-source-rabbitmq-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<rabbitmq>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<rabbitmq>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-source-rabbitmq-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<rabbitmq>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<rabbitmq>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-source-rabbitmq-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<kafka>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<kafka>.params.codec<wasm>.params -->
@@ -4982,6 +5079,101 @@ sync {
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<kafka>.params.codec<raw>.params -->
 <a id="cfg-sync-pipelines-sinks-sink-kafka-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<rabbitmq>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<rabbitmq>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-rabbitmq-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `addresses` | list of string | required | The nodes, host:port each (5672, or 5671 for TLS), tried in order until one answers. |
+| `auth` | string: `PLAIN`, `EXTERNAL` | `"PLAIN"` | How to authenticate: PLAIN, with username and password_env (over TLS, or the password goes in clear); EXTERNAL, with the TLS client certificate of cert_file, as the rabbitmq_auth_mechanism_ssl plugin takes it. PLAIN when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the nodes' are checked against, in place of the system's roots; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, for nodes that ask for one or for EXTERNAL; needs tls and key_file. |
+| `codec` | [object](#cfg-sync-pipelines-sinks-sink-rabbitmq-params-codec) |  | What makes a message's body of a record: raw when left out, after's value field as it is, or the record's canonical JSON when it has none; json for the row as plain JSON (form plain) or the whole record (form record). |
+| `content_type` | string |  | The content_type property of every message, as application/json; none when left out. |
+| `exchange` | string |  | The exchange published to, which must exist; the default exchange when left out, which routes a message to the queue its routing key names. |
+| `frame_max` | integer, 0 or more | `131072` | The largest frame asked for, the broker's when lower; larger messages go in several frames. 131072 when left out or 0. |
+| `heartbeat` | duration | `"30s"` | The heartbeat interval asked for, the broker's when lower: a connection silent for two of them is lost. 30s when left out or 0. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_message_bytes` | integer, 0 or more | `16777216` | The largest message body published: a record that makes a larger one fails, and on_error takes it. Keep it at or below the broker's max_message_size. 16 MiB when left out or 0. |
+| `password_env` | string |  | The environment variable holding the password, read when the pipeline loads. |
+| `routing_key` | string | `"{namespace}"` | The routing key of a record's message: text with {namespace}, the record's namespace, and {key}, its key (a string as it is, anything else as JSON). At most 255 bytes once made. {namespace} when left out. |
+| `server_name` | string |  | The name the nodes' certificates must have; each node's host when left out. |
+| `timeout` | duration | `"30s"` | How long connecting, each answer of the broker, each write, the wait for a batch's confirms (from the last one), the wait while the broker blocks publishing (a memory or disk alarm), and closing may take. 30s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the nodes' certificates checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `transient` | boolean |  | Publish messages as transient (delivery mode 1), which a classic queue keeps in memory alone; persistent when left out. Quorum and stream queues keep every message on disk. |
+| `unroutable` | string: `error`, `drop` | `"error"` | What a message the exchange routes to no queue is: error, its record fails (the message is published mandatory and returned), on_error then taking it; drop, it is dropped by the broker unseen. error when left out. |
+| `username` | string |  | The user, for PLAIN. |
+| `vhost` | string | `"/"` | The virtual host. / when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<rabbitmq>.params.codec -->
+<a id="cfg-sync-pipelines-sinks-sink-rabbitmq-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-rabbitmq-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-rabbitmq-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-rabbitmq-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-rabbitmq-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-rabbitmq-params-codec-raw-params"></a>
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -6049,6 +6241,101 @@ sync {
 
 <!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<kafka>.params.codec<raw>.params -->
 <a id="cfg-sync-pipelines-dead-letter-sink-kafka-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<rabbitmq>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<rabbitmq>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-rabbitmq-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `addresses` | list of string | required | The nodes, host:port each (5672, or 5671 for TLS), tried in order until one answers. |
+| `auth` | string: `PLAIN`, `EXTERNAL` | `"PLAIN"` | How to authenticate: PLAIN, with username and password_env (over TLS, or the password goes in clear); EXTERNAL, with the TLS client certificate of cert_file, as the rabbitmq_auth_mechanism_ssl plugin takes it. PLAIN when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the nodes' are checked against, in place of the system's roots; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, for nodes that ask for one or for EXTERNAL; needs tls and key_file. |
+| `codec` | [object](#cfg-sync-pipelines-dead-letter-sink-rabbitmq-params-codec) |  | What makes a message's body of a record: raw when left out, after's value field as it is, or the record's canonical JSON when it has none; json for the row as plain JSON (form plain) or the whole record (form record). |
+| `content_type` | string |  | The content_type property of every message, as application/json; none when left out. |
+| `exchange` | string |  | The exchange published to, which must exist; the default exchange when left out, which routes a message to the queue its routing key names. |
+| `frame_max` | integer, 0 or more | `131072` | The largest frame asked for, the broker's when lower; larger messages go in several frames. 131072 when left out or 0. |
+| `heartbeat` | duration | `"30s"` | The heartbeat interval asked for, the broker's when lower: a connection silent for two of them is lost. 30s when left out or 0. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_message_bytes` | integer, 0 or more | `16777216` | The largest message body published: a record that makes a larger one fails, and on_error takes it. Keep it at or below the broker's max_message_size. 16 MiB when left out or 0. |
+| `password_env` | string |  | The environment variable holding the password, read when the pipeline loads. |
+| `routing_key` | string | `"{namespace}"` | The routing key of a record's message: text with {namespace}, the record's namespace, and {key}, its key (a string as it is, anything else as JSON). At most 255 bytes once made. {namespace} when left out. |
+| `server_name` | string |  | The name the nodes' certificates must have; each node's host when left out. |
+| `timeout` | duration | `"30s"` | How long connecting, each answer of the broker, each write, the wait for a batch's confirms (from the last one), the wait while the broker blocks publishing (a memory or disk alarm), and closing may take. 30s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the nodes' certificates checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `transient` | boolean |  | Publish messages as transient (delivery mode 1), which a classic queue keeps in memory alone; persistent when left out. Quorum and stream queues keep every message on disk. |
+| `unroutable` | string: `error`, `drop` | `"error"` | What a message the exchange routes to no queue is: error, its record fails (the message is published mandatory and returned), on_error then taking it; drop, it is dropped by the broker unseen. error when left out. |
+| `username` | string |  | The user, for PLAIN. |
+| `vhost` | string | `"/"` | The virtual host. / when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec -->
+<a id="cfg-sync-pipelines-dead-letter-sink-rabbitmq-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-rabbitmq-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-rabbitmq-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-rabbitmq-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-rabbitmq-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-rabbitmq-params-codec-raw-params"></a>
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |

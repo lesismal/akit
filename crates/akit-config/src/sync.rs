@@ -43,6 +43,7 @@ mod nats;
 mod otlp;
 mod postgres;
 mod qdrant;
+mod rabbitmq;
 mod redis;
 mod s3;
 mod tdengine;
@@ -148,6 +149,11 @@ pub use qdrant::{
     CollectionPart, DEFAULT_QDRANT_VECTOR_FIELD, DEFAULT_VECTOR_MAX_REQUEST_BYTES,
     DEFAULT_VECTOR_SINK_TIMEOUT, QdrantSink, VectorConn, parse_collection_template,
     static_collection,
+};
+pub use rabbitmq::{
+    DEFAULT_RABBITMQ_FRAME_MAX, DEFAULT_RABBITMQ_HEARTBEAT, DEFAULT_RABBITMQ_IDLE_END,
+    DEFAULT_RABBITMQ_MAX_MESSAGE_BYTES, DEFAULT_RABBITMQ_PREFETCH, DEFAULT_RABBITMQ_TIMEOUT,
+    RABBITMQ_CONNECTION_NAME, RabbitConn, RabbitSink, RabbitSource, RabbitStreamStart,
 };
 pub use redis::{
     DEFAULT_REDIS_ADDRESS, DEFAULT_REDIS_BLOCK, DEFAULT_REDIS_COUNT, DEFAULT_REDIS_MAX_PIPELINE,
@@ -378,6 +384,8 @@ pub enum Source {
     Mongo(Box<MongoSource>),
     /// `kafka` (I192), with its params; the module is `akit-sync-kafka`'s.
     Kafka(KafkaSource),
+    /// `rabbitmq` (I202), with its params; the module is `akit-sync-rabbitmq`'s.
+    Rabbitmq(Box<RabbitSource>),
     /// `mssql` (I207), with its params; the module is `akit-sync-mssql`'s.
     Mssql(Box<MssqlSource>),
     /// `mysql` (I181), with its params; the module is `akit-sync-mysql`'s.
@@ -416,6 +424,7 @@ impl Source {
             Source::Elasticsearch(_) => "elasticsearch",
             Source::Mongo(_) => "mongo",
             Source::Kafka(_) => "kafka",
+            Source::Rabbitmq(_) => "rabbitmq",
             Source::Mssql(_) => "mssql",
             Source::Mysql(_) => "mysql",
             Source::ClickHouse(_) => "clickhouse",
@@ -510,6 +519,8 @@ pub enum SinkModule {
     Mongo(Box<MongoSink>),
     /// `kafka` (I192), with its params; the module is `akit-sync-kafka`'s.
     Kafka(KafkaSink),
+    /// `rabbitmq` (I202), with its params; the module is `akit-sync-rabbitmq`'s.
+    Rabbitmq(Box<RabbitSink>),
     /// `mssql` (I208), with its params; the module is `akit-sync-mssql`'s.
     Mssql(Box<MssqlSink>),
     /// `mysql` (I183), with its params; the module is `akit-sync-mysql`'s.
@@ -555,6 +566,7 @@ impl SinkModule {
             SinkModule::Redis(_) => "redis",
             SinkModule::Mongo(_) => "mongo",
             SinkModule::Kafka(_) => "kafka",
+            SinkModule::Rabbitmq(_) => "rabbitmq",
             SinkModule::Mssql(_) => "mssql",
             SinkModule::Mysql(_) => "mysql",
             SinkModule::ClickHouse(_) => "clickhouse",
@@ -612,9 +624,9 @@ const GENERATE_FIELDS: &[&str] = &[
 ];
 const MEMORY_SINK_FIELDS: &[&str] = &["store", "max_records"];
 /// fit's sources (`sync.sources`) akit does not have yet.
-const FIT_SYNC_SOURCES: &[&str] = &["mqtt", "pulsar", "rabbitmq", "tidb"];
+const FIT_SYNC_SOURCES: &[&str] = &["mqtt", "pulsar", "tidb"];
 /// fit's sinks (`sync.sinks`) akit does not have yet.
-const FIT_SYNC_SINKS: &[&str] = &["dead_letters", "mqtt", "pulsar", "rabbitmq"];
+const FIT_SYNC_SINKS: &[&str] = &["dead_letters", "mqtt", "pulsar"];
 /// fit's transforms (`sync.transforms`) akit does not have yet none since `embed`.
 const FIT_SYNC_TRANSFORMS: &[&str] = &[];
 
@@ -912,6 +924,9 @@ fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
     if name == "kafka" {
         return Some(Source::Kafka(kafka::source(d, p, off, &pp)));
     }
+    if name == "rabbitmq" {
+        return Some(Source::Rabbitmq(Box::new(rabbitmq::source(d, p, off, &pp))));
+    }
     if name == "mssql" {
         return Some(Source::Mssql(Box::new(mssql::source(d, p, off, &pp))));
     }
@@ -1004,6 +1019,9 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
         ))),
         "redis" => Some(SinkModule::Redis(redis::sink(d, p, off, &pp))),
         "kafka" => Some(SinkModule::Kafka(kafka::sink(d, p, off, &pp))),
+        "rabbitmq" => Some(SinkModule::Rabbitmq(Box::new(rabbitmq::sink(
+            d, p, off, &pp,
+        )))),
         "clickhouse" => Some(SinkModule::ClickHouse(clickhouse::sink(d, p, off, &pp))),
         "http" => Some(SinkModule::Http(http::sink(d, p, off, &pp))),
         "s3" => Some(SinkModule::S3(Box::new(s3::sink(d, p, off, &pp)))),

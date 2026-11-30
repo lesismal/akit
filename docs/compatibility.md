@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 3064 supported.
+3821 fields in 121 sections, at fit `7daee573`; 3198 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -459,13 +459,13 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`streaming`](#fields-streaming) | 76 | 74 | 2 |
 | [`sync`](#fields-sync) | 42 | 42 | 0 |
 | [`sync.codecs/canal_json`](#fields-sync-codecs-canal-json) | 87 | 0 | 87 |
-| [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 76 | 40 |
+| [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 88 | 28 |
 | [`sync.codecs/debezium`](#fields-sync-codecs-debezium) | 58 | 0 | 58 |
-| [`sync.codecs/json`](#fields-sync-codecs-json) | 87 | 57 | 30 |
-| [`sync.codecs/line`](#fields-sync-codecs-line) | 87 | 57 | 30 |
-| [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 57 | 30 |
+| [`sync.codecs/json`](#fields-sync-codecs-json) | 87 | 66 | 21 |
+| [`sync.codecs/line`](#fields-sync-codecs-line) | 87 | 66 | 21 |
+| [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 66 | 21 |
 | [`sync.codecs/ticdc_simple`](#fields-sync-codecs-ticdc-simple) | 87 | 0 | 87 |
-| [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 133 | 70 |
+| [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 154 | 49 |
 | [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 38 | 0 |
 | [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 0 | 12 |
 | [`sync.sinks/doris`](#fields-sync-sinks-doris) | 40 | 40 | 0 |
@@ -486,7 +486,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/postgres`](#fields-sync-sinks-postgres) | 42 | 42 | 0 |
 | [`sync.sinks/pulsar`](#fields-sync-sinks-pulsar) | 38 | 0 | 38 |
 | [`sync.sinks/qdrant`](#fields-sync-sinks-qdrant) | 28 | 28 | 0 |
-| [`sync.sinks/rabbitmq`](#fields-sync-sinks-rabbitmq) | 48 | 0 | 48 |
+| [`sync.sinks/rabbitmq`](#fields-sync-sinks-rabbitmq) | 48 | 48 | 0 |
 | [`sync.sinks/redis`](#fields-sync-sinks-redis) | 46 | 46 | 0 |
 | [`sync.sinks/s3`](#fields-sync-sinks-s3) | 36 | 36 | 0 |
 | [`sync.sinks/stdout`](#fields-sync-sinks-stdout) | 4 | 4 | 0 |
@@ -506,7 +506,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sources/nats`](#fields-sync-sources-nats) | 32 | 32 | 0 |
 | [`sync.sources/postgres`](#fields-sync-sources-postgres) | 24 | 24 | 0 |
 | [`sync.sources/pulsar`](#fields-sync-sources-pulsar) | 21 | 0 | 21 |
-| [`sync.sources/rabbitmq`](#fields-sync-sources-rabbitmq) | 26 | 0 | 26 |
+| [`sync.sources/rabbitmq`](#fields-sync-sources-rabbitmq) | 26 | 26 | 0 |
 | [`sync.sources/redis`](#fields-sync-sources-redis) | 19 | 19 | 0 |
 | [`sync.sources/s3`](#fields-sync-sources-s3) | 22 | 22 | 0 |
 | [`sync.sources/tidb`](#fields-sync-sources-tidb) | 39 | 0 | 39 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 3064 | 757 |
+| **Total** | 3821 | 3198 | 623 |
 
 <a id="fields-access"></a>
 
@@ -2269,10 +2269,10 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<csv>.params` | `object` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<csv>.params.columns` | `array<string>` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<csv>.params.comma` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<csv>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<csv>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<csv>.params.columns` | `array<string>` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<csv>.params.comma` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<csv>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<csv>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<csv>.params.columns` | `array<string>` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<csv>.params.comma` | `string` | supported |
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<csv>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<csv>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<csv>.params.columns` | `array<string>` | supported |
@@ -2309,10 +2309,10 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<csv>.params` | `object` | not supported yet |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<csv>.params.columns` | `array<string>` | not supported yet |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<csv>.params.comma` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<csv>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<csv>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<csv>.params.columns` | `array<string>` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<csv>.params.comma` | `string` | not supported yet |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<csv>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<csv>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<csv>.params.columns` | `array<string>` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<csv>.params.comma` | `string` | supported |
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<csv>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<csv>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<csv>.params.columns` | `array<string>` | supported |
@@ -2341,10 +2341,10 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].source<pulsar>.params.codec<csv>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<csv>.params.columns` | `array<string>` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<csv>.params.comma` | `string` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<csv>` | `module` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<csv>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<csv>.params.columns` | `array<string>` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<csv>.params.comma` | `string` | not supported yet |
+| `sync.pipelines[].source<rabbitmq>.params.codec<csv>` | `module` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<csv>.params` | `object` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<csv>.params.columns` | `array<string>` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<csv>.params.comma` | `string` | supported |
 | `sync.pipelines[].source<s3>.params.codec<csv>` | `module` | supported |
 | `sync.pipelines[].source<s3>.params.codec<csv>.params` | `object` | supported |
 | `sync.pipelines[].source<s3>.params.codec<csv>.params.columns` | `array<string>` | supported |
@@ -2449,9 +2449,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<json>` | `module` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<json>.params` | `object` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<json>.params.form` | `enum(plain\|record)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<json>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<json>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<json>.params.form` | `enum(plain\|record)` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<json>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<json>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<json>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<json>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
@@ -2479,9 +2479,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<json>` | `module` | not supported yet |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<json>.params` | `object` | not supported yet |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<json>.params.form` | `enum(plain\|record)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<json>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<json>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<json>.params.form` | `enum(plain\|record)` | not supported yet |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<json>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<json>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<json>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<json>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
@@ -2503,9 +2503,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].source<pulsar>.params.codec<json>` | `module` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<json>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<json>.params.form` | `enum(plain\|record)` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<json>` | `module` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<json>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<json>.params.form` | `enum(plain\|record)` | not supported yet |
+| `sync.pipelines[].source<rabbitmq>.params.codec<json>` | `module` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<json>.params` | `object` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
 | `sync.pipelines[].source<s3>.params.codec<json>` | `module` | supported |
 | `sync.pipelines[].source<s3>.params.codec<json>.params` | `object` | supported |
 | `sync.pipelines[].source<s3>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
@@ -2543,9 +2543,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<line>` | `module` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<line>.params` | `object` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<line>.params.field` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<line>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<line>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<line>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<line>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<line>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<line>.params.field` | `string` | supported |
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<line>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<line>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<line>.params.field` | `string` | supported |
@@ -2573,9 +2573,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<line>` | `module` | not supported yet |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<line>.params` | `object` | not supported yet |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<line>.params.field` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<line>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<line>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<line>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<line>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<line>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<line>.params.field` | `string` | supported |
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<line>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<line>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<line>.params.field` | `string` | supported |
@@ -2597,9 +2597,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].source<pulsar>.params.codec<line>` | `module` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<line>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<line>.params.field` | `string` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<line>` | `module` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<line>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<line>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].source<rabbitmq>.params.codec<line>` | `module` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<line>.params` | `object` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<line>.params.field` | `string` | supported |
 | `sync.pipelines[].source<s3>.params.codec<line>` | `module` | supported |
 | `sync.pipelines[].source<s3>.params.codec<line>.params` | `object` | supported |
 | `sync.pipelines[].source<s3>.params.codec<line>.params.field` | `string` | supported |
@@ -2637,9 +2637,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<raw>` | `module` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<raw>.params` | `object` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<raw>.params.field` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<raw>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<raw>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<raw>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<raw>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<raw>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<raw>.params.field` | `string` | supported |
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<raw>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<raw>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<raw>.params.field` | `string` | supported |
@@ -2667,9 +2667,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<raw>` | `module` | not supported yet |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<raw>.params` | `object` | not supported yet |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<raw>.params.field` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<raw>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<raw>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<raw>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<raw>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<raw>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<raw>.params.field` | `string` | supported |
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<raw>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<raw>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<raw>.params.field` | `string` | supported |
@@ -2691,9 +2691,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].source<pulsar>.params.codec<raw>` | `module` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<raw>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<raw>.params.field` | `string` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<raw>` | `module` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<raw>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<raw>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].source<rabbitmq>.params.codec<raw>` | `module` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<raw>.params` | `object` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<raw>.params.field` | `string` | supported |
 | `sync.pipelines[].source<s3>.params.codec<raw>` | `module` | supported |
 | `sync.pipelines[].source<s3>.params.codec<raw>.params` | `object` | supported |
 | `sync.pipelines[].source<s3>.params.codec<raw>.params.field` | `string` | supported |
@@ -2857,13 +2857,13 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<wasm>.params.max_output_bytes` | `integer` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<wasm>.params.path` | `string, required` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<wasm>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<wasm>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<wasm>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<wasm>.params.config` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<wasm>.params.max_memory_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<wasm>.params.max_output_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<wasm>.params.path` | `string, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<wasm>.params.timeout` | `duration` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<wasm>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<wasm>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<wasm>.params.config` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<wasm>.params.max_memory_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<wasm>.params.max_output_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<wasm>.params.path` | `string, required` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<wasm>.params.timeout` | `duration` | supported |
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<wasm>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<wasm>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<s3>.params.codec<wasm>.params.config` | `string` | supported |
@@ -2927,13 +2927,13 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<wasm>.params.max_output_bytes` | `integer` | not supported yet |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<wasm>.params.path` | `string, required` | not supported yet |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<wasm>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<wasm>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<wasm>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<wasm>.params.config` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<wasm>.params.max_memory_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<wasm>.params.max_output_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<wasm>.params.path` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<wasm>.params.timeout` | `duration` | not supported yet |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<wasm>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<wasm>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<wasm>.params.config` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<wasm>.params.max_memory_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<wasm>.params.max_output_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<wasm>.params.path` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<wasm>.params.timeout` | `duration` | supported |
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<wasm>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<wasm>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<s3>.params.codec<wasm>.params.config` | `string` | supported |
@@ -2983,13 +2983,13 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].source<pulsar>.params.codec<wasm>.params.max_output_bytes` | `integer` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<wasm>.params.path` | `string, required` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<wasm>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<wasm>` | `module` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<wasm>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<wasm>.params.config` | `string` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<wasm>.params.max_memory_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<wasm>.params.max_output_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<wasm>.params.path` | `string, required` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<wasm>.params.timeout` | `duration` | not supported yet |
+| `sync.pipelines[].source<rabbitmq>.params.codec<wasm>` | `module` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<wasm>.params` | `object` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<wasm>.params.config` | `string` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<wasm>.params.max_memory_bytes` | `integer` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<wasm>.params.max_output_bytes` | `integer` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<wasm>.params.path` | `string, required` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<wasm>.params.timeout` | `duration` | supported |
 | `sync.pipelines[].source<s3>.params.codec<wasm>` | `module` | supported |
 | `sync.pipelines[].source<s3>.params.codec<wasm>.params` | `object` | supported |
 | `sync.pipelines[].source<s3>.params.codec<wasm>.params.config` | `string` | supported |
@@ -3951,54 +3951,54 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.addresses` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.auth` | `enum(PLAIN\|EXTERNAL)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.content_type` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.exchange` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.frame_max` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.heartbeat` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.max_message_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.routing_key` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.transient` | `boolean` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.unroutable` | `enum(error\|drop)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.username` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.vhost` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.addresses` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.auth` | `enum(PLAIN\|EXTERNAL)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.content_type` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.exchange` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.frame_max` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.heartbeat` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.max_message_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.routing_key` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.transient` | `boolean` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.unroutable` | `enum(error\|drop)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.username` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.vhost` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.addresses` | `array<string>, required` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.auth` | `enum(PLAIN\|EXTERNAL)` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.content_type` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.exchange` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.frame_max` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.heartbeat` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.key_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.max_message_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.password_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.routing_key` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.server_name` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.tls` | `boolean` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.transient` | `boolean` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.unroutable` | `enum(error\|drop)` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.username` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.vhost` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.addresses` | `array<string>, required` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.auth` | `enum(PLAIN\|EXTERNAL)` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.content_type` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.exchange` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.frame_max` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.heartbeat` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.key_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.max_message_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.password_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.routing_key` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.server_name` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.tls` | `boolean` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.transient` | `boolean` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.unroutable` | `enum(error\|drop)` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.username` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.vhost` | `string` | supported |
 
 <a id="fields-sync-sinks-redis"></a>
 
@@ -4594,32 +4594,32 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].source<rabbitmq>` | `module` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.addresses` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.auth` | `enum(PLAIN\|EXTERNAL)` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec` | `object` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec.params` | `object` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.frame_max` | `integer` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.heartbeat` | `duration` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.idle_end` | `duration` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.max_message_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.metadata_field` | `string` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.namespace` | `string` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.prefetch` | `integer` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.queues` | `array<string>` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.stream_start` | `enum(first\|last\|next)` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.streams` | `array<string>` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.username` | `string` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.vhost` | `string` | not supported yet |
+| `sync.pipelines[].source<rabbitmq>` | `module` | supported |
+| `sync.pipelines[].source<rabbitmq>.params` | `object` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.addresses` | `array<string>, required` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.auth` | `enum(PLAIN\|EXTERNAL)` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec` | `object` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec.params` | `object` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.frame_max` | `integer` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.heartbeat` | `duration` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.idle_end` | `duration` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.key_file` | `string` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.max_message_bytes` | `integer` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.metadata_field` | `string` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.namespace` | `string` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.password_env` | `string` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.prefetch` | `integer` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.queues` | `array<string>` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.server_name` | `string` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.stream_start` | `enum(first\|last\|next)` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.streams` | `array<string>` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.tls` | `boolean` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.username` | `string` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.vhost` | `string` | supported |
 
 <a id="fields-sync-sources-redis"></a>
 

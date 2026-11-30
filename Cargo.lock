@@ -413,6 +413,7 @@ dependencies = [
  "akit-sync-otlp",
  "akit-sync-postgres",
  "akit-sync-qdrant",
+ "akit-sync-rabbitmq",
  "akit-sync-redis",
  "akit-sync-s3",
  "akit-sync-tdengine",
@@ -997,6 +998,16 @@ dependencies = [
  "akit-config",
  "akit-sync",
  "akit-sync-loki",
+]
+
+[[package]]
+name = "akit-sync-rabbitmq"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akit-config",
+ "akit-sync",
+ "akit-sync-net",
 ]
 
 [[package]]
