@@ -28,6 +28,12 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: akio pinned at `70c69e2c`
+
+- akio: `70c69e2c` on akio's main (from `34b664c4`). akit's `rev` and `akit_runtime::AKIO_REV` move
+  with it; akit builds unchanged. The range brings io_uring's ring setup falling back and its
+  buffers resident lazily (akio `27b1ef02`), which ends the `ENOMEM` that `crates/akit/tests/cluster.rs`
+  hit on gpu51 under load; the API changes only by two additions to akio-crypto.
 ### 2026-11-30: the MongoDB and SQL Server sources on the sync core's new hooks
 
 - The MongoDB source saves its stream's start (`{"start": <token>}`) before the snapshot's first

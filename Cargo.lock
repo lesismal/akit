@@ -14,7 +14,7 @@ dependencies = [
 [[package]]
 name = "akio"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio-buf",
  "akio-core",
@@ -29,7 +29,7 @@ dependencies = [
 [[package]]
 name = "akio-bittorrent"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio",
  "akio-core",
@@ -42,12 +42,12 @@ dependencies = [
 [[package]]
 name = "akio-brotli"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 
 [[package]]
 name = "akio-buf"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "loom",
 ]
@@ -55,7 +55,7 @@ dependencies = [
 [[package]]
 name = "akio-core"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio-buf",
  "akio-log",
@@ -68,7 +68,7 @@ dependencies = [
 [[package]]
 name = "akio-crypto"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio-sys",
 ]
@@ -76,12 +76,15 @@ dependencies = [
 [[package]]
 name = "akio-deflate"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
+dependencies = [
+ "akio-crypto",
+]
 
 [[package]]
 name = "akio-dtls"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio-crypto",
  "akio-x509",
@@ -90,7 +93,7 @@ dependencies = [
 [[package]]
 name = "akio-ebpf"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio-core",
  "akio-sys",
@@ -99,7 +102,7 @@ dependencies = [
 [[package]]
 name = "akio-epoll"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio-buf",
  "akio-core",
@@ -111,7 +114,7 @@ dependencies = [
 [[package]]
 name = "akio-grpc"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio",
  "akio-deflate",
@@ -122,7 +125,7 @@ dependencies = [
 [[package]]
 name = "akio-h3"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio",
  "akio-core",
@@ -133,7 +136,7 @@ dependencies = [
 [[package]]
 name = "akio-http"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio",
  "akio-brotli",
@@ -152,7 +155,7 @@ dependencies = [
 [[package]]
 name = "akio-ice"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio-crypto",
  "akio-turn",
@@ -161,7 +164,7 @@ dependencies = [
 [[package]]
 name = "akio-log"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio-regex",
 ]
@@ -169,12 +172,12 @@ dependencies = [
 [[package]]
 name = "akio-lz4"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 
 [[package]]
 name = "akio-media"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio",
  "akio-core",
@@ -187,7 +190,7 @@ dependencies = [
 [[package]]
 name = "akio-mux"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio-core",
 ]
@@ -195,7 +198,7 @@ dependencies = [
 [[package]]
 name = "akio-pool"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio-log",
 ]
@@ -203,12 +206,12 @@ dependencies = [
 [[package]]
 name = "akio-protobuf"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 
 [[package]]
 name = "akio-quic"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio",
  "akio-buf",
@@ -220,17 +223,17 @@ dependencies = [
 [[package]]
 name = "akio-regex"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 
 [[package]]
 name = "akio-rtp"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 
 [[package]]
 name = "akio-sctp"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio-crypto",
 ]
@@ -238,12 +241,12 @@ dependencies = [
 [[package]]
 name = "akio-snappy"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 
 [[package]]
 name = "akio-socks"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio",
  "akio-core",
@@ -255,7 +258,7 @@ dependencies = [
 [[package]]
 name = "akio-srtp"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio-crypto",
 ]
@@ -263,7 +266,7 @@ dependencies = [
 [[package]]
 name = "akio-sys"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio-buf",
 ]
@@ -271,12 +274,12 @@ dependencies = [
 [[package]]
 name = "akio-timer"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 
 [[package]]
 name = "akio-tls"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio-brotli",
  "akio-core",
@@ -290,7 +293,7 @@ dependencies = [
 [[package]]
 name = "akio-turn"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio",
  "akio-core",
@@ -303,7 +306,7 @@ dependencies = [
 [[package]]
 name = "akio-uring"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio-core",
  "akio-log",
@@ -314,7 +317,7 @@ dependencies = [
 [[package]]
 name = "akio-wasm"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio-crypto",
 ]
@@ -322,7 +325,7 @@ dependencies = [
 [[package]]
 name = "akio-webrtc"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio",
  "akio-crypto",
@@ -340,7 +343,7 @@ dependencies = [
 [[package]]
 name = "akio-ws"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio",
  "akio-buf",
@@ -352,7 +355,7 @@ dependencies = [
 [[package]]
 name = "akio-x509"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 dependencies = [
  "akio-crypto",
 ]
@@ -360,7 +363,7 @@ dependencies = [
 [[package]]
 name = "akio-zstd"
 version = "1.0.0-rc.1"
-source = "git+https://github.com/lesismal/akio?rev=34b664c48b9e42303a88df437c5776a01b74f9c7#34b664c48b9e42303a88df437c5776a01b74f9c7"
+source = "git+https://github.com/lesismal/akio?rev=70c69e2cb904e90247e065add305a6fbfbbfc9d5#70c69e2cb904e90247e065add305a6fbfbbfc9d5"
 
 [[package]]
 name = "akit"
