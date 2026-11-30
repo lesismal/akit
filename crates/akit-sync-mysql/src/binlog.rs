@@ -65,6 +65,8 @@ pub use tablemap::{
 };
 
 use rd::Rd;
+/// The snapshot's values written as the binlog's are (`source_snapshot.rs`).
+pub(crate) use values::{format_time, fraction, local_seconds};
 
 /// An event's type, the header's fifth byte.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]

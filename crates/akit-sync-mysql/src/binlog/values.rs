@@ -213,7 +213,7 @@ impl RowDecoder<'_> {
 /// The seconds since the epoch of a wall time, every part past its range carried into the
 /// next, as Go's `time.Date` normalizes them. The parts come from at most 64 bits, which keeps
 /// the year far within the date arithmetic's range.
-fn local_seconds(y: u64, mo: u64, d: u64, h: u64, mi: u64, s: u64) -> i64 {
+pub(crate) fn local_seconds(y: u64, mo: u64, d: u64, h: u64, mi: u64, s: u64) -> i64 {
     let i = |v: u64| i64::try_from(v).unwrap_or(i64::MAX);
     // The month 1 to 12, its excess carried into the year.
     let m0 = mo.saturating_sub(1);

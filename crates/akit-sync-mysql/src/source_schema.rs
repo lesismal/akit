@@ -40,7 +40,7 @@ pub(crate) struct ColInfo {
 }
 
 impl TableInfo {
-    fn index(&self, name: &str) -> Option<usize> {
+    pub(crate) fn index(&self, name: &str) -> Option<usize> {
         self.cols
             .iter()
             .position(|c| c.name.eq_ignore_ascii_case(name))

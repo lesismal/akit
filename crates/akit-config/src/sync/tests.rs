@@ -1175,8 +1175,8 @@ fn mssql_modules() {
     }
 }
 
-/// The source `mysql` (I181): the connection's params, the replica's, and the checks fit makes
-/// when it provisions the source; `tls_rsa` refused, and a snapshot not supported yet (I182).
+/// The source `mysql` (I181, I182): the connection's params, the replica's, the snapshot's, and
+/// the checks fit makes when it provisions the source; `tls_rsa` refused.
 #[test]
 fn mysql_source() {
     let c = load(
@@ -1229,6 +1229,23 @@ fn mysql_source() {
         (s.batch_size(), s.chunk_rows()),
         (DEFAULT_MYSQL_BATCH_SIZE, DEFAULT_MYSQL_CHUNK_ROWS)
     );
+    // The snapshot (I182): initial when left out, always, never.
+    for (params, want) in [
+        (r#"{"username": "u", "server_id": 1}"#, "initial"),
+        (
+            r#"{"username": "u", "server_id": 1, "snapshot": "always", "batch_size": 100000}"#,
+            "always",
+        ),
+    ] {
+        let d = load(&format!(
+            r#"[{{"name": "a", "source": {{"module": "mysql", "params": {params}}}, "sinks": [{SINK}]}}]"#
+        ))
+        .unwrap();
+        let Source::Mysql(s) = &d.sync.as_ref().unwrap().pipelines[0].source else {
+            panic!()
+        };
+        assert_eq!(s.snapshot(), want);
+    }
     let ok = r#""username": "u", "server_id": 1, "snapshot": "never""#;
     for (params, want) in [
         (
@@ -1295,14 +1312,6 @@ fn mysql_source() {
         ),
         (format!(r#"{{{ok}, "batch_size": 100001}}"#), "batch_size"),
         (format!(r#"{{{ok}, "database": "d"}}"#), "database"),
-        (
-            r#"{"username": "u", "server_id": 1}"#.to_owned(),
-            r#"not supported yet: the "mysql" source's snapshot "initial" (I182)"#,
-        ),
-        (
-            r#"{"username": "u", "server_id": 1, "snapshot": "always"}"#.to_owned(),
-            r#"not supported yet: the "mysql" source's snapshot "always" (I182)"#,
-        ),
         (
             r#"{"username": "u", "server_id": 1, "snapshot": "sometimes"}"#.to_owned(),
             "is not one of initial, always, never",

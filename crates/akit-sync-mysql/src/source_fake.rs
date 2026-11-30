@@ -22,7 +22,7 @@ use akit_sync::{Ctx, Record, Run, Source, SourceLag, Stopped};
 
 use crate::binlog::{EventType, HEADER_SIZE};
 use crate::source::{Cells, Dialer, MysqlSource, SrcConn};
-use crate::wire::{Error, ServerError};
+use crate::wire::{self, Column, Error, Param, ServerError};
 
 pub(crate) const UUID_A: &str = "3e11fa47-71ca-11e1-9e33-c80aa9429562";
 pub(crate) const UUID_B: &str = "4e11fa47-71ca-11e1-9e33-c80aa9429562";
@@ -46,6 +46,27 @@ pub(crate) type Item = Result<Vec<u8>, Error>;
 
 pub(crate) type QueryFn = Box<dyn Fn(&str, &[&str]) -> Option<Result<Cells, Error>> + Send>;
 
+/// A value of a typed result, as the client reads it, owned.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum Wv {
+    Int(i64),
+    Bytes(Vec<u8>),
+}
+
+impl Wv {
+    pub(crate) fn wire(&self) -> wire::Value<'_> {
+        match self {
+            Wv::Int(n) => wire::Value::Int(*n),
+            Wv::Bytes(b) => wire::Value::Bytes(b),
+        }
+    }
+}
+
+/// A typed result: its columns and rows.
+pub(crate) type Typed = (Vec<Column>, Vec<Vec<Wv>>);
+
+pub(crate) type ValuesFn = Box<dyn Fn(&str, &[Param<'_>]) -> Option<Result<Typed, Error>> + Send>;
+
 /// The server's state.
 pub(crate) struct State {
     pub version: String,
@@ -54,6 +75,8 @@ pub(crate) struct State {
     /// it returns some.
     pub answers: HashMap<String, Cells>,
     pub query: Option<QueryFn>,
+    /// The typed results of queries (the snapshot's), when it returns some.
+    pub values: Option<ValuesFn>,
     pub exec_err: Option<Box<dyn Fn(&str) -> Option<Error> + Send>>,
     pub dial_err: Option<Box<dyn Fn(usize) -> Option<Error> + Send>>,
     /// What `command` answers.
@@ -104,6 +127,7 @@ impl Fake {
             mariadb: false,
             answers,
             query: None,
+            values: None,
             exec_err: None,
             dial_err: None,
             cmd_err: None,
@@ -183,6 +207,36 @@ impl SrcConn for FakeConn {
             .get(q)
             .cloned()
             .ok_or_else(|| server_err(1064, &format!("fake: {q}")))
+    }
+
+    fn query_values(
+        &mut self,
+        q: &str,
+        args: &[Param<'_>],
+        max: usize,
+    ) -> Result<Vec<Vec<akit_sync::Value>>, Error> {
+        let st = self.f.st();
+        let Some(r) = st.values.as_ref().and_then(|f| f(q, args)) else {
+            return Err(server_err(1064, &format!("fake: {q}")));
+        };
+        let (cols, rows) = r?;
+        assert!(
+            rows.len() <= max,
+            "{} rows for at most {max}: {q}",
+            rows.len()
+        );
+        let none = Column::default();
+        Ok(rows
+            .iter()
+            .map(|r| {
+                r.iter()
+                    .enumerate()
+                    .map(|(i, v)| {
+                        crate::source_snapshot::wire_value(cols.get(i).unwrap_or(&none), v.wire())
+                    })
+                    .collect()
+            })
+            .collect())
     }
 
     fn command(&mut self, cmd: u8, body: &[u8]) -> Result<(), Error> {
@@ -493,7 +547,8 @@ pub(crate) fn payload(data: &[u8]) -> Vec<u8> {
 }
 
 /// The source `mysql` of params `extra` (JSON members after the defaults' `username`,
-/// `server_id` and `snapshot`), its connections made by `f`, read as the config reads them.
+/// `server_id` and `snapshot` `never`, unless `extra` names one), its connections made by `f`,
+/// read as the config reads them.
 pub(crate) fn source(f: &Fake, extra: &str) -> MysqlSource {
     let p = params(extra).unwrap();
     let mut s = MysqlSource::with_dialer(p, f.dialer());
@@ -504,9 +559,15 @@ pub(crate) fn source(f: &Fake, extra: &str) -> MysqlSource {
 /// The source's params as the config reads them.
 pub(crate) fn params(extra: &str) -> Result<akit_config::sync::MysqlSource, String> {
     let sep = if extra.is_empty() { "" } else { ", " };
+    // The binlog alone, unless a test asks for a snapshot.
+    let snap = if extra.contains("\"snapshot\"") {
+        ""
+    } else {
+        r#", "snapshot": "never""#
+    };
     let doc = format!(
         r#"{{"sync": {{"state_dir": "/tmp/akit-sync-mysql-test", "pipelines": [{{"name": "p",
-		"source": {{"module": "mysql", "params": {{"username": "repl", "server_id": 4101, "snapshot": "never"{sep}{extra}}}}},
+		"source": {{"module": "mysql", "params": {{"username": "repl", "server_id": 4101{snap}{sep}{extra}}}}},
 		"sinks": [{{"name": "m", "sink": {{"module": "memory"}}}}]}}]}}}}"#
     );
     let c = akit_config::from_json(&doc, None).map_err(|e| e.to_string())?;

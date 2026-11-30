@@ -1,4 +1,4 @@
-//! The `mysql` source's params (I181; fit's I174: `sync/mysql`'s `Source`), read with fit's
+//! The `mysql` source's params (I181 and I182; fit's I174 and I175: `sync/mysql`'s `Source`), read with fit's
 //! fields, defaults, bounds and checks. The connector itself is `akit-sync-mysql`'s.
 //!
 //! The connection's params ([`MysqlConn`], fit's `connParams`) come first, as the sink (I183)
@@ -7,8 +7,7 @@
 //! is left out is kept zero; the methods give fit's defaults.
 //!
 //! Where akit differs from fit: `tls_rsa` is refused (akio-tls has no RSA key exchange, which
-//! fit names for MySQL 5.7's image), and `snapshot` other than `never` is not supported yet: the
-//! snapshot comes with I182, so the source reads the binlog alone until then.
+//! fit names for MySQL 5.7's image).
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -26,11 +25,11 @@ pub const DEFAULT_MYSQL_ADDRESS: &str = "127.0.0.1:3306";
 pub const DEFAULT_MYSQL_TIMEOUT: Duration = Duration::from_secs(60);
 /// How long the server waits, with nothing to send, before it sends a heartbeat.
 pub const DEFAULT_MYSQL_HEARTBEAT: Duration = Duration::from_secs(10);
-/// The source's `batch_size` default (the snapshot's, I182).
+/// The source's `batch_size` default: the rows a snapshot's query reads.
 pub const DEFAULT_MYSQL_BATCH_SIZE: usize = 1000;
 /// The most `batch_size` may be.
 pub const MAX_MYSQL_BATCH_SIZE: usize = 100_000;
-/// The source's `chunk_rows` default (a job's snapshot, I182).
+/// The source's `chunk_rows` default: the rows of a chunk of a job's snapshot.
 pub const DEFAULT_MYSQL_CHUNK_ROWS: u64 = 100_000;
 
 /// The source's params: the connection's ([`MysqlConn`]), then its own.
@@ -120,8 +119,7 @@ pub struct MysqlSource {
     pub keys: BTreeMap<String, Vec<String>>,
     /// `heartbeat`: zero for [`DEFAULT_MYSQL_HEARTBEAT`].
     pub heartbeat: Duration,
-    /// `snapshot`: `initial` when empty; `always` or `never`. Only `never` is supported until
-    /// I182.
+    /// `snapshot`: `initial` when empty; `always` or `never`.
     pub snapshot: String,
     /// `batch_size`: 0 for [`DEFAULT_MYSQL_BATCH_SIZE`].
     pub batch_size: usize,
@@ -347,19 +345,7 @@ pub(super) fn source(
             ),
         );
     }
-    let snap_off = o.key_off("snapshot").unwrap_or(o.off);
     s.snapshot = choice(d, &mut o, "snapshot", &["initial", "always", "never"]);
-    if s.snapshot() != "never" {
-        // The snapshot is I182's: until then the binlog alone, said so.
-        d.not_yet(
-            snap_off,
-            &o.at("snapshot"),
-            &format!(
-                "the \"mysql\" source's snapshot {:?} (I182); \"never\" reads the binlog alone",
-                s.snapshot()
-            ),
-        );
-    }
     s.batch_size = count(
         d,
         &mut o,

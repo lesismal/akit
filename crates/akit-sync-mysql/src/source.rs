@@ -1,18 +1,20 @@
-//! The source `mysql` (I181; fit's `sync/mysql/source.go`, its I174): follows MySQL (5.7 and
-//! later) or MariaDB (10.11 and later) as a replica, the binlog in row format read with
+//! The source `mysql` (I181 and I182; fit's `sync/mysql/source.go`, its I174 and I175): follows
+//! MySQL (5.7 and later) or MariaDB (10.11 and later) as a replica: a snapshot of the tables read
+//! by key without locks (`snapshot`), then the binlog in row format read with
 //! `COM_BINLOG_DUMP_GTID` (or MariaDB's GTID position, or a file and offset) from the checkpoint,
-//! else from now. Each row inserted, updated or deleted is a record of namespace `db.table`, its
-//! key the primary key's columns (or `keys`'), a DDL a `ddl` record; the records of a transaction
-//! carry its GTID and boundaries, and the checkpoint, the GTID set and the file and offset at a
-//! transaction's end, never falls inside one. A position the server no longer has (binlogs
-//! purged) is an error saying a new snapshot is needed. The snapshot (`snapshot` other than
-//! `never`) is I182's.
+//! from the snapshot's start, else from now. Each row inserted, updated or deleted is a record of
+//! namespace `db.table`, its key the primary key's columns (or `keys`'), a DDL a `ddl` record; the
+//! records of a transaction carry its GTID and boundaries, and the checkpoint, the GTID set and
+//! the file and offset at a transaction's end, never falls inside one. A position the server no
+//! longer has (binlogs purged) is an error saying a new snapshot is needed.
 //!
-//! The source runs on the pipeline's thread, its two connections blocking there ([`crate::wire`]),
-//! never on an I/O thread: the stream's, and a second, made when first needed, for
-//! `information_schema` and `SHOW BINARY LOGS` while the first streams.
+//! The source runs on the pipeline's thread, its connections blocking there ([`crate::wire`]),
+//! never on an I/O thread: the snapshot's, the stream's, and a second, made when first needed,
+//! for `information_schema` and `SHOW BINARY LOGS` while the first streams. A job's chunks are
+//! read on the job's reader threads, each on a connection of its own.
 //!
 //! - this file: [`MysqlSource`], the server's checks, the start, the stream and its records;
+//! - `source_snapshot.rs`: the snapshot, its values, and a job's chunks;
 //! - `source_gtid.rs`: GTID sets and MariaDB's positions;
 //! - `source_schema.rs`: table maps completed from `information_schema`, keys, DDLs' tables.
 
@@ -24,7 +26,8 @@ use akit_config::medialib::path_match;
 use akit_config::sync::MysqlSource as Params;
 use akit_sync::json::append_string;
 use akit_sync::{
-    Ctx, Field, LAG_BYTES, Op, Origin, Record, Registry, Run, Source, Stopped, Time, Tx, Value,
+    Chunker, Ctx, Field, LAG_BYTES, Op, Origin, Record, Registry, Run, Source, Stopped, Time, Tx,
+    Value,
 };
 use akit_sync_net::Net;
 
@@ -32,6 +35,7 @@ use crate::binlog::{Body, Decoder, Header, Query, Rows, RowsKind, TableMap};
 use crate::conn::{Env, process_env, wire_config};
 use crate::source_gtid::{GtidSet, MariaPos};
 use crate::source_schema::{self as schema, Schema, ddl_table, first_word, is_ddl};
+use crate::source_snapshot::SnapPos;
 use crate::wire::{self, COM_BINLOG_DUMP, COM_BINLOG_DUMP_GTID, COM_REGISTER_SLAVE, Error, Param};
 
 /// The databases the source never reads, when `tables` is left out.
@@ -66,6 +70,15 @@ pub(crate) trait SrcConn: Send {
     fn exec(&mut self, q: &str) -> Result<(), Error>;
     /// A query's rows, at most [`MAX_QUERY_ROWS`], with `args` for its placeholders.
     fn query_all(&mut self, q: &str, args: &[&str]) -> Result<Cells, Error>;
+    /// A query's rows, each value typed by its column as the binlog types it
+    /// ([`wire_value`](crate::source_snapshot::wire_value)), at most `max`: what the snapshot
+    /// reads.
+    fn query_values(
+        &mut self,
+        q: &str,
+        args: &[Param<'_>],
+        max: usize,
+    ) -> Result<Vec<Vec<Value>>, Error>;
     /// A command answered by OK (`COM_REGISTER_SLAVE`).
     fn command(&mut self, cmd: u8, body: &[u8]) -> Result<(), Error>;
     /// Starts the binlog's stream.
@@ -111,6 +124,31 @@ impl SrcConn for wire::Conn {
                 )));
             }
             out.push(rows.values().map(cell).collect());
+        }
+        rows.close()?;
+        Ok(out)
+    }
+
+    fn query_values(
+        &mut self,
+        q: &str,
+        args: &[Param<'_>],
+        max: usize,
+    ) -> Result<Vec<Vec<Value>>, Error> {
+        let mut rows = self.query(q, args)?;
+        let cols = rows.columns().to_vec();
+        let none = wire::Column::default();
+        let mut out = Vec::new();
+        while rows.next_row()? {
+            if out.len() >= max {
+                return Err(Error::Other(format!("more than {max} rows from {q}")));
+            }
+            let row = rows
+                .values()
+                .enumerate()
+                .map(|(i, v)| crate::source_snapshot::wire_value(cols.get(i).unwrap_or(&none), v))
+                .collect();
+            out.push(row);
         }
         rows.close()?;
         Ok(out)
@@ -230,12 +268,6 @@ impl MysqlSource {
         env: &Env,
     ) -> Result<MysqlSource, String> {
         let cfg = wire_config(&p.conn, env)?;
-        if p.snapshot() != "never" {
-            return Err(format!(
-                "mysql: snapshot {:?}: not supported yet (I182)",
-                p.snapshot()
-            ));
-        }
         let net = Net::of(registry)?;
         let dial: Dialer = Arc::new(move |ctx: &Ctx| {
             wire::Conn::dial(&net, cfg.clone(), ctx).map(|c| Box::new(c) as Box<dyn SrcConn>)
@@ -342,19 +374,33 @@ pub(crate) fn check_server(c: &mut dyn SrcConn) -> Result<Server, String> {
 
 /// The source's checkpoint: the GTID set (MySQL's, or MariaDB's position) and the binlog file and
 /// offset at a transaction's end, from which the stream resumes, by GTIDs where the server has
-/// them. fit's JSON, `{"gtids", "file", "pos"}`; `snapshot` is where a snapshot is (I182).
+/// them. fit's JSON, `{"gtids", "file", "pos", "snapshot"}`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Position {
     pub(crate) gtids: String,
     pub(crate) file: String,
     pub(crate) pos: u64,
-    /// The checkpoint is inside a snapshot (fit's `snapshot`, I182).
-    pub(crate) snapshot: bool,
+    /// Where a snapshot is, while it is read (I182); the position is then the stream's start.
+    pub(crate) snapshot: Option<SnapPos>,
 }
 
 impl Position {
     /// The position's JSON, as fit's `encoding/json` writes it (empty fields left out).
     pub(crate) fn marshal(&self) -> String {
+        let mut b = self.marshal_open();
+        if let Some(s) = &self.snapshot {
+            if b.len() > 1 {
+                b.push(',');
+            }
+            b.push_str("\"snapshot\":");
+            s.append(&mut b);
+        }
+        b.push('}');
+        b
+    }
+
+    /// The position's JSON without its snapshot, and without its closing brace.
+    pub(crate) fn marshal_open(&self) -> String {
         let mut b = String::from("{");
         if !self.gtids.is_empty() {
             b.push_str("\"gtids\":");
@@ -374,7 +420,6 @@ impl Position {
             b.push_str("\"pos\":");
             b.push_str(&self.pos.to_string());
         }
-        b.push('}');
         b
     }
 
@@ -394,8 +439,10 @@ impl Position {
                 ("pos", J::Number(n)) => {
                     p.pos = n.parse().map_err(|_| format!("pos {n} is not an offset"))?;
                 }
-                ("snapshot", _) => p.snapshot = true,
-                ("gtids" | "file" | "pos", _) => return Err(format!("{k}: wrong type")),
+                ("snapshot", J::Object(sm)) => p.snapshot = Some(SnapPos::of(sm)?),
+                ("gtids" | "file" | "pos" | "snapshot", _) => {
+                    return Err(format!("{k}: wrong type"));
+                }
                 _ => {}
             }
         }
@@ -434,18 +481,13 @@ pub(crate) fn binlog_status(c: &mut dyn SrcConn, srv: Server) -> Result<Position
 }
 
 impl Source for MysqlSource {
-    /// Reads the binlog from the checkpoint, or from now.
+    /// Reads the snapshot, when the checkpoint is inside one or `snapshot` says so, then the
+    /// binlog from the checkpoint, from the snapshot's start, or from now.
     fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String> {
         let from = match &run.from {
             Some(f) => {
                 let p =
                     Position::parse(f).map_err(|e| format!("mysql: the checkpoint {f}: {e}"))?;
-                if p.snapshot {
-                    return Err(format!(
-                        "mysql: the checkpoint {f} is inside a snapshot, which the source reads with \
-                         I182: not supported yet"
-                    ));
-                }
                 if p.file.is_empty() && p.gtids.is_empty() {
                     return Err(format!(
                         "mysql: the checkpoint {f} has neither GTIDs nor a file"
@@ -455,10 +497,15 @@ impl Source for MysqlSource {
             }
             None => None,
         };
+        let from = self.snapshot_first(ctx, run, from)?;
         let mut st = Streamer::new(self, ctx, run);
         let r = st.run(from);
         st.close();
         r
+    }
+
+    fn chunker(&self) -> Option<&dyn Chunker> {
+        Some(self)
     }
 }
 

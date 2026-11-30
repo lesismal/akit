@@ -13,9 +13,8 @@
 //! Without them each test says why and passes, unless `AKIT_SYNC_INTEROP=required`. Every wait
 //! is bounded.
 //!
-//! Left for later iterations, as fit has them: the pipeline MySQL to MySQL killed at random
-//! points and across a server restart (`TestMySQLSourceAcrossKills`) needs the sink (I183); the
-//! snapshot and the job (`TestMySQLSourceSnapshot`, `TestMySQLSourceJob`) are I182's. MySQL 5.7
+//! The snapshot, the job and the pipeline killed at random points (`TestMySQLSourceSnapshot`,
+//! `TestMySQLSourceJob`, `TestMySQLSourceAcrossKills`) are `interop_snapshot.rs`'s (I182). MySQL 5.7
 //! is read without TLS: its image offers only RSA and DHE key exchanges, which akio-tls has not
 //! (fit's `tls_rsa`, refused here).
 #![allow(

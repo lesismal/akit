@@ -4128,10 +4128,10 @@ sync {
 | `server_id` | 整数，≥ 0 | 必填 |  |
 | `username` | 字符串 | 必填 |  |
 | `address` | 字符串 | `"127.0.0.1:3306"` |  |
-| `batch_size` | 整数，0 到 100000 | `1000` | **akit：**会读取并校验；由快照（I182）使用。 |
+| `batch_size` | 整数，0 到 100000 | `1000` |  |
 | `ca_file` | 字符串 |  |  |
 | `cert_file` | 字符串 |  |  |
-| `chunk_rows` | 整数，≥ 0 | `100000` | **akit：**会读取并校验；由作业的快照（I182）使用。 |
+| `chunk_rows` | 整数，≥ 0 | `100000` |  |
 | `exclude` | 字符串的列表 |  |  |
 | `heartbeat` | 时长 | `"10s"` |  |
 | `key_file` | 字符串 |  |  |
@@ -4139,7 +4139,7 @@ sync {
 | `password_env` | 字符串 |  |  |
 | `server_name` | 字符串 |  |  |
 | `server_public_key_file` | 字符串 |  |  |
-| `snapshot` | 字符串：`initial`、`always`、`never` | `"initial"` | **akit：**在 I182（带来快照）之前只支持 never：initial（默认值）和 always 会被拒绝为尚不支持。没有检查点的管道启动时会保存 binlog 的位置，使在第一条记录之前停止的运行从那里重新读取。 |
+| `snapshot` | 字符串：`initial`、`always`、`never` | `"initial"` | **akit：**没有检查点的管道在第一条记录之前保存流的起点，never 也一样（fit 只在快照前后保存）：binlog 的位置、尚未开始的快照，使在第一条记录被确认之前停止的运行重新读取快照并从那里读流，而不是从更晚的位置读而错过其间的变更（I182）。 |
 | `tables` | 字符串的列表 |  |  |
 | `timeout` | 时长 | `"60s"` |  |
 | `tls` | 布尔值 |  |  |

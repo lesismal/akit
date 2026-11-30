@@ -3933,7 +3933,7 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
         ))
     };
     mssql_auth(out, "sync.pipelines[].source<mssql>.params.auth", &aw);
-    // I181: the source mysql; its snapshot is I182's, so its samples read the binlog alone.
+    // I181 and I182: the source mysql; its samples read the binlog alone, but the snapshot's.
     let mysql = |params: &str| {
         sw(&format!(
             r#"{{"module": "mysql", "params": {{"username": "u", "server_id": 1, "snapshot": "never"{params}}}}}"#
@@ -3986,11 +3986,7 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             f("exclude", r#"["a.b"]"#, r#"["a.*"]"#),
             f("keys", r#"{"a.b": ["id"]}"#, r#"{"a.b": ["id", "k"]}"#),
             f("heartbeat", q("1s"), q("2s")),
-            refused(
-                "snapshot",
-                q("initial"),
-                "not supported yet: the \"mysql\" source's snapshot",
-            ),
+            f("snapshot", q("initial"), q("always")),
             f("batch_size", "1", "2"),
             f("chunk_rows", "1", "2"),
         ],

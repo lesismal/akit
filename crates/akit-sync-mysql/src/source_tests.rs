@@ -1,5 +1,5 @@
 //! The source's tests (fit's `source_test.go`, `source_more_test.go`, `positions_test.go` and
-//! `cover_test.go`, their binlog parts; the snapshot's are I182's), against the in-process fake
+//! `cover_test.go`, their binlog parts; the snapshot's are `snapshot_tests.rs`'), against the in-process fake
 //! of `source_fake.rs`; and the start a source saves before its first record (akit-sync's
 //! `save_start`).
 #![allow(
@@ -446,12 +446,10 @@ fn tables_read() {
     let all = params("").unwrap();
     assert!(!included(&all, "mysql.user") && included(&all, "a.b"));
     assert!(!includes_db(&all, "sys") && includes_db(&all, "a"));
-    // The snapshot is I182's: a source made of params that ask for one is refused.
+    // A source made of params that ask for a snapshot (I182).
     let mut snap = all.clone();
     snap.snapshot = "initial".to_owned();
-    let e =
-        MysqlSource::new_with_env(&akit_sync::Registry::standard(), &snap, &|_| None).unwrap_err();
-    assert!(e.contains("I182"), "{e}");
+    assert!(MysqlSource::new_with_env(&akit_sync::Registry::standard(), &snap, &|_| None).is_ok());
 }
 
 /// The connection's params as the client's config: the password from the environment, the
@@ -1258,11 +1256,12 @@ fn mariadb_from_now() {
     assert!(run(&f, "").wait().is_err());
 }
 
-/// fit's `TestSourceStartErrors`: a checkpoint inside a snapshot (I182's), and a registration
-/// the server refuses, end the source; a cut one is read again, then given up.
+/// fit's `TestSourceStartErrors`: a checkpoint inside a snapshot whose connection fails, and a
+/// registration the server refuses, end the source; a cut one is read again, then given up.
 #[test]
 fn start_errors() {
     let f = Fake::new();
+    f.st().dial_err = Some(Box::new(|_| Some(cut())));
     let e = run_from(
         &f,
         "",
@@ -1270,8 +1269,8 @@ fn start_errors() {
     )
     .wait()
     .unwrap_err();
-    assert!(e.contains("inside a snapshot") && e.contains("I182"), "{e}");
-    assert_eq!(f.st().dials, 0);
+    assert!(e.contains("connection cut"), "{e}");
+    assert_eq!(f.st().dials, 1);
 
     let f = Fake::new();
     f.st().cmd_err = Some(server_err(1045, "denied"));
@@ -1506,7 +1505,7 @@ fn positions() {
         gtids: format!("{UUID_A}:1-5"),
         file: "bin.000001".to_owned(),
         pos: 157,
-        snapshot: false,
+        snapshot: None,
     };
     let j = p.marshal();
     assert_eq!(
@@ -1527,5 +1526,26 @@ fn positions() {
     assert!(Position::parse(r#"{"pos":-1}"#).is_err());
     assert!(Position::parse("[]").is_err());
     let s = Position::parse(r#"{"file":"f","snapshot":{"table":"a.b"},"other":1}"#).unwrap();
-    assert!(s.snapshot && s.file == "f");
+    assert!(s.file == "f");
+    assert_eq!(s.snapshot.as_ref().map(|s| s.table.as_str()), Some("a.b"));
+    assert_eq!(s.marshal(), r#"{"file":"f","snapshot":{"table":"a.b"}}"#);
+    // A snapshot's key kept compact, null as none, and a snapshot of the wrong type refused.
+    let k = Position::parse(
+        r#"{"file":"f","pos":4,"snapshot":{"key": {"map": {"id": {"int": 3}}}, "table":"a.b"}}"#,
+    )
+    .unwrap();
+    assert_eq!(
+        k.marshal(),
+        r#"{"file":"f","pos":4,"snapshot":{"table":"a.b","key":{"map":{"id":{"int":3}}}}}"#
+    );
+    let n = Position::parse(r#"{"file":"f","snapshot":{"table":"","key":null}}"#).unwrap();
+    assert_eq!(n.marshal(), r#"{"file":"f","snapshot":{"table":""}}"#);
+    assert!(
+        Position::parse(r#"{"file":"f","snapshot":null}"#)
+            .unwrap()
+            .snapshot
+            .is_none()
+    );
+    assert!(Position::parse(r#"{"file":"f","snapshot":1}"#).is_err());
+    assert!(Position::parse(r#"{"file":"f","snapshot":{"table":1}}"#).is_err());
 }

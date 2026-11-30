@@ -8,11 +8,11 @@
 //!   commands.
 //! - [`binlog`]: the binary log's decoder (I180, fit's I173): the events a replica reads and the
 //!   files a server writes, their table maps and rows decoded to the sync role's values.
-//! - [`source`]: the source `mysql` (I181, fit's I174), the binlog followed as a replica;
-//!   [`conn`], the connection params it (and the sink, I183) takes.
+//! - [`source`]: the source `mysql` (I181 and I182, fit's I174 and I175), a snapshot of the
+//!   tables read by key without locks, then the binlog followed as a replica, and a job's
+//!   snapshot in chunks; [`conn`], the connection params it (and the sink, I183) takes.
 //!
-//! [`register`] adds the source to a registry. The snapshot (I182) and the sink (I183) build on
-//! these.
+//! [`register`] adds the source to a registry. The sink (I183) builds on these.
 
 use std::sync::Arc;
 
@@ -24,8 +24,11 @@ pub mod conn;
 pub mod source;
 mod source_gtid;
 mod source_schema;
+mod source_snapshot;
 pub mod wire;
 
+#[cfg(test)]
+mod snapshot_tests;
 #[cfg(test)]
 mod source_fake;
 #[cfg(test)]
