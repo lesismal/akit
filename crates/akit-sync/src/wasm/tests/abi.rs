@@ -629,12 +629,7 @@ fn sync_abi_source() {
     };
     let ok = |_: Record| Ok(());
     fn run<'a>(emit: &'a (dyn Fn(Record) -> Result<(), Stopped> + Sync)) -> Run<'a> {
-        Run {
-            from: None,
-            once: false,
-            pipeline: "p",
-            emit,
-        }
+        Run::new(None, false, "p", emit)
     }
     let ctx = Ctx::new();
     let e = src(vec![OP_UNREACHABLE], &Data::default())

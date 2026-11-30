@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 use akit_config::sync::OnError;
 
 use crate::checkpoint::SaveError;
-use crate::connector::{Ctx, Run as SourceRun, Sink, Stopped, lock};
+use crate::connector::{Ctx, Run as SourceRun, Sink, StartFn, Stopped, lock};
 use crate::job::{ChunkRun, Progress, count_ranges, done_of, eta, lane_of};
 use crate::record::{Op, Record};
 use crate::runtime::Pipe;
@@ -870,6 +870,47 @@ impl RunState {
         let _ = self.crash(Point::CheckpointSaved);
     }
 
+    /// `Run::save_start`: the source's start saved as the checkpoint, while the run has none and
+    /// nothing is acknowledged, so that a run killed before its first checkpoint starts again
+    /// from it (fit's `run.saveStart`).
+    fn save_start(&self, pos: &str) -> Result<(), String> {
+        let _g = lock(&self.save_mu);
+        let has = {
+            let s = self.state();
+            s.from.is_some() || s.mark.is_some()
+        };
+        if self.killed.load(Ordering::Acquire) {
+            return Err(Stopped.to_string());
+        }
+        if has {
+            return Ok(());
+        }
+        let crash = || {
+            self.p
+                .opts
+                .crash
+                .as_ref()
+                .is_some_and(|h| h(&self.p.cfg.name, Point::CheckpointWritten))
+        };
+        let res = lock(&self.p.store).save(Some(pos), None, &crash);
+        match res {
+            Err(SaveError::Crashed) => {
+                self.kill();
+                return Err(Stopped.to_string());
+            }
+            Err(SaveError::Io(e)) => {
+                return Err(format!("saving the source's start as the checkpoint: {e}"));
+            }
+            Ok(()) => {}
+        }
+        self.state().from = Some(pos.to_owned());
+        self.p.note_saved(Some(pos.to_owned()));
+        if self.crash(Point::CheckpointSaved) {
+            return Err(Stopped.to_string());
+        }
+        Ok(())
+    }
+
     /// Runs from `from` until it ends, and saves the checkpoint, unless it was killed.
     pub(crate) fn run(self: &Arc<RunState>, from: Option<String>) -> Outcome {
         let p = Arc::clone(&self.p);
@@ -932,11 +973,15 @@ impl RunState {
                                 .and_then(|cr| cr.run(&r.src_ctx, r.p.cfg.parallel()))
                         }
                         _ => {
+                            let save_start = |pos: &str| r.save_start(pos);
+                            let save_start: &StartFn<'_> = &save_start;
                             let run = SourceRun {
                                 from,
                                 once,
                                 pipeline: &r.p.cfg.name,
                                 emit: &emit,
+                                // A job has no start to save: fit's `run.Start`.
+                                start: (!once).then_some(save_start),
                             };
                             r.p.modules.source.run(&r.src_ctx, &run)
                         }

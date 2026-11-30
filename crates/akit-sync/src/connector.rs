@@ -195,7 +195,13 @@ pub struct Run<'a> {
     /// The pipeline's name.
     pub pipeline: &'a str,
     pub(crate) emit: &'a (dyn Fn(Record) -> Result<(), Stopped> + Sync),
+    /// What [`save_start`](Run::save_start) calls, when not `None`: the pipeline's, in a run
+    /// that is not a job's (fit's `Run.Start`).
+    pub(crate) start: Option<&'a StartFn<'a>>,
 }
+
+/// What [`Run::save_start`] calls: saves a position as the pipeline's checkpoint.
+pub type StartFn<'a> = dyn Fn(&str) -> Result<(), String> + Sync + 'a;
 
 impl fmt::Debug for Run<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -203,6 +209,7 @@ impl fmt::Debug for Run<'_> {
             .field("from", &self.from)
             .field("once", &self.once)
             .field("pipeline", &self.pipeline)
+            .field("start", &self.start.is_some())
             .finish_non_exhaustive()
     }
 }
@@ -222,7 +229,16 @@ impl<'a> Run<'a> {
             once,
             pipeline,
             emit,
+            start: None,
         }
+    }
+
+    /// The run with `start` as what [`save_start`](Run::save_start) calls: for a connector's
+    /// tests, to see the start its source saves.
+    #[must_use]
+    pub fn with_start(mut self, start: &'a StartFn<'a>) -> Run<'a> {
+        self.start = Some(start);
+        self
     }
 
     /// Hands a record on, once the queue has room for it: a full queue holds the source here.
@@ -234,6 +250,28 @@ impl<'a> Run<'a> {
     /// [`Stopped`] once the pipeline stops, which the source returns.
     pub fn emit(&self, r: Record) -> Result<(), Stopped> {
         (self.emit)(r)
+    }
+
+    /// Gives the pipeline, when it has no checkpoint (`from` is `None`), the position a run
+    /// started again would resume from, before the source emits its first record: a source that
+    /// reads a snapshot then a stream gives its stream's start with none of the snapshot read,
+    /// calling `run.save_start(stream_start)` before its first record (fit's `Run.SaveStart`).
+    /// The pipeline saves it as its checkpoint at once, so that a run killed before any record
+    /// is acknowledged starts again from it, replaying the stream from that start over a new
+    /// snapshot, rather than from nothing: a new snapshot and a stream from its own, later
+    /// start, which would lose the changes between the two (the deletes of rows the first run
+    /// wrote among them). It does nothing when the run has a checkpoint, in a job (mode `once`)
+    /// and for an empty position.
+    ///
+    /// # Errors
+    ///
+    /// [`Stopped`]'s once the pipeline stops (killed), or why the checkpoint file was not
+    /// written; the source returns it.
+    pub fn save_start(&self, pos: &str) -> Result<(), String> {
+        match self.start {
+            Some(f) if self.from.is_none() && !pos.is_empty() => f(pos),
+            _ => Ok(()),
+        }
     }
 }
 

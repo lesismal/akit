@@ -24,6 +24,23 @@
 
 ## 日志
 
+### 2026-11-30：同步核心：保存源的起点（fit 的 SaveStart）
+
+- 把 fit 的 `Run.SaveStart` 加入 akit-sync（决定 163）：`Run::save_start(pos)` 在运行还没有检查点时，在源的
+  第一条记录之前，把重新开始的运行应从哪里恢复的位置交给流水线。流水线（`RunState::save_start`，即 fit 的
+  `run.saveStart`）立即在保存锁下把它保存为检查点，与每次保存检查点相同（写临时文件、同步、改名，崩溃点
+  `checkpoint_written` 和 `checkpoint_saved`），运行把它作为自己的 `from`；运行已有检查点或标记时什么也不做，
+  运行被杀掉后返回 `Stopped` 的错误，文件写不了时返回错误（"saving the source's start as the
+  checkpoint"）由源返回，运行随后重试。作业（模式 `once`）没有起点，空位置不保存。于是一次在空快照之后、第一条
+  记录之前被杀掉的运行，会从流的起点重新开始，而不是重新做快照、从更晚的流起点开始而漏掉其间的变更。
+  `Run::with_start` 让连接器的测试看到源保存了什么；`Run::new` 不带起点。
+- 给连接器作者：先读快照再读流的源，在第一条记录之前调用 `run.save_start(stream_start)`（MongoDB 的 change
+  stream、MySQL 的 binlog、PostgreSQL 的复制、SQL Server 的变更表）。
+- 测试（`crates/akit-sync/src/tests/savestart.rs`）：移植 fit 的 `savestart_test.go`，保存起点后再发出记录的源
+  在保存后立即被杀掉（下一次运行的 `from` 就是起点，检查点文件的字节与 fit 相同）、第二个起点不保存、在写起点时
+  或之前被杀掉、写不了的起点会重试、作业没有起点、有检查点或空位置时 `save_start` 什么也不做；以及决定 163 的
+  情形：一个快照为空的 CDC 替身在第一条记录之前被杀掉，停机期间产生的变更在重启后到达。无需测量：每次运行只保存
+  一次起点，不在热路径上。
 ### 2026-11-30：待办，io_uring 下 `rollouts_with_gates` 的 ENOMEM
 
 - 待办，尚未开始：`crates/akit/tests/cluster.rs` 的 `rollouts_with_gates` 在 gpu51 上完整的

@@ -25,6 +25,31 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: the sync core: a source's start saved (fit's SaveStart)
+
+- fit's `Run.SaveStart` in akit-sync (decision 163): `Run::save_start(pos)` gives the pipeline,
+  when the run has no checkpoint, the position a run started again would resume from, before the
+  source's first record. The pipeline (`RunState::save_start`, fit's `run.saveStart`) saves it as
+  the checkpoint at once, under the save lock, as every checkpoint is saved (a temporary file
+  synced, renamed, the crash points `checkpoint_written` and `checkpoint_saved`), and the run
+  takes it as its `from`; it does nothing once the run has a checkpoint or a mark, returns
+  `Stopped`'s error once the run is killed, and the file's error ("saving the source's start as
+  the checkpoint") for the source to return, which retries the run. A job (mode `once`) has no
+  start, and an empty position saves nothing. A run killed after an empty snapshot and before its
+  first record so starts again from the stream's start, not from a new snapshot and a later
+  stream that misses the changes between. `Run::with_start` lets a connector's tests see what its
+  source saves; `Run::new` gives none.
+- For connector authors: a source that reads a snapshot then a stream calls
+  `run.save_start(stream_start)` before its first record (MongoDB's change streams, MySQL's
+  binlog, PostgreSQL's replication, SQL Server's change tables).
+- Tests (`crates/akit-sync/src/tests/savestart.rs`): fit's `savestart_test.go` ported, a source
+  that saves its start then emits records killed right after the save (the next run's `from` is
+  the start, the checkpoint file's bytes as fit's), a second start not saved, killed while the
+  start is written or before it, a start that cannot be written retried, a job with no start and
+  `save_start` with a checkpoint or an empty position; and decision 163's case, a CDC stand-in
+  with an empty snapshot killed before its first record, whose change made while it was down
+  arrives after the restart. Nothing to measure: the start is saved once per run, off the hot
+  path.
 ### 2026-11-30: open, `rollouts_with_gates` and ENOMEM on io_uring
 
 - To do, not started: `crates/akit/tests/cluster.rs`'s `rollouts_with_gates` failed with ENOMEM
