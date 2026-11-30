@@ -255,6 +255,15 @@ pub trait Source: Send + Sync {
     fn chunker(&self) -> Option<&dyn Chunker> {
         None
     }
+
+    /// Tells the source, as the pipeline goes, of each position up to which every sink has
+    /// acknowledged every record (one on_error took counting as acknowledged), on a record that
+    /// ends a transaction: the checkpoint's mark, before it is saved (fit's `Acknowledger`). A
+    /// source whose server keeps its place (a message queue's deliveries) acknowledges up to it
+    /// then. Positions come in order, though a call may come after a later one's, and never for
+    /// a job reading its snapshot in chunks. It must not block, and must not emit. The default
+    /// does nothing.
+    fn acknowledged(&self, _position: &str) {}
 }
 
 /// The most chunks a snapshot may be split into (fit's `MaxChunks`).

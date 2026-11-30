@@ -118,6 +118,8 @@ fn op_record(op: Op) -> Arc<Record> {
         },
         position: Some("1".into()),
         pipeline: None,
+        origin: crate::Origin::default(),
+        sub: 0,
     })
 }
 

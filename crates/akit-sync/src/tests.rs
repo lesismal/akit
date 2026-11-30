@@ -128,8 +128,40 @@ impl Source for Flaky {
     }
 }
 
+/// The positions the `acked` source was told of, and whether it was told while emitting.
+static ACKED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// The test's source of [`Source::acknowledged`] and [`Origin`]: `generate`'s records, each with
+/// its number as its origin, the positions it is told of kept in `ACKED`.
+struct Acked {
+    records: u64,
+}
+
+impl Source for Acked {
+    fn run(&self, _ctx: &Ctx, run: &Run<'_>) -> Result<(), String> {
+        for n in 0..self.records {
+            let mut r = generate_record("", n, self.records, 1);
+            r.origin = crate::Origin {
+                stream: "gen".to_owned(),
+                n: [n, 0, 0, 0],
+            };
+            run.emit(r).map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+
+    fn acknowledged(&self, position: &str) {
+        ACKED.lock().unwrap().push(position.to_owned());
+    }
+}
+
 fn registry() -> Registry {
     Registry::standard()
+        .source("acked", |p| {
+            Ok(Arc::new(Acked {
+                records: u64::try_from(param_i64(p, "records")).unwrap(),
+            }) as Arc<dyn Source>)
+        })
         .transform("test", |p| {
             Ok(Box::new(TestTransform {
                 drop: param_i64(p, "drop"),
@@ -680,6 +712,53 @@ fn on_error_stop() {
         "{st:?}"
     );
     rt.close(T);
+}
+
+/// The source is told each position every sink acknowledged, in order (fit's `Acknowledger`),
+/// and records keep their IDs by their origins.
+#[test]
+fn acknowledged_and_record_ids() {
+    let dir = TempDir::new();
+    let (s, sn) = mem_store("acked");
+    ACKED.lock().unwrap().clear();
+    let rt = runtime();
+    rt.apply(Some(&sync_config(
+        &dir.s(),
+        &[format!(
+            r#"{{"name": "p", "mode": "once", "source": {{"module": "acked", "params": {{"records": 40}}}},
+		"transforms": [{{"module": "test", "params": {{"split": 4}}}}],
+		"sinks": [{{"name": "m", "sink": {{"module": "memory", "params": {{"store": {sn:?}}}}}, "batch": {{"max_records": 7, "max_wait": "1ms"}}}}]}}"#
+        )],
+    )))
+    .unwrap();
+    wait_state(&rt, "p", "finished");
+    rt.close(T);
+    // Told in order, up to the checkpoint.
+    let told: Vec<u64> = ACKED
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|p| pos_n(Some(p)))
+        .collect();
+    assert!(
+        !told.is_empty() && told.windows(2).all(|w| w[0] < w[1]),
+        "{told:?}"
+    );
+    assert_eq!(told.last(), Some(&40));
+    // A split record's copies share its origin and keep IDs of their own; each record alone
+    // gets the ID it had in the batch (fit's `TestRecordIDsSplit`).
+    let recs = s.records();
+    assert_eq!(recs.len(), 50);
+    let all = crate::record_ids(&recs);
+    let unique: std::collections::HashSet<_> = all.iter().collect();
+    assert_eq!(unique.len(), recs.len());
+    for (i, r) in recs.iter().enumerate() {
+        assert_eq!(
+            crate::record_ids(std::slice::from_ref(r))[0],
+            all[i],
+            "record {i}"
+        );
+    }
 }
 
 /// fit's `TestTransforms`: drop, split and fail in a chain; the failed record a dead letter;

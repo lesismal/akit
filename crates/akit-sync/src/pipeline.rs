@@ -121,6 +121,8 @@ struct State {
     pending: VecDeque<Entry>,
     from: Option<String>,
     mark: Option<String>,
+    /// The mark not yet told to the source ([`Source::acknowledged`](crate::Source::acknowledged)).
+    acked: Option<String>,
     dirty: bool,
     saved: bool,
     /// The writers' queues: one for each sink, or a job's `max_parallel` for a sink that takes
@@ -195,6 +197,8 @@ pub(crate) struct RunState {
     groups: Vec<Vec<usize>>,
     writer_sink: Vec<usize>,
     pipeline: Arc<str>,
+    /// A job reading its snapshot in chunks.
+    snapshot: bool,
     /// A job's records done and failed before the run, from its progress.
     prior_done: u64,
     prior_failed: u64,
@@ -233,6 +237,7 @@ impl RunState {
             ctx,
             src_ctx,
             killed: AtomicBool::new(false),
+            snapshot,
             save_mu: Mutex::new(()),
             dl_mu: Mutex::new(()),
             mu: Mutex::new(State {
@@ -389,6 +394,7 @@ impl RunState {
             }
             freed = true;
             if e.boundary && e.pos.is_some() {
+                s.acked.clone_from(&e.pos);
                 s.mark = e.pos;
                 s.dirty = true;
                 s.mark_done = s.done;
@@ -409,6 +415,21 @@ impl RunState {
             }
         }
         self.advance(&mut s);
+        drop(s);
+        self.tell_acked();
+    }
+
+    /// Tells the source the mark [`advance`](Self::advance) last moved to, if it was not told
+    /// yet (fit's `tellAcked`); the state's lock is not held. A job reading its snapshot in chunks
+    /// tells nothing: its marks are the job's, not the source's.
+    fn tell_acked(&self) {
+        let pos = self.state().acked.take();
+        if let Some(pos) = pos
+            && !self.snapshot
+            && !self.killed.load(Ordering::Acquire)
+        {
+            self.p.modules.source.acknowledged(&pos);
+        }
     }
 
     /// Takes records from the queue, puts them through the transforms and hands what they
@@ -469,11 +490,23 @@ impl RunState {
                 // pipeline in place, not copied for it (I171: a record copied once a chain).
                 drop(rec);
                 let n = self.groups.len();
+                // The records of one source record share its origin; their places keep their IDs
+                // apart (fit's `sub`).
+                let several = outs.len() > 1;
                 let items: Vec<Item> = outs
                     .into_iter()
-                    .map(|mut o| {
+                    .enumerate()
+                    .map(|(j, mut o)| {
                         if o.pipeline.is_none() {
                             Arc::make_mut(&mut o).pipeline = Some(Arc::clone(&self.pipeline));
+                        }
+                        let sub = if several {
+                            u32::try_from(j).unwrap_or(u32::MAX)
+                        } else {
+                            0
+                        };
+                        if o.sub != sub {
+                            Arc::make_mut(&mut o).sub = sub;
                         }
                         let size = o.size();
                         Item { rec: o, size, seq }
@@ -509,6 +542,7 @@ impl RunState {
                 }
                 self.advance(&mut s);
             }
+            self.tell_acked();
             self.notify_sinks();
             if self.crash(Point::Dispatched) {
                 return;

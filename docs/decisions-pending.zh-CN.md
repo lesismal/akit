@@ -147,3 +147,4 @@
 | 170 | 2026-11-30 | akit，I192，kafka 源不做的事 | 不设记录的 `Origin`，不报告延迟：akit-sync 两者都没有（fit 的 `Record.Origin` 和 `Run.ReportLag`）；记录的位置带有主题、分区和偏移量 | 随 I192 给 akit-sync 加上两者 |
 | 171 | 2026-11-30 | akit，I192，目标的部分失败 | 无法生成的消息（编解码器失败，或单独就超过 `max_batch_bytes`）在其下标处失败；它之前的记录先被生产，流水线的重试从它开始 | 整批失败，如同 fit 在生产之前就返回 |
 | 172 | 2026-11-30 | akit，I192，编解码器 `raw` 及其余 | `raw`（消息的字节放在字段 `value`，原样写回）放在 akit-sync，任何源和目标都可用；`canal_json`、`debezium`、`ticdc_simple` 和源 `tidb` 拆到 I192b（该源等待 MySQL 客户端 I179），在此之前作为尚不支持而拒绝 | I192 一次做完，Kafka 等到 I179 |
+| 173 | 2026-11-30 | akit，akit-sync，消息系统的核心 | fit 的 `Acknowledger` 作为 `Source::acknowledged`（默认什么都不做，分块读取的作业从不调用，在释放状态锁之后调用），fit 的 `Origin` 和 `RecordIDs` 作为 `Record::origin`（默认未设置）、`record_ids` 和 `Record::append_origin`，转换产生的记录由流水线标出位置；在首先需要它们的 I202 之前单独落地，现有的源和目标不变 | 每个消息连接器各自保管位置和 ID |

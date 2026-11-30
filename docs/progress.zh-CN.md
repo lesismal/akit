@@ -24,6 +24,13 @@
 
 ## 日志
 
+### 2026-11-30：akit-sync，消息系统连接器所需
+
+- `Source::acknowledged`（fit 的 `Acknowledger`）：检查点水位前进时、保存之前，告诉源每个 sink 都已确认到的位置；消息队列的源此时确认其投递（I202 到 I205）。默认什么都不做。
+- `Record::origin`、`record_ids` 和 `Record::append_origin`（fit 的 `Origin` 和 `RecordIDs`）：为一批中每条记录给出
+  重写时不变的 ID，取自其来源坐标，否则取自位置，供按 ID 去重的服务端使用；一条源记录经转换产生的多条记录
+  各有位置。fit 的测试已移植。决定 173。
+
 ### 2026-11-30：I191 和 I192，同步 VI 和 VII：Kafka 客户端；Kafka 作为源和目标
 
 - `akit-sync-kafka` 的 `wire`（fit 的 `sync/kafka/wire`，I184）：fit 使用的非弹性 API 版本，连接时选双方都支持的

@@ -25,6 +25,16 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: akit-sync, what the message systems' connectors need
+
+- `Source::acknowledged` (fit's `Acknowledger`): a source told each position every sink has
+  acknowledged, as the mark moves, before it is saved; a message queue's source acknowledges its
+  deliveries then (I202 to I205). It does nothing by default.
+- `Record::origin`, `record_ids` and `Record::append_origin` (fit's `Origin` and `RecordIDs`):
+  an ID for each record of a batch, the same when it is written again, from its origin or else
+  its position, for sinks whose servers drop a message sent twice by its ID; a transform's
+  records of one source record placed apart. fit's tests ported. Decision 173.
+
 ### 2026-11-30: I191 and I192, Sync VI and VII: a Kafka client; Kafka as a source and a sink
 
 - `akit-sync-kafka`'s `wire` (fit's `sync/kafka/wire`, I184): the non-flexible API versions fit

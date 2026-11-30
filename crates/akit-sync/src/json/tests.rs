@@ -93,6 +93,8 @@ fn record_round_trip() {
         },
         position: Some(r#"{ "file": "binlog.000001", "offset": 42 }"#.into()),
         pipeline: None,
+        origin: crate::Origin::default(),
+        sub: 0,
     };
     let b = r.to_json().unwrap();
     assert!(

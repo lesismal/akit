@@ -90,8 +90,15 @@ pub struct Record {
     /// Where the source is once this record is read, as JSON, which the checkpoint keeps; `None`
     /// on records the source cannot resume after.
     pub position: Option<String>,
+    /// What names the record in its source, the same each time the source reads it again, for
+    /// sinks that drop a record written twice by its ID ([`record_ids`](crate::record_ids));
+    /// unset when the source has no such name for it.
+    pub origin: crate::Origin,
     /// The pipeline the record goes through, set before it reaches a sink.
     pub(crate) pipeline: Option<Arc<str>>,
+    /// The record's place among those the transforms made of its source record, set by the
+    /// pipeline when they made several, so that records sharing an origin have IDs of their own.
+    pub(crate) sub: u32,
 }
 
 /// What a record is reckoned to take besides its strings and values.
@@ -127,6 +134,7 @@ impl Record {
             .saturating_add(self.namespace.len())
             .saturating_add(self.tx.id.len())
             .saturating_add(self.position.as_ref().map_or(0, String::len))
+            .saturating_add(self.origin.stream.len())
             .saturating_add(self.key.size())
             .saturating_add(self.before.size())
             .saturating_add(self.after.size())

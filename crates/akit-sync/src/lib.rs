@@ -42,6 +42,7 @@ mod job;
 pub mod json;
 mod pipeline;
 mod record;
+mod recordid;
 mod role;
 mod runtime;
 mod stages;
@@ -60,6 +61,7 @@ pub use connector::{
 pub use job::{Clock, Progress, SystemClock};
 pub use pipeline::{Point, QueueStatus};
 pub use record::{Op, Record, Tx};
+pub use recordid::{Origin, record_ids};
 pub use role::{SYNC, role};
 pub use runtime::{
     CrashHook, DEFAULT_STOP_TIMEOUT, LogFn, Options, Runtime, Status, check, run_pipeline,
