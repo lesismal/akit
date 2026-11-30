@@ -42,6 +42,7 @@ pub const STANDARD: &[&str] = &[
     "akit-webrtc",
     "akit-bittorrent",
     "akit-media",
+    "akit-sync-http",
 ];
 
 /// The name of the package a build generates, and of its binary.
@@ -674,6 +675,7 @@ mod tests {
                 "akit-webrtc",
                 "akit-bittorrent",
                 "akit-media",
+                "akit-sync-http",
                 "akit-a"
             ]
         );

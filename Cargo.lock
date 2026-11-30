@@ -396,6 +396,7 @@ dependencies = [
  "akit-sync-clickhouse",
  "akit-sync-elasticsearch",
  "akit-sync-file",
+ "akit-sync-http",
  "akit-sync-kafka",
  "akit-sync-mongo",
  "akit-sync-mssql",
@@ -776,6 +777,23 @@ dependencies = [
  "akio-sys",
  "akit-config",
  "akit-observe",
+ "akit-sync",
+]
+
+[[package]]
+name = "akit-sync-http"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-crypto",
+ "akio-http",
+ "akio-x509",
+ "akit-config",
+ "akit-handler",
+ "akit-listener",
+ "akit-middleware",
+ "akit-observe",
+ "akit-runtime",
  "akit-sync",
 ]
 

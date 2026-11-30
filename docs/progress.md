@@ -28,6 +28,72 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: I178, Sync IX: HTTP as a source and a sink
+
+- fit's I171 in a new crate, `akit-sync-http` (`source.rs`, `sink.rs`, `ingest.rs`), by I173's
+  recipe: `register` adds the source and the sink `http` (one line in `akit::sync_registry`),
+  `MODULES` the handler `sync_ingest` (one line in akit's `STANDARD`, and `akit-sync-http` in
+  `akit build`'s); their params read by akit-config (`sync/http.rs`: `Source::Http`,
+  `SinkModule::Http`, `Handler::SyncIngest`), no longer refused as not supported yet.
+- The source: bodies offered by the handler (`Intake::offer`, which never waits and hands the
+  answer back when it refuses), queued and read into records on the pipeline's source thread,
+  all or none: without `codec` a sequence of JSON values (objects, or arrays of them: JSON and
+  NDJSON alike), their extents scanned and each parsed by the `json` codec of `form`; with
+  `codec` by line (empty lines skipped, `\r` dropped) or the whole body (`framing`). A request
+  is a transaction (`http-<run>-<n>`), its last record at fit's position
+  `{"run":"<12 hex>","request":<n>}`; `source` `http`, `namespace` and the request's time filled
+  in. Answered at the watermark (`Source::acknowledged`): 200 with the count once every sink has
+  the records (what `on_error` took among them), 400 for a body it cannot read, 503 when a run
+  restarts with records it emitted unacknowledged, when its run stops with bodies unread, and
+  when the source is dropped with records unacknowledged (fit's `Cleanup`). Bounded by
+  `max_pending_requests` (1,024) from the offer to the final answer and `max_pending_bytes`
+  (64 MiB) of bodies unread. Found by its pipeline's name through a slot per name (`slot`), which
+  the handler takes when its route is compiled and the run fills, so a request takes no global
+  lock; a second run of the name takes the slot over.
+- The sink: I177's client pattern copied (akio's asynchronous client on the role's engine or
+  one of its own, the writer's thread waiting with `timeout`, 30 s, its `Ctx` cancelling the
+  request; answers read up to 1 MiB, no redirects). NDJSON or a JSON array of plain rows or
+  whole records, or a codec's body with `content_type`; `method`; requests of at most
+  `max_request_bytes` in order, a failure after the first naming its first record, an
+  unencodable or oversized record failing alone for good after those before it are sent;
+  `headers` (in Go's canonical form), basic or bearer authentication from the environment
+  (`with_env` for the tests), TLS; the idempotency key fit's bytes (each record's origin or
+  position, length first, then the body; checked against keys fit's `IdempotencyKey` gave), in
+  `idempotency_header`. 2xx acknowledged; 5xx, 408, 429, timeouts and connections' errors
+  retried; any other status permanent. `test` sends `HEAD`. Parallel writes.
+- The handler: on the I/O thread it reads the streamed body (akio's `limit_body`, and a declared
+  length checked first) into a buffer bounded by `max_body_bytes` (413), offers it, and detaches
+  the request under akio's `Detached::deadline` (ADR-195): the source's answer takes the
+  deadline and responds from the pipeline's thread; past `timeout` akio-http's timer answers 503.
+  JSON answers as fit's (`{"records":n}`, `"error"` with Go's escaping), `Cache-Control:
+  no-store`, `Retry-After` on 503 (`retry_after` rounded up to whole seconds), `Allow: POST` on
+  405, 415 for another type, 503 while no source runs.
+- Tests: fit's `source_test.go`, `sink_test.go`, `edges_test.go` and `handler/syncingest`'s tests
+  ported (`src/tests.rs`, `tests/ingest.rs`, `tests/tls.rs`, 32 tests): pipelines into the
+  `memory` sink held by a gate its `Ctx` also opens, sources run alone, the sink against a
+  stand-in endpoint on port 0 (`tests/stand.rs`), TLS against an akio server asking for a client
+  certificate, and the handler served in the test's process behind `basic_auth` with `respond`
+  beside it: 400 records from eight retrying clients across a restart of serving and sync, none
+  lost; a full queue answering 503 at once while `/ping` is served; 401, 405, 413, 400, 415, 503
+  past the timeout and with no pipeline; a chunked body past the limit, a body cut off, a
+  pipeline stopping while a body arrives. Every wait has a deadline and waits on a condition (the
+  gate, the slot's condvar, the stand-in's requests, channels), not on fit's sleeps. akit's
+  workers test has a case for `sync_ingest` (a GET answered 405 at once).
+- The compatibility gate: the source's, the sink's and the handler's fields (118 paths with the
+  codecs') supported; their tables in the config reference (and the handler's section), the
+  inventory and the v1 additions follow; the gate's report is unchanged.
+- Where it differs from fit: one crate for the connectors and the handler (fit's two packages),
+  the source found through a slot taken at compile time rather than a lookup in a process
+  registry per request; the request held by akio's deadline rather than a timer of its own and
+  the graph retained; `Offer` hands a refused answer back; the JSON sequence's errors are not Go's
+  `json.Decoder`'s words; the idempotency key has no checkpoint lineage (akit's checkpoints have
+  none yet, and fit's key without one is the same), so fit's `TestIdempotencyKeyAfterReset` is
+  not ported (no lineage, no `ResetCheckpoint`); the sink's `Test` is its `test` (no `Tester`
+  until I195b). No fit-named header in I171 (`Idempotency-Key` is the standard's). No akio
+  request, no new dependency. Decision rows 196-201.
+- Left for a benchmark task (rule 30): the `http` source's records a second through
+  `sync_ingest` and a request's latency to its acknowledgement, and the `http` sink's records a
+  second, against fit's, in the Sync row of the dev plan's benchmark table.
 ### 2026-11-30: the sync core: position-only records and a source's lag (fit's EmitPosition, ReportLag)
 
 - fit's `Run.EmitPosition` in akit-sync: `Run::emit_position(|| pos)` hands on a position-only

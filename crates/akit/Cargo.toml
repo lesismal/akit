@@ -62,6 +62,8 @@ akit-sync-kafka = { workspace = true }
 akit-sync-redis = { workspace = true }
 # The sync role's ClickHouse (I177): the source and the sink `clickhouse`.
 akit-sync-clickhouse = { workspace = true }
+# The sync role's HTTP (I178): the source and the sink `http`, and the handler `sync_ingest`.
+akit-sync-http = { workspace = true }
 akit-tls = { workspace = true }
 
 [dev-dependencies]

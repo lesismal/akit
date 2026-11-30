@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **2165** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 306 objects akit reads, each has its table below.
+akit reads **2283** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 328 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -4056,6 +4056,87 @@ sync {
 | `username` | string |  | The user, sent with basic authentication; the server's default user when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<http>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params -->
+<a id="cfg-sync-pipelines-source-http-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `codec` | [object](#cfg-sync-pipelines-source-http-params-codec) |  | What makes records of a body, in place of JSON: each line of it, or the whole body (framing), goes to the codec, whatever the request's Content-Type. JSON when left out: the body is JSON or NDJSON, its Content-Type application/json, application/x-ndjson, application/jsonl, a +json type, text/plain or none. |
+| `form` | string: `plain`, `record` | `"plain"` | Without codec, what each JSON object is: plain, a row, made a message record whose after holds its members; record, a whole record in its canonical JSON, with its operation, key and namespace. plain when left out. |
+| `framing` | string: `lines`, `body` | `"lines"` | With codec, what the codec is handed: lines, each line of the body (empty lines skipped, a trailing \r dropped), or body, the whole body at once, for a format of several lines per record. lines when left out. |
+| `max_pending_bytes` | integer, 0 or more | `67108864` | The most bytes of bodies taken and not yet read into records; a body past it is answered 503 at once. The records are bounded by the pipeline's queue. 64 MiB when left out or 0. |
+| `max_pending_requests` | integer, 0 to 1000000 | `1024` | The most requests taken and not yet answered for good, waiting to be read or for their records' acknowledgement; one past it is answered 503 at once. 1024 when left out or 0. |
+| `namespace` | string | `"http"` | The namespace of records that come without one. http when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<http>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params.codec -->
+<a id="cfg-sync-pipelines-source-http-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<http>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-source-http-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<http>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-source-http-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<http>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-source-http-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<http>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-source-http-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<http>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-source-http-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].transforms[]`
 
 <!-- BEGIN GENERATED: sync.pipelines[].transforms[] -->
@@ -4613,6 +4694,98 @@ sync {
 | `version_field` | string |  | A field of the row (an int, a uint, or a time, in Unix nanoseconds) whose value is the version, for a source whose commit times can tie for one key, as a binlog's seconds; a record without it fails. The commit time when left out, or, when the source gives none, 0: a snapshot's rows never outrank a change, and rows of one version are kept as the last written. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<http>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `url` | string | required | The endpoint batches are sent to, http or https, as https://collector.example.com/ingest. akio's client does not follow redirects: a 3xx fails the records. |
+| `bearer_token_env` | string |  | The environment variable holding a token sent as Authorization: Bearer, read when the pipeline loads. Not with username. |
+| `ca_file` | string |  | A PEM file of the certificates the endpoint's is checked against, in place of the system's roots. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to an endpoint that asks for one; needs key_file. |
+| `codec` | [object](#cfg-sync-pipelines-sinks-sink-http-params-codec) |  | A codec that writes the batch's records in place of format and form, the body being what it makes of them, sent with content_type. |
+| `content_type` | string |  | The Content-Type of a codec's body. application/octet-stream when left out; format sets its own. |
+| `form` | string: `plain`, `record` | `"plain"` | What each record's JSON is: plain, its row (after, or before when after is null) as a plain JSON object; record, the whole record in its canonical JSON, with its operation, key, namespace and position. plain when left out. |
+| `format` | string: `ndjson`, `json` | `"ndjson"` | How a batch is written: ndjson, a line of JSON per record (application/x-ndjson); json, a JSON array of them (application/json). ndjson when left out; codec takes its place. |
+| `headers` | map of string |  | Header fields every request carries, as an X-Tenant. Not Authorization, which username or bearer_token_env set, nor Content-Type or the idempotency header. |
+| `idempotency_header` | string | `"Idempotency-Key"` | The header field the idempotency key goes in: 32 hex digits of a SHA-256 of the request's records' origins (or positions, for a source without them), its body and the lineage of the pipeline's checkpoint, the same each time the request is sent again, so a receiver can drop a request it already took, and new for the records a reset of the checkpoint reads again. Idempotency-Key when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_request_bytes` | integer, 0 or more | `8388608` | The most bytes of one request's body; a batch larger is sent in several, in order, and a record larger alone fails for good. 8 MiB when left out or 0. |
+| `method` | string: `POST`, `PUT` | `"POST"` | The request's method. POST when left out. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |
+| `server_name` | string |  | The name the endpoint's certificate must have, and the TLS server name sent; the URL's host when left out. |
+| `timeout` | duration | `"30s"` | How long one request may take, from connecting to the end of its answer; one that takes longer is tried again. 30s when left out or 0. |
+| `username` | string |  | The user for basic authentication, with password_env. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<http>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params.codec -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<http>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<http>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<http>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<http>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].batch`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].batch -->
@@ -5033,6 +5206,98 @@ sync {
 | `version_field` | string |  | A field of the row (an int, a uint, or a time, in Unix nanoseconds) whose value is the version, for a source whose commit times can tie for one key, as a binlog's seconds; a record without it fails. The commit time when left out, or, when the source gives none, 0: a snapshot's rows never outrank a change, and rows of one version are kept as the last written. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].dead_letter.sink<http>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `url` | string | required | The endpoint batches are sent to, http or https, as https://collector.example.com/ingest. akio's client does not follow redirects: a 3xx fails the records. |
+| `bearer_token_env` | string |  | The environment variable holding a token sent as Authorization: Bearer, read when the pipeline loads. Not with username. |
+| `ca_file` | string |  | A PEM file of the certificates the endpoint's is checked against, in place of the system's roots. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to an endpoint that asks for one; needs key_file. |
+| `codec` | [object](#cfg-sync-pipelines-dead-letter-sink-http-params-codec) |  | A codec that writes the batch's records in place of format and form, the body being what it makes of them, sent with content_type. |
+| `content_type` | string |  | The Content-Type of a codec's body. application/octet-stream when left out; format sets its own. |
+| `form` | string: `plain`, `record` | `"plain"` | What each record's JSON is: plain, its row (after, or before when after is null) as a plain JSON object; record, the whole record in its canonical JSON, with its operation, key, namespace and position. plain when left out. |
+| `format` | string: `ndjson`, `json` | `"ndjson"` | How a batch is written: ndjson, a line of JSON per record (application/x-ndjson); json, a JSON array of them (application/json). ndjson when left out; codec takes its place. |
+| `headers` | map of string |  | Header fields every request carries, as an X-Tenant. Not Authorization, which username or bearer_token_env set, nor Content-Type or the idempotency header. |
+| `idempotency_header` | string | `"Idempotency-Key"` | The header field the idempotency key goes in: 32 hex digits of a SHA-256 of the request's records' origins (or positions, for a source without them), its body and the lineage of the pipeline's checkpoint, the same each time the request is sent again, so a receiver can drop a request it already took, and new for the records a reset of the checkpoint reads again. Idempotency-Key when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_request_bytes` | integer, 0 or more | `8388608` | The most bytes of one request's body; a batch larger is sent in several, in order, and a record larger alone fails for good. 8 MiB when left out or 0. |
+| `method` | string: `POST`, `PUT` | `"POST"` | The request's method. POST when left out. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |
+| `server_name` | string |  | The name the endpoint's certificate must have, and the TLS server name sent; the URL's host when left out. |
+| `timeout` | duration | `"30s"` | How long one request may take, from connecting to the end of its answer; one that takes longer is tried again. 30s when left out or 0. |
+| `username` | string |  | The user for basic authentication, with password_env. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<http>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params.codec -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<http>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<http>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<http>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<http>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].dead_letter.batch`
 
 <!-- BEGIN GENERATED: sync.pipelines[].dead_letter.batch -->
@@ -5103,7 +5368,7 @@ the same way, its params checked by the module.
 | `static` | supported: [params](#cfg-routes-handler-static-params) |
 | `stream_whep` | supported: [params](#cfg-routes-handler-stream-whep-params) |
 | `stream_whip` | supported: [params](#cfg-routes-handler-stream-whip-params) |
-| `sync_ingest` | **not supported yet**: refused by name |
+| `sync_ingest` | supported: [params](#cfg-routes-handler-sync-ingest-params) |
 | `vod` | supported: [params](#cfg-routes-handler-vod-params) |
 | `webrtc_proxy` | supported: [params](#cfg-routes-handler-webrtc-proxy-params) |
 | `websockify` | **not supported yet**: refused by name |
@@ -5341,6 +5606,36 @@ route tracker { match { path /tracker/* }; handler bt_tracker }
 ```
 
 <a id="cfg-routes-handler-bt-tracker-params"></a>
+
+### `sync_ingest`
+
+Hands the bodies posted to its route to the `http` source of the [sync](#sync) pipeline it names
+(I178): JSON (an object, an array of objects, or several of them, as NDJSON), or the format of
+the source's `codec`, becomes records, and the request is answered 200 with `{"records": n}` only
+once every sink of the pipeline has acknowledged them. It answers 503 with `Retry-After` while
+the pipeline does not run, when the source's pending requests or bytes are full, or when the
+wait passes `timeout`, so that a client that sends a request again until it is answered 200 loses
+nothing; 413 past `max_body_bytes`, 415 for a `Content-Type` the source does not read, 400 for a
+body it cannot read (nothing of it written), 405 for a method other than `POST`. The body is read
+as it comes, without holding an I/O thread; the route's middleware (authentication, limits)
+applies as to any handler.
+
+```fit
+listener web :8080
+
+route ingest { match { path /ingest }; handler sync_ingest { pipeline events; timeout 10s } }
+```
+
+<!-- BEGIN GENERATED: routes[].handler<sync_ingest>.params -->
+<a id="cfg-routes-handler-sync-ingest-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `pipeline` | string | required | The sync pipeline whose source, an http source, takes the bodies. While it is not running (not in the config, starting again, or stopped), requests are answered 503. |
+| `max_body_bytes` | integer, 0 to 1073741824 | `8388608` | The largest body taken; a larger one is answered 413. 8 MiB when left out or 0. |
+| `retry_after` | duration | `"1s"` | The Retry-After a 503 carries, in whole seconds, at least 1. 1s when left out or 0. |
+| `timeout` | duration | `"30s"` | How long a request waits for every sink to acknowledge its records before it is answered 503; its records may still be written, and a client sending it again then writes them twice, which an idempotent sink folds. 30s when left out or 0. |
+<!-- END GENERATED -->
 
 ### `fastcgi`
 
@@ -6252,7 +6547,7 @@ it, since fit refuses it as an unknown field.
 ## What akit does not read yet
 
 These parts of fit's config are refused whole, by name, as not supported yet: `pprof`, and fit's
-handlers `bt_stream`, `sync_ingest` and `websockify`. Within the parts akit reads, fit's sync
+handler `websockify`. Within the parts akit reads, fit's sync
 connectors and transforms other than `generate`, `memory` and `stdout` are refused by name, and
 the fields marked **Not supported yet** in the tables above are refused the same way. The
 [roadmap](../roadmap.md) says when each comes, and the [compatibility page](../compatibility.md)

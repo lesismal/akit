@@ -27,6 +27,50 @@
 
 ## 日志
 
+### 2026-11-30：I178，同步 IX：HTTP 作为源和目标
+
+- 在新 crate `akit-sync-http`（`source.rs`、`sink.rs`、`ingest.rs`）中按 I173 的做法实现 fit 的 I171：`register`
+  加入源和目标 `http`（`akit::sync_registry` 中一行），`MODULES` 是处理器 `sync_ingest`（akit 的 `STANDARD` 中一行，
+  `akit build` 的 `STANDARD` 中加入 `akit-sync-http`）；参数由 akit-config 读取（`sync/http.rs`：`Source::Http`、
+  `SinkModule::Http`、`Handler::SyncIngest`），不再以“尚不支持”拒绝。
+- 源：处理器提交的请求体（`Intake::offer`，从不等待，拒绝时把应答交还），排队后在流水线的源线程上整体读成记录：
+  没有 `codec` 时是一串 JSON 值（对象或对象数组：JSON 和 NDJSON 都行），先扫描出各值的范围，再按 `form` 由 `json`
+  编解码器逐个解析；有 `codec` 时按行（跳过空行，去掉 `\r`）或整体（`framing`）。一个请求是一个事务
+  （`http-<run>-<n>`），其最后一条记录在 fit 的位置 `{"run":"<12 个十六进制数字>","request":<n>}`；补上 `source`
+  `http`、`namespace` 和请求到达的时间。在水位线上应答（`Source::acknowledged`）：每个目标都拿到记录（包括 `on_error`
+  处理掉的）后 200 和条数，读不了的请求体 400；运行重启时发出而未确认的记录、运行停止时尚未读取的请求体、源被释放时
+  未确认的记录（fit 的 `Cleanup`）都以 503 应答。上限为从提交到最终应答的 `max_pending_requests`（1,024）和尚未读取
+  的请求体的 `max_pending_bytes`（64 MiB）。按流水线名通过每个名字一个的槽（`slot`）找到：处理器在路由编译时取得，
+  运行时填入，因此请求不取任何全局锁；同名的第二次运行接管这个槽。
+- 目标：复制 I177 的客户端做法（akio 的异步客户端，在角色的 engine 或自己的 engine 上，写入者的线程以 `timeout`
+  （30 s）等待，`Ctx` 取消请求；应答最多读 1 MiB，不跟随重定向）。普通行或完整记录的 NDJSON 或 JSON 数组，或用
+  `content_type` 发送编解码器的请求体；`method`；按顺序发送、每个最多 `max_request_bytes` 的请求，第一个之后的失败
+  指出其第一条记录，编不了码或过大的记录在其之前的记录发出后单独永久失败；`headers`（按 Go 的规范形式），来自环境变量
+  的基本或 bearer 认证（测试用 `with_env`），TLS；幂等键与 fit 字节相同（每条记录的 origin 或位置，先写长度，再写
+  请求体；对照 fit 的 `IdempotencyKey` 给出的键检查），放在 `idempotency_header` 中。2xx 确认；5xx、408、429、
+  超时和连接错误重试；其他状态永久失败。`test` 发送 `HEAD`。支持并行写入。
+- 处理器：在 I/O 线程上读取流式请求体（akio 的 `limit_body`，并先检查声明的长度），放进以 `max_body_bytes` 为界的
+  缓冲区（413），提交它，再把请求置于 akio 的 `Detached::deadline`（ADR-195）之下分离出去：源的应答取走期限，从
+  流水线的线程应答；超过 `timeout` 时 akio-http 的定时器以 503 应答。JSON 应答与 fit 相同（`{"records":n}`，
+  `"error"` 按 Go 的转义），`Cache-Control: no-store`，503 带 `Retry-After`（`retry_after` 向上取整到整秒），405
+  带 `Allow: POST`，其他类型 415，没有源运行时 503。
+- 测试：fit 的 `source_test.go`、`sink_test.go`、`edges_test.go` 和 `handler/syncingest` 的测试移植
+  （`src/tests.rs`、`tests/ingest.rs`、`tests/tls.rs`，32 个）：流水线写入由闸门（其 `Ctx` 也能打开）挡住的
+  `memory` 目标，单独运行的源，目标针对端口 0 上的替身端点（`tests/stand.rs`），针对要求客户端证书的 akio 服务器的
+  TLS，以及在测试进程中于 `basic_auth` 之后、旁边有 `respond` 的处理器：八个重试的客户端发 400 条记录，在服务和同步
+  重启前后一条不丢；队列满时立即 503，同时 `/ping` 照常服务；401、405、413、400、415，超时后和没有流水线时的 503；
+  超过上限的分块请求体、被截断的请求体、请求体到达期间停止的流水线。每个等待都有期限，并等待条件（闸门、槽的条件变量、
+  替身的请求、通道），而不是 fit 的 sleep。akit 的 workers 测试有 `sync_ingest` 的用例（GET 立即得到 405）。
+- 兼容性闸门：源、目标和处理器的字段（连同编解码器的共 118 个路径）已支持；它们在配置参考中的表（以及处理器的小节）、
+  清单和 v1 新增随之更新；闸门报告不变。
+- 与 fit 的不同：连接器和处理器在一个 crate 中（fit 是两个包），源通过编译时取得的槽找到，而不是每个请求在进程注册表
+  中查找；请求由 akio 的期限持有，而不是自己的定时器加上保留图；`Offer` 被拒绝时交还应答；JSON 序列的错误措辞不是 Go
+  的 `json.Decoder` 的；幂等键没有检查点的 lineage（akit 的检查点还没有，而 fit 的键在没有 lineage 时相同），因此
+  fit 的 `TestIdempotencyKeyAfterReset` 未移植（没有 lineage，没有 `ResetCheckpoint`）；目标的 `Test` 是它的 `test`
+  （在 I195b 之前没有 `Tester`）。I171 中没有以 fit 命名的头（`Idempotency-Key` 是标准的）。没有 akio 请求，没有新
+  依赖。决策行 196-201。
+- 留给基准任务（规则 30）：`http` 源经 `sync_ingest` 每秒的记录数和请求到确认的延迟，`http` 目标每秒的记录数，对照
+  fit，见开发计划基准表的数据同步行。
 ### 2026-11-30：同步核心：仅含位置的记录和源的延迟（fit 的 EmitPosition、ReportLag）
 
 - 把 fit 的 `Run.EmitPosition` 加入 akit-sync：`Run::emit_position(|| pos)` 交出一条仅含位置的记录，即源越过

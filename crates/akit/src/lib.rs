@@ -33,6 +33,7 @@ pub use akit_plugin;
 pub use akit_proxy;
 pub use akit_runtime;
 pub use akit_sync;
+pub use akit_sync_http;
 pub use akit_webrtc;
 
 /// akit's version: `AKIT_VERSION` when the build set it (scripts/dist.sh and the Dockerfile set the
@@ -55,6 +56,8 @@ pub const STANDARD: &[&[Info<HandlerParams>]] = &[
     akit_bittorrent::MODULES,
     // I123: the streaming role's handlers.
     akit_media::MODULES,
+    // I178: sync_ingest, which feeds a sync pipeline's http source.
+    akit_sync_http::MODULES,
 ];
 
 /// The roles of fit's config that akit runs (I100: the host; the tunnel's and the LLM feature's
@@ -108,7 +111,9 @@ pub fn sync_registry() -> akit_sync::Registry {
     // I207, I208: the source and the sink `mssql`.
     let r = akit_sync_mssql::register(r);
     // I177: the source and the sink `clickhouse`.
-    akit_sync_clickhouse::register(r)
+    let r = akit_sync_clickhouse::register(r);
+    // I178: the source and the sink `http`.
+    akit_sync_http::register(r)
 }
 
 /// The role `sync` (I170) with [`sync_registry`]'s modules.

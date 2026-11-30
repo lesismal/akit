@@ -1,0 +1,34 @@
+[package]
+name = "akit-sync-http"
+description = "The sync role's HTTP: the source http, which takes the records a route's sync_ingest handler hands it and answers each request once every sink has them, and the sink http, which posts batches as NDJSON or JSON with an idempotency key through akio's asynchronous HTTP client."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# The engine the sink's HTTP client runs on: the role's, or one of the sink's own (`akit sync run`).
+akio = { workspace = true }
+# Basic authentication's credentials, the idempotency key's SHA-256, the source's run IDs.
+akio-crypto = { workspace = true }
+# The sink's requests (akio's asynchronous client) and the sync_ingest handler.
+akio-http = { workspace = true }
+akit-config = { workspace = true }
+# The client engine's stop.
+akit-observe = { workspace = true }
+# The sync_ingest handler, a module of the routes.
+akit-runtime = { workspace = true }
+akit-sync = { workspace = true }
+
+[dev-dependencies]
+# The ingest tests serve routes in the test's process: the listener, basic_auth and respond.
+akit-handler = { workspace = true }
+akit-listener = { workspace = true }
+akit-middleware = { workspace = true }
+# The TLS test's certificates.
+akio-x509 = { workspace = true }
+
+[lints]
+workspace = true

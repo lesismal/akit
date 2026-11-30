@@ -1447,6 +1447,9 @@ pub enum Handler {
     MediaTokens(crate::media::MediaTokens),
     /// The `bt_stream` handler: a torrent's file served with Range while it downloads (I155).
     BtStream(crate::bittorrent::BtStream),
+    /// The `sync_ingest` handler: bodies handed to a sync pipeline's `http` source, answered
+    /// once its sinks have their records (I178).
+    SyncIngest(crate::sync::SyncIngest),
     /// A module akit's config model does not know: one built in with `akit build` (I70), its
     /// params kept as written for the module to decode. Whether the binary has it is the
     /// registry's to say, when the config is compiled, as fit's `module.Load` says.
@@ -1483,6 +1486,7 @@ impl Handler {
             Handler::Vod(_) => "vod",
             Handler::MediaTokens(_) => "media_tokens",
             Handler::BtStream(_) => "bt_stream",
+            Handler::SyncIngest(_) => "sync_ingest",
             Handler::ForwardProxy(_) => "forward_proxy",
             Handler::Whip(_) => "whip",
             Handler::Whep(_) => "whep",
@@ -2511,7 +2515,7 @@ const MATCH_FIELDS: &[&str] = &[
 const MATCH_FIT_ONLY: &[&str] = &[];
 const MODULE_FIELDS: &[&str] = &["module", "params"];
 /// fit's handler modules (its `http.handlers` namespace) that akit does not have yet.
-const FIT_HANDLERS: &[&str] = &["sync_ingest", "websockify"];
+const FIT_HANDLERS: &[&str] = &["websockify"];
 /// fit's middleware modules (its `http.middleware` namespace) that akit does not have yet.
 const FIT_MIDDLEWARE: &[&str] = &[];
 /// The fields of a `wasm` middleware's params (I71), read in `wasm.rs`.
@@ -4961,6 +4965,10 @@ fn handler(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Handler> {
         }
         // I155: a torrent's file streamed while it downloads.
         "bt_stream" => crate::bittorrent::bt_stream(d, params, &params_path).map(Handler::BtStream),
+        // I178: records posted to a sync pipeline's http source.
+        "sync_ingest" => {
+            crate::sync::sync_ingest(d, params, off, &params_path).map(Handler::SyncIngest)
+        }
         // I142: video on demand from a media library.
         "vod" => crate::medialib::vod(d, params, off, &params_path).map(Handler::Vod),
         // I143: tokens signed in batches.

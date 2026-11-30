@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 2165 supported.
+3821 fields in 121 sections, at fit `7daee573`; 2283 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -424,7 +424,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`http.handlers/static`](#fields-http-handlers-static) | 16 | 16 | 0 |
 | [`http.handlers/stream_whep`](#fields-http-handlers-stream-whep) | 5 | 5 | 0 |
 | [`http.handlers/stream_whip`](#fields-http-handlers-stream-whip) | 5 | 5 | 0 |
-| [`http.handlers/sync_ingest`](#fields-http-handlers-sync-ingest) | 6 | 0 | 6 |
+| [`http.handlers/sync_ingest`](#fields-http-handlers-sync-ingest) | 6 | 6 | 0 |
 | [`http.handlers/vod`](#fields-http-handlers-vod) | 13 | 13 | 0 |
 | [`http.handlers/webrtc_proxy`](#fields-http-handlers-webrtc-proxy) | 8 | 8 | 0 |
 | [`http.handlers/websockify`](#fields-http-handlers-websockify) | 12 | 0 | 12 |
@@ -459,19 +459,19 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`streaming`](#fields-streaming) | 76 | 74 | 2 |
 | [`sync`](#fields-sync) | 42 | 42 | 0 |
 | [`sync.codecs/canal_json`](#fields-sync-codecs-canal-json) | 87 | 0 | 87 |
-| [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 24 | 92 |
+| [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 36 | 80 |
 | [`sync.codecs/debezium`](#fields-sync-codecs-debezium) | 58 | 0 | 58 |
-| [`sync.codecs/json`](#fields-sync-codecs-json) | 87 | 18 | 69 |
-| [`sync.codecs/line`](#fields-sync-codecs-line) | 87 | 18 | 69 |
-| [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 18 | 69 |
+| [`sync.codecs/json`](#fields-sync-codecs-json) | 87 | 27 | 60 |
+| [`sync.codecs/line`](#fields-sync-codecs-line) | 87 | 27 | 60 |
+| [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 27 | 60 |
 | [`sync.codecs/ticdc_simple`](#fields-sync-codecs-ticdc-simple) | 87 | 0 | 87 |
-| [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 42 | 161 |
+| [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 63 | 140 |
 | [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 38 | 0 |
 | [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 0 | 12 |
 | [`sync.sinks/doris`](#fields-sync-sinks-doris) | 40 | 0 | 40 |
 | [`sync.sinks/elasticsearch`](#fields-sync-sinks-elasticsearch) | 34 | 34 | 0 |
 | [`sync.sinks/file`](#fields-sync-sinks-file) | 30 | 30 | 0 |
-| [`sync.sinks/http`](#fields-sync-sinks-http) | 42 | 0 | 42 |
+| [`sync.sinks/http`](#fields-sync-sinks-http) | 42 | 42 | 0 |
 | [`sync.sinks/influxdb`](#fields-sync-sinks-influxdb) | 48 | 0 | 48 |
 | [`sync.sinks/kafka`](#fields-sync-sinks-kafka) | 52 | 52 | 0 |
 | [`sync.sinks/loki`](#fields-sync-sinks-loki) | 42 | 0 | 42 |
@@ -497,7 +497,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sources/elasticsearch`](#fields-sync-sources-elasticsearch) | 21 | 21 | 0 |
 | [`sync.sources/file`](#fields-sync-sources-file) | 16 | 16 | 0 |
 | [`sync.sources/generate`](#fields-sync-sources-generate) | 7 | 7 | 0 |
-| [`sync.sources/http`](#fields-sync-sources-http) | 10 | 0 | 10 |
+| [`sync.sources/http`](#fields-sync-sources-http) | 10 | 10 | 0 |
 | [`sync.sources/kafka`](#fields-sync-sources-kafka) | 24 | 24 | 0 |
 | [`sync.sources/mongo`](#fields-sync-sources-mongo) | 24 | 24 | 0 |
 | [`sync.sources/mqtt`](#fields-sync-sources-mqtt) | 34 | 0 | 34 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 2165 | 1656 |
+| **Total** | 3821 | 2283 | 1538 |
 
 <a id="fields-access"></a>
 
@@ -1176,12 +1176,12 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `routes[].handler<sync_ingest>` | `module` | not supported yet |
-| `routes[].handler<sync_ingest>.params` | `object` | not supported yet |
-| `routes[].handler<sync_ingest>.params.max_body_bytes` | `integer` | not supported yet |
-| `routes[].handler<sync_ingest>.params.pipeline` | `string, required` | not supported yet |
-| `routes[].handler<sync_ingest>.params.retry_after` | `duration` | not supported yet |
-| `routes[].handler<sync_ingest>.params.timeout` | `duration` | not supported yet |
+| `routes[].handler<sync_ingest>` | `module` | supported |
+| `routes[].handler<sync_ingest>.params` | `object` | supported |
+| `routes[].handler<sync_ingest>.params.max_body_bytes` | `integer` | supported |
+| `routes[].handler<sync_ingest>.params.pipeline` | `string, required` | supported |
+| `routes[].handler<sync_ingest>.params.retry_after` | `duration` | supported |
+| `routes[].handler<sync_ingest>.params.timeout` | `duration` | supported |
 
 <a id="fields-http-handlers-vod"></a>
 
@@ -2241,10 +2241,10 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].dead_letter.sink<file>.params.codec<csv>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<file>.params.codec<csv>.params.columns` | `array<string>` | supported |
 | `sync.pipelines[].dead_letter.sink<file>.params.codec<csv>.params.comma` | `string` | supported |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<csv>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<csv>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<csv>.params.columns` | `array<string>` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<csv>.params.comma` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<csv>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<csv>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<csv>.params.columns` | `array<string>` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<csv>.params.comma` | `string` | supported |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<csv>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<csv>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<csv>.params.columns` | `array<string>` | supported |
@@ -2281,10 +2281,10 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].sinks[].sink<file>.params.codec<csv>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<file>.params.codec<csv>.params.columns` | `array<string>` | supported |
 | `sync.pipelines[].sinks[].sink<file>.params.codec<csv>.params.comma` | `string` | supported |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<csv>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<csv>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<csv>.params.columns` | `array<string>` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<csv>.params.comma` | `string` | not supported yet |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<csv>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<csv>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<csv>.params.columns` | `array<string>` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<csv>.params.comma` | `string` | supported |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<csv>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<csv>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<csv>.params.columns` | `array<string>` | supported |
@@ -2321,10 +2321,10 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].source<file>.params.codec<csv>.params` | `object` | supported |
 | `sync.pipelines[].source<file>.params.codec<csv>.params.columns` | `array<string>` | supported |
 | `sync.pipelines[].source<file>.params.codec<csv>.params.comma` | `string` | supported |
-| `sync.pipelines[].source<http>.params.codec<csv>` | `module` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<csv>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<csv>.params.columns` | `array<string>` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<csv>.params.comma` | `string` | not supported yet |
+| `sync.pipelines[].source<http>.params.codec<csv>` | `module` | supported |
+| `sync.pipelines[].source<http>.params.codec<csv>.params` | `object` | supported |
+| `sync.pipelines[].source<http>.params.codec<csv>.params.columns` | `array<string>` | supported |
+| `sync.pipelines[].source<http>.params.codec<csv>.params.comma` | `string` | supported |
 | `sync.pipelines[].source<kafka>.params.codec<csv>` | `module` | supported |
 | `sync.pipelines[].source<kafka>.params.codec<csv>.params` | `object` | supported |
 | `sync.pipelines[].source<kafka>.params.codec<csv>.params.columns` | `array<string>` | supported |
@@ -2428,9 +2428,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].dead_letter.sink<file>.params.codec<json>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<file>.params.codec<json>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<file>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<json>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<json>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<json>.params.form` | `enum(plain\|record)` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<json>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<json>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<json>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<json>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
@@ -2458,9 +2458,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].sinks[].sink<file>.params.codec<json>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<file>.params.codec<json>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<file>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<json>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<json>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<json>.params.form` | `enum(plain\|record)` | not supported yet |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<json>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<json>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<json>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<json>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
@@ -2488,9 +2488,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].source<file>.params.codec<json>` | `module` | supported |
 | `sync.pipelines[].source<file>.params.codec<json>.params` | `object` | supported |
 | `sync.pipelines[].source<file>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
-| `sync.pipelines[].source<http>.params.codec<json>` | `module` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<json>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<json>.params.form` | `enum(plain\|record)` | not supported yet |
+| `sync.pipelines[].source<http>.params.codec<json>` | `module` | supported |
+| `sync.pipelines[].source<http>.params.codec<json>.params` | `object` | supported |
+| `sync.pipelines[].source<http>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
 | `sync.pipelines[].source<kafka>.params.codec<json>` | `module` | supported |
 | `sync.pipelines[].source<kafka>.params.codec<json>.params` | `object` | supported |
 | `sync.pipelines[].source<kafka>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
@@ -2522,9 +2522,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].dead_letter.sink<file>.params.codec<line>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<file>.params.codec<line>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<file>.params.codec<line>.params.field` | `string` | supported |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<line>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<line>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<line>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<line>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<line>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<line>.params.field` | `string` | supported |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<line>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<line>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<line>.params.field` | `string` | supported |
@@ -2552,9 +2552,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].sinks[].sink<file>.params.codec<line>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<file>.params.codec<line>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<file>.params.codec<line>.params.field` | `string` | supported |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<line>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<line>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<line>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<line>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<line>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<line>.params.field` | `string` | supported |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<line>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<line>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<line>.params.field` | `string` | supported |
@@ -2582,9 +2582,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].source<file>.params.codec<line>` | `module` | supported |
 | `sync.pipelines[].source<file>.params.codec<line>.params` | `object` | supported |
 | `sync.pipelines[].source<file>.params.codec<line>.params.field` | `string` | supported |
-| `sync.pipelines[].source<http>.params.codec<line>` | `module` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<line>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<line>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].source<http>.params.codec<line>` | `module` | supported |
+| `sync.pipelines[].source<http>.params.codec<line>.params` | `object` | supported |
+| `sync.pipelines[].source<http>.params.codec<line>.params.field` | `string` | supported |
 | `sync.pipelines[].source<kafka>.params.codec<line>` | `module` | supported |
 | `sync.pipelines[].source<kafka>.params.codec<line>.params` | `object` | supported |
 | `sync.pipelines[].source<kafka>.params.codec<line>.params.field` | `string` | supported |
@@ -2616,9 +2616,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].dead_letter.sink<file>.params.codec<raw>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<file>.params.codec<raw>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<file>.params.codec<raw>.params.field` | `string` | supported |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<raw>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<raw>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<raw>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<raw>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<raw>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<raw>.params.field` | `string` | supported |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<raw>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<raw>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<raw>.params.field` | `string` | supported |
@@ -2646,9 +2646,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].sinks[].sink<file>.params.codec<raw>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<file>.params.codec<raw>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<file>.params.codec<raw>.params.field` | `string` | supported |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<raw>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<raw>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<raw>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<raw>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<raw>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<raw>.params.field` | `string` | supported |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<raw>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<raw>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<raw>.params.field` | `string` | supported |
@@ -2676,9 +2676,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].source<file>.params.codec<raw>` | `module` | supported |
 | `sync.pipelines[].source<file>.params.codec<raw>.params` | `object` | supported |
 | `sync.pipelines[].source<file>.params.codec<raw>.params.field` | `string` | supported |
-| `sync.pipelines[].source<http>.params.codec<raw>` | `module` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<raw>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<raw>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].source<http>.params.codec<raw>` | `module` | supported |
+| `sync.pipelines[].source<http>.params.codec<raw>.params` | `object` | supported |
+| `sync.pipelines[].source<http>.params.codec<raw>.params.field` | `string` | supported |
 | `sync.pipelines[].source<kafka>.params.codec<raw>` | `module` | supported |
 | `sync.pipelines[].source<kafka>.params.codec<raw>.params` | `object` | supported |
 | `sync.pipelines[].source<kafka>.params.codec<raw>.params.field` | `string` | supported |
@@ -2808,13 +2808,13 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].dead_letter.sink<file>.params.codec<wasm>.params.max_output_bytes` | `integer` | supported |
 | `sync.pipelines[].dead_letter.sink<file>.params.codec<wasm>.params.path` | `string, required` | supported |
 | `sync.pipelines[].dead_letter.sink<file>.params.codec<wasm>.params.timeout` | `duration` | supported |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params.config` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params.max_memory_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params.max_output_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params.path` | `string, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params.timeout` | `duration` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params.config` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params.max_memory_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params.max_output_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params.path` | `string, required` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params.timeout` | `duration` | supported |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params.config` | `string` | supported |
@@ -2878,13 +2878,13 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].sinks[].sink<file>.params.codec<wasm>.params.max_output_bytes` | `integer` | supported |
 | `sync.pipelines[].sinks[].sink<file>.params.codec<wasm>.params.path` | `string, required` | supported |
 | `sync.pipelines[].sinks[].sink<file>.params.codec<wasm>.params.timeout` | `duration` | supported |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params.config` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params.max_memory_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params.max_output_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params.path` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params.timeout` | `duration` | not supported yet |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params.config` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params.max_memory_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params.max_output_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params.path` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params.timeout` | `duration` | supported |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params.config` | `string` | supported |
@@ -2948,13 +2948,13 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].source<file>.params.codec<wasm>.params.max_output_bytes` | `integer` | supported |
 | `sync.pipelines[].source<file>.params.codec<wasm>.params.path` | `string, required` | supported |
 | `sync.pipelines[].source<file>.params.codec<wasm>.params.timeout` | `duration` | supported |
-| `sync.pipelines[].source<http>.params.codec<wasm>` | `module` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<wasm>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<wasm>.params.config` | `string` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<wasm>.params.max_memory_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<wasm>.params.max_output_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<wasm>.params.path` | `string, required` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<wasm>.params.timeout` | `duration` | not supported yet |
+| `sync.pipelines[].source<http>.params.codec<wasm>` | `module` | supported |
+| `sync.pipelines[].source<http>.params.codec<wasm>.params` | `object` | supported |
+| `sync.pipelines[].source<http>.params.codec<wasm>.params.config` | `string` | supported |
+| `sync.pipelines[].source<http>.params.codec<wasm>.params.max_memory_bytes` | `integer` | supported |
+| `sync.pipelines[].source<http>.params.codec<wasm>.params.max_output_bytes` | `integer` | supported |
+| `sync.pipelines[].source<http>.params.codec<wasm>.params.path` | `string, required` | supported |
+| `sync.pipelines[].source<http>.params.codec<wasm>.params.timeout` | `duration` | supported |
 | `sync.pipelines[].source<kafka>.params.codec<wasm>` | `module` | supported |
 | `sync.pipelines[].source<kafka>.params.codec<wasm>.params` | `object` | supported |
 | `sync.pipelines[].source<kafka>.params.codec<wasm>.params.config` | `string` | supported |
@@ -3200,48 +3200,48 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<http>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.bearer_token_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.content_type` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.form` | `enum(plain\|record)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.format` | `enum(ndjson\|json)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.headers` | `map<string>` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.idempotency_header` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.method` | `enum(POST\|PUT)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.url` | `string, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.username` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.bearer_token_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.content_type` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.form` | `enum(plain\|record)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.format` | `enum(ndjson\|json)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.headers` | `map<string>` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.idempotency_header` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.method` | `enum(POST\|PUT)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.url` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.username` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<http>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.bearer_token_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.content_type` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.form` | `enum(plain\|record)` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.format` | `enum(ndjson\|json)` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.headers` | `map<string>` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.idempotency_header` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.key_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.method` | `enum(POST\|PUT)` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.password_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.server_name` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.url` | `string, required` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.username` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<http>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.bearer_token_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.content_type` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.form` | `enum(plain\|record)` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.format` | `enum(ndjson\|json)` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.headers` | `map<string>` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.idempotency_header` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.key_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.method` | `enum(POST\|PUT)` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.password_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.server_name` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.url` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.username` | `string` | supported |
 
 <a id="fields-sync-sinks-influxdb"></a>
 
@@ -4307,16 +4307,16 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].source<http>` | `module` | not supported yet |
-| `sync.pipelines[].source<http>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec` | `object` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec.params` | `object` | not supported yet |
-| `sync.pipelines[].source<http>.params.form` | `enum(plain\|record)` | not supported yet |
-| `sync.pipelines[].source<http>.params.framing` | `enum(lines\|body)` | not supported yet |
-| `sync.pipelines[].source<http>.params.max_pending_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].source<http>.params.max_pending_requests` | `integer` | not supported yet |
-| `sync.pipelines[].source<http>.params.namespace` | `string` | not supported yet |
+| `sync.pipelines[].source<http>` | `module` | supported |
+| `sync.pipelines[].source<http>.params` | `object` | supported |
+| `sync.pipelines[].source<http>.params.codec` | `object` | supported |
+| `sync.pipelines[].source<http>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | supported |
+| `sync.pipelines[].source<http>.params.codec.params` | `object` | supported |
+| `sync.pipelines[].source<http>.params.form` | `enum(plain\|record)` | supported |
+| `sync.pipelines[].source<http>.params.framing` | `enum(lines\|body)` | supported |
+| `sync.pipelines[].source<http>.params.max_pending_bytes` | `integer` | supported |
+| `sync.pipelines[].source<http>.params.max_pending_requests` | `integer` | supported |
+| `sync.pipelines[].source<http>.params.namespace` | `string` | supported |
 
 <a id="fields-sync-sources-kafka"></a>
 

@@ -1723,6 +1723,7 @@ pub(crate) fn samples() -> Vec<(String, String, Read)> {
     webrtc(&mut out);
     bittorrent(&mut out);
     bt_stream(&mut out);
+    sync_ingest(&mut out);
     media(&mut out);
     media_handlers(&mut out);
     media_pages(&mut out);
@@ -1876,6 +1877,40 @@ fn vod(out: &mut Vec<(String, String, Read)>) {
             f("timeout", q("1s"), q("2s")),
             // I147: with auth, and a library with a secret.
             fx("encrypt", "false", "true", &[("auth", r#""p""#)]),
+        ],
+    );
+}
+
+/// `sync_ingest` (I178).
+fn sync_ingest(out: &mut Vec<(String, String, Read)>) {
+    let w = |m: &str| {
+        format!(
+            r#"{{"listeners": [{{"name": "web", "address": ":8080"}}], "routes": [{{"handler": {{"module": "sync_ingest", "params": {m}}}}}]}}"#
+        )
+    };
+    out.push((
+        "routes[].handler<sync_ingest>".into(),
+        w(r#"{"pipeline": "p"}"#),
+        Read::Differs(
+            r#"{"listeners": [{"name": "web", "address": ":8080"}], "routes": [{"handler": {"module": "respond"}}]}"#
+                .into(),
+        ),
+    ));
+    out.push((
+        "routes[].handler<sync_ingest>.params".into(),
+        w(r#"{"pipeline": "p"}"#),
+        Read::Differs(w(r#"{"pipeline": "q"}"#)),
+    ));
+    emit(
+        out,
+        "routes[].handler<sync_ingest>.params",
+        &w,
+        &[("pipeline", q("p"))],
+        vec![
+            f("pipeline", q("a"), q("b")),
+            f("timeout", q("1s"), q("2s")),
+            f("max_body_bytes", "1", "2"),
+            f("retry_after", q("1s"), q("2s")),
         ],
     );
 }
@@ -2662,6 +2697,65 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
                 f("max_request_bytes", "1", "2"),
             ],
         );
+        // I178: the sink http.
+        let http = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "http", "params": {{"url": "http://a/i"{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<http>"),
+            http(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<http>.params"),
+            http(""),
+            Read::Differs(http(r#", "method": "PUT""#)),
+        ));
+        let hp = |m: &str| in_sink(&format!(r#"{{"module": "http", "params": {m}}}"#));
+        emit(
+            out,
+            &format!("{path}.sink<http>.params"),
+            &hp,
+            &[("url", q("http://a/i"))],
+            vec![
+                f("url", q("http://a/i"), q("https://b/j")),
+                f("method", q("POST"), q("PUT")),
+                f("format", q("ndjson"), q("json")),
+                f("form", q("plain"), q("record")),
+                f("codec", r#"{"module": "line"}"#, r#"{"module": "json"}"#),
+                fx(
+                    "content_type",
+                    q("text/a"),
+                    q("text/b"),
+                    &[("codec", r#"{"module": "line"}"#)],
+                ),
+                f("headers", r#"{"X-A": "1"}"#, r#"{"X-A": "2"}"#),
+                fx("username", q("a"), q("b"), &[("password_env", "\"P\"")]),
+                fx("password_env", q("A"), q("B"), &[("username", "\"u\"")]),
+                f("bearer_token_env", q("A"), q("B")),
+                f("idempotency_header", q("X-A"), q("X-B")),
+                f("ca_file", q("a.pem"), q("b.pem")),
+                fx(
+                    "cert_file",
+                    q("a.pem"),
+                    q("b.pem"),
+                    &[("key_file", "\"k\"")],
+                ),
+                fx(
+                    "key_file",
+                    q("a.key"),
+                    q("b.key"),
+                    &[("cert_file", "\"c\"")],
+                ),
+                f("server_name", q("a"), q("b")),
+                f("timeout", q("1s"), q("2s")),
+                f("max_request_bytes", "1", "2"),
+            ],
+        );
+        let hc = |m: &str| http(&format!(r#", "codec": {m}"#));
+        codecs(out, &format!("{path}.sink<http>.params"), &hc);
         // I190, I190b: the sink mongo.
         let mongo = |params: &str| {
             in_sink(&format!(
@@ -3058,6 +3152,40 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             f("chunk_documents", "1", "2"),
         ],
     );
+    // I178: the source http.
+    let http = |params: &str| sw(&format!(r#"{{"module": "http", "params": {{{params}}}}}"#));
+    out.push((
+        "sync.pipelines[].source<http>".into(),
+        http(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<http>.params".into(),
+        http(""),
+        Read::Differs(http(r#""namespace": "b""#)),
+    ));
+    let hp = |m: &str| sw(&format!(r#"{{"module": "http", "params": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<http>.params",
+        &hp,
+        &[],
+        vec![
+            f("codec", r#"{"module": "line"}"#, r#"{"module": "json"}"#),
+            fx(
+                "framing",
+                q("lines"),
+                q("body"),
+                &[("codec", r#"{"module": "line"}"#)],
+            ),
+            f("form", q("plain"), q("record")),
+            f("namespace", q("a"), q("b")),
+            f("max_pending_requests", "1", "2"),
+            f("max_pending_bytes", "1", "2"),
+        ],
+    );
+    let hc = |m: &str| http(&format!(r#""codec": {m}"#));
+    codecs(out, "sync.pipelines[].source<http>.params", &hc);
     // I177: the source clickhouse.
     let ch = |params: &str| {
         sw(&format!(

@@ -170,3 +170,9 @@
 | 193 | 2026-11-30 | akit，I206b，NTLM | 提供 NTLMv2（`auth.method ntlm`），基于 akio 的 MD4（A331），没有 MIC 和签名，文档注明较弱；只对着 MS-NLMP 的向量和替身 TDS 服务器测试：Linux 上的 SQL Server 不接受 AD 登录的 NTLM | 只有 Kerberos |
 | 194 | 2026-11-30 | akit，I206b，Entra ID | 只用安全令牌方式（服务主体的密钥或带 `x5t` 的 RS256 证书断言、经 IMDS 或 App Service 的托管标识、每次连接时从变量或文件读取的令牌），经连接器引擎上的 akio HTTP 客户端获取，令牌保留到结束前五分钟；对着替身令牌端点测试，未对着 Azure（互通未验证） | ADAL 流程（FEDAUTHINFO） |
 | 195 | 2026-11-30 | akit，I206b，引擎 | `conn::wire_config` 接收连接器的 `Net`，Entra 的 HTTP 客户端和 KDC 的拨号使用它；源和目标在配置之前创建它 | 各自一个引擎 |
+| 196 | 2026-11-30 | akit，I178，放在哪里 | 一个 crate `akit-sync-http` 包含源、目标和处理器 `sync_ingest`（其 `MODULES` 在 akit 的 `STANDARD` 和 `akit build` 的中）；处理器通过其流水线名的槽找到源，槽在路由编译时取得、在源运行期间填入，因此请求不取全局锁 | fit 的两个包和每个请求在进程注册表中查找 |
+| 197 | 2026-11-30 | akit，I178，持有的请求 | 处理器把请求置于 akio 的 `Detached::deadline`（ADR-195）之下分离出去：源的应答取走它并从流水线的线程应答，超过 `timeout` 时 akio-http 的定时器以 503 应答；`Intake::offer` 拒绝时交还应答，立即应答 | fit 的 `AfterFunc` 定时器、为它排序的互斥锁和保留的图 |
+| 198 | 2026-11-30 | akit，I178，请求体 | 请求体随到随读进以 `max_body_bytes` 为界的缓冲区，akio 的 `limit_body` 也设为它（声明的长度超过时立即以 fit 的 JSON 413 应答）；没有编解码器时，先扫描出请求体中各 JSON 值的范围，再由 `json` 编解码器逐个解析，错误用 akit 的措辞（`value N: ...`、`value N, element M: ...`） | Go 的 `json.Decoder` 的消息 |
+| 199 | 2026-11-30 | akit，I178，幂等键 | 与 fit 字节相同，不含检查点的 lineage（akit 的检查点还没有；fit 的键在没有时相同），对照 fit 的 `IdempotencyKey` 给出的键检查；保留 `Idempotency-Key`，它是标准的名字而不是 fit 的名字（决策 037 在 I171 中没有要改名的）；配置的头按 Go 的规范形式发送 | 现在就有 akit 自己的 lineage |
+| 200 | 2026-11-30 | akit，I178，参数 | akit-config 拒绝它能看到的（URL、头的名字和值、认证字段的配对、没有编解码器的 `content_type` 和 `framing`、上限）；目标加载时读取变量（未设置、为空或含换行的拒绝）和 TLS 文件，与 I177 相同；测试通过 `with_env` 读取密钥 | 全部检查放在加载时 |
+| 201 | 2026-11-30 | akit，I178，测试 | fit 的测试移植后每个等待都等条件（目标的 `Ctx` 也能打开的闸门、槽的条件变量、替身的请求、通道）而不是 sleep；`TestIdempotencyKeyAfterReset` 未移植（akit 没有 lineage 和 `ResetCheckpoint`）；workers 测试中有 `sync_ingest` 的用例（GET 立即得到 405） | fit 把该处理器列为在别处覆盖 |

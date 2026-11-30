@@ -3549,6 +3549,8 @@ fn akit_config_lists_match_the_inventory() {
         "sync/mssql.rs",
         // I177: the clickhouse sink and source.
         "sync/clickhouse.rs",
+        // I178: the http source and sink, and the sync_ingest handler.
+        "sync/http.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3564,7 +3566,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 305] = [
+    let objects: [(&str, &str, Option<&str>); 327] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -3982,6 +3984,12 @@ fn akit_config_lists_match_the_inventory() {
             "BT_STREAM_FIELDS",
             None,
         ),
+        // I178: sync_ingest (crate::sync::http).
+        (
+            "routes[].handler<sync_ingest>.params",
+            "SYNC_INGEST_FIELDS",
+            None,
+        ),
         ("streaming", "STREAMING_FIELDS", Some("STREAMING_FIT_ONLY")),
         (
             "streaming.channels[]",
@@ -4277,6 +4285,112 @@ fn akit_config_lists_match_the_inventory() {
         ),
         (
             "sync.pipelines[].dead_letter.sink<kafka>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        // I178: the http source and sink (crate::sync::http).
+        (
+            "sync.pipelines[].source<http>.params",
+            "SYNC_HTTP_SOURCE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<http>.params",
+            "SYNC_HTTP_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<http>.params",
+            "SYNC_HTTP_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<http>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<http>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<http>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<http>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<http>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<http>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<http>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<http>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<http>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<http>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<http>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<http>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<http>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<http>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<http>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<http>.params.codec<raw>.params",
             "SYNC_RAW_CODEC_FIELDS",
             None,
         ),
@@ -4585,6 +4699,7 @@ fn akit_config_lists_match_the_inventory() {
         "media_pages",
         "vod",
         "media_tokens",
+        "sync_ingest",
     ] {
         assert!(handlers.insert(h.to_owned()), "FIT_HANDLERS lists {h}");
     }
@@ -4622,6 +4737,8 @@ fn akit_config_lists_match_the_inventory() {
         "media_tokens",
         // I155.
         "bt_stream",
+        // I178.
+        "sync_ingest",
     ] {
         read.insert(format!("routes[].handler<{h}>"));
         read.insert(format!("routes[].handler<{h}>.params"));
@@ -4647,6 +4764,7 @@ fn akit_config_lists_match_the_inventory() {
                 "kafka",
                 "mssql",
                 "clickhouse",
+                "http",
             ][..],
         ),
         (
@@ -4663,6 +4781,7 @@ fn akit_config_lists_match_the_inventory() {
                 "kafka",
                 "mssql",
                 "clickhouse",
+                "http",
             ][..],
         ),
         (
@@ -4700,6 +4819,22 @@ fn akit_config_lists_match_the_inventory() {
         ),
         (
             "sync.pipelines[].dead_letter.sink<kafka>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        // I178: an http source's or sink's codec.
+        (
+            "sync.pipelines[].source<http>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<http>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<http>.params.codec",
             "FIT_SYNC_CODECS",
             &["line", "json", "csv", "wasm", "raw"][..],
         ),
@@ -4879,7 +5014,7 @@ fn inventory_paths_for_akit_config_paths() {
 fn findings_from_akit_config_errors() {
     let errs = akit_config::from_json(
         r#"{"listeners": [{"name": "w", "address": ":1", "mptcp": true}],
-            "routes": [{"handler": {"module": "sync_ingest"}}], "engine": {"loop_wait": "1ms"}}"#,
+            "routes": [{"handler": {"module": "websockify"}}], "engine": {"loop_wait": "1ms"}}"#,
         None,
     )
     .unwrap_err();
@@ -4890,7 +5025,7 @@ fn findings_from_akit_config_errors() {
         .collect();
     let want: BTreeSet<String> = [
         "listeners[0].mptcp",
-        "routes[0].handler<sync_ingest>",
+        "routes[0].handler<websockify>",
         "engine.loop_wait",
     ]
     .iter()

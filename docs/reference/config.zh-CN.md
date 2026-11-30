@@ -16,7 +16,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **2165** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 306 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **2283** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 328 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -4315,6 +4315,101 @@ sync {
 | `username` | 字符串 |  |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<http>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params -->
+<a id="cfg-sync-pipelines-source-http-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-http-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `codec` | [对象](#cfg-sync-pipelines-source-http-params-codec) |  |  |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+| `framing` | 字符串：`lines`、`body` | `"lines"` |  |
+| `max_pending_bytes` | 整数，≥ 0 | `67108864` |  |
+| `max_pending_requests` | 整数，0 到 1000000 | `1024` |  |
+| `namespace` | 字符串 | `"http"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<http>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params.codec -->
+<a id="cfg-sync-pipelines-source-http-params-codec"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-http-params-codec)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`canal_json`、`csv`、`debezium`、`json`、`line`、`raw`、`ticdc_simple`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<http>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-source-http-params-codec-line-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-http-params-codec-line-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"line"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<http>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-source-http-params-codec-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-http-params-codec-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<http>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-source-http-params-codec-csv-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-http-params-codec-csv-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | 字符串的列表 |  |  |
+| `comma` | 字符串 | `","` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<http>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-source-http-params-codec-raw-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-http-params-codec-raw-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<http>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-source-http-params-codec-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-http-params-codec-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
+| `timeout` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].transforms[]`
 
 <!-- BEGIN GENERATED: sync.pipelines[].transforms[] -->
@@ -4948,6 +5043,112 @@ sync {
 | `version_field` | 字符串 |  |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<http>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-http-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `url` | 字符串 | 必填 |  |
+| `bearer_token_env` | 字符串 |  |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `codec` | [对象](#cfg-sync-pipelines-sinks-sink-http-params-codec) |  |  |
+| `content_type` | 字符串 |  |  |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+| `format` | 字符串：`ndjson`、`json` | `"ndjson"` |  |
+| `headers` | 值为字符串的映射 |  |  |
+| `idempotency_header` | 字符串 | `"Idempotency-Key"` |  |
+| `key_file` | 字符串 |  |  |
+| `max_request_bytes` | 整数，≥ 0 | `8388608` |  |
+| `method` | 字符串：`POST`、`PUT` | `"POST"` |  |
+| `password_env` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `timeout` | 时长 | `"30s"` |  |
+| `username` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<http>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params.codec -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params-codec"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-http-params-codec)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`canal_json`、`csv`、`debezium`、`json`、`line`、`raw`、`ticdc_simple`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<http>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params-codec-line-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-http-params-codec-line-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"line"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<http>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params-codec-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-http-params-codec-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<http>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params-codec-csv-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-http-params-codec-csv-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | 字符串的列表 |  |  |
+| `comma` | 字符串 | `","` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<http>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params-codec-raw-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-http-params-codec-raw-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params-codec-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-http-params-codec-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
+| `timeout` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].batch`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].batch -->
@@ -5422,6 +5623,112 @@ sync {
 | `version_field` | 字符串 |  |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].dead_letter.sink<http>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-http-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `url` | 字符串 | 必填 |  |
+| `bearer_token_env` | 字符串 |  |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `codec` | [对象](#cfg-sync-pipelines-dead-letter-sink-http-params-codec) |  |  |
+| `content_type` | 字符串 |  |  |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+| `format` | 字符串：`ndjson`、`json` | `"ndjson"` |  |
+| `headers` | 值为字符串的映射 |  |  |
+| `idempotency_header` | 字符串 | `"Idempotency-Key"` |  |
+| `key_file` | 字符串 |  |  |
+| `max_request_bytes` | 整数，≥ 0 | `8388608` |  |
+| `method` | 字符串：`POST`、`PUT` | `"POST"` |  |
+| `password_env` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `timeout` | 时长 | `"30s"` |  |
+| `username` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<http>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params.codec -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params-codec"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-http-params-codec)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`canal_json`、`csv`、`debezium`、`json`、`line`、`raw`、`ticdc_simple`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<http>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params-codec-line-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-http-params-codec-line-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"line"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<http>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params-codec-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-http-params-codec-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<http>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params-codec-csv-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-http-params-codec-csv-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | 字符串的列表 |  |  |
+| `comma` | 字符串 | `","` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<http>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params-codec-raw-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-http-params-codec-raw-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params-codec-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-http-params-codec-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
+| `timeout` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].dead_letter.batch`
 
 <!-- BEGIN GENERATED: sync.pipelines[].dead_letter.batch -->
@@ -5499,7 +5806,7 @@ sync {
 | `static` | 已支持：[参数](#cfg-routes-handler-static-params) |
 | `stream_whep` | 已支持：[参数](#cfg-routes-handler-stream-whep-params) |
 | `stream_whip` | 已支持：[参数](#cfg-routes-handler-stream-whip-params) |
-| `sync_ingest` | **尚不支持**：按名称拒绝 |
+| `sync_ingest` | 已支持：[参数](#cfg-routes-handler-sync-ingest-params) |
 | `vod` | 已支持：[参数](#cfg-routes-handler-vod-params) |
 | `webrtc_proxy` | 已支持：[参数](#cfg-routes-handler-webrtc-proxy-params) |
 | `websockify` | **尚不支持**：按名称拒绝 |
@@ -5738,6 +6045,34 @@ route tracker { match { path /tracker/* }; handler bt_tracker }
 ```
 
 <a id="cfg-routes-handler-bt-tracker-params"></a>
+
+### `sync_ingest`
+
+把发到其路由的请求体交给它指定的[同步](#同步)管道的 `http` 源（I178）：JSON（一个对象、一个对象数组，或多个，
+即 NDJSON），或源的 `codec` 的格式，变成记录；只有管道的每个 sink 都确认了这些记录，请求才以 200 和
+`{"records": n}` 应答。管道未运行、源的待处理请求或字节已满、或等待超过 `timeout` 时，以 503 和
+`Retry-After` 应答，因此一个反复重发直到得到 200 的客户端不会丢失任何东西；超过 `max_body_bytes` 时 413，
+源不读的 `Content-Type` 时 415，读不了的请求体时 400（其中什么都不写入），`POST` 以外的方法时 405。请求体
+随到随读，不占住 I/O 线程；路由的中间件（认证、上限）与其他处理器一样适用。
+
+```fit
+listener web :8080
+
+route ingest { match { path /ingest }; handler sync_ingest { pipeline events; timeout 10s } }
+```
+
+<!-- BEGIN GENERATED: routes[].handler<sync_ingest>.params -->
+<a id="cfg-routes-handler-sync-ingest-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-routes-handler-sync-ingest-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `pipeline` | 字符串 | 必填 |  |
+| `max_body_bytes` | 整数，0 到 1073741824 | `8388608` |  |
+| `retry_after` | 时长 | `"1s"` |  |
+| `timeout` | 时长 | `"30s"` |  |
+<!-- END GENERATED -->
 
 ### `fastcgi`
 
@@ -6678,7 +7013,6 @@ route {
 
 ## akit 尚不读取的部分
 
-fit 配置的以下部分被整体按名称拒绝为“尚不支持”：`pprof`，以及 fit 的处理器 `bt_stream`、`sync_ingest`
-和 `websockify`。在 akit 读取的部分中，fit 的同步连接器和转换（`generate`、`memory` 和 `stdout` 之外）
+fit 配置的以下部分被整体按名称拒绝为“尚不支持”：`pprof`，以及 fit 的处理器 `websockify`。在 akit 读取的部分中，fit 的同步连接器和转换（`generate`、`memory` 和 `stdout` 之外）
 按名称拒绝，上面表格里标为 **尚不支持** 的字段也同样被拒绝。[路线图](../roadmap.zh-CN.md)说明各部分何时到来，[兼容性页面](../compatibility.zh-CN.md)
 列出每个字段。
