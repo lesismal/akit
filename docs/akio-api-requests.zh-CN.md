@@ -2958,9 +2958,9 @@ akio 的 main，akio 的 ADR-202：`akio_crypto::hash::Md4`，形状与 `Md5` �
 `expect_continue_timeout`，因此 FE 的 `307` 先于请求体到来，请求体只发送一次，发往 BE（替身 FE 的测试断言它收不到
 请求体）；下文的临时方案已移除。
 
-**状态。** 自 `915182c5` 起已在 akio 的 main（akio 的 ADR-209），尚未固定：`ClientOptions::expect_continue_timeout` 和 `ClientRequest::expect_continue_timeout(d)`；请求体整体给出且带 `Expect: 100-continue` 的请求先发请求头，暂扣请求体直到收到 `100 Continue` 或等待结束；若先收到最终应答（如 `307`），请求以它结束，请求体不发送，连接关闭，因此被重定向的导入只发送一次请求体。流式请求体和 `H2Client` 不等待。akio 的服务端现在对根据请求头直接作答的流式处理函数不发送 `100`。由 akit 为 I209（Doris 和 StarRocks 的 Stream Load）提出（2026-11-30）。固定之前的临时方案：`akit-sync-doris`
-发送 FE 要求的 `Expect: 100-continue`，并立即发送请求体；按这种方式，互通测试对 Doris 2.1.10 和 StarRocks 3.4.8
-通过。
+**状态（固定之前）。** 自 `915182c5` 起已在 akio 的 main（akio 的 ADR-209）：`ClientOptions::expect_continue_timeout` 和 `ClientRequest::expect_continue_timeout(d)`；请求体整体给出且带 `Expect: 100-continue` 的请求先发请求头，暂扣请求体直到收到 `100 Continue` 或等待结束；若先收到最终应答（如 `307`），请求以它结束，请求体不发送，连接关闭，因此被重定向的导入只发送一次请求体。流式请求体和 `H2Client` 不等待。akio 的服务端现在对根据请求头直接作答的流式处理函数不发送 `100`。由 akit 为 I209（Doris 和 StarRocks 的 Stream Load）提出（2026-11-30）。临时方案随固定一并移除：此前 `akit-sync-doris` 发送 FE 要求的 `Expect: 100-continue`，并立即发送请求体，因此经 FE 的
+导入会把请求体发送两次。akio 的重定向策略仍会在重定向到其他源时丢弃 `Authorization`（无法关闭），因此目标仍自己
+带凭据跟随 FE 的 `307`；临时方案只是请求体的两次发送。
 
 **问题。** Stream Load 先发到 FE，FE 不读请求体就以 `307` 应答一个 BE 的地址；客户端再把请求发给 BE。带
 `Expect: 100-continue` 时，客户端只先发请求头，收到 `100 Continue` 之后才发请求体，于是一次最多

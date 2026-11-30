@@ -3693,9 +3693,11 @@ which `h1_expect_100_continue` checks): `akit-sync-doris` sets a 1 s `expect_con
 a frontend's `307` comes before the body and the body goes once, to the backend (a stand-in
 frontend's test asserts it receives none); the stopgap below is gone.
 
-**Status.** On akio's main since `915182c5` (akio's ADR-209), not pinned yet: `ClientOptions::expect_continue_timeout` and `ClientRequest::expect_continue_timeout(d)`; a request with a body given whole and `Expect: 100-continue` sends its head, holds the body until `100 Continue` or the wait's end, and a final answer first (a `307`) ends it with the body unsent and the connection closed, so a redirected load sends its body once. Streamed bodies and `H2Client` do not wait. akio's server now sends no `100` for a streaming handler that answers from the head. Requested by akit (2026-11-30) for I209 (Doris and StarRocks's Stream Load). Stopgap until pinned:
-`akit-sync-doris` sends `Expect: 100-continue`, which the frontends require, with the body at
-once; the interop tests pass against Doris 2.1.10 and StarRocks 3.4.8 that way.
+**Status (before the pin).** On akio's main since `915182c5` (akio's ADR-209): `ClientOptions::expect_continue_timeout` and `ClientRequest::expect_continue_timeout(d)`; a request with a body given whole and `Expect: 100-continue` sends its head, holds the body until `100 Continue` or the wait's end, and a final answer first (a `307`) ends it with the body unsent and the connection closed, so a redirected load sends its body once. Streamed bodies and `H2Client` do not wait. akio's server now sends no `100` for a streaming handler that answers from the head. Requested by akit (2026-11-30) for I209 (Doris and StarRocks's Stream Load). The stopgap, removed
+with the pin: `akit-sync-doris` sent `Expect: 100-continue`, which the frontends require, with the
+body at once, so a load through a frontend sent its body twice. akio's redirect policy still drops
+`Authorization` on a redirect to another origin (no opt-out), so the sink keeps following the
+frontend's `307` itself, with the credentials; only the body's double send was the stopgap.
 
 **Problem.** A Stream Load goes to a frontend, which answers `307` with a backend's address
 without reading the body; the client then sends it again to the backend. With `Expect:

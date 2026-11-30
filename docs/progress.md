@@ -28,6 +28,21 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: the doris sink on akio's A332
+
+- With akio pinned past A332 (`915182c5`, ADR-209; pinned since `6c62a356`, now `472d0f67`),
+  `akit-sync-doris`'s client sets a 1 s `expect_continue_timeout` (fit's and fib's): a Stream
+  Load sends its head with `Expect: 100-continue` and holds the body, so a frontend's `307` comes
+  first and the body goes once, to the backend. The stopgap (the body sent with the head, twice
+  through a frontend) is gone.
+- The sink still follows the frontend's redirect itself (with the credentials, never from https to
+  http, the user Doris puts in `Location` dropped): akio's `RedirectPolicy` drops `Authorization`
+  on a redirect to another origin, with no opt-out.
+- Tests: the stand-in frontend answers its `307` on the head alone and counts the body bytes it is
+  sent; `expect_continue` asserts it gets none and the backend the body once, held behind the head,
+  with a backend that answers `100 Continue` and one that never does (the body after the 1 s
+  wait). A332's row and section in the akio API requests updated.
+
 ### 2026-11-30: I183, MySQL and TiDB as a sink
 
 - As fit's I176: the sink `mysql` (`akit_sync_mysql::sink`, params in akit-config's

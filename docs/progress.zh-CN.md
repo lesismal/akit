@@ -27,6 +27,18 @@
 
 ## 日志
 
+### 2026-11-30：doris 目标使用 akio 的 A332
+
+- akio 固定到包含 A332 的版本之后（`915182c5`，ADR-209；自 `6c62a356` 起固定，现为 `472d0f67`），
+  `akit-sync-doris` 的客户端设置 1 秒的 `expect_continue_timeout`（同 fit 和 fib）：Stream Load 带
+  `Expect: 100-continue` 先发请求头并暂扣请求体，因此 FE 的 `307` 先到，请求体只发送一次，发往 BE。临时方案（请求体
+  随请求头发送，经 FE 时发送两次）已移除。
+- 目标仍自己跟随 FE 的重定向（带凭据，绝不从 https 到 http，去掉 Doris 放在 `Location` 中的用户）：akio 的
+  `RedirectPolicy` 在重定向到其他源时丢弃 `Authorization`，且无法关闭。
+- 测试：替身 FE 只凭请求头应答 `307`，并统计收到的请求体字节；`expect_continue` 断言它一个字节也收不到，BE 只收到一次
+  请求体，且在请求头之后暂扣发送，分别对应答 `100 Continue` 的 BE 和从不应答的 BE（1 秒等待之后发送请求体）。akio API
+  请求中 A332 的表格行和章节已更新。
+
 ### 2026-11-30：I183，MySQL 和 TiDB 作为目标
 
 - 同 fit 的 I176：目标 `mysql`（`akit_sync_mysql::sink`，参数在 akit-config 的 `sync/mysql.rs`：连接参数（带
