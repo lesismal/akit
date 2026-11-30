@@ -3571,6 +3571,7 @@ fit's do. fit's decisions pending review in each section bind as they stand.
   kill.
 - **Touches**: `akit-sync-postgres`, `akit-config`, `tests/compat`, `docs/reference`.
 - **fit**: `sync/postgres/sink`; I180.
+- **Status**: done (2026-11-30); see the progress log. `checkpoint: sink` waits for I198's hook.
 
 ### The message systems' network (I191 to I205)
 

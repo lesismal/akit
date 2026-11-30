@@ -403,12 +403,12 @@
       "zh": "Windows 登录，用 Kerberos（在 SPNEGO 中，检查服务器的 AP-REP；只用 AES，经 TCP 连 KDC）或 NTLMv2（较弱：服务器不被认证，交换可被离线猜测），以及用访问令牌的 Entra ID（服务主体的密钥或证书、托管标识，或来自变量或文件的令牌）（I206b）。Kerberos 已对着 MIT KDC 和 Linux 上的 SQL Server 2022 测试，后者接受票据，然后因没有 Active Directory 拒绝登录；NTLM 对着 MS-NLMP 的向量和替身服务器测试；Entra ID 对着替身令牌端点测试，未对着 Azure。"
     },
     "sync.pipelines[].sinks[].sink<mssql>.params.checkpoint": {
-      "en": "`sink` creates and reads the table, but akit-sync has no hook yet for a sink's checkpoint (fit's): until I198 the checkpoint file is the one a restart starts from.",
-      "zh": "`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。"
+      "en": "`sink` is read but not in force yet: akit-sync has no hook for a sink's checkpoint (fit's), so nothing calls the sink to make or read its table, and until I198 a restart starts from the checkpoint file. Source transactions are still written whole.",
+      "zh": "`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。"
     },
     "sync.pipelines[].dead_letter.sink<mssql>.params.checkpoint": {
-      "en": "`sink` creates and reads the table, but akit-sync has no hook yet for a sink's checkpoint (fit's): until I198 the checkpoint file is the one a restart starts from.",
-      "zh": "`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。"
+      "en": "`sink` is read but not in force yet: akit-sync has no hook for a sink's checkpoint (fit's), so nothing calls the sink to make or read its table, and until I198 a restart starts from the checkpoint file. Source transactions are still written whole.",
+      "zh": "`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。"
     },
     "sync.pipelines[].sinks[].sink<mysql>.params.tls_rsa": {
       "en": "true is refused: akio-tls has no RSA key exchange, the only one MySQL 5.7's image offers beside DHE. Connect to 5.7 without tls, the password sent with server_public_key_file's key (I181, I183).",
@@ -471,16 +471,16 @@
       "zh": "akit 还没有 `embed` 变换（fit 的 I221）：向量来自源的行，或设置它们的变换（`fields` 的 `set`、WASM 插件）。"
     },
     "sync.pipelines[].sinks[].sink<postgres>.params.checkpoint": {
-      "en": "`sink` creates and reads the table, but akit-sync has no hook yet for a sink's checkpoint (fit's): until I198 the checkpoint file is the one a restart starts from.",
-      "zh": "`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。"
+      "en": "`sink` is read but not in force yet: akit-sync has no hook for a sink's checkpoint (fit's), so nothing calls the sink to make or read its table, and until I198 a restart starts from the checkpoint file. Source transactions are still written whole.",
+      "zh": "`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。"
     },
     "sync.pipelines[].sinks[].sink<postgres>.params.timeout": {
       "en": "Each wait for the server (connecting included) is bounded by it, and a batch sends no statement once it has passed since the write began; the batch is then rolled back and tried again, its connection kept when it can be.",
       "zh": "每次等待服务器（包括连接）都受它限制，写入开始后超过它，批次便不再发送语句；该批次随即回滚并重试，连接能保留时保留。"
     },
     "sync.pipelines[].dead_letter.sink<postgres>.params.checkpoint": {
-      "en": "`sink` creates and reads the table, but akit-sync has no hook yet for a sink's checkpoint (fit's): until I198 the checkpoint file is the one a restart starts from.",
-      "zh": "`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。"
+      "en": "`sink` is read but not in force yet: akit-sync has no hook for a sink's checkpoint (fit's), so nothing calls the sink to make or read its table, and until I198 a restart starts from the checkpoint file. Source transactions are still written whole.",
+      "zh": "`sink` 会被读取但尚未生效：akit-sync 尚无 sink 检查点的钩子（fit 有），因此没有调用让目标创建或读取其表，在 I198 之前重启依据的仍是检查点文件。源事务仍整体写入。"
     },
     "sync.pipelines[].dead_letter.sink<postgres>.params.timeout": {
       "en": "Each wait for the server (connecting included) is bounded by it, and a batch sends no statement once it has passed since the write began; the batch is then rolled back and tried again, its connection kept when it can be.",

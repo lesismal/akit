@@ -56,6 +56,48 @@ done and where the work differs from the plan.
   and 1,000 and a mixed load in both `transactions` modes; jobs at `max_parallel` 1, 4 and 8;
   deletes prepared against literals; memory and commits near the 256 MiB bound.
 
+### 2026-11-30: I187, PostgreSQL as a sink
+
+- As fit's I180: the sink `postgres` (`akit_sync_postgres::sink`, params in akit-config's
+  `sync/postgres.rs`: the connection's (`PostgresConn`, shared with the source), `timeout`,
+  `table` (`{namespace}`), `key_columns`, `transactions` (`batch` or `source`), `checkpoint`,
+  `checkpoint_table`, `copy` (`auto`, `always`, `never`), `copy_min_rows`, `max_statement_rows`
+  (at most 65,535 parameters a statement), fit's defaults and checks). Upserts as `INSERT ... ON
+  CONFLICT (key) DO UPDATE` and deletes by key, batched per table; runs of inserts large enough
+  (`copy_min_rows`) by `COPY` into a temporary table and a merge; the source's transactions written
+  whole when asked; record errors failing alone, found by a savepoint per record; parallel writes
+  for jobs. Values go as text, the server typing them by the column:
+
+  | Record value | Written as |
+  | --- | --- |
+  | null | `NULL` |
+  | bool | `t`, `f` |
+  | int, uint | decimal text (a uint past `bigint` fails in a `bigint` column, fits a `numeric` one) |
+  | float | decimal text; `NaN`, `Infinity`, `-Infinity` |
+  | decimal | its text |
+  | string | as it is; a NUL fails the record |
+  | bytes | `bytea` hex, `\x0102`, in statements and `COPY` alike |
+  | time | `YYYY-MM-DD HH:MM:SS[.ffffff]` with its offset: a `timestamptz` column takes the instant, a `timestamp` one the wall clock |
+  | date | `YYYY-MM-DD` |
+  | json | its text |
+  | array | an array literal (`{"a","0"}`), nested arrays nested, maps inside as JSON, bytes as hex |
+  | map | a JSON object, for `json` and `jsonb`; a NaN or a NUL fails the record |
+
+- Differences from fit: decisions 267 to 273 (connections tied to their run, `timeout` over a
+  batch, akit's server-side names, a NUL in a name, `checkpoint: sink` until I198).
+- Tests: fit's `sink_test.go`, `edges_test.go` and `checkpoint_test.go` ported against an
+  in-process fake server (18 tests: keys, record and server errors, the pool, `COPY`, source
+  transactions, a pipeline killed at every crash point in both `transactions` modes, the 65,535
+  parameters, the batch's timeout); `tests/interop_sink.rs`: every value type inserted and copied,
+  fit's mixed load through twelve kills in each mode checked by checksum, PostgreSQL to PostgreSQL
+  through the real source under kills, and MySQL to PostgreSQL from each MySQL and MariaDB server,
+  against PostgreSQL 13 to 17 on the benchmark host. The gate takes fit's
+  `sync-mysql-to-postgres`.
+- For a benchmark task (rule 30): upserts and deletes a second at `max_statement_rows` 100 and
+  1,000 against fit's sink on PostgreSQL 16, with and without TLS; statements against `COPY` to
+  place `copy_min_rows`; `batch` against `source` transactions; a job's writers at `max_parallel`
+  1, 4 and 16; named prepared statements reused by shape against the unnamed one prepared each time.
+
 ### 2026-11-30: I186, the PostgreSQL snapshot
 
 - As fit's I179, in `akit_sync_postgres::source::snapshot`: `snapshot` `initial` (the default) or

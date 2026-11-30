@@ -241,3 +241,10 @@
 | 264 | 2026-11-30 | akit，I183，`checkpoint: sink` | `checkpoint: sink`（fit 的 I191）创建并读取表，每次提交写入检查点行，但 akit-sync 还没有目标检查点的钩子：在 I198 之前重启从检查点文件开始（决定 183，mssql 的）；表的默认名称为 `_akit_sync_checkpoints`（决定 037） | 在 I198 之前拒绝 |
 | 265 | 2026-11-30 | akit，I183，保持的事务 | 跨批次保持打开的源事务（保存在内存中以便在新连接上重写）受 `max_transaction_bytes` 约束，在 MySQL 和 MariaDB 上默认 256 MiB（TiDB 的 16 MiB 同 fit），超过时分段提交并警告；fit 只在 TiDB 上约束它（规则 11）；`0` 仍表示“默认值”，同 fit | fit 在 MySQL 上无上限的事务 |
 | 266 | 2026-11-30 | akit，I183，连接与值 | 在运行的 `Ctx` 下建立的连接在该 `Ctx` 结束时重新拨号（客户端连接属于其拨号，决定 221），避免流水线重启后的一次重试；`DATETIME` 无法容纳其年份的时间或日期使其记录失败，fit 交给服务端；没有操作的记录作为此种错误失败 | fit 的做法 |
+| 267 | 2026-11-30 | akit，I187，位置 | 目标 `postgres` 与源同在 `akit-sync-postgres`（fit 决定 1 的另一选择），连接参数（`PostgresConn`）及其配置与源共用 | 如 fit 的包那样独立成 crate |
+| 268 | 2026-11-30 | akit，I187，连接 | 连接绑定于建立它时运行的 `Ctx`（决定 221），因此早先运行的连接被关闭而不复用；至多 64 个空闲 | fit 跨运行的池 |
+| 269 | 2026-11-30 | akit，I187，`timeout` | `timeout`（60 秒）约束每次等待和连接，写入开始后超过它批次便不再发送语句：批次回滚并整体失败，连接保留；fit 会中断连接 | fit 的做法 |
+| 270 | 2026-11-30 | akit，I187，名称 | 服务端名称为 akit 的：`akit_sync_copy_N` 表、保存点 `akit_sync`、`_akit_sync_checkpoints`、应用名 `akit-sync`（决定 037） | fit 的 `fit_*` |
+| 271 | 2026-11-30 | akit，I187，名称中的 NUL | 含 NUL 字节的表名或列名使其记录永久失败，因为语句无法携带它；fit 不检查 | 服务端的错误 |
+| 272 | 2026-11-30 | akit，I187 和 I183，`checkpoint: sink` | `checkpoint: sink` 会被读取，但在 I198 的钩子之前不生效：没有调用让目标创建或读取其表，重启从检查点文件开始；源事务仍整体写入（决定 183，mssql 的，表述一致） | 在 I198 之前拒绝 |
+| 273 | 2026-11-30 | akit，I187，互通 | 互通测试超出 fit（fit 的决定 10 未包括流水线）：在杀死下经真实源的 PostgreSQL 到 PostgreSQL，以及 MySQL 到 PostgreSQL，akit-sync-mysql 作为开发依赖 | 只测 fit 的目标 |

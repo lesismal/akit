@@ -46,6 +46,29 @@
 - 供基准任务（规则 30）：写入 MySQL 8.4 和 TiDB 每秒的行数，批量 100 和 1,000 的插入以及两种 `transactions` 模式下
   的混合负载；`max_parallel` 为 1、4 和 8 的作业；预处理与字面量的删除对比；接近 256 MiB 上限时的内存和提交。
 
+### 2026-11-30：I187，PostgreSQL 作为目标
+
+- 同 fit 的 I180：目标 `postgres`（`akit_sync_postgres::sink`，参数在 akit-config 的 `sync/postgres.rs`：连接参数
+  （`PostgresConn`，与源共用）、`timeout`、`table`（`{namespace}`）、`key_columns`、`transactions`（`batch` 或
+  `source`）、`checkpoint`、`checkpoint_table`、`copy`（`auto`、`always`、`never`）、`copy_min_rows`、
+  `max_statement_rows`（每条语句至多 65,535 个参数），fit 的默认值和检查）。插入更新为 `INSERT ... ON CONFLICT (key)
+  DO UPDATE`，按键删除，按表批量；足够大的插入（`copy_min_rows`）经 `COPY` 写入临时表再合并；需要时整体写入源的事务；
+  记录错误单独失败，由每条记录的保存点找出；作业的并行写入。值以文本发送，由服务端按列定类型，映射如英文版的表：
+  null 为 `NULL`；bool 为 `t`、`f`；整数为十进制文本（超出 `bigint` 的 uint 在 `bigint` 列中失败，可写入 `numeric`
+  列）；浮点为十进制文本及 `NaN`、`Infinity`、`-Infinity`；decimal 为其文本；字符串原样（含 NUL 则记录失败）；字节为
+  `bytea` 十六进制 `\x0102`；时间为带偏移的 `YYYY-MM-DD HH:MM:SS[.ffffff]`（`timestamptz` 列取瞬时，`timestamp` 列取
+  墙钟时间）；日期为 `YYYY-MM-DD`；json 为其文本；数组为数组字面量（`{"a","0"}`）；map 为 JSON 对象。
+- 与 fit 的不同：决定 267 至 273（连接绑定于其运行、作用于整个批次的 `timeout`、akit 的服务端名称、名称中的 NUL、
+  直到 I198 的 `checkpoint: sink`）。
+- 测试：移植 fit 的 `sink_test.go`、`edges_test.go` 和 `checkpoint_test.go`，针对进程内模拟服务器（18 个测试：键、
+  记录与服务端错误、池、`COPY`、源事务、两种 `transactions` 模式下在每个崩溃点被杀死的流水线、65,535 个参数、批次的
+  超时）；`tests/interop_sink.rs`：每种值类型的插入和复制，fit 的混合负载在每种模式下经十二次杀死并按校验和检查，
+  在杀死下经真实源的 PostgreSQL 到 PostgreSQL，以及来自每个 MySQL 和 MariaDB 服务端的 MySQL 到 PostgreSQL，在基准
+  主机上针对 PostgreSQL 13 至 17。门禁接受 fit 的 `sync-mysql-to-postgres`。
+- 供基准任务（规则 30）：在 PostgreSQL 16 上与 fit 的目标对比 `max_statement_rows` 为 100 和 1,000 时每秒的插入更新和
+  删除，带与不带 TLS；语句与 `COPY` 对比以确定 `copy_min_rows`；`batch` 与 `source` 事务对比；`max_parallel` 为 1、4
+  和 16 时作业的写入者；按形状复用的命名预处理语句与每次准备的匿名语句对比。
+
 ### 2026-11-30：I186，PostgreSQL 快照
 
 - 同 fit 的 I179，在 `akit_sync_postgres::source::snapshot` 中：`snapshot` 为 `initial`（默认）或 `never`（决定

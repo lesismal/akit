@@ -2920,6 +2920,7 @@ TLS 是基于流的 akio `BlockingTls`（A328，akio 的 ADR-201，自 `1174dbf2
   和 MySQL 到 PostgreSQL 的流水线在重放和杀死之后按校验和相等。
 - **涉及**：`akit-sync-postgres`、`akit-config`、`tests/compat`、`docs/reference`。
 - **fit**：`sync/postgres/sink`；I180。
+- **状态**：done（2026-11-30）；见进度日志。`checkpoint: sink` 等待 I198 的钩子。
 
 ### 消息系统的网络（I191 至 I205）
 
