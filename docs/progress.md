@@ -25,6 +25,15 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: open, `rollouts_with_gates` and ENOMEM on io_uring
+
+- To do, not started: `crates/akit/tests/cluster.rs`'s `rollouts_with_gates` failed with ENOMEM
+  at a listen on gpu51 under the full io_uring run (both `AKIO_TEST_BACKEND=uring` and
+  `AKIO_DEFAULT_BACKEND=uring`); alone it passed 3 of 3. Other cluster tests (`roles_and_audit`)
+  have done the same under that load. Likely the rings' locked memory as many engines start at
+  once, not the rollout's logic; to look at: the ring size each test engine asks for, and whether
+  a failed listen is reported with its cause. Seen while checking akio's A312 (`ddeac74c`).
+
 ### 2026-11-30: akit-sync, what the message systems' connectors need
 
 - `Source::acknowledged` (fit's `Acknowledger`): a source told each position every sink has

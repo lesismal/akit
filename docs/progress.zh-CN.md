@@ -24,6 +24,14 @@
 
 ## 日志
 
+### 2026-11-30：待办，io_uring 下 `rollouts_with_gates` 的 ENOMEM
+
+- 待办，尚未开始：`crates/akit/tests/cluster.rs` 的 `rollouts_with_gates` 在 gpu51 上完整的
+  io_uring 测试（同时设置 `AKIO_TEST_BACKEND=uring` 和 `AKIO_DEFAULT_BACKEND=uring`）中，listen
+  时报 ENOMEM；单独运行 3 次都通过。其他 cluster 测试（`roles_and_audit`）在同样负载下也出现过。
+  可能是许多引擎同时启动时环的锁定内存不足，而不是滚动发布的逻辑问题；待查：每个测试引擎请求的环大小，
+  以及 listen 失败时是否报告了原因。在检查 akio 的 A312（`ddeac74c`）时发现。
+
 ### 2026-11-30：akit-sync，消息系统连接器所需
 
 - `Source::acknowledged`（fit 的 `Acknowledger`）：检查点水位前进时、保存之前，告诉源每个 sink 都已确认到的位置；消息队列的源此时确认其投递（I202 到 I205）。默认什么都不做。
