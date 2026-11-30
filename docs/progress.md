@@ -28,6 +28,36 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: I181, MySQL and MariaDB as a source
+
+- As fit's I174: the source `mysql` (`akit_sync_mysql::source`, params in akit-config's
+  `sync/mysql.rs`: the connection's (`MysqlConn`, which I183's sink takes too: `address`,
+  `username`, `password_env`, `tls` and its files, `server_name`, `server_public_key_file`,
+  `timeout`; `tls_rsa` refused, decision 223), `server_id`, `tables` and `exclude` globs, `keys`,
+  `heartbeat`, `snapshot`, `batch_size`, `chunk_rows`, fit's defaults and checks). It connects as a
+  replica, checks `log_bin`, `binlog_format = ROW` and `binlog_row_image = FULL`, starts from the
+  checkpoint's GTID set or file and offset (MySQL's `COM_BINLOG_DUMP_GTID`, tagged GTIDs included;
+  MariaDB's `slave_connect_state`), else from the server's now, saved before the first record
+  (`save_start`, decision 232); the position `{"gtids", "file", "pos"}` on a transaction's last
+  record; column names from the table map or `information_schema`, forgotten at a DDL; an update
+  that changes its key as a delete and an insert; DDL as `ddl` records; a cut stream read again
+  where it was, the records already handed on passed over; heartbeats; lag in bytes
+  (`report_lag`) and a position emitted at the end of transactions with none of the pipeline's
+  records (`emit_position`).
+- `snapshot` takes `never` alone until I182 (decision 233); bounds on what `information_schema`
+  gives and what is kept of it (decision 235).
+- Tests: fit's `source_test.go`, `source_more_test.go`, `positions_test.go` and `cover_test.go`
+  (the binlog's parts) ported against an in-process fake and the real client against a loopback
+  fake server; `tests/interop_source.rs` (fit's `TestMySQLSourceStream`, with a purged binlog
+  asking for a new snapshot, and `TestMySQLSourceTest`) passes against MySQL 5.7, 8.0 and 8.4 and
+  MariaDB 10.11 and 11 on the benchmark host. fit's tests across kills, of the snapshot and of a
+  job come with I182 and I183. The workspace's suite on the benchmark host waits for its disk to
+  have room (rule 29): the crates this touches and those that depend on them ran there on both
+  backends.
+- For a benchmark task (rule 30): the source's records a second and the lag it keeps behind a busy
+  writer, by GTID and by position, on MySQL 8.4 and MariaDB 11; once I182 and I183 land, MySQL to
+  another store against Canal and Debezium.
+
 ### 2026-11-30: I210, Sync: Loki and OpenTelemetry logs as sinks
 
 - Interop on gpu51 (Docker, the images fit's `test/sync/obs.sh` pins: `grafana/loki:3.5.5`, its

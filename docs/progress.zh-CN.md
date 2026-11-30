@@ -27,6 +27,27 @@
 
 ## 日志
 
+### 2026-11-30：I181，MySQL 和 MariaDB 作为源
+
+- 同 fit 的 I174：源 `mysql`（`akit_sync_mysql::source`，参数在 akit-config 的 `sync/mysql.rs`：连接参数
+  （`MysqlConn`，I183 的目标也用它：`address`、`username`、`password_env`、`tls` 及其文件、`server_name`、
+  `server_public_key_file`、`timeout`；拒绝 `tls_rsa`，决定 223）、`server_id`、`tables` 和 `exclude` 通配、
+  `keys`、`heartbeat`、`snapshot`、`batch_size`、`chunk_rows`，fit 的默认值和检查）。以副本身份连接，检查
+  `log_bin`、`binlog_format = ROW` 和 `binlog_row_image = FULL`，从检查点的 GTID 集合或文件与偏移开始（MySQL 的
+  `COM_BINLOG_DUMP_GTID`，含带标签的 GTID；MariaDB 的 `slave_connect_state`），否则从服务端当前位置开始，并在第一条
+  记录之前保存（`save_start`，决定 232）；位置 `{"gtids", "file", "pos"}` 放在事务最后一条记录上；列名取自表映射
+  或 `information_schema`，遇 DDL 时遗忘；改变键的更新作为删除加插入；DDL 作为 `ddl` 记录；中断的流从原处重读，
+  跳过已交出的记录；心跳；以字节计的延迟（`report_lag`），以及在不含流水线记录的事务结束时发出的位置
+  （`emit_position`）。
+- 在 I182 之前 `snapshot` 只接受 `never`（决定 233）；对 `information_schema` 所给内容及所保存内容的上限（决定 235）。
+- 测试：移植 fit 的 `source_test.go`、`source_more_test.go`、`positions_test.go` 和 `cover_test.go`（binlog 的部分），
+  针对进程内模拟，以及真实客户端针对回环模拟服务器；`tests/interop_source.rs`（fit 的 `TestMySQLSourceStream`，带
+  被清除的 binlog 要求新快照，以及 `TestMySQLSourceTest`）在基准主机上针对 MySQL 5.7、8.0、8.4 和 MariaDB 10.11、
+  11 通过。fit 跨杀死、快照和作业的测试随 I182 和 I183 提供。基准主机上的整个工作区测试等其磁盘有空间（规则 29）
+  再运行：本次涉及的 crate 及依赖它们的 crate 已在那里以两种后端运行。
+- 供基准任务（规则 30）：源每秒的记录数以及在繁忙写入者之后保持的延迟，按 GTID 和按位置，在 MySQL 8.4 和
+  MariaDB 11 上；I182 和 I183 落地后，MySQL 到另一存储，与 Canal 和 Debezium 对比。
+
 ### 2026-11-30：I210，数据同步：Loki 和 OpenTelemetry 日志作为目标
 
 - 在 gpu51 上互通（Docker，使用 fit 的 `test/sync/obs.sh` 固定的镜像：`grafana/loki:3.5.5`，单进程配置、无认证；

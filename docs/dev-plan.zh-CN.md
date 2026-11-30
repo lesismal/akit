@@ -2851,6 +2851,7 @@ TLS 是基于流的 akio `BlockingTls`（A328，akio 的 ADR-201，自 `1174dbf2
   中途的 DDL，服务端重启和 binlog 清除（报错要求新快照）；在随机点杀死 akit 不丢失事务。
 - **涉及**：`akit-sync-mysql`、`akit-config`（`sync/mysql.rs`）、`akit`、`tests/compat`、`docs/reference`。
 - **fit**：`sync/mysql/source*.go`；I174。
+- **状态**：done（2026-11-30）；见进度日志。在 I182 之前 `snapshot` 只接受 `never`。
 
 ### I182 同步 VI e：MySQL 快照及其向 binlog 的交接
 

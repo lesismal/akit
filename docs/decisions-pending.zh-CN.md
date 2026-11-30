@@ -194,3 +194,10 @@
 | 217 | 2026-11-30 | akit，I210，重试 | 连接在目标内按 fibrest 的 `DoRetry` 重试（没有应答、408、429 和 5xx 时共五次，从 200 ms 翻倍到 30 s 或 `Retry-After` 的秒数），在写入者线程上用 `Ctx::sleep` 等待，所以停止会结束退避；之后是流水线的重试，与 fit I219 的决定 5 相同 | 只用流水线的重试 |
 | 218 | 2026-11-30 | akit，I210，请求体 | protobuf 用 `pb::message` 嵌套（fit 的 `AppendMessage`，长度超过一字节时把消息体后移），而不是 fit 的先算长度：字节相同，由黄金测试对照 fit 的 `appendProto` 和 `appendJSON` 检查，其字节由经 `go test -overlay` 加入 fit 包的测试打印；不实现一次写入的缓冲区池（fit 2026-11-11 的说明），留给基准任务；超过 4 GiB 的 snappy 请求体被拒绝，因为 akio-snappy 无法描述它；观察时间取每条记录生成时的时间 | 现在就实现 fit 的预算长度和池化暂存 |
 | 219 | 2026-11-30 | akit，I210，测试 | fit 的单元测试针对解码两种编码的替身接收方移植（std `TcpListener`，每个连接一个线程）；不移植 `TestProtoAsNested` 和 `TestCanceledDropsBuffers`（没有预算长度，没有池化缓冲区）；新增连接的 URL 轮换、凭证、`Retry-After`、请求中和退避中的停止、TLS、经注册表的流水线的测试；互通测试由 `AKIT_SYNC_LOKI_URL`、`AKIT_SYNC_OTLP_URL` 和 `AKIT_SYNC_OTLP_FILE` 控制，跨终止的文件测试经 `file` 源（`akit-sync-file` 为开发依赖）；与 fit 相同，Loki 和 Collector 的文件每 200 ms 查询一次直到期限 | 用进程内的 akio 服务器作替身 |
+| 231 | 2026-11-30 | akit，I181，位置 | 源 `mysql` 与其客户端和解码器同在 `akit-sync-mysql`，参数在 akit-config 的 `sync/mysql.rs`，连接参数（`MysqlConn`，带 `database`）与 I183 的目标共用 | 每个连接器一个 crate |
+| 232 | 2026-11-30 | akit，I181，起点 | 没有检查点时，在第一条记录之前保存服务端当前的位置（`save_start`），使在任何记录之前被杀死的安静运行从原处重新开始，而不是从更晚的“现在”（fit 只在快照前后保存起点） | fit 每次从现在开始 |
+| 233 | 2026-11-30 | akit，I181，快照 | 在 I182 之前 `snapshot` 只接受 `never`；`initial`（默认值）作为暂不支持被拒绝并写明 I182，快照中的检查点亦然；`batch_size` 和 `chunk_rows` 被读取和检查，在此之前不使用 | 不带已有的行就开始流 |
+| 234 | 2026-11-30 | akit，I181，延迟 | 无论运行是否报告延迟，每 10 秒查询以字节计的延迟（`SHOW BINARY LOGS`），因为 `Run` 不说明；被拒绝（没有 `REPLICATION CLIENT`）时不记日志 | fit 只在有延迟钩子时查询 |
+| 235 | 2026-11-30 | akit，I181，上限 | 对 `information_schema` 的查询至多读 100,000 行；保存的列和键在超过 4,096 张表时于事务开始处遗忘（规则 11） | fit 的无上限缓存 |
+| 236 | 2026-11-30 | akit，I181，DDL | DDL 指名的表由专门写的解析器找出，而不是 fit 的正则表达式；表映射钩子的错误（`information_schema`、`keys`）先于解码器的错误返回 | fit 的正则表达式 |
+| 237 | 2026-11-30 | akit，I181 和 I185，门禁 | 兼容性门禁把模块字段拒绝的值（`the "mysql" source's snapshot "initial"`）作为暂不支持报告在该字段上，`source<mysql>.params.snapshot`，字段本身仍为支持 | 把整个源报告为不支持 |

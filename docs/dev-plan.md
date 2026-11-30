@@ -3489,6 +3489,7 @@ fit's do. fit's decisions pending review in each section bind as they stand.
 - **Touches**: `akit-sync-mysql`, `akit-config` (`sync/mysql.rs`), `akit`, `tests/compat`,
   `docs/reference`.
 - **fit**: `sync/mysql/source*.go`; I174.
+- **Status**: done (2026-11-30); see the progress log. `snapshot` takes `never` alone until I182.
 
 ### I182 Sync VI e: the MySQL snapshot and its hand-over to the binlog
 
