@@ -28,6 +28,14 @@ done and where the work differs from the plan.
 
 ### 2026-11-30: I176, Sync VII: Elasticsearch and OpenSearch as a source
 
+- Interop on gpu51 (Docker, security on as fit's `test/sync/run.sh` starts them, epoll and
+  io_uring): against Elasticsearch 8.19.3 and OpenSearch 2.19.3 every interop test passes, the
+  sink's four (I175: convergence, a bad document, backpressure on a write pool of one, an API
+  key) and the source's three (snapshot, polls with a restart, a job's slices). Against
+  Elasticsearch 7.17.28 (with `xpack.security.authc.api_key.enabled`) and OpenSearch 1.3.20 the
+  sink's four and the source's job pass; the source's snapshot and polls are refused on OpenSearch
+  1.3, which has no point in time (2.4 or later is needed, as fit's source says). Nothing to fix.
+
 - fit's I169 in `akit-sync-elasticsearch` (`source.rs`), beside I175's sink and sharing its
   `Conn`: `register` adds the source `elasticsearch` too (`Registry::source_of`), its params read
   by akit-config (`sync/elasticsearch.rs`, `Source::Elasticsearch`, the connection's params read

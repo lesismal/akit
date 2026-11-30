@@ -27,6 +27,12 @@
 
 ### 2026-11-30：I176，数据同步 VII：Elasticsearch 和 OpenSearch 作为源
 
+- 在 gpu51 上的互操作测试（Docker，按 fit 的 `test/sync/run.sh` 的方式开启安全，epoll 和 io_uring）：对
+  Elasticsearch 8.19.3 和 OpenSearch 2.19.3，所有互操作测试都通过：目标的四个（I175：收敛、坏文档、写线程池为
+  1 时的背压、API key）和源的三个（快照、带重启的轮询、作业的分片）。对 Elasticsearch 7.17.28（开启
+  `xpack.security.authc.api_key.enabled`）和 OpenSearch 1.3.20，目标的四个和源的作业通过；源的快照和轮询在
+  OpenSearch 1.3 上被拒绝，因为它没有 point in time（需要 2.4 或更高版本，与 fit 的源所说一致）。无需修复。
+
 - fit 的 I169，放在 `akit-sync-elasticsearch`（`source.rs`）里，与 I175 的目标并列并共用其 `Conn`：`register`
   也加入源 `elasticsearch`（`Registry::source_of`），参数由 akit-config 读取（`sync/elasticsearch.rs`，
   `Source::Elasticsearch`，连接参数由目标和源共用的一个函数读取），不再以“尚不支持”拒绝。`akit::sync_registry`
