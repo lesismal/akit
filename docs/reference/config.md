@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **2462** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 352 objects akit reads, each has its table below.
+akit reads **2636** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 380 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -4931,6 +4931,195 @@ sync {
 | `timeout` | duration | `"60s"` | How long one load may take, from connecting to the end of its answer. 60s when left out or 0. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<loki>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<loki>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-loki-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `urls` | list of string | required | Loki's HTTP address, as http://loki:3100, or a gateway's with the path before /loki (https://logs.example.com/tenant-a): /loki/api/v1/push goes after it. The one that answered last is used, and the next in turn when one fails to (a connection's error, a timeout, a 502, 503 or 504). |
+| `bearer_token_env` | string |  | The environment variable holding a token sent as Authorization: Bearer, in place of username. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against over https, in place of the system's roots, for a CA of its own. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
+| `codec` | [object](#cfg-sync-pipelines-sinks-sink-loki-params-codec) |  | What makes a record's line: line when left out, which writes after's line field, or the record's canonical JSON when it has none; json writes the row as a JSON object, which Loki's json parser reads. |
+| `encoding` | string: `protobuf`, `json` | `"protobuf"` | How a push is sent: protobuf, compressed with snappy, as Promtail and Alloy send it; json, Loki's JSON push. protobuf when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `labels` | map of string |  | The stream's labels, the label's name to a template of its value: text with {name}, a field of the row (after, or before when after is null), and {$namespace}, {$op}, {$source} and {$key}, the record's; {{ is a brace. A label whose value comes out empty is left out. Name only fields of few values here: each set of values is a stream of Loki's. {"job": "akit", "namespace": "{$namespace}"} when left out. |
+| `max_request_bytes` | integer, 0 or more | `1048576` | The most bytes of the lines of one push, before compression; a batch larger is pushed in several, in order, and a line larger fails its record. Loki's own bound is its grpc_server_max_recv_msg_size, 4 MiB by default. 1 MiB when left out or 0. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; each URL's host when left out. |
+| `structured_metadata` | map of string |  | Structured metadata of each line, the name to a template as labels has them, for values of many kinds (a trace ID, a user) that are not to be labels: Loki 3 with allow_structured_metadata (the default from 3.0, on schema v13). Empty values are left out. None when left out. |
+| `tenant` | string |  | The tenant the lines go to, sent as X-Scope-OrgID, for a Loki with auth_enabled; none when left out. |
+| `tenant_field` | string |  | A field of the row whose value is a record's tenant, in place of tenant for the records that have it: a batch is pushed in a request per tenant. |
+| `timeout` | duration | `"60s"` | How long one request may take, from connecting to the end of its answer. 60s when left out or 0. |
+| `timestamp_field` | string |  | A field of the row whose value is the line's time: a time, an integer of Unix seconds, milliseconds, microseconds or nanoseconds, or RFC 3339 text. The record's commit time when left out or when a record lacks it, and the time of the write when it has neither, a nanosecond apart for each record of a batch. |
+| `username` | string |  | The user for basic authentication, as a gateway asks for; none when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<loki>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<loki>.params.codec -->
+<a id="cfg-sync-pipelines-sinks-sink-loki-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<loki>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<loki>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-loki-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<loki>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<loki>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-loki-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<loki>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<loki>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-loki-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<loki>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<loki>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-loki-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-loki-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<otlp_logs>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<otlp_logs>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-otlp-logs-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `urls` | list of string | required | The receiver's OTLP/HTTP address, as http://collector:4318, with or without the path /v1/logs, which goes after it when it is not there. The one that answered last is used, and the next in turn when one fails to (a connection's error, a timeout, a 502, 503 or 504). |
+| `attributes` | map of string |  | Each log record's attributes, the name to a template as resource has them; empty values are left out. {"akit.namespace": "{$namespace}", "akit.op": "{$op}"} when left out. |
+| `bearer_token_env` | string |  | The environment variable holding a token sent as Authorization: Bearer, in place of username. |
+| `body` | string: `line`, `row` | `"line"` | What a log record's body is: line, the text its codec makes; row, the record's row as a map of its fields, typed (ints, floats, booleans, bytes, arrays and maps as OTLP has them; times, dates and decimals as text). line when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the receiver's is checked against over https, in place of the system's roots, for a CA of its own. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a receiver that asks for one; needs key_file. |
+| `codec` | [object](#cfg-sync-pipelines-sinks-sink-otlp-logs-params-codec) |  | What makes a record's line, with body line: line when left out, which writes after's line field, or the record's canonical JSON when it has none; json writes the row as a JSON object. |
+| `compression` | string: `gzip`, `none` | `"gzip"` | How an export's body is compressed: gzip, or none. gzip when left out. |
+| `encoding` | string: `protobuf`, `json` | `"protobuf"` | How an export is sent: protobuf (application/x-protobuf) or JSON (application/json), OTLP/HTTP's two. protobuf when left out. |
+| `headers_file` | string |  | A file of headers sent with every export, one "Name: value" a line, # starting a comment, as telemetry's headers_file, for a vendor's API key kept out of the config. Read when the pipeline loads. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_request_bytes` | integer, 0 or more | `4194304` | The most bytes of one export's log records, before compression; a batch larger is exported in several, in order, and a record larger fails. The Collector's own bound is its max_request_body_size, 20 MiB by default. 4 MiB when left out or 0. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |
+| `resource` | map of string |  | More attributes of the resource, the name to a template of the value: text with {name}, a field of the row (after, or before when after is null), and {$namespace}, {$op}, {$source} and {$key}, the record's; {{ is a brace. Records whose resources come out the same are exported under one. Empty values are left out. service.name and service.version are the sink's. None when left out. |
+| `server_name` | string |  | The name the receiver's certificate must have, and the TLS server name sent; each URL's host when left out. |
+| `service_name` | string | `"fit"` | The resource's service.name. fit when left out, as fit's telemetry has it. |
+| `severity_field` | string |  | A field of the row whose value is the severity: text (trace, debug, info, warn or warning, error, fatal or critical, any case), kept as the severity text and numbered as OTLP numbers them, or a number from 1 to 24. None when left out. |
+| `span_id_field` | string |  | A field of the row holding a span's ID as 16 hex digits. None when left out. |
+| `timeout` | duration | `"60s"` | How long one export may take, from connecting to the end of its answer. 60s when left out or 0. |
+| `timestamp_field` | string |  | A field of the row whose value is the log record's time: a time, an integer of Unix seconds, milliseconds, microseconds or nanoseconds, or RFC 3339 text. The record's commit time when left out or when a record lacks it, and none when it has neither (its observed time is the export's). |
+| `trace_id_field` | string |  | A field of the row holding a trace's ID as 32 hex digits, which the log record is tied to, with span_id_field. None when left out. |
+| `username` | string |  | The user for basic authentication, with password_env; none when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<otlp_logs>.params.codec -->
+<a id="cfg-sync-pipelines-sinks-sink-otlp-logs-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-otlp-logs-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-otlp-logs-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-otlp-logs-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-otlp-logs-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-otlp-logs-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<http>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params -->
@@ -5557,6 +5746,195 @@ sync {
 | `table` | string | `"{namespace}"` | The table a record goes to: text with {namespace} (or {$namespace}, as record templates write it), the record's namespace; db.table names the database too. The table is not made: it is the user's, of the unique key model (merge on write) on Doris or the primary key model on StarRocks for updates and deletes. {namespace} when left out. |
 | `time_zone` | string |  | The zone times are written in, as DATETIME text: UTC when left out, local, or an IANA name such as Asia/Shanghai. |
 | `timeout` | duration | `"60s"` | How long one load may take, from connecting to the end of its answer. 60s when left out or 0. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<loki>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<loki>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-loki-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `urls` | list of string | required | Loki's HTTP address, as http://loki:3100, or a gateway's with the path before /loki (https://logs.example.com/tenant-a): /loki/api/v1/push goes after it. The one that answered last is used, and the next in turn when one fails to (a connection's error, a timeout, a 502, 503 or 504). |
+| `bearer_token_env` | string |  | The environment variable holding a token sent as Authorization: Bearer, in place of username. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against over https, in place of the system's roots, for a CA of its own. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
+| `codec` | [object](#cfg-sync-pipelines-dead-letter-sink-loki-params-codec) |  | What makes a record's line: line when left out, which writes after's line field, or the record's canonical JSON when it has none; json writes the row as a JSON object, which Loki's json parser reads. |
+| `encoding` | string: `protobuf`, `json` | `"protobuf"` | How a push is sent: protobuf, compressed with snappy, as Promtail and Alloy send it; json, Loki's JSON push. protobuf when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `labels` | map of string |  | The stream's labels, the label's name to a template of its value: text with {name}, a field of the row (after, or before when after is null), and {$namespace}, {$op}, {$source} and {$key}, the record's; {{ is a brace. A label whose value comes out empty is left out. Name only fields of few values here: each set of values is a stream of Loki's. {"job": "akit", "namespace": "{$namespace}"} when left out. |
+| `max_request_bytes` | integer, 0 or more | `1048576` | The most bytes of the lines of one push, before compression; a batch larger is pushed in several, in order, and a line larger fails its record. Loki's own bound is its grpc_server_max_recv_msg_size, 4 MiB by default. 1 MiB when left out or 0. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; each URL's host when left out. |
+| `structured_metadata` | map of string |  | Structured metadata of each line, the name to a template as labels has them, for values of many kinds (a trace ID, a user) that are not to be labels: Loki 3 with allow_structured_metadata (the default from 3.0, on schema v13). Empty values are left out. None when left out. |
+| `tenant` | string |  | The tenant the lines go to, sent as X-Scope-OrgID, for a Loki with auth_enabled; none when left out. |
+| `tenant_field` | string |  | A field of the row whose value is a record's tenant, in place of tenant for the records that have it: a batch is pushed in a request per tenant. |
+| `timeout` | duration | `"60s"` | How long one request may take, from connecting to the end of its answer. 60s when left out or 0. |
+| `timestamp_field` | string |  | A field of the row whose value is the line's time: a time, an integer of Unix seconds, milliseconds, microseconds or nanoseconds, or RFC 3339 text. The record's commit time when left out or when a record lacks it, and the time of the write when it has neither, a nanosecond apart for each record of a batch. |
+| `username` | string |  | The user for basic authentication, as a gateway asks for; none when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<loki>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<loki>.params.codec -->
+<a id="cfg-sync-pipelines-dead-letter-sink-loki-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<loki>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<loki>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-loki-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<loki>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<loki>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-loki-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<loki>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<loki>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-loki-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<loki>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<loki>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-loki-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-loki-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<otlp_logs>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<otlp_logs>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-otlp-logs-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `urls` | list of string | required | The receiver's OTLP/HTTP address, as http://collector:4318, with or without the path /v1/logs, which goes after it when it is not there. The one that answered last is used, and the next in turn when one fails to (a connection's error, a timeout, a 502, 503 or 504). |
+| `attributes` | map of string |  | Each log record's attributes, the name to a template as resource has them; empty values are left out. {"akit.namespace": "{$namespace}", "akit.op": "{$op}"} when left out. |
+| `bearer_token_env` | string |  | The environment variable holding a token sent as Authorization: Bearer, in place of username. |
+| `body` | string: `line`, `row` | `"line"` | What a log record's body is: line, the text its codec makes; row, the record's row as a map of its fields, typed (ints, floats, booleans, bytes, arrays and maps as OTLP has them; times, dates and decimals as text). line when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the receiver's is checked against over https, in place of the system's roots, for a CA of its own. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a receiver that asks for one; needs key_file. |
+| `codec` | [object](#cfg-sync-pipelines-dead-letter-sink-otlp-logs-params-codec) |  | What makes a record's line, with body line: line when left out, which writes after's line field, or the record's canonical JSON when it has none; json writes the row as a JSON object. |
+| `compression` | string: `gzip`, `none` | `"gzip"` | How an export's body is compressed: gzip, or none. gzip when left out. |
+| `encoding` | string: `protobuf`, `json` | `"protobuf"` | How an export is sent: protobuf (application/x-protobuf) or JSON (application/json), OTLP/HTTP's two. protobuf when left out. |
+| `headers_file` | string |  | A file of headers sent with every export, one "Name: value" a line, # starting a comment, as telemetry's headers_file, for a vendor's API key kept out of the config. Read when the pipeline loads. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_request_bytes` | integer, 0 or more | `4194304` | The most bytes of one export's log records, before compression; a batch larger is exported in several, in order, and a record larger fails. The Collector's own bound is its max_request_body_size, 20 MiB by default. 4 MiB when left out or 0. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |
+| `resource` | map of string |  | More attributes of the resource, the name to a template of the value: text with {name}, a field of the row (after, or before when after is null), and {$namespace}, {$op}, {$source} and {$key}, the record's; {{ is a brace. Records whose resources come out the same are exported under one. Empty values are left out. service.name and service.version are the sink's. None when left out. |
+| `server_name` | string |  | The name the receiver's certificate must have, and the TLS server name sent; each URL's host when left out. |
+| `service_name` | string | `"fit"` | The resource's service.name. fit when left out, as fit's telemetry has it. |
+| `severity_field` | string |  | A field of the row whose value is the severity: text (trace, debug, info, warn or warning, error, fatal or critical, any case), kept as the severity text and numbered as OTLP numbers them, or a number from 1 to 24. None when left out. |
+| `span_id_field` | string |  | A field of the row holding a span's ID as 16 hex digits. None when left out. |
+| `timeout` | duration | `"60s"` | How long one export may take, from connecting to the end of its answer. 60s when left out or 0. |
+| `timestamp_field` | string |  | A field of the row whose value is the log record's time: a time, an integer of Unix seconds, milliseconds, microseconds or nanoseconds, or RFC 3339 text. The record's commit time when left out or when a record lacks it, and none when it has neither (its observed time is the export's). |
+| `trace_id_field` | string |  | A field of the row holding a trace's ID as 32 hex digits, which the log record is tied to, with span_id_field. None when left out. |
+| `username` | string |  | The user for basic authentication, with password_env; none when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec -->
+<a id="cfg-sync-pipelines-dead-letter-sink-otlp-logs-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-otlp-logs-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-otlp-logs-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-otlp-logs-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-otlp-logs-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-otlp-logs-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<http>.params`

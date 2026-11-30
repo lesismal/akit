@@ -1,0 +1,30 @@
+[package]
+name = "akit-sync-otlp"
+description = "The sync role's OpenTelemetry logs: the sink otlp_logs, which exports records as OTLP log records over HTTP (/v1/logs), protobuf or JSON, gzipped, to an OpenTelemetry Collector or any OTLP receiver, through akio's asynchronous HTTP client."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# Bytes in base64, as OTLP's JSON has them.
+akio-crypto = { workspace = true }
+# The exports gzipped.
+akio-deflate = { workspace = true }
+# The export's request.
+akio-http = { workspace = true }
+akit-config = { workspace = true }
+# The sync logger, for a partial success's warning.
+akit-observe = { workspace = true }
+akit-sync = { workspace = true }
+# What the log sinks share (fit's sync/internal): the connection, the record templates, protobuf.
+akit-sync-loki = { workspace = true }
+
+[dev-dependencies]
+# The interop test's file source (fit's TestOTLPFilesAcrossKills).
+akit-sync-file = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,32 @@
+[package]
+name = "akit-sync-loki"
+description = "The sync role's Grafana Loki: the sink loki, which pushes records as log lines to Loki's push API (protobuf with snappy, or JSON) in streams labelled from the record's configured fields, through akio's asynchronous HTTP client; and what the log sinks share (the HTTP connection with its URLs, retries and credentials, the record templates, protocol buffers by hand)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# The engine the HTTP client runs on: the role's, or one of the connection's own (`akit sync run`).
+akio = { workspace = true }
+# Basic authentication's credentials.
+akio-crypto = { workspace = true }
+# The pushes: akio's asynchronous client.
+akio-http = { workspace = true }
+# The protobuf push compressed as Promtail and Alloy send it.
+akio-snappy = { workspace = true }
+akit-config = { workspace = true }
+# Dates' days, RFC 3339, the client engine's stop.
+akit-observe = { workspace = true }
+akit-sync = { workspace = true }
+
+[dev-dependencies]
+# The interop test's file source (fit's TestLokiFilesAcrossKills).
+akit-sync-file = { workspace = true }
+# The TLS test's certificates.
+akio-x509 = { workspace = true }
+
+[lints]
+workspace = true

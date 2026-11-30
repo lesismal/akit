@@ -32,8 +32,10 @@ mod elasticsearch;
 mod file;
 mod http;
 mod kafka;
+mod loki;
 mod mongo;
 mod mssql;
+mod otlp;
 mod redis;
 mod s3;
 mod transform;
@@ -78,6 +80,10 @@ pub use kafka::{
     DEFAULT_KAFKA_TIMEOUT, KAFKA_CLIENT_ID, KafkaConn, KafkaSink, KafkaSource, KafkaTopicCreate,
     valid_kafka_topic,
 };
+pub use loki::{
+    DEFAULT_LOG_SINK_TIMEOUT, DEFAULT_LOKI_LABELS, DEFAULT_LOKI_MAX_REQUEST_BYTES, LogConn,
+    LokiEncoding, LokiSink, RecordPart, parse_record_template,
+};
 pub use mongo::{
     DEFAULT_MONGO_BATCH_SIZE, DEFAULT_MONGO_CHUNK_DOCUMENTS, DEFAULT_MONGO_CONNECT_TIMEOUT,
     DEFAULT_MONGO_MAX_AWAIT, DEFAULT_MONGO_MAX_CONNS, DEFAULT_MONGO_REQUEST_BYTES,
@@ -91,6 +97,10 @@ pub use mssql::{
     DEFAULT_MSSQL_WINDOW_ROWS, DEFAULT_MSSQL_WINDOW_TRANSACTIONS, MAX_MSSQL_BATCH_SIZE,
     MAX_MSSQL_WINDOW_ROWS, MAX_MSSQL_WINDOW_TRANSACTIONS, MssqlAuth, MssqlConn, MssqlEncrypt,
     MssqlSink, MssqlSource,
+};
+pub use otlp::{
+    DEFAULT_OTLP_ATTRIBUTES, DEFAULT_OTLP_MAX_REQUEST_BYTES, DEFAULT_OTLP_SERVICE_NAME,
+    OTLP_LOGS_PATH, OtlpBody, OtlpEncoding, OtlpLogsSink,
 };
 pub use redis::{
     DEFAULT_REDIS_ADDRESS, DEFAULT_REDIS_BLOCK, DEFAULT_REDIS_COUNT, DEFAULT_REDIS_MAX_PIPELINE,
@@ -450,6 +460,10 @@ pub enum SinkModule {
     S3(Box<S3Sink>),
     /// `doris` (I209), with its params; the module is `akit-sync-doris`'s.
     Doris(DorisSink),
+    /// `loki` (I210), with its params; the module is `akit-sync-loki`'s.
+    Loki(Box<LokiSink>),
+    /// `otlp_logs` (I210), with its params; the module is `akit-sync-otlp`'s.
+    OtlpLogs(Box<OtlpLogsSink>),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -472,6 +486,8 @@ impl SinkModule {
             SinkModule::Http(_) => "http",
             SinkModule::S3(_) => "s3",
             SinkModule::Doris(_) => "doris",
+            SinkModule::Loki(_) => "loki",
+            SinkModule::OtlpLogs(_) => "otlp_logs",
             SinkModule::Module(m) => &m.name,
         }
     }
@@ -522,12 +538,10 @@ const FIT_SYNC_SOURCES: &[&str] = &[
 const FIT_SYNC_SINKS: &[&str] = &[
     "dead_letters",
     "influxdb",
-    "loki",
     "milvus",
     "mqtt",
     "mysql",
     "nats",
-    "otlp_logs",
     "postgres",
     "pulsar",
     "qdrant",
@@ -917,6 +931,8 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
         "http" => Some(SinkModule::Http(http::sink(d, p, off, &pp))),
         "s3" => Some(SinkModule::S3(Box::new(s3::sink(d, p, off, &pp)))),
         "doris" => Some(SinkModule::Doris(doris::sink(d, p, off, &pp))),
+        "loki" => Some(SinkModule::Loki(Box::new(loki::sink(d, p, off, &pp)))),
+        "otlp_logs" => Some(SinkModule::OtlpLogs(Box::new(otlp::sink(d, p, off, &pp)))),
         "memory" => {
             let mut m = Memory::default();
             if let Some(mut o) = params(d, p, &pp) {

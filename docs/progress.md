@@ -28,6 +28,74 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: I210, Sync: Loki and OpenTelemetry logs as sinks
+
+- Interop on gpu51 (Docker, the images fit's `test/sync/obs.sh` pins: `grafana/loki:3.5.5`, its
+  single-binary config without authentication, and `otel/opentelemetry-collector-contrib:0.137.0`
+  with fit's `test/sync/otelcol/config.yaml`, its file exporter read back): fit's four interop
+  tests pass on epoll and on io_uring (`AKIT_TEST_BACKEND=uring`, `AKIO_DEFAULT_BACKEND=uring`):
+  300 lines pushed in both encodings with structured metadata and a replay of 200 of them, Loki
+  keeping 300, the 15 `warn` lines of `u1` found by a metadata filter, the connection test's empty
+  stream taken; 3,000 lines of three files to Loki through the `file` source and a pipeline killed
+  at random points (one to three kills a run), every line there; 200 log records exported in both
+  encodings, their attributes and severity text as sent; 3,000 lines of two files to the Collector
+  across kills, every one exported. One fix it found, in the test: Loki answers each stream's lines
+  in time order, streams one after the other, so the first line asked for is not the first sent.
+- fit's I219 in two crates, as fit's two packages, by I173's recipe: `akit-sync-loki` (`register`
+  adds the sink `loki`) and `akit-sync-otlp` (the sink `otlp_logs`), their params read by
+  akit-config (`sync/loki.rs`, `sync/otlp.rs`, `SinkModule::Loki` and `SinkModule::OtlpLogs`, the
+  connection's params in one `LogConn`, the record templates parsed when the config is read as
+  `RecordPart`s), one line each in `akit::sync_registry`. What fit's `sync/internal` holds for the
+  log sinks is `akit-sync-loki`'s, public, and `akit-sync-otlp` depends on it: `rest::Conn`
+  (fibrest's connection), `tmpl` (`render`, `time_of`, `parse_rfc3339`) and `pb` (protobuf
+  appended by hand, and a reader).
+- The connection (`rest::Conn`), I177's `conn.rs` pattern copied (no other crate's code moved):
+  akio's asynchronous client on the role's engine or one of its own, the writer's thread waiting
+  on a channel with a hook on its `Ctx`, `timeout` (60 s) each, connecting by 10 s at most, an
+  answer by 16 MiB, no redirects; `urls` in turn from the one that answered last on a connection's
+  error, a timeout, 502, 503 or 504; basic (a username without a password allowed, as fit's) or
+  bearer credentials from the environment, a secret with a line break refused; TLS with
+  `ca_file`, `cert_file`, `key_file` and `server_name`; `send_retry`, fibrest's `DoRetry`: five
+  tries on no answer, 408, 429 and 5xx, 200 ms doubling to 30 s or `Retry-After`'s seconds, on
+  `Ctx::sleep`, so a stop ends a backoff at once.
+- The sink `loki`: entries made of each record (tenant, labels, metadata, the codec's line, the
+  time; `Time::now()` plus a nanosecond a record for those without), runs of one tenant up to
+  `max_request_bytes`, streams grouped in the order they come and sorted by time when not, the
+  `PushRequest` by `pb::message` (fit's nested `AppendMessage`; fit reckons the lengths first, the
+  same bytes) compressed by akio-snappy's raw `compress`, a body past 4 GiB refused rather than
+  given to it; the JSON push with akit-sync's `append_string`; a 400 or 413 bisected. The bodies
+  are fit's byte for byte (`bodies_as_fit`, the expected bytes printed by a test added to fit's
+  `sync/loki` with `go test -overlay`, nothing written into fit's tree). Decision 037: the default
+  labels' and the test stream's `job` is `akit`.
+- The sink `otlp_logs`: log records made of each record (protobuf or JSON by fit's layout:
+  `observedTimeUnixNano` first, 64-bit numbers as strings, IDs in hex, bytes in base64, floats as
+  Go's `'g'`), grouped by resource in the order they come under `service.name`, `service.version`
+  (`AKIT_VERSION` or the crate's) and the scope `akit` (decision 037, as I64's telemetry), gzip by
+  akio-deflate (`Level::FASTEST`, Go's `BestSpeed`), `headers_file` read by akit-config's
+  `parse_headers` and checked as fibrest's `HeaderFields`; a partial success read from either
+  encoding and logged at warn on the `sync` logger (`with_warn` for the tests). The default
+  attributes are `akit.namespace` and `akit.op` (decision 037); `service_name`'s default stays
+  fit's `fit`: the v1 freeze (`tests/compat/v1/config.txt`) promises that default, written before
+  akit had the sink, and `tools/v1-freeze.py` refuses changing it (a pending decision).
+- The config: 174 paths in `tests/compat/supported.txt` (both sinks, as a sink and a dead letter
+  sink, their params and their codecs `line`, `json`, `csv`, `raw` and `wasm`), the gate's objects
+  and lists, the field samples in `support/roles.rs`, the reference's 28 tables, the inventory and
+  the v1 additions regenerated; fit's example `sync-files-to-loki`, refused before, is valid
+  (`gate-report.txt` blessed).
+- Tests: fit's `sync/loki` tests (`TestPushEncodings`, `TestDefaultsAndTimes`, `TestSplitRefused`,
+  `TestRecordErrors`, `TestProvisionErrors`, `TestEscape`, `TestStreamsKeptAcrossRecords`) and
+  `sync/otlp` tests (`TestExportEncodings`, `TestBodyRow`, `TestSplitRefused`, `TestRecordErrors`,
+  `TestPathsAndHeaders`, `TestProvisionErrors`) ported against stand-in receivers on ports of
+  127.0.0.1 that decode what they are sent; the connection's credentials, URLs in turn and
+  retries; a stop during a request and during a 30 s backoff; TLS against an akio TLS server; a
+  pipeline through the registry for each sink; `pb`'s and `tmpl`'s own. fit's
+  `TestProtoAsNested` and `TestCanceledDropsBuffers` are not ported: akit nests the messages as
+  fit's reference does, and a request's body is the request's own copy, not a pooled buffer.
+- Not built: fit's scratch pool of a write's buffers (its I219 note of 2026-11-11, an
+  allocation-for-speed change for the benchmark tasks to measure, rule 30); the connection tests
+  are the sinks' `test` methods, as I178's, until akit's tester (fit's `Tester`, I195b) calls them.
+- Benchmarks: none run (rule 30); the dev plan's Sync throughput row names `files-loki` against
+  Promtail and Alloy and the `otlp_logs` export rate.
 ### 2026-11-30: I209, Sync: Doris and StarRocks
 
 - fit's I218 in a new crate, `akit-sync-doris` (`conn.rs`, `sink.rs`, `source.rs`, `values.rs`),

@@ -68,6 +68,9 @@ akit-sync-http = { workspace = true }
 akit-sync-s3 = { workspace = true }
 # The sync role's Apache Doris and StarRocks (I209): the source and the sink `doris`.
 akit-sync-doris = { workspace = true }
+# The sync role's Grafana Loki and OpenTelemetry logs (I210): the sinks `loki` and `otlp_logs`.
+akit-sync-loki = { workspace = true }
+akit-sync-otlp = { workspace = true }
 akit-tls = { workspace = true }
 
 [dev-dependencies]

@@ -3555,6 +3555,9 @@ fn akit_config_lists_match_the_inventory() {
         "sync/s3.rs",
         // I209: the doris sink and source.
         "sync/doris.rs",
+        // I210: the loki and otlp_logs sinks.
+        "sync/loki.rs",
+        "sync/otlp.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3570,7 +3573,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 351] = [
+    let objects: [(&str, &str, Option<&str>); 379] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4536,6 +4539,147 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_DORIS_SINK_FIELDS",
             None,
         ),
+        // I210: the loki and otlp_logs sinks (crate::sync::loki, crate::sync::otlp), and their codecs.
+        (
+            "sync.pipelines[].sinks[].sink<loki>.params",
+            "SYNC_LOKI_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<loki>.params",
+            "SYNC_LOKI_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<loki>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<loki>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<loki>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<loki>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<loki>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<loki>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<loki>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<loki>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<loki>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<loki>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<otlp_logs>.params",
+            "SYNC_OTLP_LOGS_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<otlp_logs>.params",
+            "SYNC_OTLP_LOGS_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<otlp_logs>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
         // I193: the redis source and sink (crate::sync::redis).
         (
             "sync.pipelines[].source<redis>.params",
@@ -4912,6 +5056,8 @@ fn akit_config_lists_match_the_inventory() {
                 "http",
                 "s3",
                 "doris",
+                "loki",
+                "otlp_logs",
             ][..],
         ),
         (
@@ -4965,6 +5111,27 @@ fn akit_config_lists_match_the_inventory() {
         ),
         (
             "sync.pipelines[].dead_letter.sink<http>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        // I210: a loki or otlp_logs sink's codec.
+        (
+            "sync.pipelines[].sinks[].sink<loki>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<loki>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<otlp_logs>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec",
             "FIT_SYNC_CODECS",
             &["line", "json", "csv", "wasm", "raw"][..],
         ),

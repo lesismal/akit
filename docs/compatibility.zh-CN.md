@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2462 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2636 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -389,13 +389,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`streaming`](#fields-streaming) | 76 | 74 | 2 |
 | [`sync`](#fields-sync) | 42 | 42 | 0 |
 | [`sync.codecs/canal_json`](#fields-sync-codecs-canal-json) | 87 | 0 | 87 |
-| [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 48 | 68 |
+| [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 64 | 52 |
 | [`sync.codecs/debezium`](#fields-sync-codecs-debezium) | 58 | 0 | 58 |
-| [`sync.codecs/json`](#fields-sync-codecs-json) | 87 | 36 | 51 |
-| [`sync.codecs/line`](#fields-sync-codecs-line) | 87 | 36 | 51 |
-| [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 36 | 51 |
+| [`sync.codecs/json`](#fields-sync-codecs-json) | 87 | 48 | 39 |
+| [`sync.codecs/line`](#fields-sync-codecs-line) | 87 | 48 | 39 |
+| [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 48 | 39 |
 | [`sync.codecs/ticdc_simple`](#fields-sync-codecs-ticdc-simple) | 87 | 0 | 87 |
-| [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 84 | 119 |
+| [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 112 | 91 |
 | [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 38 | 0 |
 | [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 0 | 12 |
 | [`sync.sinks/doris`](#fields-sync-sinks-doris) | 40 | 40 | 0 |
@@ -404,7 +404,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/http`](#fields-sync-sinks-http) | 42 | 42 | 0 |
 | [`sync.sinks/influxdb`](#fields-sync-sinks-influxdb) | 48 | 0 | 48 |
 | [`sync.sinks/kafka`](#fields-sync-sinks-kafka) | 52 | 52 | 0 |
-| [`sync.sinks/loki`](#fields-sync-sinks-loki) | 42 | 0 | 42 |
+| [`sync.sinks/loki`](#fields-sync-sinks-loki) | 42 | 42 | 0 |
 | [`sync.sinks/memory`](#fields-sync-sinks-memory) | 8 | 8 | 0 |
 | [`sync.sinks/milvus`](#fields-sync-sinks-milvus) | 32 | 0 | 32 |
 | [`sync.sinks/mongo`](#fields-sync-sinks-mongo) | 44 | 44 | 0 |
@@ -412,7 +412,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/mssql`](#fields-sync-sinks-mssql) | 66 | 66 | 0 |
 | [`sync.sinks/mysql`](#fields-sync-sinks-mysql) | 40 | 0 | 40 |
 | [`sync.sinks/nats`](#fields-sync-sinks-nats) | 42 | 0 | 42 |
-| [`sync.sinks/otlp_logs`](#fields-sync-sinks-otlp-logs) | 52 | 0 | 52 |
+| [`sync.sinks/otlp_logs`](#fields-sync-sinks-otlp-logs) | 52 | 52 | 0 |
 | [`sync.sinks/postgres`](#fields-sync-sinks-postgres) | 42 | 0 | 42 |
 | [`sync.sinks/pulsar`](#fields-sync-sinks-pulsar) | 38 | 0 | 38 |
 | [`sync.sinks/qdrant`](#fields-sync-sinks-qdrant) | 28 | 0 | 28 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 2462 | 1359 |
+| **合计** | 3821 | 2636 | 1185 |
 
 <a id="fields-access"></a>
 
@@ -2179,10 +2179,10 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<csv>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<csv>.params.comma` | `string` | 已支持 |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<csv>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<csv>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<csv>.params.comma` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
@@ -2191,10 +2191,10 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<csv>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<csv>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<csv>.params.comma` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
@@ -2219,10 +2219,10 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<csv>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<csv>.params.comma` | `string` | 已支持 |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<csv>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<csv>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<csv>.params.comma` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
@@ -2231,10 +2231,10 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<csv>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<csv>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<csv>.params.comma` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
@@ -2364,18 +2364,18 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<json>` | `module` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<json>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<json>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<json>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<json>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<json>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
@@ -2394,18 +2394,18 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<json>` | `module` | 已支持 |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<json>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<json>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<json>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<json>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<json>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
@@ -2458,18 +2458,18 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<line>` | `module` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<line>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<line>.params.field` | `string` | 已支持 |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<line>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<line>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<line>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<line>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<line>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<line>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
@@ -2488,18 +2488,18 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<line>` | `module` | 已支持 |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<line>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<line>.params.field` | `string` | 已支持 |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<line>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<line>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<line>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<line>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<line>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<line>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
@@ -2552,18 +2552,18 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<raw>` | `module` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<raw>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<raw>.params.field` | `string` | 已支持 |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<raw>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<raw>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<raw>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<raw>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<raw>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<raw>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
@@ -2582,18 +2582,18 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<raw>` | `module` | 已支持 |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<raw>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<raw>.params.field` | `string` | 已支持 |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<raw>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<raw>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<raw>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<raw>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<raw>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<raw>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
@@ -2752,13 +2752,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params.config` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
@@ -2773,13 +2773,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params.config` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
@@ -2822,13 +2822,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
 | `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params.config` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
@@ -2843,13 +2843,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params.config` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
@@ -3293,48 +3293,48 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<loki>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.bearer_token_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.encoding` | `enum(protobuf\|json)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.labels` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.structured_metadata` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.tenant` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.tenant_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.timestamp_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.urls` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.bearer_token_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.encoding` | `enum(protobuf\|json)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.labels` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.structured_metadata` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.tenant` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.tenant_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.timestamp_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.urls` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.username` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<loki>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.bearer_token_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.encoding` | `enum(protobuf\|json)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.labels` | `map<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.structured_metadata` | `map<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.tenant` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.tenant_field` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.timestamp_field` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.urls` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.bearer_token_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.encoding` | `enum(protobuf\|json)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.labels` | `map<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.structured_metadata` | `map<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.tenant` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.tenant_field` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.timestamp_field` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.urls` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.username` | `string` | 已支持 |
 
 <a id="fields-sync-sinks-memory"></a>
 
@@ -3693,58 +3693,58 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.attributes` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.bearer_token_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.body` | `enum(line\|row)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.compression` | `enum(gzip\|none)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.encoding` | `enum(protobuf\|json)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.headers_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.resource` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.service_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.severity_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.span_id_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.timestamp_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.trace_id_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.urls` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.attributes` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.bearer_token_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.body` | `enum(line\|row)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.compression` | `enum(gzip\|none)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.encoding` | `enum(protobuf\|json)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.headers_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.resource` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.service_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.severity_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.span_id_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.timestamp_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.trace_id_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.urls` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.username` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.attributes` | `map<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.bearer_token_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.body` | `enum(line\|row)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.compression` | `enum(gzip\|none)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.encoding` | `enum(protobuf\|json)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.headers_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.resource` | `map<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.service_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.severity_field` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.span_id_field` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.timestamp_field` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.trace_id_field` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.urls` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.attributes` | `map<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.bearer_token_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.body` | `enum(line\|row)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.compression` | `enum(gzip\|none)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.encoding` | `enum(protobuf\|json)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.headers_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.resource` | `map<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.service_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.severity_field` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.span_id_field` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.timestamp_field` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.trace_id_field` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.urls` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.username` | `string` | 已支持 |
 
 <a id="fields-sync-sinks-postgres"></a>
 

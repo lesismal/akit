@@ -117,7 +117,11 @@ pub fn sync_registry() -> akit_sync::Registry {
     // I194: the source and the sink `s3`.
     let r = akit_sync_s3::register(r);
     // I209: the source and the sink `doris` (Apache Doris and StarRocks).
-    akit_sync_doris::register(r)
+    let r = akit_sync_doris::register(r);
+    // I210: the sink `loki`.
+    let r = akit_sync_loki::register(r);
+    // I210: the sink `otlp_logs`.
+    akit_sync_otlp::register(r)
 }
 
 /// The role `sync` (I170) with [`sync_registry`]'s modules.

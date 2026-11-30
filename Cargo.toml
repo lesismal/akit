@@ -42,6 +42,8 @@ members = [
     "crates/akit-sync-http",
     "crates/akit-sync-s3",
     "crates/akit-sync-doris",
+    "crates/akit-sync-loki",
+    "crates/akit-sync-otlp",
     "tests/compat",
 ]
 
@@ -142,6 +144,8 @@ akit-sync-clickhouse = { path = "crates/akit-sync-clickhouse" }
 akit-sync-http = { path = "crates/akit-sync-http" }
 akit-sync-s3 = { path = "crates/akit-sync-s3" }
 akit-sync-doris = { path = "crates/akit-sync-doris" }
+akit-sync-loki = { path = "crates/akit-sync-loki" }
+akit-sync-otlp = { path = "crates/akit-sync-otlp" }
 
 [workspace.lints.rust]
 # No unsafe in akit (rules.md rule 14); every crate also says #![forbid(unsafe_code)].

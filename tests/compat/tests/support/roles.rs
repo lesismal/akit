@@ -2871,6 +2871,79 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
         );
         let sc = |m: &str| s3(&format!(r#", "codec": {m}"#));
         codecs(out, &format!("{path}.sink<s3>.params"), &sc);
+        // I210: the sinks loki and otlp_logs.
+        for (module, more) in [("loki", false), ("otlp_logs", true)] {
+            let lk = |params: &str| {
+                in_sink(&format!(
+                    r#"{{"module": "{module}", "params": {{"urls": ["http://a:3100"]{params}}}}}"#
+                ))
+            };
+            out.push((
+                format!("{path}.sink<{module}>"),
+                lk(""),
+                Read::Differs(in_sink(STDOUT)),
+            ));
+            out.push((
+                format!("{path}.sink<{module}>.params"),
+                lk(""),
+                Read::Differs(lk(r#", "encoding": "json""#)),
+            ));
+            let lp = |m: &str| in_sink(&format!(r#"{{"module": "{module}", "params": {m}}}"#));
+            let mut fields = vec![
+                f("urls", r#"["http://a:3100"]"#, r#"["https://b:3100"]"#),
+                f("username", q("a"), q("b")),
+                fx("password_env", q("A"), q("B"), &[("username", r#""u""#)]),
+                f("bearer_token_env", q("A"), q("B")),
+                f("ca_file", q("a.pem"), q("b.pem")),
+                fx(
+                    "cert_file",
+                    q("a.pem"),
+                    q("b.pem"),
+                    &[("key_file", r#""k""#)],
+                ),
+                fx(
+                    "key_file",
+                    q("a.key"),
+                    q("b.key"),
+                    &[("cert_file", r#""c""#)],
+                ),
+                f("server_name", q("a"), q("b")),
+                f("timeout", q("1s"), q("2s")),
+                f("encoding", q("protobuf"), q("json")),
+                f("codec", r#"{"module": "line"}"#, r#"{"module": "json"}"#),
+                f("timestamp_field", q("a"), q("b")),
+                f("max_request_bytes", "1", "2"),
+            ];
+            if more {
+                fields.extend([
+                    f("headers_file", q("a"), q("b")),
+                    f("compression", q("gzip"), q("none")),
+                    f("service_name", q("a"), q("b")),
+                    f("resource", r#"{"a": "x"}"#, r#"{"a": "{y}"}"#),
+                    f("attributes", r#"{"a": "x"}"#, r#"{"a": "{y}"}"#),
+                    f("body", q("line"), q("row")),
+                    f("severity_field", q("a"), q("b")),
+                    f("trace_id_field", q("a"), q("b")),
+                    f("span_id_field", q("a"), q("b")),
+                ]);
+            } else {
+                fields.extend([
+                    f("tenant", q("a"), q("b")),
+                    f("tenant_field", q("a"), q("b")),
+                    f("labels", r#"{"a": "x"}"#, r#"{"a": "{y}"}"#),
+                    f("structured_metadata", r#"{"a": "x"}"#, r#"{"a": "{y}"}"#),
+                ]);
+            }
+            emit(
+                out,
+                &format!("{path}.sink<{module}>.params"),
+                &lp,
+                &[("urls", r#"["http://a:3100"]"#.to_owned())],
+                fields,
+            );
+            let lc = |m: &str| lk(&format!(r#", "codec": {m}"#));
+            codecs(out, &format!("{path}.sink<{module}>.params"), &lc);
+        }
         // I190, I190b: the sink mongo.
         let mongo = |params: &str| {
             in_sink(&format!(

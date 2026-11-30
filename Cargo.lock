@@ -399,8 +399,10 @@ dependencies = [
  "akit-sync-file",
  "akit-sync-http",
  "akit-sync-kafka",
+ "akit-sync-loki",
  "akit-sync-mongo",
  "akit-sync-mssql",
+ "akit-sync-otlp",
  "akit-sync-redis",
  "akit-sync-s3",
  "akit-tls",
@@ -829,6 +831,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "akit-sync-loki"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-crypto",
+ "akio-http",
+ "akio-snappy",
+ "akio-x509",
+ "akit-config",
+ "akit-observe",
+ "akit-sync",
+ "akit-sync-file",
+]
+
+[[package]]
 name = "akit-sync-mongo"
 version = "0.0.1"
 dependencies = [
@@ -877,6 +894,20 @@ dependencies = [
  "akio-x509",
  "akit-observe",
  "akit-sync",
+]
+
+[[package]]
+name = "akit-sync-otlp"
+version = "0.0.1"
+dependencies = [
+ "akio-crypto",
+ "akio-deflate",
+ "akio-http",
+ "akit-config",
+ "akit-observe",
+ "akit-sync",
+ "akit-sync-file",
+ "akit-sync-loki",
 ]
 
 [[package]]

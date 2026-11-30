@@ -27,6 +27,50 @@
 
 ## 日志
 
+### 2026-11-30：I210，数据同步：Loki 和 OpenTelemetry 日志作为目标
+
+- 在 gpu51 上互通（Docker，使用 fit 的 `test/sync/obs.sh` 固定的镜像：`grafana/loki:3.5.5`，单进程配置、无认证；
+  `otel/opentelemetry-collector-contrib:0.137.0`，使用 fit 的 `test/sync/otelcol/config.yaml`，读回其文件导出器写的文件）：
+  fit 的四个互通测试在 epoll 和 io_uring（`AKIT_TEST_BACKEND=uring`、`AKIO_DEFAULT_BACKEND=uring`）上都通过：两种编码各推送
+  300 行并带结构化元数据，再重放其中 200 行，Loki 保留 300 行，按元数据过滤找到 `u1` 的 15 行 `warn`，连接测试的空流被接受；
+  经 `file` 源和在随机点被终止的流水线（每次运行终止一到三次），三个文件的 3,000 行全部到达 Loki；两种编码各导出 200 条日志
+  记录，属性和严重级别文本与发送的一致；两个文件的 3,000 行在终止之间全部导出到 Collector。互通发现的一处修正在测试中：
+  Loki 按流依次返回，每个流内按时间排序，所以查询到的第一行不一定是最先发送的那行。
+- 按 fit 的两个包、按 I173 的步骤，在两个 crate 中实现 fit 的 I219：`akit-sync-loki`（`register` 添加目标 `loki`）和
+  `akit-sync-otlp`（目标 `otlp_logs`），参数由 akit-config 读取（`sync/loki.rs`、`sync/otlp.rs`，`SinkModule::Loki` 和
+  `SinkModule::OtlpLogs`，连接参数合为一个 `LogConn`，记录模板在读取配置时解析为 `RecordPart`），在 `akit::sync_registry`
+  中各一行。fit 的 `sync/internal` 为日志目标提供的部分放在 `akit-sync-loki` 中并公开，`akit-sync-otlp` 依赖它：
+  `rest::Conn`（fibrest 的连接）、`tmpl`（`render`、`time_of`、`parse_rfc3339`）和 `pb`（手写追加的 protobuf 及读取器）。
+- 连接（`rest::Conn`）照搬 I177 的 `conn.rs` 模式（不移动其他 crate 的代码）：akio 的异步客户端运行在角色的 engine 或自己的
+  engine 上，写入者的线程在通道上等待，并在 `Ctx` 上挂钩，每个请求受 `timeout`（60 s）限制，连接最多 10 s，应答最多
+  16 MiB，不跟随重定向；遇到连接错误、超时、502、503 或 504 时从上次应答的 URL 起依次尝试 `urls`；来自环境变量的 basic
+  （与 fit 相同，允许只有用户名没有密码）或 bearer 凭证，含换行的密钥被拒绝；带 `ca_file`、`cert_file`、`key_file` 和
+  `server_name` 的 TLS；`send_retry` 即 fibrest 的 `DoRetry`：没有应答、408、429 和 5xx 时共尝试五次，等待从 200 ms 翻倍到
+  30 s 或 `Retry-After` 的秒数，在 `Ctx::sleep` 上等待，所以停止会立即结束退避。
+- 目标 `loki`：由每条记录生成条目（租户、标签、元数据、编解码器生成的行、时间；没有时间的取 `Time::now()` 并每条加一纳秒），
+  同一租户的一段最多 `max_request_bytes`，流按出现顺序分组、不按时间有序时排序，`PushRequest` 由 `pb::message` 生成（fit 的
+  嵌套 `AppendMessage`；fit 先算出长度，字节相同），用 akio-snappy 的原始 `compress` 压缩，超过 4 GiB 的请求体被拒绝而不交给它；
+  JSON 推送使用 akit-sync 的 `append_string`；400 或 413 对半拆分。请求体与 fit 逐字节相同（`bodies_as_fit`，期望的字节由经
+  `go test -overlay` 加入 fit 的 `sync/loki` 的测试打印，没有写入 fit 的目录）。决定 037：默认标签和测试流的 `job` 为 `akit`。
+- 目标 `otlp_logs`：由每条记录生成日志记录（protobuf 或 JSON，布局与 fit 相同：`observedTimeUnixNano` 在前，64 位数字作为
+  字符串，ID 为十六进制，字节为 base64，浮点数为 Go 的 `'g'`），按资源以出现顺序分组，带 `service.name`、`service.version`
+  （`AKIT_VERSION` 或 crate 的版本）和 scope `akit`（决定 037，与 I64 的遥测相同），用 akio-deflate 做 gzip
+  （`Level::FASTEST`，即 Go 的 `BestSpeed`），`headers_file` 由 akit-config 的 `parse_headers` 读取并按 fibrest 的
+  `HeaderFields` 检查；部分成功从两种编码中读取，并在 `sync` 日志中以 warn 记录（测试用 `with_warn`）。默认属性为
+  `akit.namespace` 和 `akit.op`（决定 037）；`service_name` 的默认值仍为 fit 的 `fit`：v1 冻结（`tests/compat/v1/config.txt`）
+  承诺了这个默认值，它写于 akit 有这个目标之前，`tools/v1-freeze.py` 拒绝改变它（一项待定决定）。
+- 配置：`tests/compat/supported.txt` 中 174 个路径（两个目标，作为目标和死信目标，其参数及编解码器 `line`、`json`、`csv`、
+  `raw` 和 `wasm`），门禁的对象和列表，`support/roles.rs` 中的字段样例，参考文档的 28 张表，清单和 v1 新增项重新生成；fit 的
+  示例 `sync-files-to-loki` 以前被拒绝，现在有效（`gate-report.txt` 已更新）。
+- 测试：fit 的 `sync/loki` 测试（`TestPushEncodings`、`TestDefaultsAndTimes`、`TestSplitRefused`、`TestRecordErrors`、
+  `TestProvisionErrors`、`TestEscape`、`TestStreamsKeptAcrossRecords`）和 `sync/otlp` 测试（`TestExportEncodings`、
+  `TestBodyRow`、`TestSplitRefused`、`TestRecordErrors`、`TestPathsAndHeaders`、`TestProvisionErrors`）针对 127.0.0.1 端口上
+  解码所收内容的替身接收方移植；连接的凭证、URL 轮换和重试；请求中和 30 s 退避中的停止；针对 akio TLS 服务器的 TLS；每个
+  目标一条经注册表的流水线；`pb` 和 `tmpl` 自己的测试。fit 的 `TestProtoAsNested` 和 `TestCanceledDropsBuffers` 没有移植：
+  akit 按 fit 的参照方式嵌套消息，请求体是请求自己的副本而不是池化的缓冲区。
+- 未实现：fit 写入时缓冲区的暂存池（其 I219 2026-11-11 的说明，一项以分配换速度的改动，留给基准任务测量，规则 30）；连接测试是
+  各目标的 `test` 方法，与 I178 相同，直到 akit 的测试器（fit 的 `Tester`，I195b）调用它们。
+- 基准：未运行（规则 30）；开发计划中数据同步吞吐一行列出了对照 Promtail 和 Alloy 的 `files-loki` 以及 `otlp_logs` 的导出速率。
 ### 2026-11-30：I209，同步：Doris 和 StarRocks
 
 - 在新 crate `akit-sync-doris`（`conn.rs`、`sink.rs`、`source.rs`、`values.rs`）中按 I173 的做法实现 fit 的 I218：
