@@ -19,12 +19,94 @@ done and where the work differs from the plan.
 | akio requests | A1–A24, A29, A30, A32, A33, A35–A38, A45, A48, A49, A51–A54, A57, A58, A63–A66, A75, A78, A79, A90–A94, A105, A108, A109, A111–A113, A117, A132–A135, A148, A165–A172, A180, A200, A214, A215, A220, A230–A238, A245 and A247–A249 on akio's main and pinned; A225 (an external review, L15) requested ([akio API requests](akio-api-requests.md)) |
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
+| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) I176 (Elasticsearch and OpenSearch as a source) and I177 (ClickHouse as a sink and a source, `akit-sync-clickhouse`) done; the connectors come by fit's order |
+| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) and I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) done; the connectors come by fit's order, on `akit-sync-net`: I193 (Redis, `akit-sync-redis`) and I188-I190b (MongoDB, `akit-sync-mongo`) done |
+| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) and I176 (Elasticsearch and OpenSearch as a source) done; the connectors come by fit's order, on `akit-sync-net`: I191 and I192 (Kafka and Redpanda, `akit-sync-kafka`; I192b, its change-event codecs and TiDB, planned), I193 (Redis, `akit-sync-redis`) and I188-I190b (MongoDB, `akit-sync-mongo`) done |
 | Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) and I176 (Elasticsearch and OpenSearch as a source) done; the connectors come by fit's order, on `akit-sync-net`: I191 and I192 (Kafka and Redpanda, `akit-sync-kafka`; I192b, its change-event codecs and TiDB, planned), I193 (Redis, `akit-sync-redis`), I188-I190b (MongoDB, `akit-sync-mongo`) and I206-I208 (SQL Server, `akit-sync-mssql`) done; I206b (SQL Server's Windows and Entra ID logins) planned |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
 | BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing), I157 (the Admin API, events, `akit bt`, metrics) and I159 (passkeys, RSS auto-download, the tracker's shared store in Redis) and I158 (the pages: their endpoints behind the console, the assistant's BitTorrent tools) done, on akio's A283–A288 since `575ab8fe` |
 
 ## Log
 
+### 2026-11-30: I177, Sync VIII: ClickHouse as a sink and a source
+
+- Interop on gpu51 (Docker, `clickhouse/clickhouse-server:25.8` as fit's `test/sync/run.sh` pins
+  it, 25.8.33.6, a user with a password over HTTP): fit's six interop tests pass on epoll and on
+  io_uring (`AKIT_TEST_BACKEND=uring`, `AKIO_DEFAULT_BACKEND=uring`): a batch written twice
+  stored once and one cut differently stored again, inserts, updates and deletes replayed four
+  ways converging under `FINAL` for flagged and for lightweight deletes, a bad row failing alone
+  for good with the four before it written, the source resuming half way through 1,000 rows (seven
+  to a cursor value, pages of 33) without a gap or a repeat and then polling a late row, a new one
+  and a delete, `snapshot: "never"`, and a job of 13 chunks of a query copying 24,975 rows into a
+  `ReplacingMergeTree` through four parallel writers. Nothing to fix.
+- fit's I170 in a new crate, `akit-sync-clickhouse` (`conn.rs`, `sink.rs`, `source.rs`,
+  `values.rs`), by I173's recipe: `register` adds the sink and the source `clickhouse`
+  (`Registry::sink_of`, `source_of`), their params read by akit-config (`sync/clickhouse.rs`,
+  `SinkModule::ClickHouse`, `Source::ClickHouse`, the connection's params and `settings` in one
+  `ClickHouseConn`), one line in `akit::sync_registry`.
+- The connection (`Conn`), I175's pattern copied rather than shared (ES's `conn.rs` untouched):
+  requests through akio's asynchronous client on the role's engine, or on one of the
+  connection's own made at the first request and stopped when the module is dropped; the
+  caller's thread waits on a channel, a hook on its `Ctx` cancelling the request; `timeout` (60 s)
+  each, connecting by 10 s at most, the answer by 64 MiB, no redirects. Every query is a `POST` to
+  `/` with the SQL in `query` (or the body), the settings and the `param_`s encoded as Go's
+  `url.Values.Encode` (sorted), `database` added; `urls` in turn from the one that answered last
+  (a connection's error, a timeout, 502 to 504 move on); basic authentication (`username`,
+  `password_env` read when the module loads); TLS with `ca_file`, `cert_file`, `key_file`,
+  `server_name`. A status other than 200 is a `ServerError` with ClickHouse's code from
+  `X-ClickHouse-Exception-Code`: fit's twelve data codes, or a `(at row N)`, make it a data error.
+- The sink: runs of one table's records (the `table` template) as `INSERT ... FORMAT JSONEachRow`
+  of plain JSON rows (`append_plain`), `date_time_input_format=best_effort`, an
+  `insert_deduplication_token` byte for byte fit's (`fit-` and 40 hex digits of SHA-256 over the
+  table, the first and last positions, base64 without padding with `+n` or `-n`, and the count),
+  each run at most `max_request_bytes`; `_version` from the commit time in Unix nanoseconds (0
+  without one, before 1970 or past 2262 clamped) or `version_field` (uint, non-negative int, time,
+  date), `_deleted` 0 or 1, the row's own two columns replaced; a delete's row its `before` or its
+  key; `deletes` `delete` as `DELETE FROM ... WHERE (k = v AND ...) OR ...` of literals (fit's
+  `Literal`: `parseDateTime64BestEffort`, `toDate`, quoted strings, JSON quoted) at most 128 KiB,
+  inserts then `insert_deduplicate=0`; `ignore`; `plain`. A data error naming a row fails that
+  record for good after the rows before it are sent again; one naming none fails the run's first
+  record for good; every other error the pipeline retries. Parallel writes (I174).
+- The source: keyset pages `SELECT *, toString(c) AS __akit_0, ... FROM (<table or query>) AS
+  __akit WHERE (c, k) > ({a0:T}, ...) ORDER BY c, k LIMIT n FORMAT
+  JSONCompactEachRowWithNamesAndTypes`, numbers bare and times in ISO (fit's read settings), the
+  bounds query parameters of the columns' types with `toString`'s text escaped as ClickHouse reads
+  a parameter; values by type (`to_value`: 128- and 256-bit integers and decimals as decimals,
+  `Date`, `DateTime64` with its offset, `FixedString` trimmed, arrays by their element's type,
+  `Map`, `Tuple`, `JSON` as compact JSON); records inserts, or deletes by `deleted_column`, a
+  `DateTime` cursor their commit time; polling every `poll_interval`, `snapshot: "never"` from
+  `max(cursor)`. The checkpoint fit's bytes (`{"after":[{"t":...,"v":...}]}`, Go's escaping) and
+  read as Go reads it (names in any case, other members ignored, `null`). A `Chunker` in a job with
+  `chunk_rows`: `count()` (at most `MAX_CHUNKS` chunks), each start `LIMIT 1 OFFSET chunk_rows`
+  past the last, `lo` and `hi` the bounds' JSON, chunks read by the key; a chunk whose bounds
+  outnumber the key is refused (fit's would index past it). A read ended by the `Ctx` returns
+  `Stopped`'s error, not a failure.
+- The tests: fit's `clickhouse_test.go` and `fake_test.go` ported (`src/tests.rs`, 25 with the
+  new) against a stand-in server on a port of 127.0.0.1 (`tests/stand.rs`, ES's with the error
+  code header): the token (against SHA-256 of fit's input), literals, values, rows, the params'
+  refusals, inserts and runs, deletes, build errors, versions, splits and bad rows, failover, a
+  request hanging until the `Ctx` is cancelled (the stand-in cancels it), a dropped connection,
+  `Test`, the source's runs, polls stopped when the stand-in sees the sixth request, positions,
+  `snapshot: "never"`, chunks, errors. New: the checkpoint's bytes, the TLS options against an
+  akio TLS server asking for a client certificate (`tests/tls.rs`), a pipeline through the
+  registered sink, and a job of the registered source over a stand-in table read by keyset. fit's
+  interop tests ported as `#[ignore]`d tests (`tests/interop.rs`), run when `AKIT_SYNC_CH_URL`,
+  `AKIT_SYNC_CH_USER` and `AKIT_SYNC_CH_PASSWORD` name a server (`AKIT_TEST_SYNC_CH_PASSWORD`
+  the password again for the job's pipeline, which reads its variable), skipped without them
+  unless `AKIT_SYNC_INTEROP=required`.
+- The compatibility gate: the 60 fields of the source and the two sinks supported; their three
+  tables in the config reference, the inventory and the v1 additions follow; the gate's report is
+  unchanged (no fixture reads `clickhouse`).
+- Where it differs from fit: `password_env` without `username` is refused by akit-config, the
+  variable unset by the load (fit's `Provision` reports both); the SQL aliases are `__akit_0` and
+  `__akit` (fit's `__fit`, decision 037) while the token keeps `fit-` so that a pipeline moved
+  between fit and akit is still deduplicated; answers read by akit-config's JSON reader (128 deep,
+  a key twice refused), `Map`, `Tuple` and `JSON` values written back compact with Go's escapes
+  rather than the server's; `Test` is the modules' `test` (no `Tester` until I195b). No akio
+  request, no new dependency. Decision rows 186-191.
+- Left for a benchmark task (rule 30): the sink's rows a second into ClickHouse 25.8 and the
+  source's by keyset and by chunks, against fit's, and MySQL to ClickHouse against Canal and
+  Debezium (with I181), in the Sync row of the dev plan's benchmark table.
 ### 2026-11-30: the sync core: a source's start saved (fit's SaveStart)
 
 - fit's `Run.SaveStart` in akit-sync (decision 163): `Run::save_start(pos)` gives the pipeline,

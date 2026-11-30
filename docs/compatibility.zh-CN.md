@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2105 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2165 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -396,7 +396,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 18 | 69 |
 | [`sync.codecs/ticdc_simple`](#fields-sync-codecs-ticdc-simple) | 87 | 0 | 87 |
 | [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 42 | 161 |
-| [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 0 | 38 |
+| [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 38 | 0 |
 | [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 0 | 12 |
 | [`sync.sinks/doris`](#fields-sync-sinks-doris) | 40 | 0 | 40 |
 | [`sync.sinks/elasticsearch`](#fields-sync-sinks-elasticsearch) | 34 | 34 | 0 |
@@ -422,7 +422,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/stdout`](#fields-sync-sinks-stdout) | 4 | 4 | 0 |
 | [`sync.sinks/tdengine`](#fields-sync-sinks-tdengine) | 42 | 0 | 42 |
 | [`sync.sinks/wasm`](#fields-sync-sinks-wasm) | 16 | 16 | 0 |
-| [`sync.sources/clickhouse`](#fields-sync-sources-clickhouse) | 22 | 0 | 22 |
+| [`sync.sources/clickhouse`](#fields-sync-sources-clickhouse) | 22 | 22 | 0 |
 | [`sync.sources/doris`](#fields-sync-sources-doris) | 21 | 0 | 21 |
 | [`sync.sources/elasticsearch`](#fields-sync-sources-elasticsearch) | 21 | 21 | 0 |
 | [`sync.sources/file`](#fields-sync-sources-file) | 16 | 16 | 0 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 2105 | 1716 |
+| **合计** | 3821 | 2165 | 1656 |
 
 <a id="fields-access"></a>
 
@@ -2941,44 +2941,44 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<clickhouse>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.deleted_column` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.deletes` | `enum(flag\|delete\|ignore)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.plain` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.settings` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.urls` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.version_column` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.version_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.deleted_column` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.deletes` | `enum(flag\|delete\|ignore)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.plain` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.settings` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.urls` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.version_column` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.version_field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<clickhouse>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.deleted_column` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.deletes` | `enum(flag\|delete\|ignore)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.plain` | `boolean` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.settings` | `map<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.table` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.urls` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.version_column` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.version_field` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.deleted_column` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.deletes` | `enum(flag\|delete\|ignore)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.plain` | `boolean` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.settings` | `map<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.table` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.urls` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.version_column` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.version_field` | `string` | 已支持 |
 
 <a id="fields-sync-sinks-dead-letters"></a>
 
@@ -4115,28 +4115,28 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].source<clickhouse>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.chunk_rows` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.cursor` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.deleted_column` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.key` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.namespace` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.page_rows` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.poll_interval` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.query` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.settings` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.snapshot` | `enum(initial\|never)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.urls` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<clickhouse>.params.username` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<clickhouse>` | `module` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.chunk_rows` | `integer` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.cursor` | `string` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.deleted_column` | `string` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.key` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.namespace` | `string` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.page_rows` | `integer` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.poll_interval` | `duration` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.query` | `string` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.settings` | `map<string>` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.snapshot` | `enum(initial\|never)` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.table` | `string` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.urls` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].source<clickhouse>.params.username` | `string` | 已支持 |
 
 <a id="fields-sync-sources-doris"></a>
 

@@ -393,6 +393,7 @@ dependencies = [
  "akit-roles",
  "akit-runtime",
  "akit-sync",
+ "akit-sync-clickhouse",
  "akit-sync-elasticsearch",
  "akit-sync-file",
  "akit-sync-kafka",
@@ -739,6 +740,19 @@ dependencies = [
  "akit-observe",
  "akit-plugin",
  "akit-roles",
+]
+
+[[package]]
+name = "akit-sync-clickhouse"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-crypto",
+ "akio-http",
+ "akio-x509",
+ "akit-config",
+ "akit-observe",
+ "akit-sync",
 ]
 
 [[package]]

@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 2105 supported.
+3821 fields in 121 sections, at fit `7daee573`; 2165 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -466,7 +466,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 18 | 69 |
 | [`sync.codecs/ticdc_simple`](#fields-sync-codecs-ticdc-simple) | 87 | 0 | 87 |
 | [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 42 | 161 |
-| [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 0 | 38 |
+| [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 38 | 0 |
 | [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 0 | 12 |
 | [`sync.sinks/doris`](#fields-sync-sinks-doris) | 40 | 0 | 40 |
 | [`sync.sinks/elasticsearch`](#fields-sync-sinks-elasticsearch) | 34 | 34 | 0 |
@@ -492,7 +492,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/stdout`](#fields-sync-sinks-stdout) | 4 | 4 | 0 |
 | [`sync.sinks/tdengine`](#fields-sync-sinks-tdengine) | 42 | 0 | 42 |
 | [`sync.sinks/wasm`](#fields-sync-sinks-wasm) | 16 | 16 | 0 |
-| [`sync.sources/clickhouse`](#fields-sync-sources-clickhouse) | 22 | 0 | 22 |
+| [`sync.sources/clickhouse`](#fields-sync-sources-clickhouse) | 22 | 22 | 0 |
 | [`sync.sources/doris`](#fields-sync-sources-doris) | 21 | 0 | 21 |
 | [`sync.sources/elasticsearch`](#fields-sync-sources-elasticsearch) | 21 | 21 | 0 |
 | [`sync.sources/file`](#fields-sync-sources-file) | 16 | 16 | 0 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 2105 | 1716 |
+| **Total** | 3821 | 2165 | 1656 |
 
 <a id="fields-access"></a>
 
@@ -3011,44 +3011,44 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<clickhouse>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.deleted_column` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.deletes` | `enum(flag\|delete\|ignore)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.plain` | `boolean` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.settings` | `map<string>` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.table` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.urls` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.username` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.version_column` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<clickhouse>.params.version_field` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.deleted_column` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.deletes` | `enum(flag\|delete\|ignore)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.plain` | `boolean` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.settings` | `map<string>` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.table` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.urls` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.username` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.version_column` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<clickhouse>.params.version_field` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<clickhouse>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.database` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.deleted_column` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.deletes` | `enum(flag\|delete\|ignore)` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.key_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.password_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.plain` | `boolean` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.server_name` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.settings` | `map<string>` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.table` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.urls` | `array<string>, required` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.username` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.version_column` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<clickhouse>.params.version_field` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.database` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.deleted_column` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.deletes` | `enum(flag\|delete\|ignore)` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.key_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.password_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.plain` | `boolean` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.server_name` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.settings` | `map<string>` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.table` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.urls` | `array<string>, required` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.username` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.version_column` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<clickhouse>.params.version_field` | `string` | supported |
 
 <a id="fields-sync-sinks-dead-letters"></a>
 
@@ -4185,28 +4185,28 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].source<clickhouse>` | `module` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.chunk_rows` | `integer` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.cursor` | `string` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.deleted_column` | `string` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.key` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.namespace` | `string` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.page_rows` | `integer` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.poll_interval` | `duration` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.query` | `string` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.settings` | `map<string>` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.snapshot` | `enum(initial\|never)` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.table` | `string` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.urls` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].source<clickhouse>.params.username` | `string` | not supported yet |
+| `sync.pipelines[].source<clickhouse>` | `module` | supported |
+| `sync.pipelines[].source<clickhouse>.params` | `object` | supported |
+| `sync.pipelines[].source<clickhouse>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].source<clickhouse>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].source<clickhouse>.params.chunk_rows` | `integer` | supported |
+| `sync.pipelines[].source<clickhouse>.params.cursor` | `string` | supported |
+| `sync.pipelines[].source<clickhouse>.params.database` | `string` | supported |
+| `sync.pipelines[].source<clickhouse>.params.deleted_column` | `string` | supported |
+| `sync.pipelines[].source<clickhouse>.params.key` | `array<string>, required` | supported |
+| `sync.pipelines[].source<clickhouse>.params.key_file` | `string` | supported |
+| `sync.pipelines[].source<clickhouse>.params.namespace` | `string` | supported |
+| `sync.pipelines[].source<clickhouse>.params.page_rows` | `integer` | supported |
+| `sync.pipelines[].source<clickhouse>.params.password_env` | `string` | supported |
+| `sync.pipelines[].source<clickhouse>.params.poll_interval` | `duration` | supported |
+| `sync.pipelines[].source<clickhouse>.params.query` | `string` | supported |
+| `sync.pipelines[].source<clickhouse>.params.server_name` | `string` | supported |
+| `sync.pipelines[].source<clickhouse>.params.settings` | `map<string>` | supported |
+| `sync.pipelines[].source<clickhouse>.params.snapshot` | `enum(initial\|never)` | supported |
+| `sync.pipelines[].source<clickhouse>.params.table` | `string` | supported |
+| `sync.pipelines[].source<clickhouse>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].source<clickhouse>.params.urls` | `array<string>, required` | supported |
+| `sync.pipelines[].source<clickhouse>.params.username` | `string` | supported |
 
 <a id="fields-sync-sources-doris"></a>
 

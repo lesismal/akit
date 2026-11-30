@@ -1,0 +1,28 @@
+[package]
+name = "akit-sync-clickhouse"
+description = "The sync role's ClickHouse: the sink clickhouse, which inserts JSONEachRow rows with a deduplication token into a ReplacingMergeTree, and the source clickhouse, which reads a table or a query by keyset and polls it by a cursor, through akio's asynchronous HTTP client."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# The engine the HTTP client runs on: the role's, or one of the connection's own (`akit sync run`).
+akio = { workspace = true }
+# Basic authentication's credentials and the positions in base64, the deduplication token's SHA-256.
+akio-crypto = { workspace = true }
+# The server's requests: akio's asynchronous client.
+akio-http = { workspace = true }
+akit-config = { workspace = true }
+# Dates' days, the client engine's stop.
+akit-observe = { workspace = true }
+akit-sync = { workspace = true }
+
+[dev-dependencies]
+# The TLS test's certificates.
+akio-x509 = { workspace = true }
+
+[lints]
+workspace = true

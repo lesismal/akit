@@ -24,6 +24,7 @@ use crate::json::{Kind, Node};
 use crate::roles::{bytes, count, duration, text_at};
 use crate::value::Value;
 
+mod clickhouse;
 mod codec;
 pub mod cron;
 mod elasticsearch;
@@ -35,6 +36,12 @@ mod redis;
 mod transform;
 mod wasm;
 
+pub use clickhouse::{
+    ChDeletes, ChSnapshot, ChTablePart, ClickHouseConn, ClickHouseSink, ClickHouseSource,
+    DEFAULT_CH_DELETED_COLUMN, DEFAULT_CH_MAX_REQUEST_BYTES, DEFAULT_CH_PAGE_ROWS,
+    DEFAULT_CH_POLL_INTERVAL, DEFAULT_CH_TIMEOUT, DEFAULT_CH_VERSION_COLUMN, MAX_CH_PAGE_ROWS,
+    parse_ch_table,
+};
 pub use codec::{Codec, CsvCodec, JsonCodec, JsonForm, LineCodec, RawCodec};
 pub use elasticsearch::{
     DEFAULT_ES_CHUNK_DOCUMENTS, DEFAULT_ES_DELAY, DEFAULT_ES_KEEP_ALIVE, DEFAULT_ES_MAX_PAGE_BYTES,
@@ -289,6 +296,8 @@ pub enum Source {
     Kafka(KafkaSource),
     /// `mssql` (I207), with its params; the module is `akit-sync-mssql`'s.
     Mssql(Box<MssqlSource>),
+    /// `clickhouse` (I177), with its params; the module is `akit-sync-clickhouse`'s.
+    ClickHouse(ClickHouseSource),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -312,6 +321,7 @@ impl Source {
             Source::Mongo(_) => "mongo",
             Source::Kafka(_) => "kafka",
             Source::Mssql(_) => "mssql",
+            Source::ClickHouse(_) => "clickhouse",
             Source::Module(m) => &m.name,
         }
     }
@@ -400,6 +410,8 @@ pub enum SinkModule {
     Kafka(KafkaSink),
     /// `mssql` (I208), with its params; the module is `akit-sync-mssql`'s.
     Mssql(Box<MssqlSink>),
+    /// `clickhouse` (I177), with its params; the module is `akit-sync-clickhouse`'s.
+    ClickHouse(ClickHouseSink),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -418,6 +430,7 @@ impl SinkModule {
             SinkModule::Mongo(_) => "mongo",
             SinkModule::Kafka(_) => "kafka",
             SinkModule::Mssql(_) => "mssql",
+            SinkModule::ClickHouse(_) => "clickhouse",
             SinkModule::Module(m) => &m.name,
         }
     }
@@ -462,21 +475,10 @@ const GENERATE_FIELDS: &[&str] = &[
 const MEMORY_SINK_FIELDS: &[&str] = &["store", "max_records"];
 /// fit's sources (`sync.sources`) akit does not have yet.
 const FIT_SYNC_SOURCES: &[&str] = &[
-    "clickhouse",
-    "doris",
-    "http",
-    "mqtt",
-    "mysql",
-    "nats",
-    "postgres",
-    "pulsar",
-    "rabbitmq",
-    "s3",
-    "tidb",
+    "doris", "http", "mqtt", "mysql", "nats", "postgres", "pulsar", "rabbitmq", "s3", "tidb",
 ];
 /// fit's sinks (`sync.sinks`) akit does not have yet.
 const FIT_SYNC_SINKS: &[&str] = &[
-    "clickhouse",
     "dead_letters",
     "doris",
     "http",
@@ -794,6 +796,9 @@ fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
     if name == "mssql" {
         return Some(Source::Mssql(Box::new(mssql::source(d, p, off, &pp))));
     }
+    if name == "clickhouse" {
+        return Some(Source::ClickHouse(clickhouse::source(d, p, off, &pp)));
+    }
     if name != "generate" {
         return Some(Source::Module(Module {
             name,
@@ -861,6 +866,7 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
         ))),
         "redis" => Some(SinkModule::Redis(redis::sink(d, p, off, &pp))),
         "kafka" => Some(SinkModule::Kafka(kafka::sink(d, p, off, &pp))),
+        "clickhouse" => Some(SinkModule::ClickHouse(clickhouse::sink(d, p, off, &pp))),
         "memory" => {
             let mut m = Memory::default();
             if let Some(mut o) = params(d, p, &pp) {

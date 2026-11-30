@@ -3547,6 +3547,8 @@ fn akit_config_lists_match_the_inventory() {
         "sync/kafka.rs",
         // I206-I208: the mssql source and sink.
         "sync/mssql.rs",
+        // I177: the clickhouse sink and source.
+        "sync/clickhouse.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3562,7 +3564,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 302] = [
+    let objects: [(&str, &str, Option<&str>); 305] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4278,6 +4280,22 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_RAW_CODEC_FIELDS",
             None,
         ),
+        // I177: the clickhouse sink and source (crate::sync::clickhouse).
+        (
+            "sync.pipelines[].source<clickhouse>.params",
+            "SYNC_CH_SOURCE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<clickhouse>.params",
+            "SYNC_CH_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<clickhouse>.params",
+            "SYNC_CH_SINK_FIELDS",
+            None,
+        ),
         // I193: the redis source and sink (crate::sync::redis).
         (
             "sync.pipelines[].source<redis>.params",
@@ -4628,6 +4646,7 @@ fn akit_config_lists_match_the_inventory() {
                 "mongo",
                 "kafka",
                 "mssql",
+                "clickhouse",
             ][..],
         ),
         (
@@ -4643,6 +4662,7 @@ fn akit_config_lists_match_the_inventory() {
                 "mongo",
                 "kafka",
                 "mssql",
+                "clickhouse",
             ][..],
         ),
         (

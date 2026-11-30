@@ -295,6 +295,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | I174 | 数据同步 V：批处理作业，如 DataX 那样运行（fit 的 I167） | I170 | done |
 | I175 | 数据同步 VI：Elasticsearch 和 OpenSearch 作为目标（fit 的 I168） | I170、I174 | done |
 | I176 | 数据同步 VII：Elasticsearch 和 OpenSearch 作为源（fit 的 I169） | I174、I175 | done |
+| I177 | 数据同步 VIII：ClickHouse 作为目标和源（fit 的 I170） | I174、I175 | done |
 | I188 | 数据同步：MongoDB 客户端，BSON 与 OP_MSG（fit 的 I181） | I170 | done |
 | I189 | 数据同步：MongoDB 作为源（fit 的 I182） | I188、I174 | done |
 | I190、I190b | 数据同步：MongoDB 作为目标；一套 MongoDB 连接参数（fit 的 I183、I183b） | I188、I189 | done |
@@ -364,6 +365,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | 控制台与加密的 store | I89–I93c | 否 | 否（控制面） | 控制台属于控制面（规则 24：自身无需基准），但与数据面共用主机。同一轮 A/B、交替轮次：fixed 和 proxy 场景在控制台遭受大量失败登录（成本 10 的 bcrypt 在其单线程登录池上，16 个等待，其余 503）时和没有时，并有一个已登录客户端每秒轮询 `GET /api/m/admin/status`：数据面的每秒请求数和 p99 不应变化。控制台自身的数字仅作记录：成本 10 和 12 时每秒登录数；工作台首次加载（其 2.5 MB 文件，从内存提供）在 HTTP/1.1 和 TLS 上的耗时。I93：启动时 store 的密钥派生（fit 的 Argon2id 参数 3、64 MiB、4 线程：耗时和峰值内存），以及 4 MiB 配置一次写入（密封、同步、重命名）的延迟。 |
 | 集群管理：管理端的轮询器和对成员的调用 | I132–I139c | 否 | 否（控制面） | 控制面（规则 24），但与数据面共用主机。同轮 A/B、交替进行：在每秒轮询 256 个替身成员（`max_concurrency` 8，各读 `/node` 和 `/status`）的管理端上跑 fixed 和 proxy 场景，与不轮询相比；在每秒被轮询的成员上跑，与未被轮询相比：每秒请求数和 p99 不应变化。记录：256 个成员一轮轮询的耗时；50 个成员、每批 10 个、门槛 5 s 的滚动发布从头到尾的耗时；有 256 个成员及其状态时管理端的内存。 |
 | 数据同步：流水线的吞吐 | I170、I171、I173、I174、I175、I176、I188-I190b、I206-I208 | 否 | 否（已构建，未测量） | 热路径之外的数据面（规则 24）：`akit-sync` 的微基准。`generate` 流水线写入一个和两个 `memory` 汇以及 `stdout`（写到空写入器）：批大小 1、50 和 500、事务大小 1 和 10 时每秒的记录数和每条记录的 CPU；一条记录的规范 JSON（写和读，每条记录的分配次数）；汇停滞时队列的上限（持有的记录数和字节数，RSS 保持平稳）；检查点的写入（临时文件、fsync、rename、目录 sync）在 `checkpoint_interval` 为 1 ms 与 5 s 时的对比。在同一台主机上对照 fit 的 `BenchmarkPipeline`（`sync/pipeline_bench_test.go`）。I171：每条记录经过转换链的开销（fit 的七个转换串成一条链，处理一条包含各种值类型的 update：每条记录的耗时和分配次数，对照 fit 的 `BenchmarkChain`，`sync/transform_test.go`），以及有链和无链的流水线对比。I173：文件源每秒读的行数，对照 Filebeat（一个文件和一千个文件，100 字节和 1 KiB 的行，`line` 和 `json` 编解码器；每行的 CPU、同时打开的文件数、检查点的大小），以及文件目标每秒写入并 sync 的行数（含轮转），对照 fit 的 `syncfile` 基准（`sync/file/bench_test.go`）。I174：批量复制对照 DataX：一个分块的 `generate` 作业把一百万条记录写入 `memory` 目标（以及之后有了的数据库到数据库），`max_parallel` 为 1、4 和 16 时每秒的记录数和每条记录的 CPU，在同一台主机上对照 fit 的作业和 DataX；分块读取者和并行写入者的扩展性，以及规划 100,000 个分块时检查点的大小。I175：`elasticsearch` 目标每秒写入 Elasticsearch 8 和 OpenSearch 2 的文档数（每批 500 和 5,000 条记录，一个写入者和作业的八个），每个文档的 CPU 和字节数，在同一台主机上对照 fit 的目标；MySQL 到 Elasticsearch，对照 Canal 和 Debezium（与 I181 一起）。I176：`elasticsearch` 源每秒从 Elasticsearch 8 和 OpenSearch 2 读出的文档数（通过时间点读一百万个文档的快照，`page_size` 为 1,000 和 5,000；按游标轮询；作业的切片，`max_parallel` 为 1、4 和 16），每个文档的 CPU 和字节数，在同一台主机上对照 fit 的源；通过作业从 Elasticsearch 到 Elasticsearch，对照 Logstash 的 elasticsearch 输入。I188-I190b：`mongo` 源从 MongoDB 8 副本集每秒读出的变更数（先快照，再变更流），`mongo` 目标每秒写入其中的文档数（每批 500 和 5,000 条记录，一个写入者和作业的八个），每条记录的 CPU，在同一台主机上对照 fit 的连接器。 I206-I208：`mssql` 源从 SQL Server 2022 每秒读出的变更数（先快照，再 CDC 和变更跟踪），`mssql` 目标每秒写入其中的行数（`MERGE` 与批量加载，每批 500 和 5,000 条记录，一个写入者和作业的八个），每条记录的 CPU，在同一台主机上对照 fit 的连接器。 |
+| 数据同步：流水线的吞吐 | I170、I171、I173、I174、I175、I176、I177、I188-I190b | 否 | 否（已构建，未测量） | 热路径之外的数据面（规则 24）：`akit-sync` 的微基准。`generate` 流水线写入一个和两个 `memory` 汇以及 `stdout`（写到空写入器）：批大小 1、50 和 500、事务大小 1 和 10 时每秒的记录数和每条记录的 CPU；一条记录的规范 JSON（写和读，每条记录的分配次数）；汇停滞时队列的上限（持有的记录数和字节数，RSS 保持平稳）；检查点的写入（临时文件、fsync、rename、目录 sync）在 `checkpoint_interval` 为 1 ms 与 5 s 时的对比。在同一台主机上对照 fit 的 `BenchmarkPipeline`（`sync/pipeline_bench_test.go`）。I171：每条记录经过转换链的开销（fit 的七个转换串成一条链，处理一条包含各种值类型的 update：每条记录的耗时和分配次数，对照 fit 的 `BenchmarkChain`，`sync/transform_test.go`），以及有链和无链的流水线对比。I173：文件源每秒读的行数，对照 Filebeat（一个文件和一千个文件，100 字节和 1 KiB 的行，`line` 和 `json` 编解码器；每行的 CPU、同时打开的文件数、检查点的大小），以及文件目标每秒写入并 sync 的行数（含轮转），对照 fit 的 `syncfile` 基准（`sync/file/bench_test.go`）。I174：批量复制对照 DataX：一个分块的 `generate` 作业把一百万条记录写入 `memory` 目标（以及之后有了的数据库到数据库），`max_parallel` 为 1、4 和 16 时每秒的记录数和每条记录的 CPU，在同一台主机上对照 fit 的作业和 DataX；分块读取者和并行写入者的扩展性，以及规划 100,000 个分块时检查点的大小。I175：`elasticsearch` 目标每秒写入 Elasticsearch 8 和 OpenSearch 2 的文档数（每批 500 和 5,000 条记录，一个写入者和作业的八个），每个文档的 CPU 和字节数，在同一台主机上对照 fit 的目标；MySQL 到 Elasticsearch，对照 Canal 和 Debezium（与 I181 一起）。I176：`elasticsearch` 源每秒从 Elasticsearch 8 和 OpenSearch 2 读出的文档数（通过时间点读一百万个文档的快照，`page_size` 为 1,000 和 5,000；按游标轮询；作业的切片，`max_parallel` 为 1、4 和 16），每个文档的 CPU 和字节数，在同一台主机上对照 fit 的源；通过作业从 Elasticsearch 到 Elasticsearch，对照 Logstash 的 elasticsearch 输入。I188-I190b：`mongo` 源从 MongoDB 8 副本集每秒读出的变更数（先快照，再变更流），`mongo` 目标每秒写入其中的文档数（每批 500 和 5,000 条记录，一个写入者和作业的八个），每条记录的 CPU，在同一台主机上对照 fit 的连接器。I177：`clickhouse` 目标每秒写入 ClickHouse 25.8 的行数（每批 500 和 5,000 条记录，`deletes` 为 `flag` 和 `delete`，一个写入者和作业的八个），每行的 CPU 和字节数，在同一台主机上对照 fit 的目标；`clickhouse` 源每秒读出的行数（按键集读一千万行的快照，`page_rows` 为 10,000 和 100,000；按游标轮询；作业的分块，`max_parallel` 为 1、4 和 16），对照 fit 的源；MySQL 到 ClickHouse，对照 Canal 和 Debezium（与 I181 一起）。 |
 | 数据同步：WASM 转换对照内置转换，按每条记录 | I172、I172b | 否 | 否（已构建，未测量） | 热路径之外的数据面（规则 24）：`akit-sync` 的微基准，对应 fit 的 `BenchmarkSyncTransform`。改写命名空间的 `wasm` 转换（fit 的测试插件，模式 `route`）对照做同样事的内置 `route`，按每条记录计：耗时和宿主的分配次数，批大小 64 和 256，一个和四个实例，二进制形式和 JSON（fit 在基准主机上：内置 109 ns；Go 的二进制形式在一个/四个实例上 3.38 / 1.15 µs，0.18 到 0.21 次分配；JSON 55.6 / 16.3 µs，209 次分配）。经过 `wasm` 转换的 `generate` 管道对照不经过的，每秒记录数。插件的启动（Go 运行时在 akio-wasm 解释器中）和每个实例的内存。 |
 | 助手：模型调用和对话的流 | I160–I169 | 否 | 否（控制面） | 控制面（规则 24），但其模型调用和对话与监听器共用 engine。同轮 A/B、交替进行：在 4 个对话以模型替身所能的最快速度流式输出（其中一个浏览器读得慢）时跑 fixed 和 proxy 场景，与没有对话相比：每秒请求数和 p99 不应变化。记录：浏览器停止读取时一个对话的内存（受水位约束，待定决定第 102 行）；替身立即应答时对话首个事件的耗时；一个令牌在 `max_concurrent_calls` 下每秒的 MCP 调用数。 |
 | akio 请求替换掉的权宜实现（A12、A79、A45、A117、A30、A54、A29、A75、A78、A22、A170、A24、A49、A35、A148） | —（akio 请求） | 否 | 否（已实现，未测量） | 对照这些提交之前的 main，同一轮 A/B 测 fixed 和 proxy 场景，HTTP/1.1、h2c 和 h3：访问日志和指标走监听器的响应观察者（`set_observed`，不分配）对比装箱的过滤器，以及每个请求都调用 `limit_body`；代理在 HTTP/1.1 上按长度成帧的下载对比 chunked；第 4 层转发由 akio 的每连接空闲超时关闭对比 akit 的扫描（大量空闲连接）；sockmap 转发经 `akio::ebpf::Tunnel`（以 root 测 TCP 吞吐，同 I51b 一行）；健康检查探测负载走 `akio::timer::after_send` 对比 akit 原来的定时线程。 |
@@ -2626,6 +2628,36 @@ akio 的异步客户端）；线协议用 Rust 自己实现，不用驱动（需
   `sync.rs`）、`tests/compat`、`docs/reference`。
 - **fit**：`sync/elasticsearch/source.go` 及其测试（`source_test.go`、`edges_test.go`、`client_test.go`）、
   `test/sync/source_test.go`；I169。
+- **状态**：done（2026-11-30）；见进展日志。
+
+### I177 同步 VIII：ClickHouse 作为目标和源
+
+- **做什么**：在新 crate `akit-sync-clickhouse` 中实现 fit 的 I170，通过 akio 的异步客户端走 ClickHouse 的 HTTP 接口，
+  与 I175 相同（角色的 engine，或在第一次请求时建立的连接自己的 engine；写入者或读取者的线程等待应答，`Ctx` 结束时放弃；
+  每个请求受 `timeout` 限制，60 s，连接最多 10 s，应答最多 64 MiB，不跟随重定向）。`Conn`：从上次应答的那个开始依次使用
+  `urls`（连接错误、超时、502、503、504 时故障转移），`password_env` 的基本认证，`ca_file`、`cert_file`、`key_file` 和
+  `server_name` 的 TLS，`database`，每次查询都发送的 `settings`，从 `X-ClickHouse-Exception-Code` 读取 ClickHouse 的错误码。
+  目标 `clickhouse`：一批中同一张表（`table` 模板，`{namespace}`）的每段连续记录是一次 `INSERT ... FORMAT JSONEachRow`，
+  行写成普通 JSON，带 `date_time_input_format=best_effort` 和 `insert_deduplication_token`（`fit-` 加上表、首末位置和条数的
+  SHA-256 的 40 个十六进制数字，与 fit 字节相同），每段受 `max_request_bytes`（8 MiB）限制；插入、更新和消息是带 `_version`
+  （提交时间的 Unix 纳秒，没有时为 0，或 `version_field` 的值）和 `_deleted` 0 的行，删除是原来的行（或键）带 `_deleted` 1，
+  供用 `FINAL` 读取的 `ReplacingMergeTree(_version, _deleted)`；`deletes: "delete"` 写成用 `=` 字面量的轻量 `DELETE`
+  （最多 128 KiB），此时插入以 `insert_deduplicate=0` 发送；`ignore`；`plain` 的行不带这两列；DDL 确认而不写入。指出某行
+  （`(at row N)`）的数据错误使该记录永久失败，它之前的行单独重写；不指出行的数据错误使该段第一条记录永久失败；其他错误由流水线
+  重试。支持并行写入（I174）。源 `clickhouse`：按键集读取表或查询，`WHERE (cursor, key) > ({a0:T}, ...) ORDER BY cursor, key
+  LIMIT page_rows`（10,000），边界是列自身类型的查询参数和 `toString` 的文本；然后有 `cursor` 时每 `poll_interval`（5 s）轮询；
+  `snapshot: "never"` 从最大的游标之后开始；行是插入，或按 `deleted_column` 是删除；`DateTime` 游标是提交时间；值按列的类型转换
+  （`to_value`）。检查点与 fit 字节相同（`{"after":[{"t":...,"v":...}]}`）。在带 `chunk_rows` 的作业中是 `Chunker`（I174）：
+  `count()`，然后用 `LIMIT 1 OFFSET chunk_rows` 找每个分块的起点，按键分页读取。参数在 akit-config（`sync/clickhouse.rs`、
+  `Source::ClickHouse`、`SinkModule::ClickHouse`）中读取，不再以“尚不支持”拒绝。
+- **完成标准**：fit 的 `sync/clickhouse` 测试针对替身服务器移植通过（令牌、字面量和条件、按类型的值、行的解析、参数的拒绝、插入及其
+  分段、标记删除和轻量删除、构造错误、版本、拆分和坏行、故障转移、连接测试、源的分页、位置、轮询、`snapshot: "never"`、分块、
+  错误），TLS 选项针对 akio 的 TLS 服务器，fit 的互操作测试（`test/sync/clickhouse_test.go`）移植并 `#[ignore]`，针对
+  `AKIT_SYNC_CH_URL` 指定的服务器，在基准主机上对 ClickHouse 25.8 以 epoll 和 io_uring 通过。
+- **涉及**：`akit-sync-clickhouse`（新）、`akit-config`（`sync/clickhouse.rs`、`sync.rs`）、`akit`（`sync_registry`）、
+  `tests/compat`、`docs/reference`。
+- **fit**：`sync/clickhouse`（`conn.go`、`sink.go`、`source.go`、`values.go` 及其测试）、`test/sync/clickhouse_test.go`、
+  `test/sync/run.sh`；I170。
 - **状态**：done（2026-11-30）；见进展日志。
 
 ### 数据库协议的网络（I188 至 I190b、I206 至 I208）

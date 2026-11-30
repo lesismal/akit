@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **2105** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 303 objects akit reads, each has its table below.
+akit reads **2165** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 306 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -4027,6 +4027,35 @@ sync {
 | `username` | string |  | The user for basic authentication, with password_env. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<clickhouse>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<clickhouse>.params -->
+<a id="cfg-sync-pipelines-source-clickhouse-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `key` | list of string | required | The columns that identify a row, in order, not Nullable: the records' key, and what rows are ordered by after the cursor, so that rows with the same cursor value are read once each. |
+| `urls` | list of string | required | The server's HTTP interface, as http://ch1:8123 or https://ch1:8443, each a server of the cluster or a load balancer: the one that answered last is used, and the next in turn when it fails to (a connection's error, a timeout, a 502, 503 or 504). |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots, for a CA of its own. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
+| `chunk_rows` | integer, 0 or more |  | In a job (mode once), split the snapshot into ranges of the key of about this many rows, read job.max_parallel at a time and resumed by chunk; the next job starts from the beginning. Not split when left out, and the job reads by the cursor, the next job going on after it. |
+| `cursor` | string |  | A column whose value grows as rows are written or changed (an update time, a version), not Nullable, polled by: rows past the position's are read every poll_interval. A row written later with a value at or below one already read is not seen. Without it the source reads the rows once by the key and ends. |
+| `database` | string |  | The database of a table named without one, and the query's; the user's default when left out. |
+| `deleted_column` | string |  | A column (a Bool or a number) whose true or non-zero value makes the row a delete rather than an insert, as the sink's _deleted. None when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `namespace` | string |  | The records' namespace. table when left out, or clickhouse for a query. |
+| `page_rows` | integer, 0 to 1000000 | `10000` | How many rows one query reads. 10000 when left out or 0. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads; none when left out. |
+| `poll_interval` | duration | `"5s"` | How long to wait, once the rows past the cursor are read, before asking again. 5s when left out or 0. |
+| `query` | string |  | A SELECT whose rows are read, as SELECT * FROM shop.orders FINAL WHERE region = 'eu': the source reads from it as a subquery, adding its own WHERE, ORDER BY and LIMIT, so it has the key's and the cursor's columns and no ORDER BY, LIMIT, FORMAT or SETTINGS of its own. Either table or query. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; each URL's host when left out. |
+| `settings` | map of string |  | ClickHouse settings sent with every query, the name to the value, as {"max_threads": "4"}; they cannot be query, database, insert_deduplication_token, insert_deduplicate or a param_. |
+| `snapshot` | string: `initial`, `never` | `"initial"` | Where a pipeline without a checkpoint starts: initial, at the first row, reading what is there; never, after the greatest cursor value now there, reading only what comes after (needs cursor). initial when left out. |
+| `table` | string |  | The table read, as db.table or a table of database. Either table or query. |
+| `timeout` | duration | `"60s"` | How long one request may take, from connecting to the end of its answer. 60s when left out or 0. |
+| `username` | string |  | The user, sent with basic authentication; the server's default user when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].transforms[]`
 
 <!-- BEGIN GENERATED: sync.pipelines[].transforms[] -->
@@ -4558,6 +4587,32 @@ sync {
 | `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<clickhouse>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<clickhouse>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-clickhouse-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `urls` | list of string | required | The server's HTTP interface, as http://ch1:8123 or https://ch1:8443, each a server of the cluster or a load balancer: the one that answered last is used, and the next in turn when it fails to (a connection's error, a timeout, a 502, 503 or 504). akio's client does not follow redirects. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots, for a CA of its own. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
+| `database` | string |  | The database of a table named without one; the user's default when left out. |
+| `deleted_column` | string | `"_deleted"` | The UInt8 column set to 1 for a delete and 0 otherwise, a ReplacingMergeTree's is_deleted. _deleted when left out. |
+| `deletes` | string: `flag`, `delete`, `ignore` | `"flag"` | How deletes are written: flag, as a row with the deleted column set to 1; delete, as a lightweight DELETE of the key's rows, run in order between the inserts, which are then not deduplicated (a DELETE written again would remove a row a deduplicated insert would not bring back), so a replay stores rows again and the table is best a ReplacingMergeTree; ignore, not at all. flag when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_request_bytes` | integer, 0 or more | `8388608` | The most bytes of one INSERT's rows; a batch larger is sent in several, in order, each with a token of its own, and a row larger fails its record. 8 MiB when left out or 0. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads; none when left out. |
+| `plain` | boolean |  | Write rows as they are, without the version and deleted columns, as for a log's MergeTree; deletes must then be delete or ignore. false when left out. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; each URL's host when left out. |
+| `settings` | map of string |  | ClickHouse settings sent with every query, the name to the value, as {"async_insert": "1"}; they cannot be query, database, insert_deduplication_token, insert_deduplicate or a param_. |
+| `table` | string | `"{namespace}"` | The table a record goes to: text with {namespace} (or {$namespace}, as record templates write it), the record's namespace; db.table names the database too. The table is not made: it is the user's, a ReplacingMergeTree(_version, _deleted) ordered by the key for updates and deletes, with non_replicated_deduplication_window set unless it is replicated, so that the deduplication token works. {namespace} when left out. |
+| `timeout` | duration | `"60s"` | How long one request may take, from connecting to the end of its answer. 60s when left out or 0. |
+| `username` | string |  | The user, sent with basic authentication; the server's default user when left out. |
+| `version_column` | string | `"_version"` | The UInt64 column each row's version goes in, which a ReplacingMergeTree keeps the greatest of: the record's commit time in Unix nanoseconds, 0 when it has none (a snapshot's rows, which any change then outranks), or version_field's value. _version when left out. |
+| `version_field` | string |  | A field of the row (an int, a uint, or a time, in Unix nanoseconds) whose value is the version, for a source whose commit times can tie for one key, as a binlog's seconds; a record without it fails. The commit time when left out, or, when the source gives none, 0: a snapshot's rows never outrank a change, and rows of one version are kept as the last written. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].batch`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].batch -->
@@ -4950,6 +5005,32 @@ sync {
 | `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
 | `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
 | `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<clickhouse>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<clickhouse>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-clickhouse-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `urls` | list of string | required | The server's HTTP interface, as http://ch1:8123 or https://ch1:8443, each a server of the cluster or a load balancer: the one that answered last is used, and the next in turn when it fails to (a connection's error, a timeout, a 502, 503 or 504). akio's client does not follow redirects. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots, for a CA of its own. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
+| `database` | string |  | The database of a table named without one; the user's default when left out. |
+| `deleted_column` | string | `"_deleted"` | The UInt8 column set to 1 for a delete and 0 otherwise, a ReplacingMergeTree's is_deleted. _deleted when left out. |
+| `deletes` | string: `flag`, `delete`, `ignore` | `"flag"` | How deletes are written: flag, as a row with the deleted column set to 1; delete, as a lightweight DELETE of the key's rows, run in order between the inserts, which are then not deduplicated (a DELETE written again would remove a row a deduplicated insert would not bring back), so a replay stores rows again and the table is best a ReplacingMergeTree; ignore, not at all. flag when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_request_bytes` | integer, 0 or more | `8388608` | The most bytes of one INSERT's rows; a batch larger is sent in several, in order, each with a token of its own, and a row larger fails its record. 8 MiB when left out or 0. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads; none when left out. |
+| `plain` | boolean |  | Write rows as they are, without the version and deleted columns, as for a log's MergeTree; deletes must then be delete or ignore. false when left out. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; each URL's host when left out. |
+| `settings` | map of string |  | ClickHouse settings sent with every query, the name to the value, as {"async_insert": "1"}; they cannot be query, database, insert_deduplication_token, insert_deduplicate or a param_. |
+| `table` | string | `"{namespace}"` | The table a record goes to: text with {namespace} (or {$namespace}, as record templates write it), the record's namespace; db.table names the database too. The table is not made: it is the user's, a ReplacingMergeTree(_version, _deleted) ordered by the key for updates and deletes, with non_replicated_deduplication_window set unless it is replicated, so that the deduplication token works. {namespace} when left out. |
+| `timeout` | duration | `"60s"` | How long one request may take, from connecting to the end of its answer. 60s when left out or 0. |
+| `username` | string |  | The user, sent with basic authentication; the server's default user when left out. |
+| `version_column` | string | `"_version"` | The UInt64 column each row's version goes in, which a ReplacingMergeTree keeps the greatest of: the record's commit time in Unix nanoseconds, 0 when it has none (a snapshot's rows, which any change then outranks), or version_field's value. _version when left out. |
+| `version_field` | string |  | A field of the row (an int, a uint, or a time, in Unix nanoseconds) whose value is the version, for a source whose commit times can tie for one key, as a binlog's seconds; a record without it fails. The commit time when left out, or, when the source gives none, 0: a snapshot's rows never outrank a change, and rows of one version are kept as the last written. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.batch`

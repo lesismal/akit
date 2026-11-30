@@ -2610,6 +2610,58 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
                 f("max_request_bytes", "1", "2"),
             ],
         );
+        // I177: the sink clickhouse.
+        let ch = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "clickhouse", "params": {{"urls": ["http://a:8123"]{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<clickhouse>"),
+            ch(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<clickhouse>.params"),
+            ch(""),
+            Read::Differs(ch(r#", "database": "b""#)),
+        ));
+        let cp = |m: &str| in_sink(&format!(r#"{{"module": "clickhouse", "params": {m}}}"#));
+        emit(
+            out,
+            &format!("{path}.sink<clickhouse>.params"),
+            &cp,
+            &[("urls", r#"["http://a:8123"]"#.to_owned())],
+            vec![
+                f("urls", r#"["http://a:8123"]"#, r#"["https://b:8443"]"#),
+                f("username", q("a"), q("b")),
+                fx("password_env", q("A"), q("B"), &[("username", r#""u""#)]),
+                f("database", q("a"), q("b")),
+                f("ca_file", q("a.pem"), q("b.pem")),
+                fx(
+                    "cert_file",
+                    q("a.pem"),
+                    q("b.pem"),
+                    &[("key_file", r#""k""#)],
+                ),
+                fx(
+                    "key_file",
+                    q("a.key"),
+                    q("b.key"),
+                    &[("cert_file", r#""c""#)],
+                ),
+                f("server_name", q("a"), q("b")),
+                f("timeout", q("1s"), q("2s")),
+                f("settings", r#"{"a": "1"}"#, r#"{"a": "2"}"#),
+                f("table", q("a"), q("b_{namespace}")),
+                fx("plain", "false", "true", &[("deletes", r#""ignore""#)]),
+                f("version_column", q("a"), q("b")),
+                f("version_field", q("a"), q("b")),
+                f("deleted_column", q("a"), q("b")),
+                f("deletes", q("flag"), q("delete")),
+                f("max_request_bytes", "1", "2"),
+            ],
+        );
         // I190, I190b: the sink mongo.
         let mongo = |params: &str| {
             in_sink(&format!(
@@ -3004,6 +3056,71 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             f("max_page_bytes", "1", "2"),
             f("keep_alive", q("1s"), q("2s")),
             f("chunk_documents", "1", "2"),
+        ],
+    );
+    // I177: the source clickhouse.
+    let ch = |params: &str| {
+        sw(&format!(
+            r#"{{"module": "clickhouse", "params": {{"urls": ["http://a:8123"], "table": "t", "key": ["id"]{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].source<clickhouse>".into(),
+        ch(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<clickhouse>.params".into(),
+        ch(""),
+        Read::Differs(ch(r#", "cursor": "b""#)),
+    ));
+    let cp = |m: &str| sw(&format!(r#"{{"module": "clickhouse", "params": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<clickhouse>.params",
+        &cp,
+        &[
+            ("urls", r#"["http://a:8123"]"#.to_owned()),
+            ("table", q("t")),
+            ("key", r#"["id"]"#.to_owned()),
+            ("cursor", q("c")),
+        ],
+        vec![
+            f("urls", r#"["http://a:8123"]"#, r#"["https://b:8443"]"#),
+            f("username", q("a"), q("b")),
+            fx("password_env", q("A"), q("B"), &[("username", r#""u""#)]),
+            f("database", q("a"), q("b")),
+            f("ca_file", q("a.pem"), q("b.pem")),
+            fx(
+                "cert_file",
+                q("a.pem"),
+                q("b.pem"),
+                &[("key_file", r#""k""#)],
+            ),
+            fx(
+                "key_file",
+                q("a.key"),
+                q("b.key"),
+                &[("cert_file", r#""c""#)],
+            ),
+            f("server_name", q("a"), q("b")),
+            f("timeout", q("1s"), q("2s")),
+            f("settings", r#"{"a": "1"}"#, r#"{"a": "2"}"#),
+            f("table", q("a"), q("b")),
+            fx(
+                "query",
+                q("SELECT * FROM a"),
+                q("SELECT * FROM b"),
+                &[("table", "")],
+            ),
+            f("key", r#"["a"]"#, r#"["b"]"#),
+            f("cursor", q("a"), q("b")),
+            f("deleted_column", q("a"), q("b")),
+            f("namespace", q("a"), q("b")),
+            f("snapshot", q("initial"), q("never")),
+            f("page_rows", "1", "2"),
+            f("poll_interval", q("1s"), q("2s")),
+            f("chunk_rows", "1", "2"),
         ],
     );
     // I189: the source mongo.

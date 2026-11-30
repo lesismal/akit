@@ -18,12 +18,65 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）、I176（Elasticsearch 和 OpenSearch 作为源）和 I177（ClickHouse 作为目标和源，`akit-sync-clickhouse`）已完成；连接器按 fit 的顺序随后到来 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）和 I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）已完成；连接器按 fit 的顺序随后到来；I193（Redis，`akit-sync-redis`）和 I188-I190b（MongoDB，`akit-sync-mongo`）已完成 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）和 I176（Elasticsearch 和 OpenSearch 作为源）已完成；连接器按 fit 的顺序随后到来；I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`；I192b，其变更事件编解码器和 TiDB，计划中）、I193（Redis，`akit-sync-redis`）和 I188-I190b（MongoDB，`akit-sync-mongo`）已完成 |
 | 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）和 I176（Elasticsearch 和 OpenSearch 作为源）已完成；连接器按 fit 的顺序随后到来；I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`；I192b，其变更事件编解码器和 TiDB，计划中）、I193（Redis，`akit-sync-redis`）、I188-I190b（MongoDB，`akit-sync-mongo`）和 I206-I208（SQL Server，`akit-sync-mssql`）已完成；I206b（SQL Server 的 Windows 与 Entra ID 登录）计划中 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
 
 ## 日志
 
+### 2026-11-30：I177，同步 VIII：ClickHouse 作为目标和源
+
+- 在 gpu51 上的互操作（Docker，`clickhouse/clickhouse-server:25.8`，与 fit 的 `test/sync/run.sh` 固定的相同，25.8.33.6，
+  HTTP 上带密码的用户）：fit 的六个互操作测试在 epoll 和 io_uring（`AKIT_TEST_BACKEND=uring`、`AKIO_DEFAULT_BACKEND=uring`）
+  上都通过：写两次的批只存一次，切法不同的批再存一次；插入、更新和删除按四种方式重放，在 `FINAL` 下对标记删除和轻量删除都收敛；
+  一个坏行单独永久失败，它之前的四行已写入；源在 1,000 行（每个游标值七行，每页 33 行）读到一半时恢复，无缺无重，然后轮询到一个
+  迟到的行、一个新行和一个删除；`snapshot: "never"`；一个 13 个分块的作业把查询的 24,975 行经四个并行写入者复制进
+  `ReplacingMergeTree`。无需修复。
+- 在新 crate `akit-sync-clickhouse`（`conn.rs`、`sink.rs`、`source.rs`、`values.rs`）中按 I173 的做法实现 fit 的 I170：
+  `register` 加入目标和源 `clickhouse`（`Registry::sink_of`、`source_of`），参数由 akit-config 读取（`sync/clickhouse.rs`、
+  `SinkModule::ClickHouse`、`Source::ClickHouse`，连接参数和 `settings` 在同一个 `ClickHouseConn` 中），`akit::sync_registry`
+  中一行。
+- 连接（`Conn`）复制而非共享 I175 的做法（ES 的 `conn.rs` 未改动）：请求经 akio 的异步客户端，在角色的 engine 上，或在第一次请求时
+  建立、模块释放时停止的连接自己的 engine 上；调用者的线程在通道上等待，`Ctx` 上的钩子取消请求；每个请求 `timeout`（60 s），连接
+  最多 10 s，应答最多 64 MiB，不跟随重定向。每次查询都是对 `/` 的 `POST`，SQL 在 `query`（或请求体）中，设置和 `param_` 按
+  Go 的 `url.Values.Encode` 编码（排序），加上 `database`；从上次应答的 URL 开始依次使用 `urls`（连接错误、超时、502 至 504 时
+  换下一个）；基本认证（`username`，模块加载时读取的 `password_env`）；`ca_file`、`cert_file`、`key_file`、`server_name` 的
+  TLS。200 以外的状态是带 `X-ClickHouse-Exception-Code` 错误码的 `ServerError`：fit 的十二个数据错误码或 `(at row N)` 使它成为
+  数据错误。
+- 目标：同一张表（`table` 模板）的连续记录作为 `INSERT ... FORMAT JSONEachRow`，行是普通 JSON（`append_plain`），
+  `date_time_input_format=best_effort`，`insert_deduplication_token` 与 fit 字节相同（`fit-` 加上对表、首末位置（不带填充的
+  base64 加 `+n` 或 `-n`）和条数的 SHA-256 的 40 个十六进制数字），每段最多 `max_request_bytes`；`_version` 取提交时间的 Unix
+  纳秒（没有时为 0，1970 年之前或 2262 年之后截断）或 `version_field`（uint、非负 int、time、date），`_deleted` 为 0 或 1，
+  替换行中原有的这两列；删除的行取 `before` 或键；`deletes` 为 `delete` 时写成字面量的
+  `DELETE FROM ... WHERE (k = v AND ...) OR ...`（fit 的 `Literal`：`parseDateTime64BestEffort`、`toDate`、带引号的字符串、
+  带引号的 JSON），最多 128 KiB，此时插入用 `insert_deduplicate=0`；`ignore`；`plain`。指出某行的数据错误在先重发它之前的行后
+  使该记录永久失败；不指出行的使该段第一条记录永久失败；其他错误由流水线重试。支持并行写入（I174）。
+- 源：按键集分页 `SELECT *, toString(c) AS __akit_0, ... FROM (<表或查询>) AS __akit WHERE (c, k) > ({a0:T}, ...) ORDER BY
+  c, k LIMIT n FORMAT JSONCompactEachRowWithNamesAndTypes`，数字不加引号，时间为 ISO（fit 的读取设置），边界是列类型的查询参数，
+  `toString` 的文本按 ClickHouse 读参数的方式转义；值按类型转换（`to_value`：128 和 256 位整数和小数为 decimal，`Date`，带偏移的
+  `DateTime64`，`FixedString` 去掉尾部，数组按元素类型，`Map`、`Tuple`、`JSON` 为紧凑 JSON）；记录是插入，或按 `deleted_column`
+  是删除，`DateTime` 游标是提交时间；每 `poll_interval` 轮询，`snapshot: "never"` 从 `max(cursor)` 开始。检查点与 fit 字节相同
+  （`{"after":[{"t":...,"v":...}]}`，Go 的转义），并按 Go 的方式读取（名字不分大小写，忽略其他成员，`null`）。在带 `chunk_rows`
+  的作业中是 `Chunker`：`count()`（最多 `MAX_CHUNKS` 个分块），每个起点为上一个之后 `LIMIT 1 OFFSET chunk_rows`，`lo` 和 `hi`
+  是边界的 JSON，分块按键读取；边界多于键的分块被拒绝（fit 会越界）。被 `Ctx` 结束的读取返回 `Stopped` 的错误，而非失败。
+- 测试：fit 的 `clickhouse_test.go` 和 `fake_test.go` 移植（`src/tests.rs`，连同新增共 25 个），针对 127.0.0.1 端口上的替身服务器
+  （`tests/stand.rs`，ES 的那个加上错误码头）：令牌（对照 fit 输入的 SHA-256）、字面量、值、行、参数的拒绝、插入和分段、删除、
+  构造错误、版本、拆分和坏行、故障转移、一直挂起直到 `Ctx` 被取消的请求（由替身取消）、断开的连接、`Test`、源的运行、在替身看到
+  第六个请求时停止的轮询、位置、`snapshot: "never"`、分块、错误。新增：检查点的字节，针对要求客户端证书的 akio TLS 服务器的 TLS
+  选项（`tests/tls.rs`），经注册的目标的流水线，以及注册的源对按键集读取的替身表的作业。fit 的互操作测试移植为 `#[ignore]` 测试
+  （`tests/interop.rs`），在 `AKIT_SYNC_CH_URL`、`AKIT_SYNC_CH_USER` 和 `AKIT_SYNC_CH_PASSWORD` 指定服务器时运行
+  （`AKIT_TEST_SYNC_CH_PASSWORD` 再给一次密码，供作业的流水线读取其变量），没有时跳过，除非 `AKIT_SYNC_INTEROP=required`。
+- 兼容性闸门：源和两个目标的 60 个字段已支持；配置参考中的三张表、清单和 v1 新增随之更新；闸门报告不变（没有夹具读取
+  `clickhouse`）。
+- 与 fit 的不同：没有 `username` 的 `password_env` 由 akit-config 拒绝，变量未设置由加载报告（fit 的 `Provision` 两者都报告）；
+  SQL 别名是 `__akit_0` 和 `__akit`（fit 的 `__fit`，决策 037），而令牌保留 `fit-`，使在 fit 和 akit 之间迁移的流水线仍能去重；
+  应答由 akit-config 的 JSON 读取器读取（最深 128 层，拒绝重复的键），`Map`、`Tuple` 和 `JSON` 值按 Go 的转义写回紧凑形式而非
+  服务器的；`Test` 是模块的 `test`（在 I195b 之前没有 `Tester`）。没有 akio 请求，没有新依赖。决策行 186-191。
+- 留给基准任务（规则 30）：目标每秒写入 ClickHouse 25.8 的行数，源按键集和按分块每秒读出的行数，对照 fit；MySQL 到 ClickHouse，
+  对照 Canal 和 Debezium（与 I181 一起），见开发计划基准表的数据同步行。
 ### 2026-11-30：同步核心：保存源的起点（fit 的 SaveStart）
 
 - 把 fit 的 `Run.SaveStart` 加入 akit-sync（决定 163）：`Run::save_start(pos)` 在运行还没有检查点时，在源的

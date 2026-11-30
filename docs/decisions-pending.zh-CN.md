@@ -160,3 +160,9 @@
 | 183 | 2026-11-30 | akit，I208，目标的检查点 | `checkpoint: sink` 会创建并读取其表，但 akit-sync 没有目标检查点的钩子（fit 的 `ReadCheckpoint`、`CheckpointSink`）：在 I198 之前，重启依据的是检查点文件 | 在 I208 中为 akit-sync 加上该钩子 |
 | 184 | 2026-11-30 | akit，I208，小的差异 | 客户端拒绝发送的语句（它无法编码的值）为永久错误；客户端无法带类型发送的 NULL（`text`、`ntext`、`image`、`timestamp`、`sql_variant`）按它能发送的类型发送；`ddl: report` 下的 `ddl` 记录被确认而不写日志 | 各项都按 fit 的行为 |
 | 185 | 2026-11-30 | akit，I206b，`auth` | `auth`（`kerberos`、`ntlm`、`entra`）由 akit-config 按 fit 的方式读取和检查，并像 I93 的 `admin.store` 那样在兼容性门禁中标为支持，但模块在加载时（`akit validate` 会加载它）拒绝它，并指明 I206b；在此之前只有 SQL 身份验证 | 由 akit-config 将 `auth` 作为“尚不支持”拒绝 |
+| 186 | 2026-11-30 | akit，I177，所在位置 | 独立的 crate `akit-sync-clickhouse`，其 `Conn` 复制自 `akit-sync-elasticsearch`（engine、`Ctx` 钩子、超时、64 MiB 上限、故障转移），并读取应答的 `X-ClickHouse-Exception-Code`；ES 的代码未改动，符合并行开发连接器时的要求 | 由基于 HTTP 的连接器共享的 HTTP 连接 crate |
+| 187 | 2026-11-30 | akit，I177，名字 | 去重令牌保留 fit 的 `fit-` 前缀和字节，使在 fit 和 akit 之间迁移（同一个检查点）的流水线重放时仍被丢弃；源添加的 SQL 别名为 `__akit_0` 和 `__akit`（决策 037），这些名字不保存在数据中 | `akit-` 令牌，从 fit 迁移后重放会再存一次 |
+| 188 | 2026-11-30 | akit，I177，应答 | 应答由 akit-config 的 JSON 读取器读取（最深 128 层，拒绝重复的键）；`Map`、`Tuple` 和 `JSON` 值按 Go 的转义写回紧凑形式，而非服务器自己的字节；Go 的 `ParseFloat` 和 RFC 3339 手工读取 | 保留服务器字节的原始 JSON 切分 |
+| 189 | 2026-11-30 | akit，I177，参数 | 没有 `username` 的 `password_env` 由 akit-config 拒绝，变量未设置由模块加载拒绝（fit 的 `Provision` 同时报告两者）；`settings` 排序保存，每次查询按 Go 的 `url.Values.Encode` 编码；边界多于键的分块被拒绝（fit 会越界） | 全部检查放在加载时 |
+| 190 | 2026-11-30 | akit，I177，被停止的读取 | `Ctx` 结束后失败的分页返回 `Stopped` 的错误，使流水线停止不被记录为源失败 | fit 的 `clickhouse: context canceled` |
+| 191 | 2026-11-30 | akit，I177，测试 | fit 的假服务器移植到 ES 的替身上（加上错误码头）；运行在替身看到第 N 个请求时取消 `Ctx` 来停止，而不是在一段时间之后；新增检查点字节、针对 akio 服务器的 TLS、经注册表的流水线和分块作业的测试；互操作测试由 `AKIT_SYNC_CH_URL`、`_USER`、`_PASSWORD` 控制，作业的流水线读取 `AKIT_TEST_SYNC_CH_PASSWORD` | fit 的 1 ms 睡眠 |
