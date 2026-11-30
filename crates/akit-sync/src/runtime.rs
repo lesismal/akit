@@ -84,6 +84,9 @@ pub(crate) struct Modules {
     pub(crate) transforms: Mutex<Vec<Box<dyn Transform>>>,
     pub(crate) sinks: Vec<Arc<dyn Sink>>,
     pub(crate) dead_letter: Option<Arc<dyn Sink>>,
+    /// The `dead_letter` sink when it is `dead_letters`, whose letters can be listed, replayed
+    /// and dropped (I196).
+    pub(crate) dead_letters: Option<Arc<crate::deadletters::DeadLetters>>,
     /// A job's schedule and its time zone, loaded.
     pub(crate) schedule: Option<(Schedule, Zone)>,
 }
@@ -170,16 +173,21 @@ fn load(
     };
     let mut sinks = Vec::new();
     let mut dead_letter = None;
+    let mut dead_letters = None;
     if with_sinks {
         for (i, s) in p.sinks.iter().enumerate() {
             if let Some(k) = sink(&s.sink, format!("{at}.sinks[{i}].sink")) {
                 sinks.push(k);
             }
         }
-        dead_letter = p
-            .dead_letter
-            .as_ref()
-            .and_then(|d| sink(&d.sink, format!("{at}.dead_letter.sink")));
+        dead_letter = p.dead_letter.as_ref().and_then(|d| match &d.sink {
+            SinkModule::DeadLetters(c) => {
+                let dl = Arc::new(crate::deadletters::DeadLetters::new(c));
+                dead_letters = Some(Arc::clone(&dl));
+                Some(dl as Arc<dyn Sink>)
+            }
+            other => sink(other, format!("{at}.dead_letter.sink")),
+        });
     }
     // A job's schedule, in its zone, loaded here, on the control plane: it reads files.
     let schedule = match p.schedule() {
@@ -205,6 +213,7 @@ fn load(
             transforms: Mutex::new(transforms),
             sinks,
             dead_letter,
+            dead_letters,
             schedule,
         }),
         _ => Err(errs),
@@ -404,6 +413,10 @@ impl Pipe {
         (one_run, force): (bool, bool),
         ctl: Arc<control::Shared>,
     ) -> Arc<Pipe> {
+        // The dead letters' file is the pipeline's, under state_dir.
+        if let Some(dl) = &modules.dead_letters {
+            dl.bind(dir, &cfg.name);
+        }
         let p = Arc::new(Pipe {
             id,
             cfg: cfg.clone(),
@@ -476,7 +489,7 @@ impl Pipe {
         lock(&self.deadline).unwrap_or_else(Instant::now)
     }
 
-    fn log(&self, level: Level, msg: &str) {
+    pub(crate) fn log(&self, level: Level, msg: &str) {
         let line = format!("pipeline {}: {msg}", self.cfg.name);
         match &self.opts.log {
             Some(f) => f(level, &line),
@@ -1124,6 +1137,11 @@ impl Runtime {
             .map(|r| Arc::clone(&r.pipe))
             .collect();
         pipes.iter().map(|p| p.status()).collect()
+    }
+
+    /// The pipeline named `name`, as it runs now.
+    pub(crate) fn pipe_named(&self, name: &str) -> Option<Arc<Pipe>> {
+        lock(&self.pipes).get(name).map(|r| Arc::clone(&r.pipe))
     }
 
     /// The state of the pipeline `name`.

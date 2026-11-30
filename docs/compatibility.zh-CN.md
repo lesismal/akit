@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 3411 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 3423 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -397,7 +397,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.codecs/ticdc_simple`](#fields-sync-codecs-ticdc-simple) | 87 | 66 | 21 |
 | [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 154 | 49 |
 | [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 38 | 0 |
-| [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 0 | 12 |
+| [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 12 | 0 |
 | [`sync.sinks/doris`](#fields-sync-sinks-doris) | 40 | 40 | 0 |
 | [`sync.sinks/elasticsearch`](#fields-sync-sinks-elasticsearch) | 34 | 34 | 0 |
 | [`sync.sinks/file`](#fields-sync-sinks-file) | 30 | 30 | 0 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 3411 | 410 |
+| **合计** | 3821 | 3423 | 398 |
 
 <a id="fields-access"></a>
 
@@ -2986,18 +2986,18 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<dead_letters>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<dead_letters>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<dead_letters>.params.max_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<dead_letters>.params.max_records` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<dead_letters>.params.path` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<dead_letters>.params.when_full` | `enum(refuse\|drop_oldest)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<dead_letters>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<dead_letters>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<dead_letters>.params.max_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<dead_letters>.params.max_records` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<dead_letters>.params.path` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<dead_letters>.params.when_full` | `enum(refuse\|drop_oldest)` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<dead_letters>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<dead_letters>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<dead_letters>.params.max_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<dead_letters>.params.max_records` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<dead_letters>.params.path` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<dead_letters>.params.when_full` | `enum(refuse\|drop_oldest)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<dead_letters>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<dead_letters>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<dead_letters>.params.max_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<dead_letters>.params.max_records` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<dead_letters>.params.path` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<dead_letters>.params.when_full` | `enum(refuse\|drop_oldest)` | 已支持 |
 
 <a id="fields-sync-sinks-doris"></a>
 

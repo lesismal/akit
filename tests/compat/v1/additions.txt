@@ -3098,3 +3098,15 @@ config	added	supported	sync.pipelines[].source<tidb>.params.time_zone
 config	added	supported	sync.pipelines[].source<tidb>.params.timeout
 config	added	supported	sync.pipelines[].source<tidb>.params.tls
 config	added	supported	sync.pipelines[].source<tidb>.params.username
+config	added	supported	sync.pipelines[].dead_letter.sink<dead_letters>
+config	added	supported	sync.pipelines[].dead_letter.sink<dead_letters>.params
+config	added	supported	sync.pipelines[].dead_letter.sink<dead_letters>.params.max_bytes
+config	added	supported	sync.pipelines[].dead_letter.sink<dead_letters>.params.max_records
+config	added	supported	sync.pipelines[].dead_letter.sink<dead_letters>.params.path
+config	added	supported	sync.pipelines[].dead_letter.sink<dead_letters>.params.when_full
+config	added	supported	sync.pipelines[].sinks[].sink<dead_letters>
+config	added	supported	sync.pipelines[].sinks[].sink<dead_letters>.params
+config	added	supported	sync.pipelines[].sinks[].sink<dead_letters>.params.max_bytes
+config	added	supported	sync.pipelines[].sinks[].sink<dead_letters>.params.max_records
+config	added	supported	sync.pipelines[].sinks[].sink<dead_letters>.params.path
+config	added	supported	sync.pipelines[].sinks[].sink<dead_letters>.params.when_full

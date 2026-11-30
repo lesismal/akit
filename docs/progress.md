@@ -25,6 +25,29 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-12-01: I196, the sink `dead_letters` (part one)
+
+- fit's I189's dead letters' file in `akit-sync` (`deadletters.rs`): the sink `dead_letters`, a
+  pipeline's `dead_letter` sink only, keeps each dead letter as a line of
+  `<state_dir>/<pipeline>.dead_letters.jsonl` (or `path`), byte for byte fit's, synced before the
+  write is acknowledged; removals are lines of their own, the file compacted once they take more
+  room than the kept plus 1 MiB. Bounds `max_records` (10,000) and `max_bytes` (64 MiB);
+  `when_full` `refuse` (the write fails: after its attempts the pipeline stops before the record)
+  or `drop_oldest` (counted). Decisions 310 and 311.
+- `Runtime::dead_letters(name, after, limit)` (100 a page, at most 1,000, oldest first, `more`) and
+  `Runtime::drop_dead_letters(name, ids)`, errors `DeadLetterError` (decision 312); the routes and
+  `akit sync dead-letters` come in part two.
+- akit-config: `SinkModule::DeadLetters` and its params, fit's defaults and checks, refused among
+  a pipeline's `sinks`; `tests/compat` marks the twelve fields.
+- Left for part two (decision 313): the per-sink meters, the status's `sinks` and `dead_letters`,
+  the `akit_sync_*` metrics, the rate-limited logs and the replay, on I195's meter and restart.
+- Tests: fit's `TestDeadLettersSink` and `TestDeadLettersWriteFails` ported (bounds, `drop_oldest`,
+  two sinks of one file, a letter too large, a record not JSON, a last line cut short, compaction,
+  a broken file, a file that cannot be written), the lines as fit's, letters read; a pipeline whose
+  sink fails a record keeps it, listed with where and why, and dropped; the controls' errors.
+- Benchmarks: none (rule 30).
+
+
 ### 2026-12-01: I197, the console's Sync pages; the assistant's sync tools
 
 - The Sync pages (fit's `app/workbench/web/sync`, renamed by decision 037) came with the console in

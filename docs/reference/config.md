@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **3411** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 484 objects akit reads, each has its table below.
+akit reads **3423** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 486 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -4897,6 +4897,19 @@ sync {
 | `params` | object |  |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<dead_letters>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<dead_letters>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-dead-letters-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `max_bytes` | integer, 0 or more | `67108864` | The most bytes of dead letters kept, as their lines in the file. 64 MiB when left out or 0. |
+| `max_records` | integer, 0 or more | `10000` | The most dead letters kept. 10000 when left out or 0. |
+| `path` | string |  | The file the dead letters are kept in, a JSON line each, a relative path being under the sync's state_dir; <state_dir>/<pipeline>.dead_letters.jsonl when left out. Two pipelines may not share one. |
+| `when_full` | string: `refuse`, `drop_oldest` | `"refuse"` | What a dead letter that does not fit does: refuse fails its write, so that after its attempts the pipeline stops, its checkpoint before the record, and nothing is lost; drop_oldest drops the oldest dead letters to make room, counting them. refuse when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<memory>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<memory>.params -->
@@ -6217,6 +6230,19 @@ sync {
 | --- | --- | --- | --- |
 | `module` | string: `clickhouse`, `dead_letters`, `doris`, `elasticsearch`, `file`, `http`, `influxdb`, `kafka`, `loki`, `memory`, `milvus`, `mongo`, `mqtt`, `mssql`, `mysql`, `nats`, `otlp_logs`, `postgres`, `pulsar`, `qdrant`, `rabbitmq`, `redis`, `s3`, `stdout`, `tdengine`, `wasm` | required | The module's name within its namespace. |
 | `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<dead_letters>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<dead_letters>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-dead-letters-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `max_bytes` | integer, 0 or more | `67108864` | The most bytes of dead letters kept, as their lines in the file. 64 MiB when left out or 0. |
+| `max_records` | integer, 0 or more | `10000` | The most dead letters kept. 10000 when left out or 0. |
+| `path` | string |  | The file the dead letters are kept in, a JSON line each, a relative path being under the sync's state_dir; <state_dir>/<pipeline>.dead_letters.jsonl when left out. Two pipelines may not share one. |
+| `when_full` | string: `refuse`, `drop_oldest` | `"refuse"` | What a dead letter that does not fit does: refuse fails its write, so that after its attempts the pipeline stops, its checkpoint before the record, and nothing is lost; drop_oldest drops the oldest dead letters to make room, counting them. refuse when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<memory>.params`

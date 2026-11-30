@@ -24,6 +24,26 @@
 
 ## 日志
 
+### 2026-12-01：I196，目标 `dead_letters`（第一部分）
+
+- 在 `akit-sync`（`deadletters.rs`）中实现 fit 的 I189 的死信文件：目标 `dead_letters` 只能作为流水线的
+  `dead_letter` 目标，把每条死信作为 `<state_dir>/<pipeline>.dead_letters.jsonl`（或 `path`）中的一行保存，与 fit
+  逐字节相同，并在确认写入之前同步；删除单独成行，被删除的行比保留的多出 1 MiB 以上时压缩文件。上限 `max_records`
+  （10,000）和 `max_bytes`（64 MiB）；`when_full` 为 `refuse`（写入失败：重试用尽后流水线停在该记录之前）或
+  `drop_oldest`（计数）。决定 310 和 311。
+- `Runtime::dead_letters(name, after, limit)`（每页 100 条，至多 1,000 条，最旧的在前，`more`）和
+  `Runtime::drop_dead_letters(name, ids)`，错误为 `DeadLetterError`（决定 312）；路由和 `akit sync dead-letters`
+  在第二部分提供。
+- akit-config：`SinkModule::DeadLetters` 及其参数，采用 fit 的默认值和检查，出现在流水线的 `sinks` 中时拒绝；
+  `tests/compat` 标出这十二个字段。
+- 留给第二部分（决定 313）：每个目标的计量、状态的 `sinks` 和 `dead_letters`、`akit_sync_*` 指标、限速的日志和
+  重放，基于 I195 的计量和重启。
+- 测试：移植了 fit 的 `TestDeadLettersSink` 和 `TestDeadLettersWriteFails`（上限、`drop_oldest`、两个目标共享一个
+  文件、过大的死信、不是 JSON 的记录、被截断的最后一行、压缩、损坏的文件、无法写入的文件），各行与 fit 相同，死信的
+  读取；目标写入失败的记录被保存、带着位置和原因列出并删除；控制的错误。
+- 基准：无（规则 30）。
+
+
 ### 2026-12-01：I197，控制台的同步页面；助手的同步工具
 
 - 同步页面（fit 的 `app/workbench/web/sync`，按决定 037 改名）在 I91 随控制台到来，当时调用的端点 akit 还没有；有了 I195 它们就能

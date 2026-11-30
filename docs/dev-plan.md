@@ -3683,6 +3683,24 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
 - **fit**: `sync/redis`; I186.
 - **Status**: done (2026-11-30); see the progress log.
 
+### I196 Sync XI: metrics, logs and dead letters
+
+- **Do**: fit's I189 in `akit-sync`: the sink `dead_letters` (a pipeline's dead letters kept in a
+  bounded JSONL file of `state_dir`, byte for byte fit's, `max_records`, `max_bytes`,
+  `when_full`), listed, dropped and replayed through `Runtime` (`dead_letters`,
+  `drop_dead_letters`, `replay_dead_letters`); metrics per pipeline and sink (records and bytes in
+  and out, batches, retries, errors, dead letters, the queue, lag) as `akit_sync_*` through the
+  role's `metrics`; the status's `sinks` and `dead_letters`; error logs at most one each 10 s per
+  pipeline. The Admin API's dead-letters routes and `akit sync dead-letters`, on I195's.
+- **Done when**: fit's `metrics_test.go` and `deadletters_test.go` pass ported: each metric checked,
+  a dead letter replayed after its cause is fixed reaches the sink once.
+- **Touches**: `akit-sync`, `akit-config`, `tests/compat`, `docs/reference`.
+- **fit**: `sync/metrics.go`, `sync/deadletters.go`; I189.
+- **Status**: in progress. Done (2026-12-01): the sink `dead_letters`, its params, and listing and
+  dropping its letters. Left: the per-sink meters, the status's `sinks` and `dead_letters`, the
+  metrics, the rate-limited logs and the replay, on I195's meter and restart once they land
+  (decision 313).
+
 ### I198 Sync XIII: exactly once into transactional sinks
 
 - **Do**: fit's I191 in `akit-sync`: a sink may keep the pipeline's checkpoint itself, written in

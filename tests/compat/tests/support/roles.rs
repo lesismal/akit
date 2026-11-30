@@ -2367,6 +2367,53 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             &[],
             vec![f("store", q("a"), q("b")), f("max_records", "1", "2")],
         );
+        // I196: the sink dead_letters, only a pipeline's dead_letter sink.
+        let dls = |params: &str| in_sink(&format!(r#"{{"module": "dead_letters"{params}}}"#));
+        let dlp = |m: &str| dls(&format!(r#", "params": {m}"#));
+        let dl_fields = [
+            ("path", q("a"), q("b")),
+            ("max_records", "1".to_owned(), "2".to_owned()),
+            ("max_bytes", "1".to_owned(), "2".to_owned()),
+            ("when_full", q("refuse"), q("drop_oldest")),
+        ];
+        if path.ends_with("sinks[]") {
+            const ONLY: &str = "only a pipeline's dead_letter sink";
+            out.push((
+                format!("{path}.sink<dead_letters>"),
+                dls(""),
+                Read::Refused(ONLY),
+            ));
+            out.push((
+                format!("{path}.sink<dead_letters>.params"),
+                dlp("{}"),
+                Read::Refused(ONLY),
+            ));
+            for (k, a, _) in &dl_fields {
+                out.push((
+                    format!("{path}.sink<dead_letters>.params.{k}"),
+                    dlp(&format!("{{\"{k}\": {a}}}")),
+                    Read::Refused(ONLY),
+                ));
+            }
+        } else {
+            out.push((
+                format!("{path}.sink<dead_letters>"),
+                dls(""),
+                Read::Differs(in_sink(STDOUT)),
+            ));
+            out.push((
+                format!("{path}.sink<dead_letters>.params"),
+                dlp("{}"),
+                Read::Differs(dlp(r#"{"max_records": 1}"#)),
+            ));
+            emit(
+                out,
+                &format!("{path}.sink<dead_letters>.params"),
+                &dlp,
+                &[],
+                dl_fields.iter().map(|(k, a, b)| f(k, a, b)).collect(),
+            );
+        }
         out.push((
             format!("{path}.sink<stdout>"),
             in_sink(STDOUT),

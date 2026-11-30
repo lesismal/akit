@@ -3013,6 +3013,20 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
 - **fit**：`sync/redis`；I186。
 - **状态**：已完成（2026-11-30）；见进展日志。
 
+### I196 同步 XI：指标、日志和死信
+
+- **做什么**：在 `akit-sync` 中实现 fit 的 I189：目标 `dead_letters`（流水线的死信保存在 `state_dir` 中一个有界的
+  JSONL 文件里，与 fit 逐字节相同，`max_records`、`max_bytes`、`when_full`），经 `Runtime` 列出、删除和重放
+  （`dead_letters`、`drop_dead_letters`、`replay_dead_letters`）；每个流水线和目标的指标（进出的记录和字节、批次、
+  重试、错误、死信、队列、延迟），经角色的 `metrics` 以 `akit_sync_*` 输出；状态的 `sinks` 和 `dead_letters`；
+  每个流水线的错误日志每 10 秒至多一条。Admin API 的死信路由和 `akit sync dead-letters`，基于 I195 的实现。
+- **完成标准**：fit 的 `metrics_test.go` 和 `deadletters_test.go` 移植后通过：每个指标都经测试，原因修复后重放的死信
+  恰好一次到达目标。
+- **涉及**：`akit-sync`、`akit-config`、`tests/compat`、`docs/reference`。
+- **fit**：`sync/metrics.go`、`sync/deadletters.go`；I189。
+- **状态**：进行中。已完成（2026-12-01）：目标 `dead_letters`、其参数，以及列出和删除死信。剩余：每个目标的计量、
+  状态的 `sinks` 和 `dead_letters`、指标、限速的日志和重放，待 I195 的计量和重启落地后在其上实现（决定 313）。
+
 ### I198 同步 XIII：写入事务型目标的恰好一次
 
 - **做什么**：在 `akit-sync` 中实现 fit 的 I191：目标可以自己保存流水线的检查点，与它所覆盖的记录写在同一个事务中

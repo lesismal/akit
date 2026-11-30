@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 3411 supported.
+3821 fields in 121 sections, at fit `7daee573`; 3423 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -467,7 +467,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.codecs/ticdc_simple`](#fields-sync-codecs-ticdc-simple) | 87 | 66 | 21 |
 | [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 154 | 49 |
 | [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 38 | 0 |
-| [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 0 | 12 |
+| [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 12 | 0 |
 | [`sync.sinks/doris`](#fields-sync-sinks-doris) | 40 | 40 | 0 |
 | [`sync.sinks/elasticsearch`](#fields-sync-sinks-elasticsearch) | 34 | 34 | 0 |
 | [`sync.sinks/file`](#fields-sync-sinks-file) | 30 | 30 | 0 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 3411 | 410 |
+| **Total** | 3821 | 3423 | 398 |
 
 <a id="fields-access"></a>
 
@@ -3056,18 +3056,18 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<dead_letters>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<dead_letters>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<dead_letters>.params.max_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<dead_letters>.params.max_records` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<dead_letters>.params.path` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<dead_letters>.params.when_full` | `enum(refuse\|drop_oldest)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<dead_letters>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<dead_letters>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<dead_letters>.params.max_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<dead_letters>.params.max_records` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<dead_letters>.params.path` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<dead_letters>.params.when_full` | `enum(refuse\|drop_oldest)` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<dead_letters>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<dead_letters>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<dead_letters>.params.max_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<dead_letters>.params.max_records` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<dead_letters>.params.path` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<dead_letters>.params.when_full` | `enum(refuse\|drop_oldest)` | supported |
+| `sync.pipelines[].sinks[].sink<dead_letters>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<dead_letters>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<dead_letters>.params.max_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<dead_letters>.params.max_records` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<dead_letters>.params.path` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<dead_letters>.params.when_full` | `enum(refuse\|drop_oldest)` | supported |
 
 <a id="fields-sync-sinks-doris"></a>
 

@@ -41,6 +41,7 @@ pub mod cdc;
 mod checkpoint;
 mod codec;
 mod connector;
+mod deadletters;
 mod job;
 pub mod json;
 mod pipeline;
@@ -62,6 +63,10 @@ pub use connector::{
     Source, Stopped, TRANSFORMS, Transform, WriteError,
 };
 pub use connector::{LAG_BYTES, LAG_MESSAGES, LAG_OFFSETS, LagFn, PositionsFn, SourceLag, StartFn};
+pub use deadletters::{
+    DEFAULT_DEAD_LETTER_BYTES, DEFAULT_DEAD_LETTER_PAGE, DEFAULT_DEAD_LETTER_RECORDS, DeadLetter,
+    DeadLetterError, DeadLetterPage, DeadLetterStore, DeadLetters, MAX_DEAD_LETTER_PAGE,
+};
 pub use job::{Clock, Progress, SystemClock};
 pub use pipeline::{Point, QueueStatus};
 pub use record::{Op, Record, Tx};

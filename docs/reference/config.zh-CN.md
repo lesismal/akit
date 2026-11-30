@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3411** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 484 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3423** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 486 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -5277,6 +5277,21 @@ sync {
 | `params` | 对象 |  |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<dead_letters>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<dead_letters>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-dead-letters-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-dead-letters-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `max_bytes` | 整数，≥ 0 | `67108864` |  |
+| `max_records` | 整数，≥ 0 | `10000` |  |
+| `path` | 字符串 |  |  |
+| `when_full` | 字符串：`refuse`、`drop_oldest` | `"refuse"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<memory>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<memory>.params -->
@@ -6781,6 +6796,21 @@ sync {
 | --- | --- | --- | --- |
 | `module` | 字符串：`clickhouse`、`dead_letters`、`doris`、`elasticsearch`、`file`、`http`、`influxdb`、`kafka`、`loki`、`memory`、`milvus`、`mongo`、`mqtt`、`mssql`、`mysql`、`nats`、`otlp_logs`、`postgres`、`pulsar`、`qdrant`、`rabbitmq`、`redis`、`s3`、`stdout`、`tdengine`、`wasm` | 必填 |  |
 | `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<dead_letters>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<dead_letters>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-dead-letters-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-dead-letters-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `max_bytes` | 整数，≥ 0 | `67108864` |  |
+| `max_records` | 整数，≥ 0 | `10000` |  |
+| `path` | 字符串 |  |  |
+| `when_full` | 字符串：`refuse`、`drop_oldest` | `"refuse"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<memory>.params`

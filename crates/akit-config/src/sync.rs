@@ -557,8 +557,38 @@ pub enum SinkModule {
     Postgres(Box<PostgresSink>),
     /// `nats` (I203), with its params; the module is `akit-sync-nats`'s.
     Nats(Box<NatsSink>),
+    /// `dead_letters` (I196, fit's I189), with its params: only a pipeline's `dead_letter` sink;
+    /// the sync runtime's own.
+    DeadLetters(DeadLetters),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
+}
+
+/// What a full `dead_letters` sink does with a dead letter that does not fit (fit's
+/// `when_full`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum WhenFull {
+    /// Its write fails: after its attempts the pipeline stops, its checkpoint before the record,
+    /// and nothing is lost.
+    #[default]
+    Refuse,
+    /// The oldest dead letters are dropped to make room, and counted.
+    DropOldest,
+}
+
+/// The sink `dead_letters`'s params, as fit's `fitsync.DeadLetters` (I196, fit's I189): a
+/// pipeline's dead letters kept in a file of `state_dir`, bounded.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct DeadLetters {
+    /// `path`: the file, a relative one under `state_dir`;
+    /// `<state_dir>/<pipeline>.dead_letters.jsonl` when empty.
+    pub path: String,
+    /// `max_records`: the most dead letters kept; 10,000 when 0.
+    pub max_records: usize,
+    /// `max_bytes`: the most bytes of dead letters kept, as their lines; 64 MiB when 0.
+    pub max_bytes: u64,
+    /// `when_full`.
+    pub when_full: WhenFull,
 }
 
 impl SinkModule {
@@ -589,6 +619,7 @@ impl SinkModule {
             SinkModule::Milvus(_) => "milvus",
             SinkModule::Postgres(_) => "postgres",
             SinkModule::Nats(_) => "nats",
+            SinkModule::DeadLetters(_) => "dead_letters",
             SinkModule::Module(m) => &m.name,
         }
     }
@@ -631,10 +662,11 @@ const GENERATE_FIELDS: &[&str] = &[
     "chunk_records",
 ];
 const MEMORY_SINK_FIELDS: &[&str] = &["store", "max_records"];
+const DEAD_LETTERS_FIELDS: &[&str] = &["path", "max_records", "max_bytes", "when_full"];
 /// fit's sources (`sync.sources`) akit does not have yet.
 const FIT_SYNC_SOURCES: &[&str] = &["mqtt", "pulsar"];
 /// fit's sinks (`sync.sinks`) akit does not have yet.
-const FIT_SYNC_SINKS: &[&str] = &["dead_letters", "mqtt", "pulsar"];
+const FIT_SYNC_SINKS: &[&str] = &["mqtt", "pulsar"];
 /// fit's transforms (`sync.transforms`) akit does not have yet none since `embed`.
 const FIT_SYNC_TRANSFORMS: &[&str] = &[];
 
@@ -761,6 +793,15 @@ fn pipeline(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Pipeline> {
     }
     // Sink names unique across the sinks and the dead letter sink.
     let mut seen: Vec<&str> = Vec::new();
+    for (s, (off, at)) in p.sinks.iter().zip(&sink_at) {
+        if matches!(s.sink, SinkModule::DeadLetters(_)) {
+            d.error(
+                *off,
+                &join_field(at, "sink"),
+                "dead_letters is only a pipeline's dead_letter sink",
+            );
+        }
+    }
     for (s, (off, at)) in p.sinks.iter().chain(p.dead_letter.iter()).zip(&sink_at) {
         if crate::model::valid_name(&s.name) {
             if seen.contains(&s.name.as_str()) {
@@ -1061,6 +1102,27 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
                 o.finish(d, MEMORY_SINK_FIELDS, &[]);
             }
             Some(SinkModule::Memory(m))
+        }
+        "dead_letters" => {
+            let mut c = DeadLetters::default();
+            if let Some(mut o) = params(d, p, &pp) {
+                if let Some((s, _)) = text_at(d, &mut o, "path") {
+                    c.path = s;
+                }
+                c.max_records = count(d, &mut o, "max_records", i64::MAX);
+                c.max_bytes = bytes(d, &mut o, "max_bytes");
+                if let Some(i) =
+                    transform::one_of(d, &mut o, "when_full", &["refuse", "drop_oldest"])
+                {
+                    c.when_full = if i == 1 {
+                        WhenFull::DropOldest
+                    } else {
+                        WhenFull::Refuse
+                    };
+                }
+                o.finish(d, DEAD_LETTERS_FIELDS, &[]);
+            }
+            Some(SinkModule::DeadLetters(c))
         }
         "stdout" => {
             if let Some(o) = params(d, p, &pp) {

@@ -185,6 +185,8 @@ AFTER = [
     ),
     # The verb, not the gateway: rotate's max_total_bytes.
     ("removed until they akit", "removed until they fit"),
+    # The verb, not the gateway: dead_letters' when_full.
+    ("a dead letter that does not akit does", "a dead letter that does not fit does"),
     # fit's log formats are fib's, which akit writes as fit does.
     ("as akio writes its own:", "as fib writes its own, which akit writes as fit does:"),
 ]

@@ -3787,3 +3787,19 @@ sync.pipelines[].source<rabbitmq>.params.codec<debezium>.params
 sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>
 sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>.params
 sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>.params.time_zone
+
+# I196: the dead_letters sink (fit's I189): a pipeline's dead letters kept in a bounded file of
+# state_dir, its params read with fit's defaults and checks; refused among a pipeline's sinks with
+# fit's error.
+sync.pipelines[].dead_letter.sink<dead_letters>
+sync.pipelines[].dead_letter.sink<dead_letters>.params
+sync.pipelines[].dead_letter.sink<dead_letters>.params.max_bytes
+sync.pipelines[].dead_letter.sink<dead_letters>.params.max_records
+sync.pipelines[].dead_letter.sink<dead_letters>.params.path
+sync.pipelines[].dead_letter.sink<dead_letters>.params.when_full
+sync.pipelines[].sinks[].sink<dead_letters>
+sync.pipelines[].sinks[].sink<dead_letters>.params
+sync.pipelines[].sinks[].sink<dead_letters>.params.max_bytes
+sync.pipelines[].sinks[].sink<dead_letters>.params.max_records
+sync.pipelines[].sinks[].sink<dead_letters>.params.path
+sync.pipelines[].sinks[].sink<dead_letters>.params.when_full

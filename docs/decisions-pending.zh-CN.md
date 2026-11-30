@@ -284,3 +284,7 @@
 | 307 | 2026-12-01 | akit，I195，`/node` | 不论角色是否运行，`GET /node` 都列出能力 `sync`，与 fit 相同：角色未运行时端点回答 404 | 只在角色运行时列出 |
 | 308 | 2026-12-01 | akit，I195b，文件目标的测试 | 目标的测试在其路径旁创建并删除的文件名为 `.<name>.akit-test-<pid><n>`（fit 的 `.<name>.fit-test-*`，按决定 037 用 akit 的名字）；fit 未测试的 PostgreSQL 目标保留它已有的测试 | — |
 | 309 | 2026-12-01 | akit，I197，管理端上流水线的配置 | 带流水线名的 `sync_pipelines` 从 Admin API 的 `GET /config` 读取其运行中的配置，再经助手的遮蔽器处理：在管理端上经由管理端读取成员自己的 | fit 在管理端上不给出，因为会读到管理端自己的配置 |
+| 310 | 2026-12-01 | akit，I196，`dead_letters` | 该目标与 `memory` 一样属于运行时自身：akit-config 中的 `SinkModule::DeadLetters`，由运行时创建，并在流水线创建时绑定到 `<state_dir>/<pipeline>.dead_letters.jsonl`（或相对 `state_dir` 的 `path`，即 fit 的 `bind`）；出现在流水线的 `sinks` 中时以 fit 的错误拒绝 | 注册表中的模块 |
+| 311 | 2026-12-01 | akit，I196，文件 | 各行与 fit 逐字节相同（`{"id","saved","letter"}`、`{"removed"}`），流水线可带着文件在 fit 和 akit 之间迁移；每次写入在确认前同步（`sync_data`）；死信也与 fit 一样保存在内存中，受 `max_bytes`（64 MiB）约束；重新加载的流水线的目标共享同一个文件并计数；被截断的最后一行被截掉，损坏的行被拒绝 | 每次列出时读取文件 |
+| 312 | 2026-12-01 | akit，I196，控制 | `Runtime::dead_letters`、`drop_dead_letters`（以及 `replay_dead_letters`）返回 `DeadLetterError`（`NoPipeline`、`NoDeadLetters`：404；`Failed`）；列出只读内存，删除会写入并同步文件，因此 I/O 线程上的调用方把它交给逻辑池。它们的路由和 `akit sync dead-letters` 随 I196 的第二部分提供，基于 I195 的路由表和命令（已与该迭代的会话商定） | 在 I195 中加路由 |
+| 313 | 2026-12-01 | akit，I196，分两部分 | 状态的 `sinks` 和 `dead_letters`、每个目标的计量、指标、限速的日志和重放，放在第二个提交中，基于 I195 正在 `runtime.rs` 中实现的流水线计量（读取、确认、失败、吞吐、延迟）及其停止并重启，而不是再写一份 | I196 自己的计量 |

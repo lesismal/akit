@@ -1122,3 +1122,76 @@ mod job;
 mod positiononly;
 mod savestart;
 mod sinkcheckpoint;
+
+/// fit's `TestDeadLetterReplay`'s first half and `TestDeadLetterControls`' errors (I196): a
+/// record a sink fails kept by `dead_letters` in `<state_dir>/<pipeline>.dead_letters.jsonl`,
+/// listed with where and why, and dropped; the controls refuse a pipeline whose dead_letter
+/// sink is another, and one that is not there; `dead_letters` among the sinks is refused.
+#[test]
+fn dead_letters_kept_listed_dropped() {
+    let dir = TempDir::new();
+    let (s, sn) = mem_store("dls");
+    let (_m, mn) = mem_store("dls-mem");
+    let (_o, on) = mem_store("dls-other");
+    s.set_hook(Some(Arc::new(failing)));
+    let rt = runtime();
+    let file = on_error_pipeline("dead_letter", &sn, None).replacen(
+        r#""name": "p""#,
+        r#""name": "p", "dead_letter": {"name": "dl", "sink": {"module": "dead_letters"}}"#,
+        1,
+    );
+    rt.apply(Some(&sync_config(
+        &dir.s(),
+        &[
+            file,
+            on_error_pipeline("dead_letter", &on, Some(&mn)).replacen(
+                r#""name": "p""#,
+                r#""name": "mem""#,
+                1,
+            ),
+        ],
+    )))
+    .unwrap();
+    wait_state(&rt, "p", "finished");
+    without_7(&s.records());
+    let page = rt.dead_letters("p", 0, 0).unwrap();
+    assert_eq!(page.letters.len(), 1, "{page:?}");
+    assert!(!page.more);
+    assert_eq!(page.store.kept, 1);
+    assert_eq!(
+        page.store.path,
+        dir.path().join("p.dead_letters.jsonl").to_string_lossy()
+    );
+    let l = &page.letters[0];
+    let rec = Record::from_json(&l.record).unwrap();
+    assert_eq!(key_id(&rec), 7);
+    assert_eq!((l.at.as_str(), l.attempts), ("sink m", 2));
+    assert!(l.error.contains("a bad row"), "{l:?}");
+    assert!(rt.dead_letters("p", l.id, 0).unwrap().letters.is_empty());
+    // The controls' errors.
+    assert!(matches!(
+        rt.dead_letters("mem", 0, 0),
+        Err(crate::DeadLetterError::NoDeadLetters(_))
+    ));
+    assert!(matches!(
+        rt.drop_dead_letters("mem", None),
+        Err(crate::DeadLetterError::NoDeadLetters(_))
+    ));
+    assert!(matches!(
+        rt.dead_letters("none", 0, 0),
+        Err(crate::DeadLetterError::NoPipeline(_))
+    ));
+    assert_eq!(rt.drop_dead_letters("p", Some(&[42])).unwrap(), 0);
+    assert_eq!(rt.drop_dead_letters("p", None).unwrap(), 1);
+    assert_eq!(rt.dead_letters("p", 0, 0).unwrap().store.kept, 0);
+    rt.close(T);
+
+    // dead_letters among a pipeline's sinks is refused.
+    let src = format!(
+        r#"{{"sync": {{"state_dir": {:?}, "pipelines": [{{"name": "p", "source": {{"module": "generate"}},
+		"sinks": [{{"name": "d", "sink": {{"module": "dead_letters"}}}}]}}]}}}}"#,
+        dir.s()
+    );
+    let e = akit_config::from_json(&src, None).unwrap_err().to_string();
+    assert!(e.contains("only a pipeline's dead_letter sink"), "{e}");
+}

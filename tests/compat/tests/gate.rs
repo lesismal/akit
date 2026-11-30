@@ -3607,7 +3607,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 504] = [
+    let objects: [(&str, &str, Option<&str>); 506] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4202,6 +4202,17 @@ fn akit_config_lists_match_the_inventory() {
         (
             "sync.pipelines[].dead_letter.sink<wasm>.params",
             "SYNC_WASM_SINK_FIELDS",
+            None,
+        ),
+        // I196: the dead_letters sink (crate::sync).
+        (
+            "sync.pipelines[].dead_letter.sink<dead_letters>.params",
+            "DEAD_LETTERS_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<dead_letters>.params",
+            "DEAD_LETTERS_FIELDS",
             None,
         ),
         // I203: the nats source and sink (crate::sync::nats).
@@ -5741,6 +5752,7 @@ fn akit_config_lists_match_the_inventory() {
                 "postgres",
                 "nats",
                 "rabbitmq",
+                "dead_letters",
             ][..],
         ),
         (
