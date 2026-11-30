@@ -28,6 +28,43 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: the sync core: position-only records and a source's lag (fit's EmitPosition, ReportLag)
+
+- fit's `Run.EmitPosition` in akit-sync: `Run::emit_position(|| pos)` hands on a position-only
+  record, a position the source can resume from past records it read and did not emit (a
+  binlog's or a change table's transactions of tables it does not read). The pipeline
+  (`RunState::emit_position`, fit's `run.emitPosition`) calls `pos` and queues the record only
+  when no record of either kind was emitted for `checkpoint_interval`, timed from the first call
+  that saw none since the call before, so `emit` reads no clock per record. The record flows
+  through the queue in order and counts against its bounds; the dispatcher keeps it from the
+  transforms and the sinks and acknowledges it in its place, so the mark moves to its position
+  once every record before it is acknowledged, and the source is told of it by
+  `Source::acknowledged` as of a record's (fit sets `acked` for both). It counts as no record
+  read, acknowledged or failed, takes no place among a split record's copies (`record_ids` are
+  unchanged), and an empty position moves nothing. So a CDC source reading a quiet table behind
+  a busy log no longer keeps an old checkpoint that a restart after the server dropped that part
+  of the log could not resume from.
+- fit's `Run.ReportLag` and `SourceLag`: `Run::report_lag(behind, unit)` (units `LAG_BYTES`,
+  `LAG_OFFSETS`, `LAG_MESSAGES`) keeps `SourceLag { behind: max(behind, 0), unit, at: now }` on
+  the pipeline, across its runs, and the pipeline's `Status::source_lag` shows the last one
+  (fit's `source_lag`); `None` until the source reports one. Without the pipeline's hooks (a
+  connector's test with `Run::new`) both do nothing; `Run::with_positions` and `Run::with_lag`
+  let a connector's tests see them.
+- For connector authors: a CDC source calls `run.emit_position(|| pos)` at the transaction
+  boundaries of stretches with none of its records, and `run.report_lag(behind, unit)` as it
+  learns it (a keepalive, a fetch's high watermark).
+- Left: fit's `wrote` in the checkpoint and `TestPositionOnlyKeeper` go with the checkpoint a
+  sink keeps, which akit has not yet; fit's `Lagger` (a source asked for its lag when it reported
+  none) is not ported; the metrics `akit_sync_source_lag` (fit's `fit_sync_source_lag`) and the
+  lag in time are for I196, which reads `Status::source_lag`.
+- Tests (`crates/akit-sync/src/tests/positiononly.rs`): fit's `positiononly_test.go` ported, a
+  quiet source whose checkpoint moves to its position-only records with three records read and
+  written and none of them at the sink, then restarted from that position; position-only records
+  among a batch's records skip a splitting transform and the sink, each acknowledged in its
+  place, the checkpoint at the last record's and the IDs unique; `emit_position` without the
+  hook; `report_lag` clamped and without the hook; the lag in the status, none for a source that
+  reports none. Nothing to measure: a position-only record is taken at most once per
+  `checkpoint_interval`, and `emit` gains one branch.
 ### 2026-11-30: I177, Sync VIII: ClickHouse as a sink and a source
 
 - Interop on gpu51 (Docker, `clickhouse/clickhouse-server:25.8` as fit's `test/sync/run.sh` pins

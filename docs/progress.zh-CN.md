@@ -27,6 +27,31 @@
 
 ## 日志
 
+### 2026-11-30：同步核心：仅含位置的记录和源的延迟（fit 的 EmitPosition、ReportLag）
+
+- 把 fit 的 `Run.EmitPosition` 加入 akit-sync：`Run::emit_position(|| pos)` 交出一条仅含位置的记录，即源越过
+  它读到却没有发出的记录（binlog 或变更表中它不读的表的事务）后可以恢复的位置。流水线
+  （`RunState::emit_position`，即 fit 的 `run.emitPosition`）只在 `checkpoint_interval` 内没有发出过任何一种
+  记录时才调用 `pos` 并把记录入队；时间从自上一次调用以来第一次看到没有记录发出的那次调用算起，因此 `emit`
+  不必为每条记录读时钟。这条记录按顺序经过队列、计入队列的上限；分发器不让它进入转换和目标，并在它的位置上
+  确认它，于是它之前的记录全部确认后标记就移到它的位置，源也像对普通记录一样经 `Source::acknowledged` 得知这个
+  位置（fit 对两者都设置 `acked`）。它不算作读取、确认或失败的记录，不占拆分记录副本中的序号（`record_ids`
+  不变），空位置不移动任何东西。于是在繁忙日志后读取安静表的 CDC 源，不再一直停在旧检查点上，以至服务器丢掉那段
+  日志后重启无法恢复。
+- fit 的 `Run.ReportLag` 和 `SourceLag`：`Run::report_lag(behind, unit)`（单位 `LAG_BYTES`、`LAG_OFFSETS`、
+  `LAG_MESSAGES`）在流水线上保存 `SourceLag { behind: max(behind, 0), unit, at: now }`，跨运行保留，流水线的
+  `Status::source_lag` 显示最后一个（即 fit 的 `source_lag`）；源报告之前为 `None`。没有流水线的钩子时（连接器
+  用 `Run::new` 的测试）两者都什么也不做；`Run::with_positions` 和 `Run::with_lag` 让连接器的测试看到它们。
+- 给连接器作者：CDC 源在没有自己记录的一段日志的事务边界调用 `run.emit_position(|| pos)`，并在得知延迟时（心跳、
+  一次拉取的高水位）调用 `run.report_lag(behind, unit)`。
+- 留待以后：fit 检查点中的 `wrote` 和 `TestPositionOnlyKeeper` 属于由目标保存的检查点，akit 还没有；fit 的
+  `Lagger`（源未报告时向源询问延迟）未移植；指标 `akit_sync_source_lag`（fit 的 `fit_sync_source_lag`）和按时间
+  计的延迟留给 I196，它读取 `Status::source_lag`。
+- 测试（`crates/akit-sync/src/tests/positiononly.rs`）：移植 fit 的 `positiononly_test.go`：一个安静的源，其
+  检查点移到仅含位置的记录上，读取和写入三条记录且目标中没有仅含位置的记录，随后从该位置重启；批中夹在记录之间的
+  仅含位置的记录跳过拆分转换和目标，各在其位置上确认，检查点停在最后一条记录的位置，ID 唯一；没有钩子时的
+  `emit_position`；`report_lag` 的下限和没有钩子时的情形；状态中的延迟，以及不报告延迟的源没有延迟。无需测量：
+  仅含位置的记录每个 `checkpoint_interval` 至多一条，`emit` 只多一个分支。
 ### 2026-11-30：I177，同步 VIII：ClickHouse 作为目标和源
 
 - 在 gpu51 上的互操作（Docker，`clickhouse/clickhouse-server:25.8`，与 fit 的 `test/sync/run.sh` 固定的相同，25.8.33.6，

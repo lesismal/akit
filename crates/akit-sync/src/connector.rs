@@ -17,6 +17,7 @@ use akit_config::sync::{SinkModule, Source as SourceConf};
 use akit_config::value::Value as Params;
 
 use crate::record::Record;
+use crate::value::Time;
 
 /// The namespace of sources.
 pub const SOURCES: &str = "sync.sources";
@@ -198,10 +199,45 @@ pub struct Run<'a> {
     /// What [`save_start`](Run::save_start) calls, when not `None`: the pipeline's, in a run
     /// that is not a job's (fit's `Run.Start`).
     pub(crate) start: Option<&'a StartFn<'a>>,
+    /// What [`emit_position`](Run::emit_position) calls, when not `None`: the pipeline's, which
+    /// calls the position's closure only when it takes a position-only record now (fit's
+    /// `Run.Positions`).
+    pub(crate) positions: Option<&'a PositionsFn<'a>>,
+    /// What [`report_lag`](Run::report_lag) calls, when not `None`: the pipeline's, which keeps
+    /// the lag for its status (fit's `Run.Lag`).
+    pub(crate) lag: Option<&'a LagFn<'a>>,
 }
 
 /// What [`Run::save_start`] calls: saves a position as the pipeline's checkpoint.
 pub type StartFn<'a> = dyn Fn(&str) -> Result<(), String> + Sync + 'a;
+
+/// What [`Run::emit_position`] calls: takes a position-only record of the position the closure
+/// gives, when the pipeline takes one now.
+pub type PositionsFn<'a> = dyn Fn(&mut dyn FnMut() -> String) -> Result<(), Stopped> + Sync + 'a;
+
+/// What [`Run::report_lag`] calls: keeps a source's lag.
+pub type LagFn<'a> = dyn Fn(SourceLag) + Sync + 'a;
+
+/// How far behind its server's head a source is (fit's `SourceLag`): a PostgreSQL slot's or a
+/// binlog's bytes, a Kafka partition's offsets, a queue's messages. It is the source's own count,
+/// in its own unit, as of `at`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceLag {
+    /// How far behind, never below 0.
+    pub behind: i64,
+    /// [`LAG_BYTES`], [`LAG_OFFSETS`] or [`LAG_MESSAGES`].
+    pub unit: String,
+    /// When the source said it.
+    pub at: Time,
+}
+
+/// A [`SourceLag`] in bytes: a replication slot's, a binlog's, a change log's.
+pub const LAG_BYTES: &str = "bytes";
+/// A [`SourceLag`] in offsets: a Kafka partition's.
+pub const LAG_OFFSETS: &str = "offsets";
+/// A [`SourceLag`] in messages a broker holds for the source and has not sent it yet: a
+/// RabbitMQ queue's ready ones, a JetStream consumer's pending ones.
+pub const LAG_MESSAGES: &str = "messages";
 
 impl fmt::Debug for Run<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -210,6 +246,8 @@ impl fmt::Debug for Run<'_> {
             .field("once", &self.once)
             .field("pipeline", &self.pipeline)
             .field("start", &self.start.is_some())
+            .field("positions", &self.positions.is_some())
+            .field("lag", &self.lag.is_some())
             .finish_non_exhaustive()
     }
 }
@@ -230,6 +268,8 @@ impl<'a> Run<'a> {
             pipeline,
             emit,
             start: None,
+            positions: None,
+            lag: None,
         }
     }
 
@@ -238,6 +278,22 @@ impl<'a> Run<'a> {
     #[must_use]
     pub fn with_start(mut self, start: &'a StartFn<'a>) -> Run<'a> {
         self.start = Some(start);
+        self
+    }
+
+    /// The run with `positions` as what [`emit_position`](Run::emit_position) calls: for a
+    /// connector's tests, to see the position-only records its source emits.
+    #[must_use]
+    pub fn with_positions(mut self, positions: &'a PositionsFn<'a>) -> Run<'a> {
+        self.positions = Some(positions);
+        self
+    }
+
+    /// The run with `lag` as what [`report_lag`](Run::report_lag) calls: for a connector's
+    /// tests, to see the lag its source reports.
+    #[must_use]
+    pub fn with_lag(mut self, lag: &'a LagFn<'a>) -> Run<'a> {
+        self.lag = Some(lag);
         self
     }
 
@@ -271,6 +327,49 @@ impl<'a> Run<'a> {
         match self.start {
             Some(f) if self.from.is_none() && !pos.is_empty() => f(pos),
             _ => Ok(()),
+        }
+    }
+
+    /// Hands on a position-only record (fit's `Run.EmitPosition`): a position the source can
+    /// resume from, past records it read and did not emit, as a binlog's or a change table's
+    /// transactions of tables the source does not read. It flows through the queue in order,
+    /// and the checkpoint moves to it once every record emitted before it is acknowledged; no
+    /// transform or sink sees it, and it counts as no record read or written. Without it, a
+    /// source reading a quiet table behind a busy log keeps an old checkpoint, which a restart
+    /// after the server dropped that part of the log cannot resume from, though nothing was
+    /// lost. The source is told of its position, as of a record's, by
+    /// [`Source::acknowledged`].
+    ///
+    /// A source calls it at a transaction's boundary, after a stretch that held none of its
+    /// records, as often as it likes: `run.emit_position(|| pos)`. The pipeline calls `pos`,
+    /// and queues the record, only when no record, of either kind, was emitted for its
+    /// `checkpoint_interval`, so that a busy source's records move the checkpoint themselves.
+    /// An empty position moves nothing.
+    ///
+    /// # Errors
+    ///
+    /// [`emit`](Run::emit)'s: [`Stopped`] once the pipeline stops. `Ok` when the pipeline takes
+    /// none now, and when the run has no pipeline's hook (a connector's test of its own).
+    pub fn emit_position(&self, pos: impl FnOnce() -> String) -> Result<(), Stopped> {
+        let Some(f) = self.positions else {
+            return Ok(());
+        };
+        let mut pos = Some(pos);
+        f(&mut || pos.take().map_or_else(String::new, |p| p()))
+    }
+
+    /// Tells the pipeline the source is `behind` its server's head, in `unit` ([`LAG_BYTES`],
+    /// [`LAG_OFFSETS`], [`LAG_MESSAGES`]), as it learns it: from a keepalive, a fetch's high
+    /// watermark (fit's `Run.ReportLag`). Below 0 counts as 0; the time is now. The pipeline's
+    /// status shows the last one. It does not block, and does nothing without the pipeline's
+    /// hook.
+    pub fn report_lag(&self, behind: i64, unit: &str) {
+        if let Some(f) = self.lag {
+            f(SourceLag {
+                behind: behind.max(0),
+                unit: unit.to_owned(),
+                at: Time::now(),
+            });
         }
     }
 }

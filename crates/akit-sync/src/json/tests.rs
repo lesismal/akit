@@ -95,6 +95,7 @@ fn record_round_trip() {
         pipeline: None,
         origin: crate::Origin::default(),
         sub: 0,
+        pos_only: false,
     };
     let b = r.to_json().unwrap();
     assert!(

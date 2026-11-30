@@ -99,6 +99,10 @@ pub struct Record {
     /// The record's place among those the transforms made of its source record, set by the
     /// pipeline when they made several, so that records sharing an origin have IDs of their own.
     pub(crate) sub: u32,
+    /// A position-only record ([`Run::emit_position`](crate::Run::emit_position)): it carries
+    /// only its position, which the checkpoint moves to once the records before it are
+    /// acknowledged, and no transform or sink sees it.
+    pub(crate) pos_only: bool,
 }
 
 /// What a record is reckoned to take besides its strings and values.

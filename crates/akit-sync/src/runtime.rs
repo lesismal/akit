@@ -23,7 +23,8 @@ use akit_observe::logger::{Level, Logger};
 
 use crate::checkpoint::{SaveError, Store};
 use crate::connector::{
-    Chunk, Ctx, MAX_CHUNKS, Registry, SINKS, SOURCES, Sink, Source, TRANSFORMS, Transform, lock,
+    Chunk, Ctx, MAX_CHUNKS, Registry, SINKS, SOURCES, Sink, Source, SourceLag, TRANSFORMS,
+    Transform, lock,
 };
 use crate::job::{Clock, JobState, Progress, SystemClock, time_of};
 use crate::pipeline::{MarkState, Outcome, Point, QueueStatus, RunState};
@@ -250,6 +251,9 @@ pub struct Status {
     pub job: Option<Progress>,
     /// When a scheduled job starts next, while it waits (`scheduled`).
     pub next: Option<Time>,
+    /// How far behind its server's head the source last said it is
+    /// ([`Run::report_lag`](crate::Run::report_lag)); `None` until it says (fit's `source_lag`).
+    pub source_lag: Option<SourceLag>,
 }
 
 #[derive(Default)]
@@ -300,6 +304,8 @@ pub(crate) struct Pipe {
     /// [`run_pipeline`]'s: a job runs now, anew when it had finished, and once, whatever its
     /// schedule.
     one_run: bool,
+    /// The source's last [`SourceLag`], kept across its runs (fit's `meter.lag`).
+    lag: Mutex<Option<SourceLag>>,
 }
 
 impl Pipe {
@@ -328,6 +334,7 @@ impl Pipe {
             }),
             rt_events: Arc::clone(ev),
             job: Mutex::new(JobState::default()),
+            lag: Mutex::new(None),
             one_run,
         });
         let weak = Arc::downgrade(&p);
@@ -403,6 +410,11 @@ impl Pipe {
         self.rt_events.bump();
     }
 
+    /// Keeps how far behind its server's head the source is (fit's `meter.setLag`).
+    pub(crate) fn set_lag(&self, l: SourceLag) {
+        *lock(&self.lag) = Some(l);
+    }
+
     pub(crate) fn note_saved(&self, pos: Option<String>) {
         lock(&self.status).saved = pos;
         self.rt_events.bump();
@@ -440,6 +452,7 @@ impl Pipe {
                     max_bytes: self.cfg.bytes(),
                     job: None,
                     next: None,
+                    source_lag: lock(&self.lag).clone(),
                 },
             )
         };

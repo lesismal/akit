@@ -53,12 +53,12 @@ pub mod wasm;
 
 pub use checkpoint::{CHECKPOINT_VERSION, Loaded};
 pub use codec::{CsvCodec, JsonCodec, LineCodec, RawCodec, parse_plain};
-pub use connector::StartFn;
 pub use connector::{
     BatchTransform, CODECS, Chunk, Chunker, Codec, Ctx, MAX_CHUNKS, NewCodec, NewSink, NewSinkOf,
     NewSource, NewSourceOf, NewTransform, Registry, Run, SINKS, SOURCES, Sink, Source, Stopped,
     TRANSFORMS, Transform, WriteError,
 };
+pub use connector::{LAG_BYTES, LAG_MESSAGES, LAG_OFFSETS, LagFn, PositionsFn, SourceLag, StartFn};
 pub use job::{Clock, Progress, SystemClock};
 pub use pipeline::{Point, QueueStatus};
 pub use record::{Op, Record, Tx};

@@ -120,6 +120,7 @@ fn op_record(op: Op) -> Arc<Record> {
         pipeline: None,
         origin: crate::Origin::default(),
         sub: 0,
+        pos_only: false,
     })
 }
 

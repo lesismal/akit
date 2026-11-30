@@ -25,7 +25,9 @@ use std::time::{Duration, Instant};
 use akit_config::sync::OnError;
 
 use crate::checkpoint::SaveError;
-use crate::connector::{Ctx, Run as SourceRun, Sink, StartFn, Stopped, lock};
+use crate::connector::{
+    Ctx, LagFn, PositionsFn, Run as SourceRun, Sink, SourceLag, StartFn, Stopped, lock,
+};
 use crate::job::{ChunkRun, Progress, count_ranges, done_of, eta, lane_of};
 use crate::record::{Op, Record};
 use crate::runtime::Pipe;
@@ -85,6 +87,9 @@ struct Entry {
     boundary: bool,
     /// `on_error` took one of what it became.
     failed: bool,
+    /// A position-only record ([`Run::emit_position`](crate::Run::emit_position)), which counts
+    /// as none.
+    pos_only: bool,
 }
 
 /// A record a sink is to write, and the number of the source record it came from.
@@ -137,6 +142,11 @@ struct State {
     mark_failed: u64,
     /// The source ended and everything was written, which the last checkpoint of a job records.
     finishing: bool,
+    /// `next` as [`emit_position`](RunState::emit_position) last saw it, and when it first saw
+    /// it so (`None`: before any): a position-only record waits `checkpoint_interval` past it,
+    /// so that `emit` need not read the clock for each record.
+    quiet_seen: u64,
+    quiet_since: Option<Instant>,
 }
 
 impl State {
@@ -362,8 +372,11 @@ impl RunState {
             pos: rec.position.clone(),
             boundary: rec.boundary(),
             failed: false,
+            pos_only: rec.pos_only,
         });
-        s.read = s.read.saturating_add(1);
+        if !rec.pos_only {
+            s.read = s.read.saturating_add(1);
+        }
         s.in_records = s.in_records.saturating_add(1);
         s.in_bytes = s.in_bytes.saturating_add(size64);
         s.queue.push_back((seq, Arc::new(rec), lane));
@@ -373,6 +386,33 @@ impl RunState {
             return Err(Stopped);
         }
         Ok(())
+    }
+
+    /// `Run::emit_position` (fit's `run.emitPosition`): a position-only record of `pos()`, queued
+    /// as `emit` queues a record, when no record was emitted for the checkpoint interval. That is
+    /// counted from the first call that saw no record emitted since the call before, so that
+    /// `emit` need not read the clock for every record: a source calls it often in a quiet
+    /// stretch.
+    fn emit_position(&self, pos: &mut dyn FnMut() -> String) -> Result<(), Stopped> {
+        let now = Instant::now();
+        let quiet = {
+            let mut s = self.state();
+            if s.next != s.quiet_seen {
+                s.quiet_seen = s.next;
+                s.quiet_since = Some(now);
+            }
+            s.quiet_since
+                .map_or(Duration::MAX, |since| now.saturating_duration_since(since))
+        };
+        if quiet < self.p.cfg.interval() {
+            return Ok(());
+        }
+        let pos = pos();
+        self.emit(Record {
+            position: (!pos.is_empty()).then_some(pos),
+            pos_only: true,
+            ..Record::default()
+        })
     }
 
     /// Drops the acknowledged records at the head of the queue, freeing their room, and moves
@@ -388,11 +428,21 @@ impl RunState {
             s.in_bytes = s
                 .in_bytes
                 .saturating_sub(u64::try_from(e.size).unwrap_or(0));
+            freed = true;
+            if e.pos_only {
+                // The mark passes the records the source read and did not emit; the counts
+                // stay those of the records.
+                if e.pos.is_some() {
+                    s.acked.clone_from(&e.pos);
+                    s.mark = e.pos;
+                    s.dirty = true;
+                }
+                continue;
+            }
             s.done = s.done.saturating_add(1);
             if e.failed {
                 s.failed = s.failed.saturating_add(1);
             }
-            freed = true;
             if e.boundary && e.pos.is_some() {
                 s.acked.clone_from(&e.pos);
                 s.mark = e.pos;
@@ -465,12 +515,31 @@ impl RunState {
             drop(s);
             // The transforms, in order, one at a time over every record held: each record one
             // makes goes through the next, a batch transform takes them all at once (I172).
+            // Position-only records skip the transforms and the sinks: each is acknowledged in
+            // its place among the others.
             let staged = crate::stages::run(
                 &mut transforms,
-                batch.iter().map(|(_, r, _)| Arc::clone(r)).collect(),
+                batch
+                    .iter()
+                    .filter(|(_, r, _)| !r.pos_only)
+                    .map(|(_, r, _)| Arc::clone(r))
+                    .collect(),
             );
             let mut made = staged.outs.into_iter().peekable();
-            for (i, (seq, rec, lane)) in batch.into_iter().enumerate() {
+            // `i` is the record's place among those the transforms took.
+            let mut data = 0usize..;
+            for (seq, rec, lane) in batch {
+                if rec.pos_only {
+                    let mut s = self.state();
+                    if let Some(e) = s.entry(seq) {
+                        e.left = Some(0);
+                    }
+                    self.advance(&mut s);
+                    continue;
+                }
+                let Some(i) = data.next() else {
+                    break;
+                };
                 let mut outs = Vec::new();
                 while let Some((_, o)) = made.next_if(|(src, _)| *src == i) {
                     outs.push(o);
@@ -975,6 +1044,10 @@ impl RunState {
                         _ => {
                             let save_start = |pos: &str| r.save_start(pos);
                             let save_start: &StartFn<'_> = &save_start;
+                            let positions = |pos: &mut dyn FnMut() -> String| r.emit_position(pos);
+                            let positions: &PositionsFn<'_> = &positions;
+                            let lag = |l: SourceLag| r.p.set_lag(l);
+                            let lag: &LagFn<'_> = &lag;
                             let run = SourceRun {
                                 from,
                                 once,
@@ -982,6 +1055,8 @@ impl RunState {
                                 emit: &emit,
                                 // A job has no start to save: fit's `run.Start`.
                                 start: (!once).then_some(save_start),
+                                positions: Some(positions),
+                                lag: Some(lag),
                             };
                             r.p.modules.source.run(&r.src_ctx, &run)
                         }
