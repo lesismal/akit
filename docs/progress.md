@@ -28,6 +28,32 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: I182, the MySQL snapshot and its hand-over to the binlog
+
+- As fit's I175, in `akit_sync_mysql::source_snapshot`: `snapshot` `initial` (the default),
+  `always` or `never`, `batch_size` (1,000, at most 100,000) and `chunk_rows` (100,000) as fit's.
+  The binlog's position and GTIDs are read first on the snapshot's own connection (`time_zone`
+  UTC, `REPEATABLE READ`); each table, in `db.table` order, read in pages of `batch_size` rows by
+  key (`START TRANSACTION WITH CONSISTENT SNAPSHOT`, a keyset `SELECT`, `COMMIT`), no locks; a
+  table without a primary key refused unless `keys` names one; each record carries the stream's
+  start and `"snapshot": {"table", "key"}`, fit's bytes, the last the start alone; then the stream
+  from the position read first, so changes made during the snapshot are read again and converge.
+  A new snapshot saves its start before its first record (decision 253). As a `Chunker` (I174) a
+  job's chunks split at `LIMIT 1 OFFSET chunk_rows`, each read on its own connection. Rows come
+  typed through the binary protocol, as the decoder types them (decision 254).
+- Tests: fit's `source_snapshot_test.go` and `snappos_test.go` and the snapshot parts of the
+  source's tests ported against the fake (snapshot then stream, the start saved, an empty snapshot
+  killed, the errors, chunks, bounds, values, the position's bytes); `tests/interop_snapshot.rs`
+  (fit's `TestMySQLSourceSnapshot`, `TestMySQLSourceJob`, `TestMySQLSourceAcrossKills`): a
+  snapshot of 3,000 rows under 300 transactions with six random kills, a job of seven chunks four
+  at a time killed and finished, eight rounds of kills, each ending with the copy equal to the
+  tables, against MySQL 5.7, 8.0 and 8.4 and MariaDB 10.11 and 11 on the benchmark host; the copy
+  goes to the `memory` sink until I183's (decision 257). The gate takes fit's
+  `sync-mysql-to-doris` now.
+- For a benchmark task (rule 30): snapshot rows a second on MySQL 8.4 and MariaDB 11 at
+  `batch_size` 1,000, 10,000 and 100,000; a job's chunks at `max_parallel` 1, 4 and 8 with the plan's
+  `OFFSET` scans on large tables; snapshot and hand-over against Debezium and Canal once I183 lands.
+
 ### 2026-11-30: I212, Sync: Milvus and Qdrant as sinks
 
 - Interop on gpu51 (Docker, the images fit's `test/sync/obs.sh` pins: `qdrant/qdrant:v1.15.4`

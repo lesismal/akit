@@ -3506,6 +3506,8 @@ fit's do. fit's decisions pending review in each section bind as they stand.
   next chunk.
 - **Touches**: `akit-sync-mysql`.
 - **fit**: `sync/mysql/source_snapshot.go`; I175.
+- **Status**: done (2026-11-30); see the progress log. The check by a checksum through the sink
+  comes with I183's sink; until then the interop compares the copy row by row.
 
 ### I183 Sync VI f: MySQL and TiDB as a sink
 

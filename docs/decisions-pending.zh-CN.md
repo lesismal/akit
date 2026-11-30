@@ -227,3 +227,8 @@
 | 250 | 2026-11-30 | akit，I212，Milvus 的重试 | Milvus 的繁忙代码（1 到 9，在 200 应答的 body 中）由目标自己在 `rest::Conn::send` 之上的循环重试，即 fibrest 带 `Retry` 的 `DoRetry`（五次，从 200 ms 翻倍到 30 s，`Retry-After`，在 `Ctx::sleep` 上等待），而不是给 `rest::Conn` 加一个判定函数，因为其他迭代的连接器也共用它 | 在 `rest::Conn` 上加 `send_retry_if` |
 | 251 | 2026-11-30 | akit，I212，JSON 向量 | JSON 向量必须是非空的数字（int 和 float）数组；fit 的检查即 Go 的 `json.Unmarshal` 到 `[]float64`，也接受 `null` 元素，随后由 Qdrant 拒绝；超出 float 范围的数字与 Go 一样拒绝 | 照 fit 接受 `null` |
 | 252 | 2026-11-30 | akit，I212，测试 | fit 的单元测试针对保存点和实体的替身服务器移植（std `TcpListener`，每个连接一个线程）；请求逐字节对照 fit 检查，其字节由经 `go test -overlay` 加入 fit 包的测试打印（`tests/fit_bodies.txt`）；新增重试、繁忙的 Milvus、请求中和退避中的停止、经注册表的流水线的测试；fit 的 `TestEmbedToVectorsAcrossKills` 移植为 `vectors_across_kills`，generate 的行由 `fields` 的 `set` 设置固定向量，跨终止写入 Qdrant 和 Milvus | 只移植 fit 的测试 |
+| 253 | 2026-11-30 | akit，I182，快照 | MySQL 快照如 fit 的 I175 决定：先读位置，在带一致性快照的 `REPEATABLE READ` 中按键分页读取每张表，不加锁，流从先读到的位置开始，检查点的 `"snapshot": {"table", "key"}` 为 fit 的字节；新快照的起点在第一条记录之前保存（`save_start`），因此被杀死的空快照会从它开始流；作业的分块按 `LIMIT 1 OFFSET chunk_rows` 划分 | fit 只随快照的第一条记录保存起点 |
+| 254 | 2026-11-30 | akit，I182，值 | 快照的行以类型化的值读取（`SrcConn::query_values`，二进制协议），并按 binlog 解码器的方式定类型，使一行从快照和流读出来相同（不是 UTF-8 的字符串为 `Bytes`，决定 224） | 转换文本查询 |
+| 255 | 2026-11-30 | akit，I182，连接与上限 | 快照用自己的连接，在流开始前关闭；作业的每个分块用自己的连接读取；一页至多 `batch_size` 行（至多 100,000），表的列表至多 100,000 行 | fit 的做法 |
+| 256 | 2026-11-30 | akit，I182，检查点的 `null` 键 | `key` 为 `null` 的快照位置被读作没有键（表从头读起）；fit 把它当作键并失败 | fit 的失败 |
+| 257 | 2026-11-30 | akit，I182，互通 | 在 I183 的目标之前，互通测试复制到 `memory` 目标并按序重放其记录，再与服务端逐行比较；略去 fit 跨杀死测试中的服务端重启 | 等待 I183 |

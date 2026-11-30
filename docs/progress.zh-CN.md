@@ -27,6 +27,26 @@
 
 ## 日志
 
+### 2026-11-30：I182，MySQL 快照及其向 binlog 的交接
+
+- 同 fit 的 I175，在 `akit_sync_mysql::source_snapshot` 中：`snapshot` 为 `initial`（默认）、`always` 或 `never`，
+  `batch_size`（1,000，至多 100,000）和 `chunk_rows`（100,000）同 fit。binlog 的位置和 GTID 先在快照自己的连接上
+  读取（`time_zone` 为 UTC，`REPEATABLE READ`）；每张表按 `db.table` 顺序，按键以 `batch_size` 行为一页读取
+  （`START TRANSACTION WITH CONSISTENT SNAPSHOT`、按键集的 `SELECT`、`COMMIT`），不加锁；没有主键的表被拒绝，除非
+  `keys` 指定一个；每条记录带流的起点和 `"snapshot": {"table", "key"}`，为 fit 的字节，最后一条只带起点；之后流从
+  先读到的位置开始，因此快照期间的变更会被再次读取并收敛。新快照在第一条记录之前保存起点（决定 253）。作为
+  `Chunker`（I174），作业的分块在 `LIMIT 1 OFFSET chunk_rows` 处划分，每块用自己的连接读取。行经二进制协议以
+  类型化的值取得，与解码器的类型一致（决定 254）。
+- 测试：移植 fit 的 `source_snapshot_test.go`、`snappos_test.go` 以及源测试中的快照部分，针对模拟端（快照后接流、
+  保存的起点、被杀死的空快照、错误、分块、上限、值、位置的字节）；`tests/interop_snapshot.rs`（fit 的
+  `TestMySQLSourceSnapshot`、`TestMySQLSourceJob`、`TestMySQLSourceAcrossKills`）：3,000 行在 300 个事务和六次随机
+  杀死下的快照、七个分块四个并行并被杀死后完成的作业、八轮杀死，均以副本等于表结束，在基准主机上针对 MySQL 5.7、
+  8.0、8.4 和 MariaDB 10.11、11；在 I183 的目标之前副本写入 `memory` 目标（决定 257）。门禁现在接受 fit 的
+  `sync-mysql-to-doris`。
+- 供基准任务（规则 30）：MySQL 8.4 和 MariaDB 11 上 `batch_size` 为 1,000、10,000 和 100,000 时快照每秒的行数；
+  作业分块在 `max_parallel` 为 1、4 和 8 时的表现，以及大表上计划的 `OFFSET` 扫描；I183 落地后与 Debezium 和
+  Canal 对比快照与交接。
+
 ### 2026-11-30：I212，数据同步：Milvus 和 Qdrant 作为目标
 
 - 在 gpu51 上互通（Docker，使用 fit 的 `test/sync/obs.sh` 固定的镜像：`qdrant/qdrant:v1.15.4`，以及与 fit 相同方式启动、

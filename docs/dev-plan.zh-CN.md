@@ -2865,6 +2865,7 @@ TLS 是基于流的 akio `BlockingTls`（A328，akio 的 ADR-201，自 `1174dbf2
   中断的快照从下一块继续。
 - **涉及**：`akit-sync-mysql`。
 - **fit**：`sync/mysql/source_snapshot.go`；I175。
+- **状态**：done（2026-11-30）；见进度日志。经目标按校验和检查随 I183 的目标提供；在此之前互通测试逐行比较副本。
 
 ### I183 同步 VI f：MySQL 和 TiDB 作为目标
 
