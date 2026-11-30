@@ -6,8 +6,9 @@
 #
 # Cargo then starts every test binary through this script. A binary still running after
 # AKIT_TEST_BINARY_TIMEOUT seconds (default 900) is reported as hung: a `HANG:` line, the
-# binary's threads (the harness names a test's thread after the test, so the hung test shows) and
-# where they wait. Then it is killed, and the run goes on
+# binary's threads (the harness names a test's thread after the test, so the hung test shows),
+# where they wait and every thread's stack (gdb on Linux where it is installed, sample(1) on
+# macOS). Then it is killed, and the run goes on
 # with the next binary; this binary counts as failed (exit 124). The script only runs binaries,
 # so it is harmless for `cargo run` too.
 set -u
@@ -30,6 +31,16 @@ pid=$!
             done | sort | uniq -c
         else
             ps -M -p "$pid" 2>/dev/null || ps -p "$pid" -o pid,etime,command
+        fi
+        # Every thread's stack, so that a hang that does not come back leaves its evidence:
+        # gdb's where it is installed (Linux), sample(1) on macOS.
+        if command -v gdb >/dev/null 2>&1; then
+            echo "HANG: the threads' stacks (gdb):"
+            timeout 60 gdb -p "$pid" -batch -ex "thread apply all bt" </dev/null 2>&1 |
+                grep -v "^\[New LWP\|^warning:"
+        elif command -v sample >/dev/null 2>&1; then
+            echo "HANG: the threads' stacks (sample):"
+            sample "$pid" 3 2>/dev/null </dev/null
         fi
         echo "HANG: killing $(basename "$1")"
     } >&2

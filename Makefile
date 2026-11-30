@@ -46,8 +46,12 @@ assistant-eval:
 		echo "make assistant-eval: set AKIT_EVAL_KIND and AKIT_EVAL_MODEL, and AKIT_EVAL_API_KEY for a model that takes a key"; exit 2; fi
 	$(CARGO) test -p akit-assistant --lib -- eval::assistant_eval --exact --nocapture
 
+# Every test binary runs under tools/test-timeout.sh (rule 31): one that hangs past
+# AKIT_TEST_BINARY_TIMEOUT (900 s) has its threads' stacks written to the log, and is killed.
+HOST_TRIPLE_VAR := CARGO_TARGET_$(shell rustc -vV | sed -n 's/^host: //p' | tr 'a-z-' 'A-Z_')_RUNNER
+
 test:
-	$(CARGO) test --workspace
+	$(HOST_TRIPLE_VAR)=$(CURDIR)/tools/test-timeout.sh $(CARGO) test --workspace
 
 # The crates changed since BASE and those that depend on them: the check while working.
 test-changed:

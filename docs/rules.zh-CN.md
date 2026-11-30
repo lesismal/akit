@@ -136,7 +136,9 @@ akit 的每次改动都遵守这些规则。它们是 [路线图设计原则](ro
       [`tools/test-timeout.sh`](../tools/test-timeout.sh) 启动每个测试二进制（`CARGO_TARGET_<TRIPLE>_RUNNER`，例如
       `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=$PWD/tools/test-timeout.sh`）。运行超过
       `AKIT_TEST_BINARY_TIMEOUT` 秒（默认 900）仍未结束的二进制，会输出一行 `HANG:` 和它的线程（测试框架用测试名给
-      测试线程命名，所以能看出卡住的是哪个测试），然后被杀掉，运行继续下一个二进制。
+      测试线程命名，所以能看出卡住的是哪个测试）以及每个线程的调用栈（Linux 上用 gdb，macOS 上用 `sample`），然后被
+      杀掉，运行继续下一个二进制。`make test`（因而 `make check`）也通过它运行。只在负载下失败过的测试及对它们做过的
+      处理，记录在 [known-flaky.zh-CN.md](known-flaky.zh-CN.md)。
     - **`HANG:` 和其他失败一样对待**：要报告，并用 `timeout` 单独重跑该测试几次，区分偶发卡死和改动引入的死锁。
     - **等待长时间运行的人要盯进度，而不只是等结束。** 监视程序检查日志是否持续增长，15 分钟没有增长就报告；
       然后查看正在运行的进程（`ps`、测试二进制在 `/proc/<pid>/task/*/comm` 和 `wchan` 里的线程）。只等结束标记是不够的。

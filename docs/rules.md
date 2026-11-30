@@ -172,8 +172,11 @@ for the Go gateway and for the engine underneath akit.
       (`CARGO_TARGET_<TRIPLE>_RUNNER`, e.g.
       `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=$PWD/tools/test-timeout.sh`). A binary still
       running after `AKIT_TEST_BINARY_TIMEOUT` seconds (default 900) is reported with a `HANG:`
-      line and its threads (the harness names a test's thread after the test, so the hung test
-      shows), killed, and the run goes on with the next binary.
+      line, its threads (the harness names a test's thread after the test, so the hung test
+      shows) and every thread's stack (gdb on Linux, `sample` on macOS), killed, and the run goes
+      on with the next binary. `make test` (and so `make check`) runs through it. Tests seen
+      failing only under load, and what was done about them, are in
+      [known-flaky.md](known-flaky.md).
     - **A `HANG:` is a failure like any other**: it is reported, and the test is rerun alone a
       few times (with `timeout`) to tell a rare hang from a deadlock the change brought in.
     - **Whoever waits on a long run watches its progress, not only its end.** The watcher checks
