@@ -217,15 +217,6 @@ fn sync() {
             ),
             "chunk_records",
         ),
-        // fit's connectors akit has not yet: not supported yet.
-        (
-            format!(r#"[{{"name": "a", "source": {{"module": "pulsar"}}, "sinks": [{SINK}]}}]"#),
-            r#"sync.pipelines[0].source.module: not supported yet: the "pulsar" source"#,
-        ),
-        (
-            r#"[{"name": "a", "source": {"module": "g"}, "sinks": [{"name": "m", "sink": {"module": "pulsar"}}]}]"#.into(),
-            r#"sync.pipelines[0].sinks[0].sink.module: not supported yet: the "pulsar" sink"#,
-        ),
         (
             format!(
                 r#"[{{"name": "a", "source": {{"module": "g"}}, "transforms": [{{"module": "embed"}}], "sinks": [{SINK}]}}]"#
@@ -1523,6 +1514,233 @@ fn postgres_sink() {
         .unwrap_err();
         assert!(e.contains(want), "{params}: {e}");
     }
+}
+
+/// The source and sink `pulsar` (I204, fit's I213): the shared connection params, and each
+/// side's own, with fit's defaults and checks.
+#[test]
+fn pulsar_modules() {
+    let c = load(
+        r#"[{"name": "a",
+		"source": {"module": "pulsar", "params": {"url": "pulsar+ssl://b1,b2:6651", "ca_file": "/ca.pem",
+		  "cert_file": "/c.pem", "key_file": "/k.pem", "server_name": "pulsar.test", "token_env": "PULSAR_TOKEN",
+		  "timeout": "5s", "topics": ["a", "t/n/b", "non-persistent://t/n/c"], "mode": "subscription",
+		  "subscription": "sub", "subscription_type": "failover", "start": "latest", "codec": {"module": "json"},
+		  "namespace": "ns", "metadata_field": "_meta", "tombstones": "skip", "receiver_queue": 50}},
+		"sinks": [{"name": "m", "sink": {"module": "pulsar", "params": {"url": "pulsar://b", "topic": "x-{namespace}",
+		  "codec": {"module": "json"}, "deletes": "encode", "producer_name": "me", "compression": "zstd",
+		  "max_batch_bytes": 10, "max_batch_messages": 2, "dedup": "off"}}}]}]"#,
+    )
+    .unwrap();
+    let p = &c.sync.as_ref().unwrap().pipelines[0];
+    let Source::Pulsar(s) = &p.source else {
+        panic!("{:?}", p.source)
+    };
+    assert_eq!(p.source.name(), "pulsar");
+    assert_eq!(s.conn.url, "pulsar+ssl://b1,b2:6651");
+    assert!(s.conn.tls());
+    assert_eq!(
+        (
+            s.conn.ca_file.as_str(),
+            s.conn.cert_file.as_str(),
+            s.conn.key_file.as_str(),
+            s.conn.server_name.as_str(),
+            s.conn.token_env.as_str()
+        ),
+        ("/ca.pem", "/c.pem", "/k.pem", "pulsar.test", "PULSAR_TOKEN")
+    );
+    assert_eq!(s.conn.timeout(), Duration::from_secs(5));
+    assert_eq!(s.topics, ["a", "t/n/b", "non-persistent://t/n/c"]);
+    assert!(s.mode_subscription && s.failover && s.start_latest && s.tombstones_skip);
+    assert_eq!(
+        (
+            s.subscription.as_str(),
+            s.namespace.as_str(),
+            s.metadata_field.as_str()
+        ),
+        ("sub", "ns", "_meta")
+    );
+    assert!(matches!(s.codec, Some(Codec::Json(_))));
+    assert_eq!(s.receiver_queue(), 50);
+    let SinkModule::Pulsar(k) = &p.sinks[0].sink else {
+        panic!("{:?}", p.sinks[0].sink)
+    };
+    assert_eq!(p.sinks[0].sink.name(), "pulsar");
+    assert_eq!(
+        (k.topic.as_str(), k.producer_name(), k.compression.as_str()),
+        ("x-{namespace}", "me", "zstd")
+    );
+    assert!(k.deletes_encode && k.dedup_off);
+    assert_eq!((k.max_batch_bytes(), k.max_batch_messages()), (10, 2));
+    // Defaults.
+    let c = load(r#"[{"name": "a", "source": {"module": "pulsar", "params": {"url": "pulsar://b", "topics": ["t"]}}, "sinks": [{"name": "m", "sink": {"module": "pulsar", "params": {"url": "pulsar://b"}}}]}]"#).unwrap();
+    let p = &c.sync.as_ref().unwrap().pipelines[0];
+    let Source::Pulsar(s) = &p.source else {
+        panic!()
+    };
+    assert!(!s.mode_subscription && !s.failover && !s.start_latest && !s.tombstones_skip);
+    assert!(!s.conn.tls());
+    assert_eq!(s.conn.timeout(), DEFAULT_PULSAR_TIMEOUT);
+    assert_eq!(s.receiver_queue(), DEFAULT_PULSAR_RECEIVER_QUEUE);
+    let SinkModule::Pulsar(k) = &p.sinks[0].sink else {
+        panic!()
+    };
+    assert_eq!(k.producer_name(), DEFAULT_PULSAR_PRODUCER_NAME);
+    assert_eq!(
+        (k.max_batch_bytes(), k.max_batch_messages()),
+        (
+            DEFAULT_PULSAR_MAX_BATCH_BYTES,
+            DEFAULT_PULSAR_MAX_BATCH_MESSAGES
+        )
+    );
+    assert!(k.topic.is_empty() && k.compression.is_empty() && !k.dedup_off && !k.deletes_encode);
+    // What is refused (fit's TestProvision).
+    for (params, want) in [
+        (
+            r#"{"url": "http://x", "topics": ["a"]}"#,
+            "is not a pulsar://",
+        ),
+        (
+            r#"{"url": "pulsar://", "topics": ["a"]}"#,
+            "is not a pulsar://",
+        ),
+        (
+            r#"{"url": "pulsar://u@a", "topics": ["a"]}"#,
+            "is not a pulsar://",
+        ),
+        (r#"{"topics": ["a"]}"#, "url"),
+        (r#"{"url": "pulsar://b", "topics": []}"#, "no topics"),
+        (r#"{"url": "pulsar://b"}"#, "topics"),
+        (
+            r#"{"url": "pulsar://b", "topics": ["a", "a"]}"#,
+            "named twice",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topics": ["a", "public/default/a"]}"#,
+            "named twice",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topics": ["bad topic"]}"#,
+            "is not a topic's name",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topics": ["a/b"]}"#,
+            "is not a topic's name",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topics": ["http://a/b/c"]}"#,
+            "is not a topic's name",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topics": ["a"], "token_env": "1bad"}"#,
+            "is not an environment variable's name",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topics": ["a"], "ca_file": "/ca"}"#,
+            "ca_file needs a pulsar+ssl:// url",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topics": ["a"], "server_name": "n"}"#,
+            "server_name needs a pulsar+ssl:// url",
+        ),
+        (
+            r#"{"url": "pulsar+ssl://b", "topics": ["a"], "cert_file": "/c"}"#,
+            "cert_file and key_file go together",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topics": ["a"], "mode": "subscription"}"#,
+            "mode subscription needs subscription",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topics": ["a"], "subscription": "s"}"#,
+            "need mode subscription",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topics": ["a"], "subscription_type": "failover"}"#,
+            "need mode subscription",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topics": ["a"], "mode": "x"}"#,
+            "is not one of reader, subscription",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topics": ["a"], "mode": "subscription", "subscription": "s", "subscription_type": "shared"}"#,
+            "is not one of exclusive, failover",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topics": ["a"], "start": "middle"}"#,
+            "is not one of earliest, latest",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topics": ["a"], "tombstones": "keep"}"#,
+            "is not one of delete, skip",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topics": ["a"], "receiver_queue": 100001}"#,
+            "receiver_queue",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topics": ["a"], "receiver_queue": -1}"#,
+            "receiver_queue",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topics": ["a"], "nope": 1}"#,
+            "nope",
+        ),
+    ] {
+        let e = load(&format!(r#"[{{"name": "a", "source": {{"module": "pulsar", "params": {params}}}, "sinks": [{SINK}]}}]"#)).unwrap_err();
+        assert!(e.contains(want), "{params}: {e}");
+    }
+    for (params, want) in [
+        (
+            r#"{"url": "pulsar://b", "topic": "{other}"}"#,
+            "something other than {namespace}",
+        ),
+        (
+            r#"{"url": "pulsar://b", "topic": "bad topic"}"#,
+            "is not a topic's name",
+        ),
+        (
+            r#"{"url": "pulsar://b", "compression": "brotli"}"#,
+            "is not one of none, lz4, zlib, zstd, snappy",
+        ),
+        (
+            r#"{"url": "pulsar://b", "producer_name": "a b"}"#,
+            "has a character other than",
+        ),
+        (
+            r#"{"url": "pulsar://b", "producer_name": "a%20b"}"#,
+            "has a character other than",
+        ),
+        (
+            r#"{"url": "pulsar://b", "deletes": "drop"}"#,
+            "is not one of tombstone, encode",
+        ),
+        (
+            r#"{"url": "pulsar://b", "dedup": "on"}"#,
+            "is not one of read_back, off",
+        ),
+        (
+            r#"{"url": "pulsar://b", "max_batch_bytes": -1}"#,
+            "max_batch_bytes",
+        ),
+        (r#"{"url": "pulsar://b", "topics": ["a"]}"#, "topics"),
+    ] {
+        let e = load(&format!(r#"[{{"name": "a", "source": {{"module": "generate"}}, "sinks": [{{"name": "m", "sink": {{"module": "pulsar", "params": {params}}}}}]}}]"#)).unwrap_err();
+        assert!(e.contains(want), "{params}: {e}");
+    }
+    // Names in full.
+    assert_eq!(
+        pulsar_full_topic("a").unwrap(),
+        "persistent://public/default/a"
+    );
+    assert_eq!(
+        pulsar_full_topic("non-persistent://x/y/c").unwrap(),
+        "non-persistent://x/y/c"
+    );
+    assert!(pulsar_full_topic(&"a".repeat(256)).is_err());
+    assert!(pulsar_full_topic("ÿ").is_err());
+    assert!(valid_pulsar_name("a%20b", true) && !valid_pulsar_name("a%20b", false));
 }
 
 /// The source and the sink `mqtt` (I205): their params as fit's `TestProvision`,

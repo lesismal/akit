@@ -36,6 +36,7 @@ members = [
     "crates/akit-sync-kafka",
     "crates/akit-sync-tidb",
     "crates/akit-sync-mqtt",
+    "crates/akit-sync-pulsar",
     "crates/akit-sync-net",
     "crates/akit-sync-postgres",
     "crates/akit-sync-elasticsearch",
@@ -147,6 +148,7 @@ akit-sync-mysql = { path = "crates/akit-sync-mysql" }
 akit-sync-kafka = { path = "crates/akit-sync-kafka" }
 akit-sync-tidb = { path = "crates/akit-sync-tidb" }
 akit-sync-mqtt = { path = "crates/akit-sync-mqtt" }
+akit-sync-pulsar = { path = "crates/akit-sync-pulsar" }
 akit-sync-net = { path = "crates/akit-sync-net" }
 akit-sync-postgres = { path = "crates/akit-sync-postgres" }
 akit-sync-elasticsearch = { path = "crates/akit-sync-elasticsearch" }

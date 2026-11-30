@@ -1,7 +1,7 @@
 # The compatibility gate's report (docs/compatibility.md), written by make compat-bless;
 # do not edit. The gate fails when a run's outcomes differ from these lines.
 # fit 7daee573, fit-examples 9659d7e4.
-# 80 fixtures: 77 valid, 2 refused only as not supported yet (fields refused: 3), 0 in a format not supported yet, 1 skipped, 0 failed.
+# 80 fixtures: 78 valid, 1 refused only as not supported yet (fields refused: 1), 0 in a format not supported yet, 1 skipped, 0 failed.
 examples/acme-on-demand: valid
 examples/acme-shared-storage: valid
 examples/admin: valid
@@ -60,8 +60,7 @@ examples/sync-mysql-to-postgres: valid
 examples/sync-postgres-to-kafka: valid
 examples/sync-postgres-to-nats: valid
 examples/sync-postgres-to-vectors: valid
-examples/sync-pulsar-to-elasticsearch: not supported yet: sync.pipelines[].sinks[].sink<pulsar>
-examples/sync-pulsar-to-elasticsearch: not supported yet: sync.pipelines[].source<pulsar>
+examples/sync-pulsar-to-elasticsearch: valid
 examples/sync-rabbitmq-to-kafka: valid
 examples/sync-wasm-codec: valid
 examples/sync-wasm-sink: valid

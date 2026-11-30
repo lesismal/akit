@@ -112,6 +112,8 @@ pub fn sync_registry() -> akit_sync::Registry {
     let r = akit_sync_tidb::register(r);
     // I205: the source and the sink `mqtt`.
     let r = akit_sync_mqtt::register(r);
+    // I204: the source and the sink `pulsar`.
+    let r = akit_sync_pulsar::register(r);
     // I207, I208: the source and the sink `mssql`.
     let r = akit_sync_mssql::register(r);
     // I181: the source `mysql`.

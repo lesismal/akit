@@ -67,6 +67,8 @@ akit-sync-rabbitmq = { workspace = true }
 # The sync role's TiDB through TiCDC (I192b): the source `tidb`.
 akit-sync-tidb = { workspace = true }
 akit-sync-mqtt = { workspace = true }
+# The sync role's Apache Pulsar (I204): the source and the sink `pulsar`.
+akit-sync-pulsar = { workspace = true }
 akit-sync-redis = { workspace = true }
 # The sync role's ClickHouse (I177): the source and the sink `clickhouse`.
 akit-sync-clickhouse = { workspace = true }

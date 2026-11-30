@@ -1,0 +1,34 @@
+[package]
+name = "akit-sync-pulsar"
+description = "The sync role's Apache Pulsar: a Pulsar client of akit's own on akio (its protobuf commands encoded by hand, lookups, partitioned topics, producers, readers and subscriptions, batches with LZ4, zlib, zstd and snappy, TLS and tokens), and the source and sink pulsar."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# The client TLS configuration's type.
+akio = { workspace = true }
+# zlib batches.
+akio-deflate = { workspace = true }
+# zstd batches.
+akio-zstd = { workspace = true }
+# LZ4 batches: raw blocks, their size in the metadata.
+akio-lz4 = { workspace = true }
+# snappy batches: raw snappy.
+akio-snappy = { workspace = true }
+# The frames' CRC-32C, a key of bytes in base64, readers' random names.
+akio-crypto = { workspace = true }
+akit-config = { workspace = true }
+akit-sync = { workspace = true }
+# The connections: akio's, on the role's engine, over TCP or TLS.
+akit-sync-net = { workspace = true }
+
+[dev-dependencies]
+# The fake broker's TLS certificate.
+akio-x509 = { workspace = true }
+
+[lints]
+workspace = true

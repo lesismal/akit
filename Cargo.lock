@@ -413,6 +413,7 @@ dependencies = [
  "akit-sync-nats",
  "akit-sync-otlp",
  "akit-sync-postgres",
+ "akit-sync-pulsar",
  "akit-sync-qdrant",
  "akit-sync-rabbitmq",
  "akit-sync-redis",
@@ -1000,6 +1001,22 @@ dependencies = [
  "akit-observe",
  "akit-sync",
  "akit-sync-mysql",
+ "akit-sync-net",
+]
+
+[[package]]
+name = "akit-sync-pulsar"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-crypto",
+ "akio-deflate",
+ "akio-lz4",
+ "akio-snappy",
+ "akio-x509",
+ "akio-zstd",
+ "akit-config",
+ "akit-sync",
  "akit-sync-net",
 ]
 

@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **3587** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 510 objects akit reads, each has its table below.
+akit reads **3754** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 543 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -4348,10 +4348,142 @@ sync {
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<mqtt>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-source-mqtt-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mqtt>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-source-mqtt-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<mqtt>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec<wasm>.params -->
 <a id="cfg-sync-pipelines-source-mqtt-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params -->
+<a id="cfg-sync-pipelines-source-pulsar-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `topics` | list of string | required | The topics read: a name (public/default's), tenant/namespace/name or persistent://tenant/namespace/name; every partition of a partitioned topic, partitions added found within a minute and read from their start. |
+| `url` | string | required | The service URL: pulsar://host:6650, or pulsar+ssl://host:6651 for TLS, the broker's certificate checked against the system's roots or ca_file's (the check cannot be turned off); several hosts separated by commas are tried in order. Topics are looked up from it, and their brokers connected to, or a proxy, as the lookup says. |
+| `ca_file` | string |  | A PEM file of the certificates the brokers' are checked against, in place of the system's roots; needs a pulsar+ssl:// url. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, for brokers that ask for one; needs key_file. |
+| `codec` | [object](#cfg-sync-pipelines-source-pulsar-params-codec) |  | What makes records of a message's value: raw when left out, a message record holding it as after's value. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `metadata_field` | string |  | The field of after that holds the message's metadata (topic, message_id, properties, producer, publish_time, event_time) in the records a codec makes of rows. A message record has them as fields of its own, beside value; a row has them only when this is set. |
+| `mode` | string: `reader`, `subscription` | `"reader"` | How the topics are read: reader, a non-durable reader of each partition from the checkpoint's message IDs, which needs nothing kept on the broker (messages the topic's retention removed before they are read are lost); subscription, the durable subscription named by subscription, which keeps the messages until it acknowledges them, cumulatively, once every sink has them. reader when left out. |
+| `namespace` | string |  | The records' namespace. The codec's (canal_json's db.table, say), or the topic as written in topics, when left out. |
+| `receiver_queue` | integer, 0 to 100000 | `1000` | How many messages of each partition the broker may send ahead of what the source has taken. 1000 when left out or 0. |
+| `server_name` | string |  | The name the brokers' certificates must have; each broker's host when left out. |
+| `start` | string: `earliest`, `latest` | `"earliest"` | Where a partition starts when the pipeline has no checkpoint (and, in mode subscription, the subscription is new): earliest, the oldest message kept; latest, after the newest. A partition found later starts at its earliest. earliest when left out. |
+| `subscription` | string |  | The durable subscription's name, for mode subscription. |
+| `subscription_type` | string: `exclusive`, `failover` | `"exclusive"` | The subscription's type: exclusive, one consumer, a second pipeline refused; failover, one active consumer of each partition and others standing by. exclusive when left out. |
+| `timeout` | duration | `"30s"` | How long connecting and each answer may take. 30s when left out or 0. |
+| `token_env` | string |  | The environment variable holding a token (a JWT) to authenticate with, read when the pipeline loads; no authentication when left out. |
+| `tombstones` | string: `delete`, `skip` | `"delete"` | What a message with a null value is: delete, a delete record of the message's key, as a compacted topic means it; skip, nothing. delete when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params.codec -->
+<a id="cfg-sync-pipelines-source-pulsar-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-source-pulsar-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-source-pulsar-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-source-pulsar-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-source-pulsar-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-source-pulsar-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-source-pulsar-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-source-pulsar-params-codec-wasm-params"></a>
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -5666,10 +5798,140 @@ sync {
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<mqtt>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params -->
 <a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `url` | string | required | The service URL: pulsar://host:6650, or pulsar+ssl://host:6651 for TLS, the broker's certificate checked against the system's roots or ca_file's (the check cannot be turned off); several hosts separated by commas are tried in order. |
+| `ca_file` | string |  | A PEM file of the certificates the brokers' are checked against, in place of the system's roots; needs a pulsar+ssl:// url. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, for brokers that ask for one; needs key_file. |
+| `codec` | [object](#cfg-sync-pipelines-sinks-sink-pulsar-params-codec) |  | What makes a message's value of a record: raw when left out, after's value field as it is, or the record's canonical JSON when it has none; json for the row as plain JSON (form plain) or the whole record (form record). |
+| `compression` | string: `none`, `lz4`, `zlib`, `zstd`, `snappy` | `"lz4"` | How batches are compressed. lz4 when left out. |
+| `dedup` | string: `read_back`, `off` | `"read_back"` | How a batch written again is kept from being stored twice: read_back, the last 64 entries (Pulsar batches) of each partition read back when the producer is made (which needs the permission to consume the topic), and the records of a batch whose fit-id it, or a message stored since, has dropped; off, nothing, every record sent, so a batch written again after a crash is stored again. read_back when left out. |
+| `deletes` | string: `tombstone`, `encode` | `"tombstone"` | What a delete with a key is: tombstone, a message of the key with a null value, which topic compaction takes as the key gone and the source pulsar reads back as a delete; encode, a message of what the codec makes of it. tombstone when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_batch_bytes` | integer, 0 or more | `1048576` | The most bytes, keys and values before compression, of one Pulsar batch; a sink batch with more for a partition sends several, in order. Keep it below the brokers' maxMessageSize (5 MiB by default). 1048576 when left out or 0. |
+| `max_batch_messages` | integer, 0 or more | `1000` | The most messages of one Pulsar batch. 1000 when left out or 0. |
+| `producer_name` | string | `"fit-sync"` | The producers' name, the same for every partition: the brokers deduplicate by it, so it must stay the same across restarts, and differ between two sinks writing one topic (the broker refuses a second producer of a name). fit-sync when left out. |
+| `server_name` | string |  | The name the brokers' certificates must have; each broker's host when left out. |
+| `timeout` | duration | `"30s"` | How long connecting and each answer, the broker's receipt of a batch among them, may take. 30s when left out or 0. |
+| `token_env` | string |  | The environment variable holding a token (a JWT) to authenticate with, read when the pipeline loads; no authentication when left out. |
+| `topic` | string | `"{namespace}"` | The topic a record goes to: text with {namespace}, the record's namespace (a route transform can map namespaces to topics first), a name (public/default's), tenant/namespace/name or persistent://tenant/namespace/name. A record whose topic is not a name Pulsar takes fails. The topic is not made by the sink, unless the brokers make topics when first used. {namespace} when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params.codec -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params-codec-wasm-params"></a>
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -7116,10 +7378,140 @@ sync {
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params -->
 <a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `url` | string | required | The service URL: pulsar://host:6650, or pulsar+ssl://host:6651 for TLS, the broker's certificate checked against the system's roots or ca_file's (the check cannot be turned off); several hosts separated by commas are tried in order. |
+| `ca_file` | string |  | A PEM file of the certificates the brokers' are checked against, in place of the system's roots; needs a pulsar+ssl:// url. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, for brokers that ask for one; needs key_file. |
+| `codec` | [object](#cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec) |  | What makes a message's value of a record: raw when left out, after's value field as it is, or the record's canonical JSON when it has none; json for the row as plain JSON (form plain) or the whole record (form record). |
+| `compression` | string: `none`, `lz4`, `zlib`, `zstd`, `snappy` | `"lz4"` | How batches are compressed. lz4 when left out. |
+| `dedup` | string: `read_back`, `off` | `"read_back"` | How a batch written again is kept from being stored twice: read_back, the last 64 entries (Pulsar batches) of each partition read back when the producer is made (which needs the permission to consume the topic), and the records of a batch whose fit-id it, or a message stored since, has dropped; off, nothing, every record sent, so a batch written again after a crash is stored again. read_back when left out. |
+| `deletes` | string: `tombstone`, `encode` | `"tombstone"` | What a delete with a key is: tombstone, a message of the key with a null value, which topic compaction takes as the key gone and the source pulsar reads back as a delete; encode, a message of what the codec makes of it. tombstone when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_batch_bytes` | integer, 0 or more | `1048576` | The most bytes, keys and values before compression, of one Pulsar batch; a sink batch with more for a partition sends several, in order. Keep it below the brokers' maxMessageSize (5 MiB by default). 1048576 when left out or 0. |
+| `max_batch_messages` | integer, 0 or more | `1000` | The most messages of one Pulsar batch. 1000 when left out or 0. |
+| `producer_name` | string | `"fit-sync"` | The producers' name, the same for every partition: the brokers deduplicate by it, so it must stay the same across restarts, and differ between two sinks writing one topic (the broker refuses a second producer of a name). fit-sync when left out. |
+| `server_name` | string |  | The name the brokers' certificates must have; each broker's host when left out. |
+| `timeout` | duration | `"30s"` | How long connecting and each answer, the broker's receipt of a batch among them, may take. 30s when left out or 0. |
+| `token_env` | string |  | The environment variable holding a token (a JWT) to authenticate with, read when the pipeline loads; no authentication when left out. |
+| `topic` | string | `"{namespace}"` | The topic a record goes to: text with {namespace}, the record's namespace (a route transform can map namespaces to topics first), a name (public/default's), tenant/namespace/name or persistent://tenant/namespace/name. A record whose topic is not a name Pulsar takes fails. The topic is not made by the sink, unless the brokers make topics when first used. {namespace} when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params.codec -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-wasm-params"></a>
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |

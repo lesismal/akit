@@ -3565,6 +3565,8 @@ fn akit_config_lists_match_the_inventory() {
         "sync/rabbitmq.rs",
         // I205: the mqtt source and sink.
         "sync/mqtt.rs",
+        // I204: the pulsar source and sink.
+        "sync/pulsar.rs",
         // I206-I208: the mssql source and sink.
         "sync/mssql.rs",
         // I181, I183: the mysql source and sink.
@@ -3609,7 +3611,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 530] = [
+    let objects: [(&str, &str, Option<&str>); 569] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4712,6 +4714,21 @@ fn akit_config_lists_match_the_inventory() {
             None,
         ),
         (
+            "sync.pipelines[].source<mqtt>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<mqtt>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<mqtt>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
             "sync.pipelines[].sinks[].sink<mqtt>.params.codec",
             "SYNC_MODULE_FIELDS",
             None,
@@ -4742,6 +4759,21 @@ fn akit_config_lists_match_the_inventory() {
             None,
         ),
         (
+            "sync.pipelines[].sinks[].sink<mqtt>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<mqtt>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<mqtt>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
             "sync.pipelines[].dead_letter.sink<mqtt>.params.codec",
             "SYNC_MODULE_FIELDS",
             None,
@@ -4769,6 +4801,172 @@ fn akit_config_lists_match_the_inventory() {
         (
             "sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>.params",
             "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<mqtt>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<mqtt>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<mqtt>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        // I204: the pulsar source and sink (crate::sync::pulsar).
+        (
+            "sync.pipelines[].source<pulsar>.params",
+            "SYNC_PULSAR_SOURCE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<pulsar>.params",
+            "SYNC_PULSAR_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<pulsar>.params",
+            "SYNC_PULSAR_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<pulsar>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<pulsar>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<pulsar>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<pulsar>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<pulsar>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<pulsar>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<pulsar>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<pulsar>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<pulsar>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<pulsar>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<pulsar>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<pulsar>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<pulsar>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<pulsar>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<pulsar>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<pulsar>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<pulsar>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<pulsar>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<pulsar>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<pulsar>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<pulsar>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<pulsar>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<pulsar>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<pulsar>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<pulsar>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<pulsar>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<pulsar>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
             None,
         ),
         // I178: the http source and sink (crate::sync::http).
@@ -5849,6 +6047,7 @@ fn akit_config_lists_match_the_inventory() {
                 "nats",
                 "rabbitmq",
                 "tidb",
+                "pulsar",
             ][..],
         ),
         (
@@ -5880,6 +6079,7 @@ fn akit_config_lists_match_the_inventory() {
                 "nats",
                 "rabbitmq",
                 "dead_letters",
+                "pulsar",
             ][..],
         ),
         (
@@ -5963,18 +6163,45 @@ fn akit_config_lists_match_the_inventory() {
         (
             "sync.pipelines[].dead_letter.sink<kafka>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         // I205: an mqtt source's or sink's codec.
         (
             "sync.pipelines[].source<mqtt>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].sinks[].sink<mqtt>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].dead_letter.sink<mqtt>.params.codec",
@@ -6021,6 +6248,49 @@ fn akit_config_lists_match_the_inventory() {
         ),
         (
             "sync.pipelines[].dead_letter.sink<nats>.params.codec",
+            "FIT_SYNC_CODECS",
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
+        ),
+        // I204: a pulsar source's or sink's codec.
+        (
+            "sync.pipelines[].source<pulsar>.params.codec",
+            "FIT_SYNC_CODECS",
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<pulsar>.params.codec",
+            "FIT_SYNC_CODECS",
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<pulsar>.params.codec",
             "FIT_SYNC_CODECS",
             &[
                 "line",

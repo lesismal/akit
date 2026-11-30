@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3587** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 510 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3754** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 543 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -4650,12 +4650,166 @@ sync {
 | `field` | 字符串 | `"value"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<mqtt>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-source-mqtt-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-mqtt-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mqtt>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-source-mqtt-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-mqtt-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<mqtt>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec<wasm>.params -->
 <a id="cfg-sync-pipelines-source-mqtt-params-codec-wasm-params"></a>
 
 各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-mqtt-params-codec-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
+| `timeout` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params -->
+<a id="cfg-sync-pipelines-source-pulsar-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-pulsar-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `topics` | 字符串的列表 | 必填 |  |
+| `url` | 字符串 | 必填 |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `codec` | [对象](#cfg-sync-pipelines-source-pulsar-params-codec) |  |  |
+| `key_file` | 字符串 |  |  |
+| `metadata_field` | 字符串 |  |  |
+| `mode` | 字符串：`reader`、`subscription` | `"reader"` |  |
+| `namespace` | 字符串 |  |  |
+| `receiver_queue` | 整数，0 到 100000 | `1000` |  |
+| `server_name` | 字符串 |  |  |
+| `start` | 字符串：`earliest`、`latest` | `"earliest"` |  |
+| `subscription` | 字符串 |  |  |
+| `subscription_type` | 字符串：`exclusive`、`failover` | `"exclusive"` |  |
+| `timeout` | 时长 | `"30s"` |  |
+| `token_env` | 字符串 |  |  |
+| `tombstones` | 字符串：`delete`、`skip` | `"delete"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params.codec -->
+<a id="cfg-sync-pipelines-source-pulsar-params-codec"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-pulsar-params-codec)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`canal_json`、`csv`、`debezium`、`json`、`line`、`raw`、`ticdc_simple`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-source-pulsar-params-codec-line-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-pulsar-params-codec-line-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"line"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-source-pulsar-params-codec-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-pulsar-params-codec-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-source-pulsar-params-codec-csv-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-pulsar-params-codec-csv-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | 字符串的列表 |  |  |
+| `comma` | 字符串 | `","` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-source-pulsar-params-codec-raw-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-pulsar-params-codec-raw-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-source-pulsar-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-pulsar-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-source-pulsar-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-pulsar-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<pulsar>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<pulsar>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-source-pulsar-params-codec-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-pulsar-params-codec-wasm-params)。
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -6152,12 +6306,164 @@ sync {
 | `field` | 字符串 | `"value"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<mqtt>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-mqtt-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-mqtt-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params -->
 <a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec-wasm-params"></a>
 
 各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-mqtt-params-codec-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
+| `timeout` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-pulsar-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `url` | 字符串 | 必填 |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `codec` | [对象](#cfg-sync-pipelines-sinks-sink-pulsar-params-codec) |  |  |
+| `compression` | 字符串：`none`、`lz4`、`zlib`、`zstd`、`snappy` | `"lz4"` |  |
+| `dedup` | 字符串：`read_back`、`off` | `"read_back"` |  |
+| `deletes` | 字符串：`tombstone`、`encode` | `"tombstone"` |  |
+| `key_file` | 字符串 |  |  |
+| `max_batch_bytes` | 整数，≥ 0 | `1048576` |  |
+| `max_batch_messages` | 整数，≥ 0 | `1000` |  |
+| `producer_name` | 字符串 | `"fit-sync"` |  |
+| `server_name` | 字符串 |  |  |
+| `timeout` | 时长 | `"30s"` |  |
+| `token_env` | 字符串 |  |  |
+| `topic` | 字符串 | `"{namespace}"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params.codec -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params-codec"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-pulsar-params-codec)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`canal_json`、`csv`、`debezium`、`json`、`line`、`raw`、`ticdc_simple`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params-codec-line-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-pulsar-params-codec-line-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"line"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params-codec-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-pulsar-params-codec-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params-codec-csv-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-pulsar-params-codec-csv-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | 字符串的列表 |  |  |
+| `comma` | 字符串 | `","` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params-codec-raw-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-pulsar-params-codec-raw-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-pulsar-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-pulsar-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<pulsar>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<pulsar>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-pulsar-params-codec-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-pulsar-params-codec-wasm-params)。
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -7804,12 +8110,164 @@ sync {
 | `field` | 字符串 | `"value"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params -->
 <a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-wasm-params"></a>
 
 各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
+| `timeout` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-pulsar-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `url` | 字符串 | 必填 |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `codec` | [对象](#cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec) |  |  |
+| `compression` | 字符串：`none`、`lz4`、`zlib`、`zstd`、`snappy` | `"lz4"` |  |
+| `dedup` | 字符串：`read_back`、`off` | `"read_back"` |  |
+| `deletes` | 字符串：`tombstone`、`encode` | `"tombstone"` |  |
+| `key_file` | 字符串 |  |  |
+| `max_batch_bytes` | 整数，≥ 0 | `1048576` |  |
+| `max_batch_messages` | 整数，≥ 0 | `1000` |  |
+| `producer_name` | 字符串 | `"fit-sync"` |  |
+| `server_name` | 字符串 |  |  |
+| `timeout` | 时长 | `"30s"` |  |
+| `token_env` | 字符串 |  |  |
+| `topic` | 字符串 | `"{namespace}"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params.codec -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`canal_json`、`csv`、`debezium`、`json`、`line`、`raw`、`ticdc_simple`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-line-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-line-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"line"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-csv-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-csv-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | 字符串的列表 |  |  |
+| `comma` | 字符串 | `","` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-raw-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-raw-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<pulsar>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-pulsar-params-codec-wasm-params)。
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

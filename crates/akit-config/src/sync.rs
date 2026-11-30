@@ -43,6 +43,7 @@ mod mysql;
 mod nats;
 mod otlp;
 mod postgres;
+mod pulsar;
 mod qdrant;
 mod rabbitmq;
 mod redis;
@@ -153,6 +154,12 @@ pub use postgres::{
     DEFAULT_POSTGRES_CHECKPOINT_TABLE, DEFAULT_POSTGRES_COPY_MIN_ROWS,
     DEFAULT_POSTGRES_MAX_STATEMENT_ROWS, DEFAULT_POSTGRES_SINK_TIMEOUT, DEFAULT_POSTGRES_TABLE,
     MAX_POSTGRES_STATEMENT_ROWS, PostgresSink,
+};
+pub use pulsar::{
+    DEFAULT_PULSAR_MAX_BATCH_BYTES, DEFAULT_PULSAR_MAX_BATCH_MESSAGES,
+    DEFAULT_PULSAR_PRODUCER_NAME, DEFAULT_PULSAR_RECEIVER_QUEUE, DEFAULT_PULSAR_TIMEOUT,
+    MAX_PULSAR_RECEIVER_QUEUE, PulsarConn, PulsarSink, PulsarSource, pulsar_full_topic,
+    valid_pulsar_name,
 };
 pub use qdrant::{
     CollectionPart, DEFAULT_QDRANT_VECTOR_FIELD, DEFAULT_VECTOR_MAX_REQUEST_BYTES,
@@ -401,6 +408,8 @@ pub enum Source {
     Rabbitmq(Box<RabbitSource>),
     /// `mqtt` (I205), with its params; the module is `akit-sync-mqtt`'s.
     Mqtt(Box<MqttSource>),
+    /// `pulsar` (I204), with its params; the module is `akit-sync-pulsar`'s.
+    Pulsar(PulsarSource),
     /// `mssql` (I207), with its params; the module is `akit-sync-mssql`'s.
     Mssql(Box<MssqlSource>),
     /// `mysql` (I181), with its params; the module is `akit-sync-mysql`'s.
@@ -443,6 +452,7 @@ impl Source {
             Source::Kafka(_) => "kafka",
             Source::Rabbitmq(_) => "rabbitmq",
             Source::Mqtt(_) => "mqtt",
+            Source::Pulsar(_) => "pulsar",
             Source::Mssql(_) => "mssql",
             Source::Mysql(_) => "mysql",
             Source::ClickHouse(_) => "clickhouse",
@@ -542,6 +552,8 @@ pub enum SinkModule {
     Rabbitmq(Box<RabbitSink>),
     /// `mqtt` (I205), with its params; the module is `akit-sync-mqtt`'s.
     Mqtt(Box<MqttSink>),
+    /// `pulsar` (I204), with its params; the module is `akit-sync-pulsar`'s.
+    Pulsar(PulsarSink),
     /// `mssql` (I208), with its params; the module is `akit-sync-mssql`'s.
     Mssql(Box<MssqlSink>),
     /// `mysql` (I183), with its params; the module is `akit-sync-mysql`'s.
@@ -619,6 +631,7 @@ impl SinkModule {
             SinkModule::Kafka(_) => "kafka",
             SinkModule::Rabbitmq(_) => "rabbitmq",
             SinkModule::Mqtt(_) => "mqtt",
+            SinkModule::Pulsar(_) => "pulsar",
             SinkModule::Mssql(_) => "mssql",
             SinkModule::Mysql(_) => "mysql",
             SinkModule::ClickHouse(_) => "clickhouse",
@@ -677,10 +690,10 @@ const GENERATE_FIELDS: &[&str] = &[
 ];
 const MEMORY_SINK_FIELDS: &[&str] = &["store", "max_records"];
 const DEAD_LETTERS_FIELDS: &[&str] = &["path", "max_records", "max_bytes", "when_full"];
-/// fit's sources (`sync.sources`) akit does not have yet.
-const FIT_SYNC_SOURCES: &[&str] = &["pulsar"];
-/// fit's sinks (`sync.sinks`) akit does not have yet.
-const FIT_SYNC_SINKS: &[&str] = &["pulsar"];
+/// fit's sources (`sync.sources`) akit does not have yet: none since `pulsar`.
+const FIT_SYNC_SOURCES: &[&str] = &[];
+/// fit's sinks (`sync.sinks`) akit does not have yet: none since `pulsar`.
+const FIT_SYNC_SINKS: &[&str] = &[];
 /// fit's transforms (`sync.transforms`) akit does not have yet none since `embed`.
 const FIT_SYNC_TRANSFORMS: &[&str] = &[];
 
@@ -993,6 +1006,9 @@ fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
     if name == "mqtt" {
         return Some(Source::Mqtt(Box::new(mqtt::source(d, p, off, &pp))));
     }
+    if name == "pulsar" {
+        return Some(Source::Pulsar(pulsar::source(d, p, off, &pp)));
+    }
     if name == "mssql" {
         return Some(Source::Mssql(Box::new(mssql::source(d, p, off, &pp))));
     }
@@ -1092,6 +1108,7 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
             d, p, off, &pp,
         )))),
         "mqtt" => Some(SinkModule::Mqtt(Box::new(mqtt::sink(d, p, off, &pp)))),
+        "pulsar" => Some(SinkModule::Pulsar(pulsar::sink(d, p, off, &pp))),
         "clickhouse" => Some(SinkModule::ClickHouse(clickhouse::sink(d, p, off, &pp))),
         "http" => Some(SinkModule::Http(http::sink(d, p, off, &pp))),
         "s3" => Some(SinkModule::S3(Box::new(s3::sink(d, p, off, &pp)))),

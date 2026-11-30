@@ -2709,6 +2709,59 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
         );
         let mc = |m: &str| mqtt(&format!(r#", "codec": {m}"#));
         codecs(out, &format!("{path}.sink<mqtt>.params"), &mc);
+        // I204: the sink pulsar.
+        const SSL: &str = "\"pulsar+ssl://b\"";
+        let pulsar = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "pulsar", "params": {{"url": "pulsar://b"{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<pulsar>"),
+            pulsar(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<pulsar>.params"),
+            pulsar(""),
+            Read::Differs(pulsar(r#", "dedup": "off""#)),
+        ));
+        let pp = |m: &str| in_sink(&format!(r#"{{"module": "pulsar", "params": {m}}}"#));
+        emit(
+            out,
+            &format!("{path}.sink<pulsar>.params"),
+            &pp,
+            &[("url", q("pulsar://b"))],
+            vec![
+                f("url", q("pulsar://a"), q("pulsar://b")),
+                fx("ca_file", q("a"), q("b"), &[("url", SSL)]),
+                fx(
+                    "cert_file",
+                    q("a"),
+                    q("b"),
+                    &[("url", SSL), ("key_file", "\"k\"")],
+                ),
+                fx(
+                    "key_file",
+                    q("a"),
+                    q("b"),
+                    &[("url", SSL), ("cert_file", "\"c\"")],
+                ),
+                fx("server_name", q("a"), q("b"), &[("url", SSL)]),
+                f("token_env", q("A"), q("B")),
+                f("timeout", q("1s"), q("2s")),
+                f("topic", q("a"), q("b")),
+                f("codec", r#"{"module": "line"}"#, r#"{"module": "json"}"#),
+                f("deletes", q("tombstone"), q("encode")),
+                f("producer_name", q("a"), q("b")),
+                f("compression", q("none"), q("zstd")),
+                f("max_batch_bytes", "1", "2"),
+                f("max_batch_messages", "1", "2"),
+                f("dedup", q("read_back"), q("off")),
+            ],
+        );
+        let pc = |m: &str| pulsar(&format!(r#", "codec": {m}"#));
+        codecs(out, &format!("{path}.sink<pulsar>.params"), &pc);
         // I193: the sink redis.
         let redis =
             |params: &str| in_sink(&format!(r#"{{"module": "redis", "params": {{{params}}}}}"#));
@@ -4026,6 +4079,77 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
     );
     let mc = |m: &str| mqtt(&format!(r#", "codec": {m}"#));
     codecs(out, "sync.pipelines[].source<mqtt>.params", &mc);
+    // I204: the source pulsar.
+    const SSL: &str = "\"pulsar+ssl://b\"";
+    let pulsar = |params: &str| {
+        sw(&format!(
+            r#"{{"module": "pulsar", "params": {{"url": "pulsar://b", "topics": ["t"]{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].source<pulsar>".into(),
+        pulsar(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<pulsar>.params".into(),
+        pulsar(""),
+        Read::Differs(pulsar(r#", "start": "latest""#)),
+    ));
+    let pp = |m: &str| sw(&format!(r#"{{"module": "pulsar", "params": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<pulsar>.params",
+        &pp,
+        &[("url", q("pulsar://b")), ("topics", r#"["t"]"#.to_owned())],
+        vec![
+            f("url", q("pulsar://a"), q("pulsar://b")),
+            fx("ca_file", q("a"), q("b"), &[("url", SSL)]),
+            fx(
+                "cert_file",
+                q("a"),
+                q("b"),
+                &[("url", SSL), ("key_file", "\"k\"")],
+            ),
+            fx(
+                "key_file",
+                q("a"),
+                q("b"),
+                &[("url", SSL), ("cert_file", "\"c\"")],
+            ),
+            fx("server_name", q("a"), q("b"), &[("url", SSL)]),
+            f("token_env", q("A"), q("B")),
+            f("timeout", q("1s"), q("2s")),
+            f("topics", r#"["a"]"#, r#"["b"]"#),
+            // mode subscription needs subscription, which mode reader refuses: the second
+            // value carries it.
+            f(
+                "mode",
+                q("reader"),
+                r#""subscription", "subscription": "s""#,
+            ),
+            fx(
+                "subscription",
+                q("a"),
+                q("b"),
+                &[("mode", "\"subscription\"")],
+            ),
+            fx(
+                "subscription_type",
+                q("exclusive"),
+                q("failover"),
+                &[("mode", "\"subscription\""), ("subscription", "\"s\"")],
+            ),
+            f("start", q("earliest"), q("latest")),
+            f("codec", r#"{"module": "line"}"#, r#"{"module": "json"}"#),
+            f("namespace", q("a"), q("b")),
+            f("metadata_field", q("a"), q("b")),
+            f("tombstones", q("delete"), q("skip")),
+            f("receiver_queue", "1", "2"),
+        ],
+    );
+    let pc = |m: &str| pulsar(&format!(r#", "codec": {m}"#));
+    codecs(out, "sync.pipelines[].source<pulsar>.params", &pc);
     // I193: the source redis.
     let redis = |params: &str| {
         sw(&format!(
