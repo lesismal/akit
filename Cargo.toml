@@ -44,6 +44,8 @@ members = [
     "crates/akit-sync-doris",
     "crates/akit-sync-loki",
     "crates/akit-sync-otlp",
+    "crates/akit-sync-influxdb",
+    "crates/akit-sync-tdengine",
     "tests/compat",
 ]
 
@@ -146,6 +148,8 @@ akit-sync-s3 = { path = "crates/akit-sync-s3" }
 akit-sync-doris = { path = "crates/akit-sync-doris" }
 akit-sync-loki = { path = "crates/akit-sync-loki" }
 akit-sync-otlp = { path = "crates/akit-sync-otlp" }
+akit-sync-influxdb = { path = "crates/akit-sync-influxdb" }
+akit-sync-tdengine = { path = "crates/akit-sync-tdengine" }
 
 [workspace.lints.rust]
 # No unsafe in akit (rules.md rule 14); every crate also says #![forbid(unsafe_code)].

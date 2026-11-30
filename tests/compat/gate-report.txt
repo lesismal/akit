@@ -1,7 +1,7 @@
 # The compatibility gate's report (docs/compatibility.md), written by make compat-bless;
 # do not edit. The gate fails when a run's outcomes differ from these lines.
 # fit 7daee573, fit-examples 9659d7e4.
-# 80 fixtures: 65 valid, 14 refused only as not supported yet (fields refused: 19), 0 in a format not supported yet, 1 skipped, 0 failed.
+# 80 fixtures: 65 valid, 14 refused only as not supported yet (fields refused: 17), 0 in a format not supported yet, 1 skipped, 0 failed.
 examples/acme-on-demand: valid
 examples/acme-shared-storage: valid
 examples/admin: valid
@@ -52,10 +52,8 @@ examples/static: valid
 examples/streaming: valid
 examples/sync-files-to-elasticsearch: not supported yet: sync.pipelines[].dead_letter.sink<dead_letters>
 examples/sync-files-to-loki: valid
-examples/sync-mqtt-to-influxdb: not supported yet: sync.pipelines[].sinks[].sink<influxdb>
 examples/sync-mqtt-to-influxdb: not supported yet: sync.pipelines[].sinks[].sink<mqtt>
 examples/sync-mqtt-to-influxdb: not supported yet: sync.pipelines[].source<mqtt>
-examples/sync-mqtt-to-tdengine: not supported yet: sync.pipelines[].sinks[].sink<tdengine>
 examples/sync-mqtt-to-tdengine: not supported yet: sync.pipelines[].source<mqtt>
 examples/sync-mssql-to-kafka: not supported yet: sync.pipelines[].sinks[].sink<file>.params.codec<debezium>
 examples/sync-mysql-to-doris: not supported yet: sync.pipelines[].source<mysql>.params.snapshot: "initial" (I182); "never" reads the binlog alone

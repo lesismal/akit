@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **2679** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 382 objects akit reads, each has its table below.
+akit reads **2769** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 386 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -4874,6 +4874,65 @@ sync {
 | `version_field` | string |  | A field of the row (an int, a uint, or a time, in Unix nanoseconds) whose value is the version, for a source whose commit times can tie for one key, as a binlog's seconds; a record without it fails. The commit time when left out, or, when the source gives none, 0: a snapshot's rows never outrank a change, and rows of one version are kept as the last written. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<influxdb>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<influxdb>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-influxdb-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `url` | string | required | The server's HTTP endpoint, as http://influxdb:8086 (InfluxDB 2), http://influxdb3:8181 (InfluxDB 3). akio's client does not follow redirects. |
+| `api` | string: `v2`, `v3`, `v1` | `"v2"` | The write API: v2, /api/v2/write with org and bucket (InfluxDB 2, and 3's compatibility); v3, /api/v3/write_lp with database (InfluxDB 3); v1, /write with database and retention_policy (InfluxDB 1, and 2's compatibility). v2 when left out. |
+| `bucket` | string |  | The bucket api v2 writes to; required with it. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
+| `database` | string |  | The database api v3 and v1 write to; required with them. |
+| `deletes` | string: `skip`, `fail` | `"skip"` | What a delete does: skip leaves it out, counted as written (the line protocol has no deletes); fail fails it, which on_error takes. skip when left out. |
+| `fields` | list of string |  | The row's fields written as the point's fields; every field of the row but the tags and time_field when left out. Ints, uints, floats, decimals (as floats) and bools are written as such, any other value as a string of its text (bytes in base64, maps and arrays as JSON). Null fields are left out; a point with no field fails its record. |
+| `gzip` | boolean | `true` | Send requests gzipped. On when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_request_bytes` | integer, 0 or more | `4194304` | The most bytes of points, before gzip, one request carries; a batch larger is sent in several, in order, and a point larger fails its record. 4 MiB when left out or 0. |
+| `measurement` | string | `"{namespace}"` | The measurement a record's point goes to: text with placeholders, {namespace} (or {$namespace}, as record templates write it) the record's namespace and {name} the row's field name (which the point still has as a field or tag); {{ is a brace. {namespace} when left out. |
+| `org` | string |  | The organization of api v2, its name or ID. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |
+| `precision` | string: `ns`, `us`, `ms`, `s` | `"ns"` | The precision of the points' times, which are cut to it: ns, us, ms or s. Two records of a series within one unit are one point. ns when left out. |
+| `retention_policy` | string |  | api v1's retention policy; the database's default when left out. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; the URL's host when left out. |
+| `tags` | list of string |  | The row's fields that are the point's tags, as text; a field missing, null or empty is left out of them. Tags and the measurement are the series, which with the time is the point: keep them to fields that do not change, or bounded ones. None when left out. |
+| `time_field` | string |  | The row's field the point's time is read from: a time, a date, an int of Unix nanoseconds, or a string in RFC 3339. The record's commit time when left out, or the time it is written when the source gives none, which a replay does not repeat. |
+| `timeout` | duration | `"30s"` | How long one request may take, from connecting to the end of its answer. 30s when left out or 0. |
+| `token_env` | string |  | The environment variable holding an API token, read when the pipeline loads: sent as Authorization: Token (v2, v1) or Bearer (v3). Not with username. |
+| `username` | string |  | The user of api v1's basic authentication, with password_env. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<tdengine>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<tdengine>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-tdengine-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `database` | string | required | The database written to, which must exist; its precision must be precision's. |
+| `password_env` | string | required | The environment variable holding username's password, read when the pipeline loads. |
+| `url` | string | required | taosAdapter's HTTP endpoint, as http://tdengine:6041. akio's client does not follow redirects. |
+| `username` | string | required | The user, as root. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
+| `deletes` | string: `skip`, `fail` | `"skip"` | What a delete does: skip leaves it out, counted as written; fail fails it, which on_error takes. skip when left out. |
+| `fields` | list of string |  | The row's fields written as columns; every field of the row but the tags and time_field when left out. Null fields are left out. In mode schemaless ints are BIGINT, uints BIGINT UNSIGNED, floats and decimals DOUBLE, bools BOOL, and any other value a VARCHAR of its text (bytes in base64, maps and arrays as JSON). |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_request_bytes` | integer, 0 or more | `1048576` | The most bytes of one request: lines, or an INSERT, which TDengine's maxSQLLength bounds (1 MiB by default); a batch larger is sent in several, in order, and a row larger fails its record. 1 MiB when left out or 0. |
+| `measurement` | string | `"{namespace}"` | The super table a record's row goes to: text with placeholders, {namespace} (or {$namespace}, as record templates write it) the record's namespace and {name} the row's field name; {{ is a brace. {namespace} when left out. |
+| `mode` | string: `schemaless`, `sql` | `"schemaless"` | How rows are written: schemaless, as InfluxDB's line protocol, TDengine making the super tables, subtables and columns as they are first written (tags as NCHAR, ints as BIGINT, floats as DOUBLE, strings as VARCHAR; the timestamp column _ts); sql, as INSERT ... USING the super table TAGS (...) VALUES (...) into the subtable subtable names, made at its first row, the super table yours. schemaless when left out. |
+| `precision` | string: `ns`, `us`, `ms` | `"ms"` | The database's precision, which timestamps are cut to: ns, us or ms. Two records of a subtable within one unit are one row. ms, TDengine's default, when left out. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; the URL's host when left out. |
+| `subtable` | string |  | mode sql's subtable a record's row goes to: a template as measurement's, as d_{device}. When left out, t_ and the MD5, in hex, of the super table and the tags' names and values, so that a series keeps its subtable. |
+| `tags` | list of string |  | The row's fields that are the subtable's tags. In mode schemaless a field missing, null or empty is left out of them; in mode sql it is NULL. Tags are fixed when a subtable is made. None when left out. |
+| `time_column` | string | `"ts"` | mode sql's timestamp column, the super table's first. ts when left out. |
+| `time_field` | string |  | The row's field the row's timestamp is read from: a time, a date, an int of Unix nanoseconds, or a string in RFC 3339. The record's commit time when left out, or the time it is written when the source gives none, which a replay does not repeat. |
+| `timeout` | duration | `"30s"` | How long one request may take, from connecting to the end of its answer. 30s when left out or 0. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<s3>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<s3>.params -->
@@ -5689,6 +5748,65 @@ sync {
 | `username` | string |  | The user, sent with basic authentication; the server's default user when left out. |
 | `version_column` | string | `"_version"` | The UInt64 column each row's version goes in, which a ReplacingMergeTree keeps the greatest of: the record's commit time in Unix nanoseconds, 0 when it has none (a snapshot's rows, which any change then outranks), or version_field's value. _version when left out. |
 | `version_field` | string |  | A field of the row (an int, a uint, or a time, in Unix nanoseconds) whose value is the version, for a source whose commit times can tie for one key, as a binlog's seconds; a record without it fails. The commit time when left out, or, when the source gives none, 0: a snapshot's rows never outrank a change, and rows of one version are kept as the last written. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<influxdb>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<influxdb>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-influxdb-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `url` | string | required | The server's HTTP endpoint, as http://influxdb:8086 (InfluxDB 2), http://influxdb3:8181 (InfluxDB 3). akio's client does not follow redirects. |
+| `api` | string: `v2`, `v3`, `v1` | `"v2"` | The write API: v2, /api/v2/write with org and bucket (InfluxDB 2, and 3's compatibility); v3, /api/v3/write_lp with database (InfluxDB 3); v1, /write with database and retention_policy (InfluxDB 1, and 2's compatibility). v2 when left out. |
+| `bucket` | string |  | The bucket api v2 writes to; required with it. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
+| `database` | string |  | The database api v3 and v1 write to; required with them. |
+| `deletes` | string: `skip`, `fail` | `"skip"` | What a delete does: skip leaves it out, counted as written (the line protocol has no deletes); fail fails it, which on_error takes. skip when left out. |
+| `fields` | list of string |  | The row's fields written as the point's fields; every field of the row but the tags and time_field when left out. Ints, uints, floats, decimals (as floats) and bools are written as such, any other value as a string of its text (bytes in base64, maps and arrays as JSON). Null fields are left out; a point with no field fails its record. |
+| `gzip` | boolean | `true` | Send requests gzipped. On when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_request_bytes` | integer, 0 or more | `4194304` | The most bytes of points, before gzip, one request carries; a batch larger is sent in several, in order, and a point larger fails its record. 4 MiB when left out or 0. |
+| `measurement` | string | `"{namespace}"` | The measurement a record's point goes to: text with placeholders, {namespace} (or {$namespace}, as record templates write it) the record's namespace and {name} the row's field name (which the point still has as a field or tag); {{ is a brace. {namespace} when left out. |
+| `org` | string |  | The organization of api v2, its name or ID. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |
+| `precision` | string: `ns`, `us`, `ms`, `s` | `"ns"` | The precision of the points' times, which are cut to it: ns, us, ms or s. Two records of a series within one unit are one point. ns when left out. |
+| `retention_policy` | string |  | api v1's retention policy; the database's default when left out. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; the URL's host when left out. |
+| `tags` | list of string |  | The row's fields that are the point's tags, as text; a field missing, null or empty is left out of them. Tags and the measurement are the series, which with the time is the point: keep them to fields that do not change, or bounded ones. None when left out. |
+| `time_field` | string |  | The row's field the point's time is read from: a time, a date, an int of Unix nanoseconds, or a string in RFC 3339. The record's commit time when left out, or the time it is written when the source gives none, which a replay does not repeat. |
+| `timeout` | duration | `"30s"` | How long one request may take, from connecting to the end of its answer. 30s when left out or 0. |
+| `token_env` | string |  | The environment variable holding an API token, read when the pipeline loads: sent as Authorization: Token (v2, v1) or Bearer (v3). Not with username. |
+| `username` | string |  | The user of api v1's basic authentication, with password_env. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<tdengine>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<tdengine>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-tdengine-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `database` | string | required | The database written to, which must exist; its precision must be precision's. |
+| `password_env` | string | required | The environment variable holding username's password, read when the pipeline loads. |
+| `url` | string | required | taosAdapter's HTTP endpoint, as http://tdengine:6041. akio's client does not follow redirects. |
+| `username` | string | required | The user, as root. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
+| `deletes` | string: `skip`, `fail` | `"skip"` | What a delete does: skip leaves it out, counted as written; fail fails it, which on_error takes. skip when left out. |
+| `fields` | list of string |  | The row's fields written as columns; every field of the row but the tags and time_field when left out. Null fields are left out. In mode schemaless ints are BIGINT, uints BIGINT UNSIGNED, floats and decimals DOUBLE, bools BOOL, and any other value a VARCHAR of its text (bytes in base64, maps and arrays as JSON). |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_request_bytes` | integer, 0 or more | `1048576` | The most bytes of one request: lines, or an INSERT, which TDengine's maxSQLLength bounds (1 MiB by default); a batch larger is sent in several, in order, and a row larger fails its record. 1 MiB when left out or 0. |
+| `measurement` | string | `"{namespace}"` | The super table a record's row goes to: text with placeholders, {namespace} (or {$namespace}, as record templates write it) the record's namespace and {name} the row's field name; {{ is a brace. {namespace} when left out. |
+| `mode` | string: `schemaless`, `sql` | `"schemaless"` | How rows are written: schemaless, as InfluxDB's line protocol, TDengine making the super tables, subtables and columns as they are first written (tags as NCHAR, ints as BIGINT, floats as DOUBLE, strings as VARCHAR; the timestamp column _ts); sql, as INSERT ... USING the super table TAGS (...) VALUES (...) into the subtable subtable names, made at its first row, the super table yours. schemaless when left out. |
+| `precision` | string: `ns`, `us`, `ms` | `"ms"` | The database's precision, which timestamps are cut to: ns, us or ms. Two records of a subtable within one unit are one row. ms, TDengine's default, when left out. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; the URL's host when left out. |
+| `subtable` | string |  | mode sql's subtable a record's row goes to: a template as measurement's, as d_{device}. When left out, t_ and the MD5, in hex, of the super table and the tags' names and values, so that a series keeps its subtable. |
+| `tags` | list of string |  | The row's fields that are the subtable's tags. In mode schemaless a field missing, null or empty is left out of them; in mode sql it is NULL. Tags are fixed when a subtable is made. None when left out. |
+| `time_column` | string | `"ts"` | mode sql's timestamp column, the super table's first. ts when left out. |
+| `time_field` | string |  | The row's field the row's timestamp is read from: a time, a date, an int of Unix nanoseconds, or a string in RFC 3339. The record's commit time when left out, or the time it is written when the source gives none, which a replay does not repeat. |
+| `timeout` | duration | `"30s"` | How long one request may take, from connecting to the end of its answer. 30s when left out or 0. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<s3>.params`

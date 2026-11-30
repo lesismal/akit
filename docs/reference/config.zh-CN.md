@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **2679** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 382 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **2769** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 386 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -5242,6 +5242,69 @@ sync {
 | `version_field` | 字符串 |  |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<influxdb>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<influxdb>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-influxdb-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-influxdb-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `url` | 字符串 | 必填 |  |
+| `api` | 字符串：`v2`、`v3`、`v1` | `"v2"` |  |
+| `bucket` | 字符串 |  |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `database` | 字符串 |  |  |
+| `deletes` | 字符串：`skip`、`fail` | `"skip"` |  |
+| `fields` | 字符串的列表 |  |  |
+| `gzip` | 布尔值 | `true` |  |
+| `key_file` | 字符串 |  |  |
+| `max_request_bytes` | 整数，≥ 0 | `4194304` |  |
+| `measurement` | 字符串 | `"{namespace}"` |  |
+| `org` | 字符串 |  |  |
+| `password_env` | 字符串 |  |  |
+| `precision` | 字符串：`ns`、`us`、`ms`、`s` | `"ns"` |  |
+| `retention_policy` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `tags` | 字符串的列表 |  |  |
+| `time_field` | 字符串 |  |  |
+| `timeout` | 时长 | `"30s"` |  |
+| `token_env` | 字符串 |  |  |
+| `username` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<tdengine>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<tdengine>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-tdengine-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-tdengine-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `database` | 字符串 | 必填 |  |
+| `password_env` | 字符串 | 必填 |  |
+| `url` | 字符串 | 必填 |  |
+| `username` | 字符串 | 必填 |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `deletes` | 字符串：`skip`、`fail` | `"skip"` |  |
+| `fields` | 字符串的列表 |  |  |
+| `key_file` | 字符串 |  |  |
+| `max_request_bytes` | 整数，≥ 0 | `1048576` |  |
+| `measurement` | 字符串 | `"{namespace}"` |  |
+| `mode` | 字符串：`schemaless`、`sql` | `"schemaless"` |  |
+| `precision` | 字符串：`ns`、`us`、`ms` | `"ms"` |  |
+| `server_name` | 字符串 |  |  |
+| `subtable` | 字符串 |  |  |
+| `tags` | 字符串的列表 |  |  |
+| `time_column` | 字符串 | `"ts"` |  |
+| `time_field` | 字符串 |  |  |
+| `timeout` | 时长 | `"30s"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<s3>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<s3>.params -->
@@ -6169,6 +6232,69 @@ sync {
 | `username` | 字符串 |  |  |
 | `version_column` | 字符串 | `"_version"` |  |
 | `version_field` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<influxdb>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<influxdb>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-influxdb-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-influxdb-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `url` | 字符串 | 必填 |  |
+| `api` | 字符串：`v2`、`v3`、`v1` | `"v2"` |  |
+| `bucket` | 字符串 |  |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `database` | 字符串 |  |  |
+| `deletes` | 字符串：`skip`、`fail` | `"skip"` |  |
+| `fields` | 字符串的列表 |  |  |
+| `gzip` | 布尔值 | `true` |  |
+| `key_file` | 字符串 |  |  |
+| `max_request_bytes` | 整数，≥ 0 | `4194304` |  |
+| `measurement` | 字符串 | `"{namespace}"` |  |
+| `org` | 字符串 |  |  |
+| `password_env` | 字符串 |  |  |
+| `precision` | 字符串：`ns`、`us`、`ms`、`s` | `"ns"` |  |
+| `retention_policy` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `tags` | 字符串的列表 |  |  |
+| `time_field` | 字符串 |  |  |
+| `timeout` | 时长 | `"30s"` |  |
+| `token_env` | 字符串 |  |  |
+| `username` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<tdengine>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<tdengine>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-tdengine-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-tdengine-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `database` | 字符串 | 必填 |  |
+| `password_env` | 字符串 | 必填 |  |
+| `url` | 字符串 | 必填 |  |
+| `username` | 字符串 | 必填 |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `deletes` | 字符串：`skip`、`fail` | `"skip"` |  |
+| `fields` | 字符串的列表 |  |  |
+| `key_file` | 字符串 |  |  |
+| `max_request_bytes` | 整数，≥ 0 | `1048576` |  |
+| `measurement` | 字符串 | `"{namespace}"` |  |
+| `mode` | 字符串：`schemaless`、`sql` | `"schemaless"` |  |
+| `precision` | 字符串：`ns`、`us`、`ms` | `"ms"` |  |
+| `server_name` | 字符串 |  |  |
+| `subtable` | 字符串 |  |  |
+| `tags` | 字符串的列表 |  |  |
+| `time_column` | 字符串 | `"ts"` |  |
+| `time_field` | 字符串 |  |  |
+| `timeout` | 时长 | `"30s"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<s3>.params`

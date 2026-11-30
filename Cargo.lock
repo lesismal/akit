@@ -401,6 +401,7 @@ dependencies = [
  "akit-sync-elasticsearch",
  "akit-sync-file",
  "akit-sync-http",
+ "akit-sync-influxdb",
  "akit-sync-kafka",
  "akit-sync-loki",
  "akit-sync-mongo",
@@ -410,6 +411,7 @@ dependencies = [
  "akit-sync-postgres",
  "akit-sync-redis",
  "akit-sync-s3",
+ "akit-sync-tdengine",
  "akit-tls",
  "akit-tunnel",
  "akit-webrtc",
@@ -821,6 +823,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "akit-sync-influxdb"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-crypto",
+ "akio-deflate",
+ "akio-http",
+ "akit-config",
+ "akit-observe",
+ "akit-sync",
+]
+
+[[package]]
 name = "akit-sync-kafka"
 version = "0.0.1"
 dependencies = [
@@ -949,6 +964,17 @@ dependencies = [
  "akit-config",
  "akit-observe",
  "akit-sync",
+]
+
+[[package]]
+name = "akit-sync-tdengine"
+version = "0.0.1"
+dependencies = [
+ "akio-crypto",
+ "akio-http",
+ "akit-config",
+ "akit-sync",
+ "akit-sync-influxdb",
 ]
 
 [[package]]

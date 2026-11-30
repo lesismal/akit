@@ -62,7 +62,7 @@ pub fn append_string(b: &mut String, s: &str) {
 
 /// Appends `f` as Go's `strconv.AppendFloat(b, f, 'g', -1, 64)`: the shortest digits that read
 /// back as `f`, with an exponent below 1e-4 and from 1e6 (`1e+06`, `1.5e-07`). `f` is finite.
-pub(crate) fn append_float(b: &mut String, f: f64) {
+pub fn append_float(b: &mut String, f: f64) {
     if f == 0.0 {
         b.push_str(if f.is_sign_negative() { "-0" } else { "0" });
         return;
@@ -862,8 +862,12 @@ fn ymd(s: &str) -> Option<(i64, u32, u32)> {
 
 /// Parses `s` as Go's `time.Parse(time.RFC3339Nano, s)`: `2006-01-02T15:04:05.999999999Z07:00`.
 /// The hours, minutes and seconds are checked to their ranges before any sum of them.
+///
+/// # Errors
+///
+/// What makes `s` not such a time.
 #[allow(clippy::arithmetic_side_effects)]
-pub(crate) fn parse_time(s: &str) -> Result<Time, String> {
+pub fn parse_time(s: &str) -> Result<Time, String> {
     let bad = || format!("parsing time {s:?} as RFC 3339");
     let (y, mo, d) = ymd(s).ok_or_else(bad)?;
     if s.as_bytes().get(10) != Some(&b'T')

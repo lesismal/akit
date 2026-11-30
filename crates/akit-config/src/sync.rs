@@ -31,6 +31,7 @@ mod doris;
 mod elasticsearch;
 mod file;
 mod http;
+mod influxdb;
 mod kafka;
 mod loki;
 mod mongo;
@@ -40,6 +41,7 @@ mod otlp;
 mod postgres;
 mod redis;
 mod s3;
+mod tdengine;
 mod transform;
 mod wasm;
 
@@ -76,6 +78,10 @@ pub use http::{
     DEFAULT_HTTP_SINK_TIMEOUT, DEFAULT_INGEST_MAX_BODY_BYTES, DEFAULT_INGEST_RETRY_AFTER,
     DEFAULT_INGEST_TIMEOUT, HttpForm, HttpFormat, HttpFraming, HttpMethod, HttpSink, HttpSource,
     MAX_HTTP_PENDING_REQUESTS, MAX_INGEST_BODY_BYTES, SyncIngest, valid_token,
+};
+pub use influxdb::{
+    DEFAULT_INFLUX_MAX_REQUEST_BYTES, DEFAULT_INFLUX_TIMEOUT, InfluxApi, InfluxSink, TsdbDeletes,
+    TsdbPart, TsdbPrecision, parse_tsdb_template,
 };
 pub use kafka::{
     DEFAULT_KAFKA_MAX_BATCH_BYTES, DEFAULT_KAFKA_MAX_WAIT, DEFAULT_KAFKA_PARTITION_MAX_BYTES,
@@ -122,6 +128,10 @@ pub use s3::{
     DEFAULT_S3_POLL_INTERVAL, DEFAULT_S3_RANGE_BYTES, DEFAULT_S3_REGION, DEFAULT_S3_TIMEOUT,
     MAX_S3_OBJECT_BYTES, MAX_S3_RANGE_BYTES, S3Conn, S3Decompress, S3KeyPart, S3KeyPh, S3Sink,
     S3Source, parse_s3_endpoint, parse_s3_key,
+};
+pub use tdengine::{
+    DEFAULT_TD_MAX_REQUEST_BYTES, DEFAULT_TD_TIME_COLUMN, DEFAULT_TD_TIMEOUT, TdMode, TdengineSink,
+    check_td_ident,
 };
 pub use transform::{
     CAST_TYPES, Cast, Condition, Deletes, Envelope, Fields, Filter, Key, KeyFormat, META_NAMES,
@@ -480,6 +490,10 @@ pub enum SinkModule {
     Loki(Box<LokiSink>),
     /// `otlp_logs` (I210), with its params; the module is `akit-sync-otlp`'s.
     OtlpLogs(Box<OtlpLogsSink>),
+    /// `influxdb` (I211), with its params; the module is `akit-sync-influxdb`'s.
+    Influxdb(Box<InfluxSink>),
+    /// `tdengine` (I211), with its params; the module is `akit-sync-tdengine`'s.
+    Tdengine(Box<TdengineSink>),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -504,6 +518,8 @@ impl SinkModule {
             SinkModule::Doris(_) => "doris",
             SinkModule::Loki(_) => "loki",
             SinkModule::OtlpLogs(_) => "otlp_logs",
+            SinkModule::Influxdb(_) => "influxdb",
+            SinkModule::Tdengine(_) => "tdengine",
             SinkModule::Module(m) => &m.name,
         }
     }
@@ -551,7 +567,6 @@ const FIT_SYNC_SOURCES: &[&str] = &["mqtt", "nats", "pulsar", "rabbitmq", "tidb"
 /// fit's sinks (`sync.sinks`) akit does not have yet.
 const FIT_SYNC_SINKS: &[&str] = &[
     "dead_letters",
-    "influxdb",
     "milvus",
     "mqtt",
     "mysql",
@@ -560,7 +575,6 @@ const FIT_SYNC_SINKS: &[&str] = &[
     "pulsar",
     "qdrant",
     "rabbitmq",
-    "tdengine",
 ];
 /// fit's transforms (`sync.transforms`) akit does not have yet (I165 and I168 bring them).
 const FIT_SYNC_TRANSFORMS: &[&str] = &["embed"];
@@ -953,6 +967,12 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
         "doris" => Some(SinkModule::Doris(doris::sink(d, p, off, &pp))),
         "loki" => Some(SinkModule::Loki(Box::new(loki::sink(d, p, off, &pp)))),
         "otlp_logs" => Some(SinkModule::OtlpLogs(Box::new(otlp::sink(d, p, off, &pp)))),
+        "influxdb" => Some(SinkModule::Influxdb(Box::new(influxdb::sink(
+            d, p, off, &pp,
+        )))),
+        "tdengine" => Some(SinkModule::Tdengine(Box::new(tdengine::sink(
+            d, p, off, &pp,
+        )))),
         "memory" => {
             let mut m = Memory::default();
             if let Some(mut o) = params(d, p, &pp) {

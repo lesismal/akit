@@ -3578,6 +3578,9 @@ fn akit_config_lists_match_the_inventory() {
         // I210: the loki and otlp_logs sinks.
         "sync/loki.rs",
         "sync/otlp.rs",
+        // I211: the influxdb and tdengine sinks.
+        "sync/influxdb.rs",
+        "sync/tdengine.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3593,7 +3596,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 381] = [
+    let objects: [(&str, &str, Option<&str>); 385] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4437,6 +4440,27 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_CH_SINK_FIELDS",
             None,
         ),
+        // I211: the influxdb and tdengine sinks (crate::sync::influxdb, crate::sync::tdengine).
+        (
+            "sync.pipelines[].sinks[].sink<influxdb>.params",
+            "SYNC_INFLUX_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<influxdb>.params",
+            "SYNC_INFLUX_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<tdengine>.params",
+            "SYNC_TD_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<tdengine>.params",
+            "SYNC_TD_SINK_FIELDS",
+            None,
+        ),
         // I194: the s3 sink and source (crate::sync::s3), and their codecs.
         (
             "sync.pipelines[].source<s3>.params",
@@ -5092,6 +5116,8 @@ fn akit_config_lists_match_the_inventory() {
                 "doris",
                 "loki",
                 "otlp_logs",
+                "influxdb",
+                "tdengine",
             ][..],
         ),
         (

@@ -1,0 +1,23 @@
+[package]
+name = "akit-sync-tdengine"
+description = "The sync role's TDengine: the sink tdengine, which writes records to TDengine 3 through taosAdapter's REST interface, as schemaless lines or as SQL INSERTs into subtables of super tables, through akio's asynchronous HTTP client."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# Basic authentication's credentials, bytes' base64, the subtables' MD5.
+akio-crypto = { workspace = true }
+# The requests' methods.
+akio-http = { workspace = true }
+akit-config = { workspace = true }
+akit-sync = { workspace = true }
+# The record-to-point mapping, the line protocol and the HTTP client (fit's tdengine package
+# uses its influxdb one alike).
+akit-sync-influxdb = { workspace = true }
+
+[lints]
+workspace = true

@@ -75,6 +75,9 @@ akit-sync-loki = { workspace = true }
 akit-sync-otlp = { workspace = true }
 # The sync role's PostgreSQL (I185): the source `postgres`.
 akit-sync-postgres = { workspace = true }
+# The sync role's time series sinks (I211): `influxdb` and `tdengine`.
+akit-sync-influxdb = { workspace = true }
+akit-sync-tdengine = { workspace = true }
 akit-tls = { workspace = true }
 
 [dev-dependencies]

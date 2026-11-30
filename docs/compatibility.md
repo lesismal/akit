@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 2679 supported.
+3821 fields in 121 sections, at fit `7daee573`; 2769 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -472,7 +472,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/elasticsearch`](#fields-sync-sinks-elasticsearch) | 34 | 34 | 0 |
 | [`sync.sinks/file`](#fields-sync-sinks-file) | 30 | 30 | 0 |
 | [`sync.sinks/http`](#fields-sync-sinks-http) | 42 | 42 | 0 |
-| [`sync.sinks/influxdb`](#fields-sync-sinks-influxdb) | 48 | 0 | 48 |
+| [`sync.sinks/influxdb`](#fields-sync-sinks-influxdb) | 48 | 48 | 0 |
 | [`sync.sinks/kafka`](#fields-sync-sinks-kafka) | 52 | 52 | 0 |
 | [`sync.sinks/loki`](#fields-sync-sinks-loki) | 42 | 42 | 0 |
 | [`sync.sinks/memory`](#fields-sync-sinks-memory) | 8 | 8 | 0 |
@@ -490,7 +490,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/redis`](#fields-sync-sinks-redis) | 46 | 46 | 0 |
 | [`sync.sinks/s3`](#fields-sync-sinks-s3) | 36 | 36 | 0 |
 | [`sync.sinks/stdout`](#fields-sync-sinks-stdout) | 4 | 4 | 0 |
-| [`sync.sinks/tdengine`](#fields-sync-sinks-tdengine) | 42 | 0 | 42 |
+| [`sync.sinks/tdengine`](#fields-sync-sinks-tdengine) | 42 | 42 | 0 |
 | [`sync.sinks/wasm`](#fields-sync-sinks-wasm) | 16 | 16 | 0 |
 | [`sync.sources/clickhouse`](#fields-sync-sources-clickhouse) | 22 | 22 | 0 |
 | [`sync.sources/doris`](#fields-sync-sources-doris) | 21 | 21 | 0 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 2679 | 1142 |
+| **Total** | 3821 | 2769 | 1052 |
 
 <a id="fields-access"></a>
 
@@ -3249,54 +3249,54 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<influxdb>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.api` | `enum(v2\|v3\|v1)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.bucket` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.deletes` | `enum(skip\|fail)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.fields` | `array<string>` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.gzip` | `boolean` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.measurement` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.org` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.precision` | `enum(ns\|us\|ms\|s)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.retention_policy` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.tags` | `array<string>` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.time_field` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.token_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.url` | `string, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.username` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.api` | `enum(v2\|v3\|v1)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.bucket` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.deletes` | `enum(skip\|fail)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.fields` | `array<string>` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.gzip` | `boolean` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.measurement` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.org` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.precision` | `enum(ns\|us\|ms\|s)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.retention_policy` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.tags` | `array<string>` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.time_field` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.token_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.url` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.username` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<influxdb>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.api` | `enum(v2\|v3\|v1)` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.bucket` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.database` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.deletes` | `enum(skip\|fail)` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.fields` | `array<string>` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.gzip` | `boolean` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.key_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.measurement` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.org` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.password_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.precision` | `enum(ns\|us\|ms\|s)` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.retention_policy` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.server_name` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.tags` | `array<string>` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.time_field` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.token_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.url` | `string, required` | supported |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.username` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.api` | `enum(v2\|v3\|v1)` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.bucket` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.database` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.deletes` | `enum(skip\|fail)` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.fields` | `array<string>` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.gzip` | `boolean` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.key_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.measurement` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.org` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.password_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.precision` | `enum(ns\|us\|ms\|s)` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.retention_policy` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.server_name` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.tags` | `array<string>` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.time_field` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.token_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.url` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.username` | `string` | supported |
 
 <a id="fields-sync-sinks-kafka"></a>
 
@@ -4113,48 +4113,48 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<tdengine>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.database` | `string, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.deletes` | `enum(skip\|fail)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.fields` | `array<string>` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.measurement` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.mode` | `enum(schemaless\|sql)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.password_env` | `string, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.precision` | `enum(ns\|us\|ms)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.subtable` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.tags` | `array<string>` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.time_column` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.time_field` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.url` | `string, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.username` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.database` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.deletes` | `enum(skip\|fail)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.fields` | `array<string>` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.measurement` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.mode` | `enum(schemaless\|sql)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.password_env` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.precision` | `enum(ns\|us\|ms)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.subtable` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.tags` | `array<string>` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.time_column` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.time_field` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.url` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.username` | `string, required` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<tdengine>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.database` | `string, required` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.deletes` | `enum(skip\|fail)` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.fields` | `array<string>` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.key_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.measurement` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.mode` | `enum(schemaless\|sql)` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.password_env` | `string, required` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.precision` | `enum(ns\|us\|ms)` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.server_name` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.subtable` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.tags` | `array<string>` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.time_column` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.time_field` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.url` | `string, required` | supported |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.username` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.database` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.deletes` | `enum(skip\|fail)` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.fields` | `array<string>` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.key_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.measurement` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.mode` | `enum(schemaless\|sql)` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.password_env` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.precision` | `enum(ns\|us\|ms)` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.server_name` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.subtable` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.tags` | `array<string>` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.time_column` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.time_field` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.url` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.username` | `string, required` | supported |
 
 <a id="fields-sync-sinks-wasm"></a>
 

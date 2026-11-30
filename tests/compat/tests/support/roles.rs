@@ -2753,6 +2753,143 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
                 f("max_request_bytes", "1", "2"),
             ],
         );
+        // I211: the sink influxdb.
+        let influx = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "influxdb", "params": {{"url": "http://a:8086", "bucket": "b"{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<influxdb>"),
+            influx(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<influxdb>.params"),
+            influx(""),
+            Read::Differs(influx(r#", "gzip": false"#)),
+        ));
+        let ip = |m: &str| in_sink(&format!(r#"{{"module": "influxdb", "params": {m}}}"#));
+        let b = &[("bucket", "\"b\"")][..];
+        let v1 = &[("api", "\"v1\""), ("database", "\"d\"")][..];
+        emit(
+            out,
+            &format!("{path}.sink<influxdb>.params"),
+            &ip,
+            &[("url", q("http://a:8086"))],
+            vec![
+                fx("url", q("http://a:8086"), q("https://b:8086"), b),
+                fx("api", q("v3"), q("v1"), &[("database", "\"d\"")]),
+                fx("org", q("a"), q("b"), b),
+                f("bucket", q("a"), q("b")),
+                fx("database", q("a"), q("b"), &[("api", "\"v3\"")]),
+                fx("retention_policy", q("a"), q("b"), v1),
+                fx("token_env", q("A"), q("B"), b),
+                fx(
+                    "username",
+                    q("a"),
+                    q("b"),
+                    &[
+                        ("api", "\"v1\""),
+                        ("database", "\"d\""),
+                        ("password_env", "\"P\""),
+                    ],
+                ),
+                fx(
+                    "password_env",
+                    q("A"),
+                    q("B"),
+                    &[
+                        ("api", "\"v1\""),
+                        ("database", "\"d\""),
+                        ("username", "\"u\""),
+                    ],
+                ),
+                fx("ca_file", q("a.pem"), q("b.pem"), b),
+                fx(
+                    "cert_file",
+                    q("a.pem"),
+                    q("b.pem"),
+                    &[("bucket", "\"b\""), ("key_file", "\"k\"")],
+                ),
+                fx(
+                    "key_file",
+                    q("a.key"),
+                    q("b.key"),
+                    &[("bucket", "\"b\""), ("cert_file", "\"c\"")],
+                ),
+                fx("server_name", q("a"), q("b"), b),
+                fx("timeout", q("1s"), q("2s"), b),
+                fx("measurement", q("a"), q("{namespace}_b"), b),
+                fx("tags", r#"["a"]"#, r#"["b"]"#, b),
+                fx("fields", r#"["a"]"#, r#"["b"]"#, b),
+                fx("time_field", q("a"), q("b"), b),
+                fx("precision", q("ns"), q("ms"), b),
+                fx("deletes", q("skip"), q("fail"), b),
+                fx("gzip", "true", "false", b),
+                fx("max_request_bytes", "1", "2", b),
+            ],
+        );
+        // I211: the sink tdengine.
+        let td = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "tdengine", "params": {{"url": "http://a:6041", "username": "root", "password_env": "P", "database": "d"{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<tdengine>"),
+            td(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<tdengine>.params"),
+            td(""),
+            Read::Differs(td(r#", "mode": "sql""#)),
+        ));
+        let tp = |m: &str| in_sink(&format!(r#"{{"module": "tdengine", "params": {m}}}"#));
+        let sql = &[("mode", "\"sql\"")][..];
+        emit(
+            out,
+            &format!("{path}.sink<tdengine>.params"),
+            &tp,
+            &[
+                ("url", q("http://a:6041")),
+                ("username", q("root")),
+                ("password_env", q("P")),
+                ("database", q("d")),
+            ],
+            vec![
+                f("url", q("http://a:6041"), q("https://b:6041")),
+                f("username", q("a"), q("b")),
+                f("password_env", q("A"), q("B")),
+                f("ca_file", q("a.pem"), q("b.pem")),
+                fx(
+                    "cert_file",
+                    q("a.pem"),
+                    q("b.pem"),
+                    &[("key_file", "\"k\"")],
+                ),
+                fx(
+                    "key_file",
+                    q("a.key"),
+                    q("b.key"),
+                    &[("cert_file", "\"c\"")],
+                ),
+                f("server_name", q("a"), q("b")),
+                f("timeout", q("1s"), q("2s")),
+                f("database", q("a"), q("b")),
+                f("mode", q("schemaless"), q("sql")),
+                f("measurement", q("a"), q("{namespace}_b")),
+                fx("subtable", q("a"), q("d_{dev}"), sql),
+                f("tags", r#"["a"]"#, r#"["b"]"#),
+                f("fields", r#"["a"]"#, r#"["b"]"#),
+                f("time_field", q("a"), q("b")),
+                fx("time_column", q("a"), q("b"), sql),
+                f("precision", q("ms"), q("ns")),
+                f("deletes", q("skip"), q("fail")),
+                f("max_request_bytes", "1", "2"),
+            ],
+        );
         // I178: the sink http.
         let http = |params: &str| {
             in_sink(&format!(

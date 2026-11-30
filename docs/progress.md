@@ -28,6 +28,67 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: I211, Sync: InfluxDB and TDengine as sinks
+
+- Interop on gpu51 (Docker, the images fit's `test/sync/obs.sh` pins: `influxdb:2.7` set up with
+  an org and bucket `fit` and a token, `influxdb:3-core` without authentication and its objects in
+  memory, `tdengine/tdengine:3.3.6.0` on taosAdapter's REST port): fit's three interop tests pass
+  on epoll and on io_uring (`AKIT_TEST_BACKEND=uring`, `AKIO_DEFAULT_BACKEND=uring`), with every
+  unit test: through InfluxDB 2's API v2 and v1 and InfluxDB 3's v3, and TDengine's modes
+  `schemaless` and `sql`, 300 records of 4 series (200 points, 100 of them written over) written
+  in batches of 37, again from their middle in batches of 23 and from their start in batches of
+  101, leave 200 points with their last values (count and sum read back by InfluxQL, SQL on v3,
+  TDengine's `/rest/sql`); a point of the wrong type fails alone, for good, at its record, the
+  others written (InfluxDB 2's 400, TDengine's 0x3002 schemaless and 0x216 by SQL); the
+  connection tests. Nothing to fix.
+- fit's I220 in two new crates, one a fit package, by I173's recipe: `akit-sync-influxdb`
+  (`rest.rs`, `point.rs`, `sink.rs`) and `akit-sync-tdengine` (`sink.rs`), which uses the first's
+  client and mapping as fit's tdengine package uses its influxdb one; `register` adds the sink
+  `influxdb` and the sink `tdengine` (one line each in `akit::sync_registry`); their params read by
+  akit-config (`sync/influxdb.rs`, `sync/tdengine.rs`: `SinkModule::Influxdb`,
+  `SinkModule::Tdengine`), no longer refused as not supported yet.
+- The client (`akit_sync_influxdb::rest`, fit's `sync/internal/fibrest` for one URL): I177's
+  `conn.rs` pattern copied (akio's asynchronous client on the role's engine or one of its own,
+  the writer's thread waiting on a channel with a hook on its `Ctx`, `timeout` (30 s) a request,
+  connecting by 10 s at most, answers read up to 1 MiB, no redirects, TLS with `ca_file`, a client
+  certificate and `server_name`); fit's `DoRetry` (a connection's error, 408, 429 and 5xx tried
+  five times, 200 ms doubling to 30 s or `Retry-After`, the waits on the `Ctx`); `write_finding`
+  (fit's `WriteFinding`: a batch refused written again record by record, the record refused
+  failing for good at its index); Go's query and path escapes.
+- The mapping and the line protocol (`point`, fit's `Mapping` and `AppendLine`, and its
+  `tmpl.Parse` in akit-config's `parse_tsdb_template`): the measurement's template, tags sorted
+  and as text, fields from the row or `fields`, the time from `time_field` or the commit time,
+  cut to `precision`; InfluxDB 2's and 3's flavor, 1's and TDengine's; the lines byte for byte
+  fit's.
+- The sink `influxdb`: API v2, v3 or v1, their paths, queries and authentication (`Token`,
+  `Bearer`, basic), gzipped, requests of at most `max_request_bytes`, 400, 413 and 422 refusals,
+  deletes left out or failed, `test` as fit's. The sink `tdengine`: mode `schemaless` to
+  `/influxdb/v1/write`, mode `sql` as one `INSERT INTO` a request with a clause a record to
+  `/rest/sql` (the subtable from its template or `t_` and the MD5 of the series), TDengine's
+  errors read from `/rest/sql`'s `code` and the schemaless `[0xNNNN]`, its refusals found at
+  their record, other errors tried again; `test` runs `SELECT SERVER_VERSION()`. Both write in
+  parallel.
+- The tests: fit's `sync/influxdb` (`sink_test.go`), `sync/tdengine` (`sink_test.go`),
+  `sync/internal/fibrest` (`fibrest_test.go`'s tries, errors, helpers and `WriteFinding`) and
+  `sync/internal/tmpl` (`tmpl_test.go`) tests ported (`src/tests.rs` of each crate, 13 and 5,
+  and two in akit-config), against stand-ins on a port of 127.0.0.1 (`tests/stand.rs`) that
+  gunzip, keep and refuse lines or bodies as fit's fakes do; a pipeline through the registry; a
+  request cancelled while it waits for its answer or a retry. Every wait on a condition with a
+  deadline. fit's interop tests (`test/sync/tsdb_test.go`) ported, `#[ignore]`d
+  (`tests/interop.rs`), for the servers `AKIT_SYNC_INFLUX2_URL` with `AKIT_SYNC_INFLUX2_TOKEN`,
+  `AKIT_SYNC_INFLUX3_URL`, and `AKIT_SYNC_TDENGINE_URL` with `AKIT_SYNC_TDENGINE_PASSWORD`.
+- The compatibility gate: the sinks' 90 fields supported, their samples, their tables in the
+  config reference, the inventory and the v1 additions; `sync-mqtt-to-influxdb` and
+  `sync-mqtt-to-tdengine` are refused now only for `mqtt` (19 fields refused, 21 before).
+- Where it differs from fit: gzip's compressed bytes are akio-deflate's (the lines are fit's); a
+  record with no operation fails as fit's of an unknown one; decimals read by Rust's float parser
+  (Go's hexadecimal floats not read); `akit_sync::json::append_float` and `parse_time` made
+  public; fit's `TestInfluxDBFromMQTT` waits for the mqtt source (I205). No akio request, no new
+  dependency. Decision rows 238-245.
+- Left for a benchmark task (rule 30): the `influxdb` sink's points a second into InfluxDB 2 and
+  3 and the `tdengine` sink's rows a second in both modes, against fit's, in the Sync row of the
+  dev plan's benchmark table.
+
 ### 2026-11-30: akio pinned at `70c69e2c`
 
 - akio: `70c69e2c` on akio's main (from `34b664c4`). akit's `rev` and `akit_runtime::AKIO_REV` move

@@ -1,0 +1,26 @@
+[package]
+name = "akit-sync-influxdb"
+description = "The sync role's InfluxDB: the sink influxdb, which writes records as points of the line protocol to InfluxDB 2, 3 or 1 through akio's asynchronous HTTP client, and the point mapping and client the tdengine sink shares."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# The engine the HTTP client runs on: the role's, or one of the connection's own (`akit sync run`).
+akio = { workspace = true }
+# Basic authentication's credentials, bytes' base64.
+akio-crypto = { workspace = true }
+# The requests gzipped.
+akio-deflate = { workspace = true }
+# The server's requests: akio's asynchronous client.
+akio-http = { workspace = true }
+akit-config = { workspace = true }
+# Dates' days, the client engine's stop.
+akit-observe = { workspace = true }
+akit-sync = { workspace = true }
+
+[lints]
+workspace = true

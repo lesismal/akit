@@ -27,6 +27,47 @@
 
 ## 日志
 
+### 2026-11-30：I211，同步：InfluxDB 和 TDengine 作为目标
+
+- 在 gpu51 上互通（Docker，镜像为 fit 的 `test/sync/obs.sh` 固定的版本：`influxdb:2.7`，建好 org 和 bucket `fit` 与一个
+  令牌；`influxdb:3-core`，无认证，对象在内存中；`tdengine/tdengine:3.3.6.0`，taosAdapter 的 REST 端口）：fit 的三个互通
+  测试与所有单元测试在 epoll 和 io_uring（`AKIT_TEST_BACKEND=uring`、`AKIO_DEFAULT_BACKEND=uring`）下都通过：经 InfluxDB 2
+  的 v2 和 v1 API、InfluxDB 3 的 v3，以及 TDengine 的 `schemaless` 和 `sql` 模式，4 个序列的 300 条记录（200 个点，其中 100
+  个被改写）以每批 37 条写入，再从中间以每批 23 条、从开头以每批 101 条重写，最终留下 200 个点，各取最后的值（通过
+  InfluxQL、v3 的 SQL 和 TDengine 的 `/rest/sql` 读回数量和总和）；类型错误的点单独在其记录处永久失败，其他点写入
+  （InfluxDB 2 的 400，TDengine schemaless 的 0x3002 和 SQL 的 0x216）；连接测试。没有需要修复的问题。
+- 按 I173 的方法在两个新 crate 中实现 fit 的 I220，一个 crate 对应 fit 的一个包：`akit-sync-influxdb`（`rest.rs`、
+  `point.rs`、`sink.rs`）和 `akit-sync-tdengine`（`sink.rs`），后者使用前者的客户端和映射，如同 fit 的 tdengine 包使用其
+  influxdb 包；`register` 加入目标 `influxdb` 和目标 `tdengine`（`akit::sync_registry` 中各一行）；参数由 akit-config 读取
+  （`sync/influxdb.rs`、`sync/tdengine.rs`：`SinkModule::Influxdb`、`SinkModule::Tdengine`），不再作为尚不支持而拒绝。
+- 客户端（`akit_sync_influxdb::rest`，fit 的 `sync/internal/fibrest` 的单 URL 版）：照搬 I177 的 `conn.rs` 模式（akio 的
+  异步客户端，运行在角色的 engine 或自己的 engine 上，写入者的线程在通道上等待，`Ctx` 上挂钩子；每个请求 `timeout`（30 s），
+  连接最多 10 s，应答最多读 1 MiB，不跟随重定向，TLS 支持 `ca_file`、客户端证书和 `server_name`）；fit 的 `DoRetry`（连接
+  错误、408、429 和 5xx 重试五次，200 ms 起翻倍到 30 s 或按 `Retry-After`，在 `Ctx` 上等待）；`write_finding`（fit 的
+  `WriteFinding`：被拒绝的批次逐条重写，被拒绝的记录在其下标处永久失败）；Go 的查询和路径转义。
+- 映射和行协议（`point`，fit 的 `Mapping` 和 `AppendLine`，其 `tmpl.Parse` 在 akit-config 的 `parse_tsdb_template` 中）：
+  measurement 模板，tag 排序并取文本，field 来自行或 `fields`，时间来自 `time_field` 或提交时间，截断到 `precision`；
+  InfluxDB 2 和 3 的风格、1 的风格和 TDengine 的风格；行与 fit 的逐字节相同。
+- 目标 `influxdb`：v2、v3 或 v1 API，各自的路径、查询和认证（`Token`、`Bearer`、基本认证），gzip 压缩，每个请求最多
+  `max_request_bytes`，400、413 和 422 视为拒绝，删除略去或失败，`test` 与 fit 相同。目标 `tdengine`：`schemaless` 模式
+  写到 `/influxdb/v1/write`，`sql` 模式每个请求一个 `INSERT INTO`、每条记录一个子句写到 `/rest/sql`（子表名来自模板或 `t_`
+  加序列的 MD5），从 `/rest/sql` 的 `code` 和 schemaless 的 `[0xNNNN]` 读取 TDengine 的错误，拒绝定位到其记录，其他错误
+  重试；`test` 执行 `SELECT SERVER_VERSION()`。两者都可并行写入。
+- 测试：移植 fit 的 `sync/influxdb`（`sink_test.go`）、`sync/tdengine`（`sink_test.go`）、`sync/internal/fibrest`
+  （`fibrest_test.go` 中的重试、错误、辅助函数和 `WriteFinding`）和 `sync/internal/tmpl`（`tmpl_test.go`）的测试（各 crate
+  的 `src/tests.rs`，13 个和 5 个，akit-config 中两个），对 127.0.0.1 端口上的替身（`tests/stand.rs`）运行，替身像 fit 的
+  假服务一样解压、保存和拒绝行或请求体；经注册表的流水线；在等待应答或重试时被取消的请求。所有等待都按条件且有期限。fit
+  的互通测试（`test/sync/tsdb_test.go`）移植并 `#[ignore]`（`tests/interop.rs`），针对 `AKIT_SYNC_INFLUX2_URL` 与
+  `AKIT_SYNC_INFLUX2_TOKEN`、`AKIT_SYNC_INFLUX3_URL`，以及 `AKIT_SYNC_TDENGINE_URL` 与 `AKIT_SYNC_TDENGINE_PASSWORD`
+  指定的服务器。
+- 兼容门：两个目标的 90 个字段改为支持，它们的样例、配置参考中的表、清单和 v1 新增项随之更新；`sync-mqtt-to-influxdb` 和
+  `sync-mqtt-to-tdengine` 现在只因 `mqtt` 被拒绝（拒绝的字段 19 个，之前 21 个）。
+- 与 fit 的不同：gzip 压缩后的字节是 akio-deflate 的（行是 fit 的）；没有操作的记录像 fit 中未知操作的记录一样失败；decimal
+  用 Rust 的浮点解析读取（不读 Go 的十六进制浮点）；`akit_sync::json::append_float` 和 `parse_time` 改为公开；fit 的
+  `TestInfluxDBFromMQTT` 等待 mqtt 源（I205）。没有 akio 请求，没有新依赖。决定行 238-245。
+- 留给基准任务（规则 30）：`influxdb` 目标每秒写入 InfluxDB 2 和 3 的点数，`tdengine` 目标两种模式下每秒写入的行数，对照
+  fit，见开发计划基准表的数据同步一行。
+
 ### 2026-11-30：akio 固定在 `70c69e2c`
 
 - akio：akio 主线上的 `70c69e2c`（原为 `34b664c4`）。akit 的 `rev` 和 `akit_runtime::AKIO_REV` 随之更新；akit

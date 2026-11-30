@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2679 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2769 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -402,7 +402,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/elasticsearch`](#fields-sync-sinks-elasticsearch) | 34 | 34 | 0 |
 | [`sync.sinks/file`](#fields-sync-sinks-file) | 30 | 30 | 0 |
 | [`sync.sinks/http`](#fields-sync-sinks-http) | 42 | 42 | 0 |
-| [`sync.sinks/influxdb`](#fields-sync-sinks-influxdb) | 48 | 0 | 48 |
+| [`sync.sinks/influxdb`](#fields-sync-sinks-influxdb) | 48 | 48 | 0 |
 | [`sync.sinks/kafka`](#fields-sync-sinks-kafka) | 52 | 52 | 0 |
 | [`sync.sinks/loki`](#fields-sync-sinks-loki) | 42 | 42 | 0 |
 | [`sync.sinks/memory`](#fields-sync-sinks-memory) | 8 | 8 | 0 |
@@ -420,7 +420,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/redis`](#fields-sync-sinks-redis) | 46 | 46 | 0 |
 | [`sync.sinks/s3`](#fields-sync-sinks-s3) | 36 | 36 | 0 |
 | [`sync.sinks/stdout`](#fields-sync-sinks-stdout) | 4 | 4 | 0 |
-| [`sync.sinks/tdengine`](#fields-sync-sinks-tdengine) | 42 | 0 | 42 |
+| [`sync.sinks/tdengine`](#fields-sync-sinks-tdengine) | 42 | 42 | 0 |
 | [`sync.sinks/wasm`](#fields-sync-sinks-wasm) | 16 | 16 | 0 |
 | [`sync.sources/clickhouse`](#fields-sync-sources-clickhouse) | 22 | 22 | 0 |
 | [`sync.sources/doris`](#fields-sync-sources-doris) | 21 | 21 | 0 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 2679 | 1142 |
+| **合计** | 3821 | 2769 | 1052 |
 
 <a id="fields-access"></a>
 
@@ -3179,54 +3179,54 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<influxdb>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.api` | `enum(v2\|v3\|v1)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.bucket` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.deletes` | `enum(skip\|fail)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.fields` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.gzip` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.measurement` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.org` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.precision` | `enum(ns\|us\|ms\|s)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.retention_policy` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.tags` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.time_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.token_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.url` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<influxdb>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.api` | `enum(v2\|v3\|v1)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.bucket` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.deletes` | `enum(skip\|fail)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.fields` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.gzip` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.measurement` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.org` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.precision` | `enum(ns\|us\|ms\|s)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.retention_policy` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.tags` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.time_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.token_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.url` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<influxdb>.params.username` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<influxdb>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.api` | `enum(v2\|v3\|v1)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.bucket` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.deletes` | `enum(skip\|fail)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.fields` | `array<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.gzip` | `boolean` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.measurement` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.org` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.precision` | `enum(ns\|us\|ms\|s)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.retention_policy` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.tags` | `array<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.time_field` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.token_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.url` | `string, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<influxdb>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.api` | `enum(v2\|v3\|v1)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.bucket` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.deletes` | `enum(skip\|fail)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.fields` | `array<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.gzip` | `boolean` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.measurement` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.org` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.precision` | `enum(ns\|us\|ms\|s)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.retention_policy` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.tags` | `array<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.time_field` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.token_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.url` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<influxdb>.params.username` | `string` | 已支持 |
 
 <a id="fields-sync-sinks-kafka"></a>
 
@@ -4043,48 +4043,48 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<tdengine>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.database` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.deletes` | `enum(skip\|fail)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.fields` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.measurement` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.mode` | `enum(schemaless\|sql)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.password_env` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.precision` | `enum(ns\|us\|ms)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.subtable` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.tags` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.time_column` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.time_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.url` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<tdengine>.params.username` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.database` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.deletes` | `enum(skip\|fail)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.fields` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.measurement` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.mode` | `enum(schemaless\|sql)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.password_env` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.precision` | `enum(ns\|us\|ms)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.subtable` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.tags` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.time_column` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.time_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.url` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<tdengine>.params.username` | `string, required` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<tdengine>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.database` | `string, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.deletes` | `enum(skip\|fail)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.fields` | `array<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.measurement` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.mode` | `enum(schemaless\|sql)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.password_env` | `string, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.precision` | `enum(ns\|us\|ms)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.subtable` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.tags` | `array<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.time_column` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.time_field` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.url` | `string, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<tdengine>.params.username` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.database` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.deletes` | `enum(skip\|fail)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.fields` | `array<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.measurement` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.mode` | `enum(schemaless\|sql)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.password_env` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.precision` | `enum(ns\|us\|ms)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.subtable` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.tags` | `array<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.time_column` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.time_field` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.url` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<tdengine>.params.username` | `string, required` | 已支持 |
 
 <a id="fields-sync-sinks-wasm"></a>
 
