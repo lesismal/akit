@@ -41,6 +41,7 @@ members = [
     "crates/akit-sync-clickhouse",
     "crates/akit-sync-http",
     "crates/akit-sync-s3",
+    "crates/akit-sync-doris",
     "tests/compat",
 ]
 
@@ -140,6 +141,7 @@ akit-sync-redis = { path = "crates/akit-sync-redis" }
 akit-sync-clickhouse = { path = "crates/akit-sync-clickhouse" }
 akit-sync-http = { path = "crates/akit-sync-http" }
 akit-sync-s3 = { path = "crates/akit-sync-s3" }
+akit-sync-doris = { path = "crates/akit-sync-doris" }
 
 [workspace.lints.rust]
 # No unsafe in akit (rules.md rule 14); every crate also says #![forbid(unsafe_code)].

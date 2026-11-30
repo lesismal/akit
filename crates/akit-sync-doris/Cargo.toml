@@ -1,0 +1,28 @@
+[package]
+name = "akit-sync-doris"
+description = "The sync role's Apache Doris and StarRocks: the sink doris, which loads records with Stream Load through akio's asynchronous HTTP client, labelled so that a run loaded again is refused, and the source doris, which reads a table or a query by keyset over MySQL's protocol and polls it by a cursor."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# The engine the HTTP client runs on: the role's, or one of the sink's own (`akit sync run`).
+akio = { workspace = true }
+# Basic authentication's credentials and the labels' positions in base64, the labels' SHA-256.
+akio-crypto = { workspace = true }
+# Stream Load's requests: akio's asynchronous client.
+akio-http = { workspace = true }
+akit-config = { workspace = true }
+# Times written in time_zone, dates' days, the client engine's stop.
+akit-observe = { workspace = true }
+akit-sync = { workspace = true }
+# The source's queries over MySQL's protocol, which the frontends speak: the MySQL client.
+akit-sync-mysql = { workspace = true }
+# The engine the source's connections are dialled by, and their TLS files.
+akit-sync-net = { workspace = true }
+
+[lints]
+workspace = true

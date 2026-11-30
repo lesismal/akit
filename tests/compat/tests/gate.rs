@@ -3553,6 +3553,8 @@ fn akit_config_lists_match_the_inventory() {
         "sync/http.rs",
         // I194: the s3 sink and source.
         "sync/s3.rs",
+        // I209: the doris sink and source.
+        "sync/doris.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3568,7 +3570,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 348] = [
+    let objects: [(&str, &str, Option<&str>); 351] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4518,6 +4520,22 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_RAW_CODEC_FIELDS",
             None,
         ),
+        // I209: the doris sink and source (crate::sync::doris).
+        (
+            "sync.pipelines[].source<doris>.params",
+            "SYNC_DORIS_SOURCE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<doris>.params",
+            "SYNC_DORIS_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<doris>.params",
+            "SYNC_DORIS_SINK_FIELDS",
+            None,
+        ),
         // I193: the redis source and sink (crate::sync::redis).
         (
             "sync.pipelines[].source<redis>.params",
@@ -4874,6 +4892,7 @@ fn akit_config_lists_match_the_inventory() {
                 "clickhouse",
                 "http",
                 "s3",
+                "doris",
             ][..],
         ),
         (
@@ -4892,6 +4911,7 @@ fn akit_config_lists_match_the_inventory() {
                 "clickhouse",
                 "http",
                 "s3",
+                "doris",
             ][..],
         ),
         (

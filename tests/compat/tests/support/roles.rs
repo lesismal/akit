@@ -2697,6 +2697,62 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
                 f("max_request_bytes", "1", "2"),
             ],
         );
+        // I209: the sink doris.
+        let doris = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "doris", "params": {{"urls": ["http://a:8030"], "username": "u"{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<doris>"),
+            doris(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<doris>.params"),
+            doris(""),
+            Read::Differs(doris(r#", "database": "b""#)),
+        ));
+        let dp = |m: &str| in_sink(&format!(r#"{{"module": "doris", "params": {m}}}"#));
+        emit(
+            out,
+            &format!("{path}.sink<doris>.params"),
+            &dp,
+            &[
+                ("urls", r#"["http://a:8030"]"#.to_owned()),
+                ("username", q("u")),
+            ],
+            vec![
+                f("urls", r#"["http://a:8030"]"#, r#"["https://b:8040"]"#),
+                f("username", q("a"), q("b")),
+                f("password_env", q("A"), q("B")),
+                f("ca_file", q("a.pem"), q("b.pem")),
+                fx(
+                    "cert_file",
+                    q("a.pem"),
+                    q("b.pem"),
+                    &[("key_file", r#""k""#)],
+                ),
+                fx(
+                    "key_file",
+                    q("a.key"),
+                    q("b.key"),
+                    &[("cert_file", r#""c""#)],
+                ),
+                f("server_name", q("a"), q("b")),
+                f("timeout", q("1s"), q("2s")),
+                f("flavor", q("doris"), q("starrocks")),
+                f("database", q("a"), q("b")),
+                f("table", q("a"), q("b_{namespace}")),
+                f("format", q("json"), q("csv")),
+                f("deletes", q("sign"), q("ignore")),
+                f("partial_columns", "false", "true"),
+                f("label_prefix", q("a"), q("b")),
+                f("time_zone", q("utc"), q("local")),
+                f("properties", r#"{"a": "1"}"#, r#"{"a": "2"}"#),
+                f("max_request_bytes", "1", "2"),
+            ],
+        );
         // I178: the sink http.
         let http = |params: &str| {
             in_sink(&format!(
@@ -3245,6 +3301,70 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
     );
     let hc = |m: &str| http(&format!(r#""codec": {m}"#));
     codecs(out, "sync.pipelines[].source<http>.params", &hc);
+    // I209: the source doris.
+    let doris = |params: &str| {
+        sw(&format!(
+            r#"{{"module": "doris", "params": {{"username": "u", "table": "t", "key": ["id"]{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].source<doris>".into(),
+        doris(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<doris>.params".into(),
+        doris(""),
+        Read::Differs(doris(r#", "cursor": "b""#)),
+    ));
+    let dp = |m: &str| sw(&format!(r#"{{"module": "doris", "params": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<doris>.params",
+        &dp,
+        &[
+            ("username", q("u")),
+            ("table", q("t")),
+            ("key", r#"["id"]"#.to_owned()),
+            ("cursor", q("c")),
+        ],
+        vec![
+            f("address", q("a:1"), q("b:2")),
+            f("username", q("a"), q("b")),
+            f("password_env", q("A"), q("B")),
+            f("database", q("a"), q("b")),
+            f("tls", "false", "true"),
+            fx("ca_file", q("a.pem"), q("b.pem"), &[("tls", "true")]),
+            fx(
+                "cert_file",
+                q("a.pem"),
+                q("b.pem"),
+                &[("tls", "true"), ("key_file", r#""k""#)],
+            ),
+            fx(
+                "key_file",
+                q("a.key"),
+                q("b.key"),
+                &[("tls", "true"), ("cert_file", r#""c""#)],
+            ),
+            fx("server_name", q("a"), q("b"), &[("tls", "true")]),
+            f("timeout", q("1s"), q("2s")),
+            f("table", q("a"), q("b")),
+            fx(
+                "query",
+                q("SELECT * FROM a"),
+                q("SELECT * FROM b"),
+                &[("table", "")],
+            ),
+            f("key", r#"["a"]"#, r#"["b"]"#),
+            f("cursor", q("a"), q("b")),
+            f("deleted_column", q("a"), q("b")),
+            f("namespace", q("a"), q("b")),
+            f("snapshot", q("initial"), q("never")),
+            f("page_rows", "1", "2"),
+            f("poll_interval", q("1s"), q("2s")),
+        ],
+    );
     // I177: the source clickhouse.
     let ch = |params: &str| {
         sw(&format!(

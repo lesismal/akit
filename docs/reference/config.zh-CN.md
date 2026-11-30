@@ -16,7 +16,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **2401** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 349 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **2462** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 352 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -4422,6 +4422,36 @@ sync {
 | `timeout` | 时长 | `"1s"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<doris>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<doris>.params -->
+<a id="cfg-sync-pipelines-source-doris-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-doris-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `key` | 字符串的列表 | 必填 |  |
+| `username` | 字符串 | 必填 |  |
+| `address` | 字符串 | `"127.0.0.1:9030"` |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `cursor` | 字符串 |  |  |
+| `database` | 字符串 |  |  |
+| `deleted_column` | 字符串 |  |  |
+| `key_file` | 字符串 |  |  |
+| `namespace` | 字符串 |  |  |
+| `page_rows` | 整数，0 到 1000000 | `10000` |  |
+| `password_env` | 字符串 |  |  |
+| `poll_interval` | 时长 | `"5s"` |  |
+| `query` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `snapshot` | 字符串：`initial`、`never` | `"initial"` |  |
+| `table` | 字符串 |  |  |
+| `timeout` | 时长 | `"60s"` |  |
+| `tls` | 布尔值 |  |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<http>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<http>.params -->
@@ -5253,6 +5283,35 @@ sync {
 | `timeout` | 时长 | `"1s"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<doris>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<doris>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-doris-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-doris-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `urls` | 字符串的列表 | 必填 |  |
+| `username` | 字符串 | 必填 |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `database` | 字符串 |  |  |
+| `deletes` | 字符串：`sign`、`ignore` | `"sign"` |  |
+| `flavor` | 字符串：`doris`、`starrocks` | `"doris"` |  |
+| `format` | 字符串：`json`、`csv` | `"json"` |  |
+| `key_file` | 字符串 |  |  |
+| `label_prefix` | 字符串 | `"fit"` | **akit：**akit 的检查点还没有 lineage（fit 的 I187）：标签只对数据库、表和这一段记录的 origin 或位置做哈希，与 fit 对没有 lineage 的旧检查点所做的相同，因此流水线在 fit 和 akit 之间迁移时标签不变。重置之后，或在 Doris 的 `label_keep_max_second` 之内重建了表时，要改 `label_prefix`，否则再次读到的记录会被当作已经导入而拒绝。 |
+| `max_request_bytes` | 整数，≥ 0 | `16777216` |  |
+| `partial_columns` | 布尔值 |  |  |
+| `password_env` | 字符串 |  |  |
+| `properties` | 值为字符串的映射 |  |  |
+| `server_name` | 字符串 |  |  |
+| `table` | 字符串 | `"{namespace}"` |  |
+| `time_zone` | 字符串 |  |  |
+| `timeout` | 时长 | `"60s"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<http>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params -->
@@ -5934,6 +5993,35 @@ sync {
 | `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
 | `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
 | `timeout` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<doris>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<doris>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-doris-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-doris-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `urls` | 字符串的列表 | 必填 |  |
+| `username` | 字符串 | 必填 |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `database` | 字符串 |  |  |
+| `deletes` | 字符串：`sign`、`ignore` | `"sign"` |  |
+| `flavor` | 字符串：`doris`、`starrocks` | `"doris"` |  |
+| `format` | 字符串：`json`、`csv` | `"json"` |  |
+| `key_file` | 字符串 |  |  |
+| `label_prefix` | 字符串 | `"fit"` | **akit：**akit 的检查点还没有 lineage（fit 的 I187）：标签只对数据库、表和这一段记录的 origin 或位置做哈希，与 fit 对没有 lineage 的旧检查点所做的相同，因此流水线在 fit 和 akit 之间迁移时标签不变。重置之后，或在 Doris 的 `label_keep_max_second` 之内重建了表时，要改 `label_prefix`，否则再次读到的记录会被当作已经导入而拒绝。 |
+| `max_request_bytes` | 整数，≥ 0 | `16777216` |  |
+| `partial_columns` | 布尔值 |  |  |
+| `password_env` | 字符串 |  |  |
+| `properties` | 值为字符串的映射 |  |  |
+| `server_name` | 字符串 |  |  |
+| `table` | 字符串 | `"{namespace}"` |  |
+| `time_zone` | 字符串 |  |  |
+| `timeout` | 时长 | `"60s"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<http>.params`

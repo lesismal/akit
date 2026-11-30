@@ -27,6 +27,49 @@
 
 ## 日志
 
+### 2026-11-30：I209，同步：Doris 和 StarRocks
+
+- 在新 crate `akit-sync-doris`（`conn.rs`、`sink.rs`、`source.rs`、`values.rs`）中按 I173 的做法实现 fit 的 I218：
+  `register` 加入目标和源 `doris`（`akit::sync_registry` 中一行）；参数由 akit-config 读取（`sync/doris.rs`：
+  `Source::Doris`、`SinkModule::Doris`），不再作为尚不支持而拒绝。一个模块服务两个系统，`flavor` 决定删除列
+  （`__DORIS_DELETE_SIGN__`、`__op`）和部分更新的请求头（`partial_columns`、`partial_update`）。
+- 目标：经 akio 的异步客户端做 Stream Load（`PUT /api/{db}/{table}/_stream_load`），照搬 I177 的做法（角色的引擎或
+  目标自己的引擎，写入线程以 `timeout` 等待，`Ctx` 取消请求，应答最多 16 MiB），并加上 fit 的 `fibrest` 所做的：失败时
+  轮流使用 `urls`，`properties` 作为请求头，408、429、5xx 和没有应答时重试（共五次，fit 的退避，`Retry-After`），
+  以及由连接自己带着凭据和请求体跟随 FE 的重定向（从不从 https 跳到 http），因为 akio 的客户端跨源时丢弃
+  `Authorization`。JSON（Doris 每行一行，StarRocks 一个数组）或 CSV 请求体，与 fit 的字节相同（时间为 `time_zone`
+  中的 `DATETIME`，浮点数按 Go 的 `'g'`）；`columns` 为这一段各行列名的并集，删除列只在含删除的段里发送；每段受
+  `max_request_bytes` 限制。标签与 fit 的字节相同（用一个 Go 程序对照 fit 的 `Label` 检查：位置和 origin）；按 fit 的
+  方式读取 Stream Load 的应答（旧导入已完成的 `Label Already Exists` 算作已导入，仍在运行的再次发送；`Publish
+  Timeout` 算作已导入）；因数据被拒绝的导入对半拆分，直到找到那条记录，它永久失败，之前的已导入。`test` 请求
+  `/api/health`。
+- 源：通过 akit-sync-mysql 的 `wire::Conn`（使用其公开 API，未作改动）走 MySQL 协议，由 akit-sync-net 的 `Net` 拨号；
+  按键集分页（元组比较展开书写），按游标轮询，`snapshot: "never"`，`deleted_column`；值的类型与 fit 的
+  `syncmysql.WireValue` 相同（`wire_value`，放在本 crate，因为 akit-sync-mysql 还没有源来容纳它）；检查点与 fit 的字节
+  相同，读回时检查其中的字面量。
+- 测试：移植 fit 的 `sink_test.go`、`source_test.go` 和 `mini_test.go`（20 个测试）：目标对一个端口 0 上的替身 FE，
+  它把每次导入重定向到一个记录标签的替身 BE；源对一个假连接，其表回答查询（某页没有行时加入行或停止运行：用条件，
+  不用 fit 的 sleep）；客户端对一个小 MySQL 服务器；重试、被拒绝的重定向、Go 的 `PathEscape` 和 `url.Parse`、各种值，
+  以及经注册表的流水线。fit 的互通测试（`test/sync/olap_test.go`）移植为 `#[ignore]`（`AKIT_SYNC_DORIS_URL`/`_ADDR`、
+  `AKIT_SYNC_STARROCKS_URL`/`_ADDR`）。
+- 在基准主机上对 Doris 2.1.10（`apache/doris:fe-2.1.10` 和 `be-2.1.10` 共享一个网络命名空间）和 StarRocks 3.4.8
+  （`starrocks/allin1-ubuntu:3.4.8`）做互通测试，按 fit 的 `olap.sh` 启动，但不发布端口：测试程序在各服务器的网络命名
+  空间中运行（`nsenter`），因此两个系统的导入都发往 FE（`:8030`）并跟随其重定向到 BE（`127.0.0.1:8040`），包括
+  StarRocks（fit 的运行让 StarRocks 直接经 BE 导入）。六个测试在两个系统上、在 epoll 和 io_uring（`AKIO_TEST_BACKEND` 和
+  `AKIO_DEFAULT_BACKEND` 为 `uring`）上都通过：同一批导入两次只保留一次，从中间和开头重放的变更在 JSON 和 CSV 下收敛，
+  部分更新，坏行单独失败，源分页、续读并轮询到删除，以及 generate 的 3,000 条各类型记录经过被终止一到五次的流水线
+  （JSON 和 CSV）。互通测试发现一个问题并已修复：Doris FE 的 `Location` 带有用户（`http://root:@...`），重定向现在去掉
+  它，由请求自己的 `Authorization` 代替，如同 Go 的客户端；替身 FE 现在也发送这样的 `Location`。之后删除了容器、镜像和
+  构建产物。
+- 兼容性闸门：目标和源的字段改为支持（含死信的共 61 个路径）；配置参考中的表（`label_prefix` 加注：没有 lineage）、
+  清单、v1 新增和闸门报告随之更新（fit 的 `sync-mysql-to-doris` 示例现在只因其 `mysql` 源被拒绝）。
+- 与 fit 的不同：标签中没有 lineage（akit 的检查点还没有，fit 的 I187），因此没有移植 fit 的
+  `TestLabelsAfterReset`，重置后须更改 `label_prefix`；请求体随 `Expect: 100-continue` 立即发送，因为 akio 的客户端
+  不等待 `100 Continue`（A332），所以重定向的 FE 也会收到请求体；目标的 `Test` 是其 `test`（I195b 之前没有
+  `Tester`）；线上值的转换放在本 crate。没有新依赖。决定行 209-214。
+- 留给基准任务（规则 30）：`doris` 目标写入 Doris 和 StarRocks 以及源读出的每秒行数，对照 fit，见开发计划基准表的
+  同步一行。
+
 ### 2026-11-30：I194，同步：S3 及兼容存储作为源和目标
 
 - 在 gpu51 上的互操作（Docker，使用 fit 的 `test/sync/run.sh` 固定的镜像：`pgsty/minio:RELEASE.2026-08-04T00-00-00Z` 和 `chrislusf/seaweedfs:4.50`，各带一个访问密钥，走 HTTP）：fit 的四个互操作测试在 epoll 和 io_uring（`AKIT_TEST_BACKEND=uring`、`AKIO_DEFAULT_BACKEND=uring`）上对两者都通过：500 条记录分批写两次得到同样的对象和字节，gzip 与否都如此，键来自模板且流按顺序；在一个普通、一个 gzip 和第三个对象中以 64 KiB 分段读出 6,010 行，并在第 1234、4567、5999 条记录之后以及停在 4,000 条的运行之后恢复；2,000 条记录经 gzip 对象往返；4 MB 的对象流式写入并以 1 MiB 分段读回；连接测试。两个服务器都运行在 tmpfs 上（主机磁盘一度几乎占满）：MinIO 在满盘时拒绝写入（`XMinioStorageFull`），SeaweedFS 为每个桶建卷，需要 `-master.volumeSizeLimitMB=16 -volume.max=150` 并每次运行重新启动才有空间容纳测试的桶，这是服务器设置，不是 akit 的。它在测试中发现一处要修的：轮询测试的时钟会丢失在等待之前到来的推进。

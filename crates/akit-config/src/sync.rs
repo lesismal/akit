@@ -27,6 +27,7 @@ use crate::value::Value;
 mod clickhouse;
 mod codec;
 pub mod cron;
+mod doris;
 mod elasticsearch;
 mod file;
 mod http;
@@ -45,6 +46,12 @@ pub use clickhouse::{
     parse_ch_table,
 };
 pub use codec::{Codec, CsvCodec, JsonCodec, JsonForm, LineCodec, RawCodec};
+pub use doris::{
+    DEFAULT_DORIS_ADDRESS, DEFAULT_DORIS_LABEL_PREFIX, DEFAULT_DORIS_MAX_REQUEST_BYTES,
+    DEFAULT_DORIS_PAGE_ROWS, DEFAULT_DORIS_POLL_INTERVAL, DEFAULT_DORIS_TIMEOUT, DorisDeletes,
+    DorisFlavor, DorisFormat, DorisSink, DorisSnapshot, DorisSource, MAX_DORIS_PAGE_ROWS,
+    doris_reserved_property, parse_doris_table, valid_label_prefix,
+};
 pub use elasticsearch::{
     DEFAULT_ES_CHUNK_DOCUMENTS, DEFAULT_ES_DELAY, DEFAULT_ES_KEEP_ALIVE, DEFAULT_ES_MAX_PAGE_BYTES,
     DEFAULT_ES_MAX_REQUEST_BYTES, DEFAULT_ES_PAGE_SIZE, DEFAULT_ES_POLL_INTERVAL,
@@ -318,6 +325,8 @@ pub enum Source {
     Http(HttpSource),
     /// `s3` (I194), with its params; the module is `akit-sync-s3`'s.
     S3(Box<S3Source>),
+    /// `doris` (I209), with its params; the module is `akit-sync-doris`'s.
+    Doris(DorisSource),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -344,6 +353,7 @@ impl Source {
             Source::ClickHouse(_) => "clickhouse",
             Source::Http(_) => "http",
             Source::S3(_) => "s3",
+            Source::Doris(_) => "doris",
             Source::Module(m) => &m.name,
         }
     }
@@ -438,6 +448,8 @@ pub enum SinkModule {
     Http(HttpSink),
     /// `s3` (I194), with its params; the module is `akit-sync-s3`'s.
     S3(Box<S3Sink>),
+    /// `doris` (I209), with its params; the module is `akit-sync-doris`'s.
+    Doris(DorisSink),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -459,6 +471,7 @@ impl SinkModule {
             SinkModule::ClickHouse(_) => "clickhouse",
             SinkModule::Http(_) => "http",
             SinkModule::S3(_) => "s3",
+            SinkModule::Doris(_) => "doris",
             SinkModule::Module(m) => &m.name,
         }
     }
@@ -503,12 +516,11 @@ const GENERATE_FIELDS: &[&str] = &[
 const MEMORY_SINK_FIELDS: &[&str] = &["store", "max_records"];
 /// fit's sources (`sync.sources`) akit does not have yet.
 const FIT_SYNC_SOURCES: &[&str] = &[
-    "doris", "mqtt", "mysql", "nats", "postgres", "pulsar", "rabbitmq", "tidb",
+    "mqtt", "mysql", "nats", "postgres", "pulsar", "rabbitmq", "tidb",
 ];
 /// fit's sinks (`sync.sinks`) akit does not have yet.
 const FIT_SYNC_SINKS: &[&str] = &[
     "dead_letters",
-    "doris",
     "influxdb",
     "loki",
     "milvus",
@@ -831,6 +843,9 @@ fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
     if name == "s3" {
         return Some(Source::S3(Box::new(s3::source(d, p, off, &pp))));
     }
+    if name == "doris" {
+        return Some(Source::Doris(doris::source(d, p, off, &pp)));
+    }
     if name != "generate" {
         return Some(Source::Module(Module {
             name,
@@ -901,6 +916,7 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
         "clickhouse" => Some(SinkModule::ClickHouse(clickhouse::sink(d, p, off, &pp))),
         "http" => Some(SinkModule::Http(http::sink(d, p, off, &pp))),
         "s3" => Some(SinkModule::S3(Box::new(s3::sink(d, p, off, &pp)))),
+        "doris" => Some(SinkModule::Doris(doris::sink(d, p, off, &pp))),
         "memory" => {
             let mut m = Memory::default();
             if let Some(mut o) = params(d, p, &pp) {

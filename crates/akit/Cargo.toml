@@ -66,6 +66,8 @@ akit-sync-clickhouse = { workspace = true }
 akit-sync-http = { workspace = true }
 # The sync role's S3 and compatibles (I194): the source and the sink `s3`.
 akit-sync-s3 = { workspace = true }
+# The sync role's Apache Doris and StarRocks (I209): the source and the sink `doris`.
+akit-sync-doris = { workspace = true }
 akit-tls = { workspace = true }
 
 [dev-dependencies]

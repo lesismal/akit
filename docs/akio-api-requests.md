@@ -149,6 +149,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A329 | RSA encryption with OAEP (SHA-1 and SHA-256, MGF1 of the same hash) of a public key read from SPKI DER or PEM | on akio's main (since `476a6c28`), akio's ADR-203: `rsa::PublicKey::encrypt_oaep(hash, msg, label)` and `max_oaep_len`, `rsa::PublicKey::from_pem` (`PUBLIC KEY` or `RSA PUBLIC KEY`) and `from_spki_der`, `rsa::PrivateKey::decrypt_oaep`; pinned (since `476a6c28`), used by akit-sync-mysql's `caching_sha2_password` and `sha256_password` full authentication without TLS | 15, 21 | I179 |
 | A330 | LZ4 (frame and block formats, xxHash32) and Snappy (raw and xerial's framing) codecs, compression and bounded decompression | on akio's main and pinned (since `0ef477b1`, pinned at `34b664c4`), akio's ADR-204: `akio_lz4::{compress_frame, decompress_frame, compress_block, decompress_block, compress_block_bound, xxh32}` and `akio_snappy::{compress, decompress, decompressed_len, compress_xerial, decompress_any}`, every decoder bounded by its limit before it allocates; Kafka's batches in both (I191) | 7, 21 | I191, I204 |
 | A331 | MD4 (RFC 1320) in akio-crypto, for NTLM's NT hash | on akio's main (since `b59aedfa`), akio's ADR-202; pinned (since `476a6c28`, with A329); used by I206b | 21 | I206b |
+| A332 | `Expect: 100-continue` in the HTTP/1 client: a request with a body and the header sends its head, waits for `100 Continue` (or a final answer, which ends the request without the body) up to a timeout, then sends the body, as Go's `Transport.ExpectContinueTimeout` and fib's client do | requested (2026-11-30); stopgap: the doris sink sends the header with the body at once | 1, 8, 21 | I209 |
 | A314 | A socket's buffer sizes set and read (akio-sys): `SO_SNDBUF` and `SO_RCVBUF`, safely, so that akit's tests of a peer that stops reading pin their own sockets instead of depending on the host's TCP autotuning | on akio's main and pinned (since `a7ef6314`): `akio_sys::set_buffer_sizes` and `akio_sys::buffer_sizes`; the stalled-peer tests pin their sockets to 64 KiB (`crates/akit-listener/tests/support/stall.rs`) | 14, 18 | — |
 
 ## A1 TCP listeners on a running engine
@@ -3683,3 +3684,29 @@ BLAKE2b and SHAKE, no MD4; fit's `sync/mssql/wire/ntlm.go` imports `x/crypto/md4
 
 **How akit would use it.** `akit-sync-mssql`'s NTLMv2 (`wire/ntlm.rs`) hashes the password with
 it and drops its own MD4.
+
+## A332 `Expect: 100-continue` in the HTTP/1 client
+
+**Status.** Requested by akit (2026-11-30) for I209 (Doris and StarRocks's Stream Load). Stopgap:
+`akit-sync-doris` sends `Expect: 100-continue`, which the frontends require, with the body at
+once; the interop tests pass against Doris 2.1.10 and StarRocks 3.4.8 that way.
+
+**Problem.** A Stream Load goes to a frontend, which answers `307` with a backend's address
+without reading the body; the client then sends it again to the backend. With `Expect:
+100-continue` a client sends the head alone, and the body only after `100 Continue`, so a load of
+up to `max_request_bytes` (16 MiB) crosses the network once. akio's client sends the body with the
+head whatever the header says, so every load through a frontend sends its body twice, and the
+frontend must read (or drop) a body it does not want.
+
+**Evidence.** At akio `34b664c4`, `crates/akio-http/src/client.rs` skips interim 1xx answers and
+has no wait for `100 Continue` (no `Expect` handling); fib's client has `ExpectContinueTimeout`
+(`fib/http/client.go`), which fit's doris sink relies on through `sync/internal/fibrest`.
+
+**Suggested API.** `ClientOptions::expect_continue_timeout: Option<Duration>` (or
+`ClientRequest::expect_continue(Duration)`): for a request with a body and `Expect:
+100-continue`, the head is sent, the body held until `100 Continue` comes or the timeout passes
+(then sent, as Go does); a final answer first ends the request with that answer, the body unsent,
+and the connection closed or kept as the body's state allows.
+
+**How akit would use it.** `akit-sync-doris`'s connection sets it (one second, fib's default), and
+a load redirected by a frontend sends its body once, to the backend.

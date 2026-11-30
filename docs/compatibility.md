@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 2401 supported.
+3821 fields in 121 sections, at fit `7daee573`; 2462 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -468,7 +468,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 84 | 119 |
 | [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 38 | 0 |
 | [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 0 | 12 |
-| [`sync.sinks/doris`](#fields-sync-sinks-doris) | 40 | 0 | 40 |
+| [`sync.sinks/doris`](#fields-sync-sinks-doris) | 40 | 40 | 0 |
 | [`sync.sinks/elasticsearch`](#fields-sync-sinks-elasticsearch) | 34 | 34 | 0 |
 | [`sync.sinks/file`](#fields-sync-sinks-file) | 30 | 30 | 0 |
 | [`sync.sinks/http`](#fields-sync-sinks-http) | 42 | 42 | 0 |
@@ -493,7 +493,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/tdengine`](#fields-sync-sinks-tdengine) | 42 | 0 | 42 |
 | [`sync.sinks/wasm`](#fields-sync-sinks-wasm) | 16 | 16 | 0 |
 | [`sync.sources/clickhouse`](#fields-sync-sources-clickhouse) | 22 | 22 | 0 |
-| [`sync.sources/doris`](#fields-sync-sources-doris) | 21 | 0 | 21 |
+| [`sync.sources/doris`](#fields-sync-sources-doris) | 21 | 21 | 0 |
 | [`sync.sources/elasticsearch`](#fields-sync-sources-elasticsearch) | 21 | 21 | 0 |
 | [`sync.sources/file`](#fields-sync-sources-file) | 16 | 16 | 0 |
 | [`sync.sources/generate`](#fields-sync-sources-generate) | 7 | 7 | 0 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 2401 | 1420 |
+| **Total** | 3821 | 2462 | 1359 |
 
 <a id="fields-access"></a>
 
@@ -3075,46 +3075,46 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<doris>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.deletes` | `enum(sign\|ignore)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.flavor` | `enum(doris\|starrocks)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.format` | `enum(json\|csv)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.label_prefix` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.partial_columns` | `boolean` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.properties` | `map<string>` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.table` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.urls` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<doris>.params.username` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.deletes` | `enum(sign\|ignore)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.flavor` | `enum(doris\|starrocks)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.format` | `enum(json\|csv)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.label_prefix` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.partial_columns` | `boolean` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.properties` | `map<string>` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.table` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.urls` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<doris>.params.username` | `string, required` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<doris>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.database` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.deletes` | `enum(sign\|ignore)` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.flavor` | `enum(doris\|starrocks)` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.format` | `enum(json\|csv)` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.key_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.label_prefix` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.partial_columns` | `boolean` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.password_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.properties` | `map<string>` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.server_name` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.table` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.urls` | `array<string>, required` | supported |
+| `sync.pipelines[].dead_letter.sink<doris>.params.username` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink<doris>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.database` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.deletes` | `enum(sign\|ignore)` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.flavor` | `enum(doris\|starrocks)` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.format` | `enum(json\|csv)` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.key_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.label_prefix` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.partial_columns` | `boolean` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.password_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.properties` | `map<string>` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.server_name` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.table` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.urls` | `array<string>, required` | supported |
+| `sync.pipelines[].sinks[].sink<doris>.params.username` | `string, required` | supported |
 
 <a id="fields-sync-sinks-elasticsearch"></a>
 
@@ -4214,27 +4214,27 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].source<doris>` | `module` | not supported yet |
-| `sync.pipelines[].source<doris>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<doris>.params.address` | `string` | not supported yet |
-| `sync.pipelines[].source<doris>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].source<doris>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].source<doris>.params.cursor` | `string` | not supported yet |
-| `sync.pipelines[].source<doris>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].source<doris>.params.deleted_column` | `string` | not supported yet |
-| `sync.pipelines[].source<doris>.params.key` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].source<doris>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].source<doris>.params.namespace` | `string` | not supported yet |
-| `sync.pipelines[].source<doris>.params.page_rows` | `integer` | not supported yet |
-| `sync.pipelines[].source<doris>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].source<doris>.params.poll_interval` | `duration` | not supported yet |
-| `sync.pipelines[].source<doris>.params.query` | `string` | not supported yet |
-| `sync.pipelines[].source<doris>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].source<doris>.params.snapshot` | `enum(initial\|never)` | not supported yet |
-| `sync.pipelines[].source<doris>.params.table` | `string` | not supported yet |
-| `sync.pipelines[].source<doris>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].source<doris>.params.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].source<doris>.params.username` | `string, required` | not supported yet |
+| `sync.pipelines[].source<doris>` | `module` | supported |
+| `sync.pipelines[].source<doris>.params` | `object` | supported |
+| `sync.pipelines[].source<doris>.params.address` | `string` | supported |
+| `sync.pipelines[].source<doris>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].source<doris>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].source<doris>.params.cursor` | `string` | supported |
+| `sync.pipelines[].source<doris>.params.database` | `string` | supported |
+| `sync.pipelines[].source<doris>.params.deleted_column` | `string` | supported |
+| `sync.pipelines[].source<doris>.params.key` | `array<string>, required` | supported |
+| `sync.pipelines[].source<doris>.params.key_file` | `string` | supported |
+| `sync.pipelines[].source<doris>.params.namespace` | `string` | supported |
+| `sync.pipelines[].source<doris>.params.page_rows` | `integer` | supported |
+| `sync.pipelines[].source<doris>.params.password_env` | `string` | supported |
+| `sync.pipelines[].source<doris>.params.poll_interval` | `duration` | supported |
+| `sync.pipelines[].source<doris>.params.query` | `string` | supported |
+| `sync.pipelines[].source<doris>.params.server_name` | `string` | supported |
+| `sync.pipelines[].source<doris>.params.snapshot` | `enum(initial\|never)` | supported |
+| `sync.pipelines[].source<doris>.params.table` | `string` | supported |
+| `sync.pipelines[].source<doris>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].source<doris>.params.tls` | `boolean` | supported |
+| `sync.pipelines[].source<doris>.params.username` | `string, required` | supported |
 
 <a id="fields-sync-sources-elasticsearch"></a>
 

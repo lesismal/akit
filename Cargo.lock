@@ -394,6 +394,7 @@ dependencies = [
  "akit-runtime",
  "akit-sync",
  "akit-sync-clickhouse",
+ "akit-sync-doris",
  "akit-sync-elasticsearch",
  "akit-sync-file",
  "akit-sync-http",
@@ -755,6 +756,20 @@ dependencies = [
  "akit-config",
  "akit-observe",
  "akit-sync",
+]
+
+[[package]]
+name = "akit-sync-doris"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-crypto",
+ "akio-http",
+ "akit-config",
+ "akit-observe",
+ "akit-sync",
+ "akit-sync-mysql",
+ "akit-sync-net",
 ]
 
 [[package]]

@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2401 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2462 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -398,7 +398,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 84 | 119 |
 | [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 38 | 0 |
 | [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 0 | 12 |
-| [`sync.sinks/doris`](#fields-sync-sinks-doris) | 40 | 0 | 40 |
+| [`sync.sinks/doris`](#fields-sync-sinks-doris) | 40 | 40 | 0 |
 | [`sync.sinks/elasticsearch`](#fields-sync-sinks-elasticsearch) | 34 | 34 | 0 |
 | [`sync.sinks/file`](#fields-sync-sinks-file) | 30 | 30 | 0 |
 | [`sync.sinks/http`](#fields-sync-sinks-http) | 42 | 42 | 0 |
@@ -423,7 +423,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/tdengine`](#fields-sync-sinks-tdengine) | 42 | 0 | 42 |
 | [`sync.sinks/wasm`](#fields-sync-sinks-wasm) | 16 | 16 | 0 |
 | [`sync.sources/clickhouse`](#fields-sync-sources-clickhouse) | 22 | 22 | 0 |
-| [`sync.sources/doris`](#fields-sync-sources-doris) | 21 | 0 | 21 |
+| [`sync.sources/doris`](#fields-sync-sources-doris) | 21 | 21 | 0 |
 | [`sync.sources/elasticsearch`](#fields-sync-sources-elasticsearch) | 21 | 21 | 0 |
 | [`sync.sources/file`](#fields-sync-sources-file) | 16 | 16 | 0 |
 | [`sync.sources/generate`](#fields-sync-sources-generate) | 7 | 7 | 0 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 2401 | 1420 |
+| **合计** | 3821 | 2462 | 1359 |
 
 <a id="fields-access"></a>
 
@@ -3005,46 +3005,46 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<doris>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.deletes` | `enum(sign\|ignore)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.flavor` | `enum(doris\|starrocks)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.format` | `enum(json\|csv)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.label_prefix` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.partial_columns` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.properties` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.urls` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<doris>.params.username` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.deletes` | `enum(sign\|ignore)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.flavor` | `enum(doris\|starrocks)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.format` | `enum(json\|csv)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.label_prefix` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.partial_columns` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.properties` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.urls` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<doris>.params.username` | `string, required` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<doris>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.deletes` | `enum(sign\|ignore)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.flavor` | `enum(doris\|starrocks)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.format` | `enum(json\|csv)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.label_prefix` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.partial_columns` | `boolean` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.properties` | `map<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.table` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.urls` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<doris>.params.username` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.deletes` | `enum(sign\|ignore)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.flavor` | `enum(doris\|starrocks)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.format` | `enum(json\|csv)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.label_prefix` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.partial_columns` | `boolean` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.properties` | `map<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.table` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.urls` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<doris>.params.username` | `string, required` | 已支持 |
 
 <a id="fields-sync-sinks-elasticsearch"></a>
 
@@ -4144,27 +4144,27 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].source<doris>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.address` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.cursor` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.deleted_column` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.key` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.namespace` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.page_rows` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.poll_interval` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.query` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.snapshot` | `enum(initial\|never)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<doris>.params.username` | `string, required` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<doris>` | `module` | 已支持 |
+| `sync.pipelines[].source<doris>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<doris>.params.address` | `string` | 已支持 |
+| `sync.pipelines[].source<doris>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].source<doris>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].source<doris>.params.cursor` | `string` | 已支持 |
+| `sync.pipelines[].source<doris>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].source<doris>.params.deleted_column` | `string` | 已支持 |
+| `sync.pipelines[].source<doris>.params.key` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].source<doris>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].source<doris>.params.namespace` | `string` | 已支持 |
+| `sync.pipelines[].source<doris>.params.page_rows` | `integer` | 已支持 |
+| `sync.pipelines[].source<doris>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].source<doris>.params.poll_interval` | `duration` | 已支持 |
+| `sync.pipelines[].source<doris>.params.query` | `string` | 已支持 |
+| `sync.pipelines[].source<doris>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].source<doris>.params.snapshot` | `enum(initial\|never)` | 已支持 |
+| `sync.pipelines[].source<doris>.params.table` | `string` | 已支持 |
+| `sync.pipelines[].source<doris>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].source<doris>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].source<doris>.params.username` | `string, required` | 已支持 |
 
 <a id="fields-sync-sources-elasticsearch"></a>
 

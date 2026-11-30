@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **2401** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 349 objects akit reads, each has its table below.
+akit reads **2462** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 352 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -4149,6 +4149,34 @@ sync {
 | `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<doris>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<doris>.params -->
+<a id="cfg-sync-pipelines-source-doris-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `key` | list of string | required | The columns that identify a row, in order, never null: the records' key, and what rows are ordered by after the cursor, so that rows with the same cursor value are read once each. |
+| `username` | string | required | The user to read as, which needs SELECT on the table, or on what the query reads. |
+| `address` | string | `"127.0.0.1:9030"` | A frontend's MySQL query port, host and port: Doris's and StarRocks's query_port. 127.0.0.1:9030 when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots, for a CA of its own; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs tls and key_file. |
+| `cursor` | string |  | A column whose value grows as rows are written or changed (an update time, a version), never null, polled by: rows past the position's are read every poll_interval. A row written later with a value at or below one already read is not seen. Without it the source reads the rows once by the key and ends. |
+| `database` | string |  | The connection's default database, of a table named without one and of the query's. None when left out. |
+| `deleted_column` | string |  | A column (a boolean or a number) whose true or non-zero value makes the row a delete rather than an insert. None when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `namespace` | string |  | The records' namespace. table when left out, or doris for a query. |
+| `page_rows` | integer, 0 to 1000000 | `10000` | How many rows one query reads. 10000 when left out or 0. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads; none when left out. |
+| `poll_interval` | duration | `"5s"` | How long to wait, once the rows past the cursor are read, before asking again. 5s when left out or 0. |
+| `query` | string |  | A SELECT whose rows are read, as SELECT * FROM shop.orders WHERE region = 'eu': the source reads from it as a subquery, adding its own WHERE, ORDER BY and LIMIT, so it has the key's and the cursor's columns and no ORDER BY or LIMIT of its own. Either table or query. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; address's host when left out. |
+| `snapshot` | string: `initial`, `never` | `"initial"` | Where a pipeline without a checkpoint starts: initial, at the first row, reading what is there; never, after the greatest cursor value now there, reading only what comes after (needs cursor). initial when left out. |
+| `table` | string |  | The table read, as db.table or a table of database. Either table or query. |
+| `timeout` | duration | `"60s"` | How long connecting, and each query, may take. 60s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, required: a server that does not offer it is refused. The server's certificate is checked against the system's roots or ca_file's; the check cannot be turned off. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<http>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<http>.params -->
@@ -4876,6 +4904,33 @@ sync {
 | `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<doris>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<doris>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-doris-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `urls` | list of string | required | The frontends' HTTP addresses (their http_port), as http://fe1:8030, or backends' (http://be1:8040) to load into directly: the one that answered last is used, and the next in turn when one fails to (a connection's error, a timeout, a 502, 503 or 504). A frontend's redirect to a backend is followed, with the credentials, but not from https to http; the backend's address must be one akit reaches. |
+| `username` | string | required | The user to load as, which needs LOAD on the tables (INSERT on StarRocks), sent with basic authentication. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against over https, in place of the system's roots, for a CA of its own. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
+| `database` | string |  | The database of a table named without one. Needed unless every table is named as db.table. |
+| `deletes` | string: `sign`, `ignore` | `"sign"` | How deletes are written: sign, as the row before (or the key, when the source has no row before) with the flavor's delete column set to 1, which a table of the unique or primary key model takes as deleting the key; ignore, not at all, for a table of another model. A run without deletes sends no delete column. sign when left out. |
+| `flavor` | string: `doris`, `starrocks` | `"doris"` | The system loaded into: doris, whose deletes set __DORIS_DELETE_SIGN__ and whose partial updates are partial_columns; starrocks, whose deletes set __op and whose partial updates are partial_update. doris when left out. |
+| `format` | string: `json`, `csv` | `"json"` | How rows are sent: json, a JSON object of each row's columns; csv, comma-separated values, quoted with escapes, null as \N (Doris 2.0 and StarRocks 3.0 or later). Either way the load names its columns, the union of the run's rows', so a row without a column of the union loads it null. json when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `label_prefix` | string | `"fit"` | The start of each load's label, letters, digits, _ and -, before a hash of the table, the run's positions and the lineage of the pipeline's checkpoint, which a reset changes, so that records a reset reads again are loaded again; pipelines loading the same database need prefixes of their own only when their sources' positions could match. fit when left out. **akit:** akit's checkpoints have no lineage yet (fit's I187): the label hashes the database, the table and the run's origins or positions alone, as fit's labels of a checkpoint saved before lineages do, so that a pipeline moved between fit and akit keeps its labels. After a reset, or a table made again within Doris's `label_keep_max_second`, change `label_prefix`, or the records read again are refused as already loaded. |
+| `max_request_bytes` | integer, 0 or more | `16777216` | The most bytes of one load's rows; a batch larger is loaded in several, in order, each with a label of its own, and a row larger fails its record. 16 MiB when left out or 0. |
+| `partial_columns` | boolean |  | Update only the columns a run's rows have, keeping the others as they are, rather than replacing the row: Doris's partial_columns, StarRocks's partial_update. Needs a unique key table with merge on write, or a primary key table. false when left out. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads; none when left out. |
+| `properties` | map of string |  | Stream Load's other headers, sent with every load, as {"max_filter_ratio": "0.1", "strict_mode": "true", "timeout": "600"}; they cannot be the ones the sink sets: label, format, columns, the JSON and CSV ones, partial_columns, partial_update, hidden_columns, merge_type, delete, jsonpaths, Expect. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; each URL's host when left out. |
+| `table` | string | `"{namespace}"` | The table a record goes to: text with {namespace} (or {$namespace}, as record templates write it), the record's namespace; db.table names the database too. The table is not made: it is the user's, of the unique key model (merge on write) on Doris or the primary key model on StarRocks for updates and deletes. {namespace} when left out. |
+| `time_zone` | string |  | The zone times are written in, as DATETIME text: UTC when left out, local, or an IANA name such as Asia/Shanghai. |
+| `timeout` | duration | `"60s"` | How long one load may take, from connecting to the end of its answer. 60s when left out or 0. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<http>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params -->
@@ -5475,6 +5530,33 @@ sync {
 | `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
 | `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
 | `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<doris>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<doris>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-doris-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `urls` | list of string | required | The frontends' HTTP addresses (their http_port), as http://fe1:8030, or backends' (http://be1:8040) to load into directly: the one that answered last is used, and the next in turn when one fails to (a connection's error, a timeout, a 502, 503 or 504). A frontend's redirect to a backend is followed, with the credentials, but not from https to http; the backend's address must be one akit reaches. |
+| `username` | string | required | The user to load as, which needs LOAD on the tables (INSERT on StarRocks), sent with basic authentication. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against over https, in place of the system's roots, for a CA of its own. The check cannot be turned off. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
+| `database` | string |  | The database of a table named without one. Needed unless every table is named as db.table. |
+| `deletes` | string: `sign`, `ignore` | `"sign"` | How deletes are written: sign, as the row before (or the key, when the source has no row before) with the flavor's delete column set to 1, which a table of the unique or primary key model takes as deleting the key; ignore, not at all, for a table of another model. A run without deletes sends no delete column. sign when left out. |
+| `flavor` | string: `doris`, `starrocks` | `"doris"` | The system loaded into: doris, whose deletes set __DORIS_DELETE_SIGN__ and whose partial updates are partial_columns; starrocks, whose deletes set __op and whose partial updates are partial_update. doris when left out. |
+| `format` | string: `json`, `csv` | `"json"` | How rows are sent: json, a JSON object of each row's columns; csv, comma-separated values, quoted with escapes, null as \N (Doris 2.0 and StarRocks 3.0 or later). Either way the load names its columns, the union of the run's rows', so a row without a column of the union loads it null. json when left out. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `label_prefix` | string | `"fit"` | The start of each load's label, letters, digits, _ and -, before a hash of the table, the run's positions and the lineage of the pipeline's checkpoint, which a reset changes, so that records a reset reads again are loaded again; pipelines loading the same database need prefixes of their own only when their sources' positions could match. fit when left out. **akit:** akit's checkpoints have no lineage yet (fit's I187): the label hashes the database, the table and the run's origins or positions alone, as fit's labels of a checkpoint saved before lineages do, so that a pipeline moved between fit and akit keeps its labels. After a reset, or a table made again within Doris's `label_keep_max_second`, change `label_prefix`, or the records read again are refused as already loaded. |
+| `max_request_bytes` | integer, 0 or more | `16777216` | The most bytes of one load's rows; a batch larger is loaded in several, in order, each with a label of its own, and a row larger fails its record. 16 MiB when left out or 0. |
+| `partial_columns` | boolean |  | Update only the columns a run's rows have, keeping the others as they are, rather than replacing the row: Doris's partial_columns, StarRocks's partial_update. Needs a unique key table with merge on write, or a primary key table. false when left out. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads; none when left out. |
+| `properties` | map of string |  | Stream Load's other headers, sent with every load, as {"max_filter_ratio": "0.1", "strict_mode": "true", "timeout": "600"}; they cannot be the ones the sink sets: label, format, columns, the JSON and CSV ones, partial_columns, partial_update, hidden_columns, merge_type, delete, jsonpaths, Expect. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; each URL's host when left out. |
+| `table` | string | `"{namespace}"` | The table a record goes to: text with {namespace} (or {$namespace}, as record templates write it), the record's namespace; db.table names the database too. The table is not made: it is the user's, of the unique key model (merge on write) on Doris or the primary key model on StarRocks for updates and deletes. {namespace} when left out. |
+| `time_zone` | string |  | The zone times are written in, as DATETIME text: UTC when left out, local, or an IANA name such as Asia/Shanghai. |
+| `timeout` | duration | `"60s"` | How long one load may take, from connecting to the end of its answer. 60s when left out or 0. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<http>.params`

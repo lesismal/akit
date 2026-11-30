@@ -148,6 +148,7 @@
 | A329 | 用 OAEP（SHA-1 和 SHA-256，MGF1 用同一散列）以从 SPKI DER 或 PEM 读出的公钥做 RSA 加密 | 已在 akio 的 main（自 `476a6c28` 起），akio 的 ADR-203：`rsa::PublicKey::encrypt_oaep(hash, msg, label)` 和 `max_oaep_len`、`rsa::PublicKey::from_pem`（`PUBLIC KEY` 或 `RSA PUBLIC KEY`）和 `from_spki_der`、`rsa::PrivateKey::decrypt_oaep`；已固定（自 `476a6c28` 起），由 akit-sync-mysql 的 `caching_sha2_password` 和 `sha256_password` 在无 TLS 时的完整认证使用 | 15, 21 | I179 |
 | A330 | LZ4（帧格式和块格式、xxHash32）与 Snappy（原始格式和 xerial 的分帧）编解码：压缩，以及有界的解压 | 已在 akio 的 main 上并已固定（自 `0ef477b1` 起，固定在 `34b664c4`），akio 的 ADR-204：`akio_lz4::{compress_frame, decompress_frame, compress_block, decompress_block, compress_block_bound, xxh32}` 和 `akio_snappy::{compress, decompress, decompressed_len, compress_xerial, decompress_any}`，每个解码器在分配前按上限检查；Kafka 批次两者皆用（I191） | 7, 21 | I191, I204 |
 | A331 | akio-crypto 中的 MD4（RFC 1320），用于 NTLM 的 NT 散列 | 已在 akio 的 main（自 `b59aedfa` 起），akio 的 ADR-202；已固定（自 `476a6c28` 起，与 A329 一起）；由 I206b 使用 | 21 | I206b |
+| A332 | HTTP/1 客户端支持 `Expect: 100-continue`：带请求体和该请求头的请求先发请求头，在超时之内等待 `100 Continue`（或最终应答，此时请求结束、不发请求体），再发请求体，如同 Go 的 `Transport.ExpectContinueTimeout` 和 fib 的客户端 | 已提出（2026-11-30）；临时方案：doris 目标随该请求头立即发送请求体 | 1、8、21 | I209 |
 | A314 | 设置和读取套接字的缓冲区大小（akio-sys）：安全地设置 `SO_SNDBUF` 和 `SO_RCVBUF`，让 akit 中对端停止读取的测试固定自己的套接字，而不依赖主机的 TCP 自动调整 | 已在 akio 主线并已固定（自 `a7ef6314` 起）：`akio_sys::set_buffer_sizes` 和 `akio_sys::buffer_sizes`；对端停滞的测试把自己的套接字固定为 64 KiB（`crates/akit-listener/tests/support/stall.rs`） | 14, 18 | — |
 
 ## A1 运行中引擎上的 TCP 监听器
@@ -2949,3 +2950,26 @@ akio 的 main，akio 的 ADR-202：`akio_crypto::hash::Md4`，形状与 `Md5` �
 **建议的 API。** `akio_crypto::hash::Md4`，带 `new`、`update`、`finalize`、`digest` 和 `Hash` trait，与 `Md5` 相同。
 
 **akit 将如何使用。** `akit-sync-mssql` 的 NTLMv2（`wire/ntlm.rs`）用它对密码求散列，并去掉自带的 MD4。
+
+## A332 HTTP/1 客户端中的 `Expect: 100-continue`
+
+**状态。** 由 akit 为 I209（Doris 和 StarRocks 的 Stream Load）提出（2026-11-30）。临时方案：`akit-sync-doris`
+发送 FE 要求的 `Expect: 100-continue`，并立即发送请求体；按这种方式，互通测试对 Doris 2.1.10 和 StarRocks 3.4.8
+通过。
+
+**问题。** Stream Load 先发到 FE，FE 不读请求体就以 `307` 应答一个 BE 的地址；客户端再把请求发给 BE。带
+`Expect: 100-continue` 时，客户端只先发请求头，收到 `100 Continue` 之后才发请求体，于是一次最多
+`max_request_bytes`（16 MiB）的导入只在网络上传一次。akio 的客户端无论该请求头如何都随请求头发送请求体，因此每次
+经 FE 的导入都把请求体发送两次，FE 也必须读取（或丢弃）它不需要的请求体。
+
+**证据。** 在 akio `34b664c4`，`crates/akio-http/src/client.rs` 跳过 1xx 中间应答，没有等待 `100 Continue` 的逻辑
+（不处理 `Expect`）；fib 的客户端有 `ExpectContinueTimeout`（`fib/http/client.go`），fit 的 doris 目标经
+`sync/internal/fibrest` 依赖它。
+
+**建议的 API。** `ClientOptions::expect_continue_timeout: Option<Duration>`（或
+`ClientRequest::expect_continue(Duration)`）：对带请求体和 `Expect: 100-continue` 的请求，先发请求头，保留请求体直到
+收到 `100 Continue` 或超时（超时后发送，同 Go）；先收到最终应答时，以该应答结束请求，不发请求体，并按请求体的状态
+关闭或保留连接。
+
+**akit 将如何使用。** `akit-sync-doris` 的连接设置它（一秒，fib 的默认值），被 FE 重定向的导入只把请求体发送一次，
+发给 BE。

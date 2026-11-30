@@ -28,6 +28,67 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: I209, Sync: Doris and StarRocks
+
+- fit's I218 in a new crate, `akit-sync-doris` (`conn.rs`, `sink.rs`, `source.rs`, `values.rs`),
+  by I173's recipe: `register` adds the sink and the source `doris` (one line in
+  `akit::sync_registry`); their params read by akit-config (`sync/doris.rs`: `Source::Doris`,
+  `SinkModule::Doris`), no longer refused as not supported yet. One module for both systems,
+  `flavor` naming the delete column (`__DORIS_DELETE_SIGN__`, `__op`) and the partial update's
+  header (`partial_columns`, `partial_update`).
+- The sink: Stream Load (`PUT /api/{db}/{table}/_stream_load`) through akio's asynchronous client,
+  I177's pattern copied (the role's engine or one of the sink's own, the writer's thread waiting
+  with `timeout`, its `Ctx` cancelling the request, answers up to 16 MiB), with what fit's
+  `fibrest` adds: `urls` in turn on failures, `properties` as headers, retries of 408, 429, 5xx
+  and failures to answer (five tries, fit's backoff, `Retry-After`), and a frontend's redirect
+  followed with the credentials and the body (never https to http), by the connection, since
+  akio's client drops `Authorization` across origins. JSON (Doris a row a line, StarRocks an
+  array) or CSV bodies, fit's bytes (times as `DATETIME` in `time_zone`, floats as Go's `'g'`);
+  `columns` the union of the run's rows', the delete column only in a run with a delete; runs
+  bounded by `max_request_bytes`. Labels byte for byte fit's (checked against fit's `Label` by a
+  Go program: positions, and origins); Stream Load's answers read as fit reads them (`Label
+  Already Exists` of a finished load counted as loaded, of a running one sent again; `Publish
+  Timeout` loaded); a load refused for its rows split in halves until the record is found, which
+  fails for good, those before it loaded. `test` asks `/api/health`.
+- The source: over MySQL's protocol through akit-sync-mysql's `wire::Conn` (its public API, not
+  changed), dialled by akit-sync-net's `Net`; keyset pages with the tuple spelled out, polling by
+  the cursor, `snapshot: "never"`, `deleted_column`; values typed as fit's `syncmysql.WireValue`
+  types them (`wire_value`, here, since akit-sync-mysql has no source yet to hold it); the
+  checkpoint fit's bytes, its literals checked when read back.
+- Tests: fit's `sink_test.go`, `source_test.go` and `mini_test.go` ported (20 tests): the sink
+  against a stand-in frontend on port 0 that redirects each load to a stand-in backend keeping
+  labels, the source against a fake connection whose table answers the queries (rows added, or
+  the run stopped, when a page finds none: conditions, not fit's sleeps), the client against a
+  small MySQL server; retries, refused redirects, Go's `PathEscape` and `url.Parse`, the values,
+  and a pipeline through the registry. fit's interop tests (`test/sync/olap_test.go`) ported,
+  `#[ignore]`d (`AKIT_SYNC_DORIS_URL`/`_ADDR`, `AKIT_SYNC_STARROCKS_URL`/`_ADDR`).
+- Interop on the benchmark host against Doris 2.1.10 (`apache/doris:fe-2.1.10` and `be-2.1.10`
+  sharing a network namespace) and StarRocks 3.4.8 (`starrocks/allin1-ubuntu:3.4.8`), started as
+  fit's `olap.sh` starts them but with no port published: the test binary ran in each server's
+  network namespace (`nsenter`), so both systems' loads went to the frontend (`:8030`) and
+  followed its redirect to the backend (`127.0.0.1:8040`), StarRocks's included (fit's run loads
+  StarRocks through its backend). All six tests passed on both systems, on epoll and on io_uring
+  (`AKIO_TEST_BACKEND` and `AKIO_DEFAULT_BACKEND` `uring`): a batch loaded twice kept once, the
+  changes replayed from the middle and the start converging in JSON and CSV, partial updates, a
+  bad row failing alone, the source paging, resuming and polling a delete, and generate's 3,000
+  records of every type through a pipeline killed one to five times (JSON and CSV). Interop
+  found one bug, fixed: a Doris frontend's `Location` carries the user (`http://root:@...`),
+  which the redirect now drops for the request's own `Authorization`, as Go's client does; the
+  stand-in frontend now sends such a `Location`. The containers, the images and the build were
+  removed afterwards.
+- The compatibility gate: the sink's and the source's fields supported (61 paths with the dead
+  letter's); their tables in the config reference, with a note on `label_prefix` (no lineage),
+  the inventory, the v1 additions and the gate's report (fit's `sync-mysql-to-doris` example now
+  refused only for its `mysql` source) follow.
+- Where it differs from fit: no lineage in the labels (akit's checkpoints have none yet, fit's
+  I187), so fit's `TestLabelsAfterReset` is not ported and after a reset `label_prefix` must
+  change; the body goes with `Expect: 100-continue` at once, since akio's client does not wait for
+  `100 Continue` (A332), so a frontend that redirects is sent the body too; the sink's `Test` is
+  its `test` (no `Tester` until I195b); the wire values' converter lives in this crate. No new
+  dependency. Decision rows 209-214.
+- Left for a benchmark task (rule 30): the `doris` sink's rows a second into Doris and StarRocks
+  and the source's, against fit's, in the Sync row of the dev plan's benchmark table.
+
 ### 2026-11-30: I194, Sync: S3 and compatibles as a source and a sink
 
 - Interop on gpu51 (Docker, the images fit's `test/sync/run.sh` pins:
