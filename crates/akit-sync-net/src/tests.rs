@@ -706,3 +706,43 @@ fn wait_and_wake() {
     drop(st);
     w.wake();
 }
+
+/// A reader that takes what has arrived after each `wait`, never waiting in `read`, gets all of
+/// a burst larger than `hold_at`: `wait` lets the reads the full inbox held go on once it is
+/// empty (I185's interop: a PostgreSQL source's pump stalled, its server's large transaction
+/// held, until its silence check broke the connection).
+#[test]
+fn wait_resumes_held_reads() {
+    const N: usize = 4 << 20;
+    let net = Net::own().unwrap();
+    let addr = server(|mut s| {
+        let chunk = vec![b'x'; 64 << 10];
+        let mut sent = 0;
+        while sent < N {
+            if s.write_all(&chunk).is_err() {
+                return;
+            }
+            sent += chunk.len();
+        }
+        let mut bye = [0u8; 1];
+        let _ = s.read(&mut bye);
+    });
+    let limits = Limits {
+        hold_at: 16 << 10,
+        max_inbox: 1 << 20,
+        ..Limits::default()
+    };
+    let st = dial(&net, addr, limits);
+    let ctx = Ctx::new();
+    let mut got = 0;
+    while got < N {
+        assert!(
+            st.wait(&ctx, soon(10)),
+            "{got} of {N} bytes, then nothing: the held reads stayed held"
+        );
+        got += st
+            .read(&ctx, soon(10), |d| Ok(Some((d.len(), d.len()))))
+            .unwrap();
+    }
+    assert_eq!(got, N);
+}

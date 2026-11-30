@@ -695,6 +695,13 @@ impl Stream {
                 ib.woken = false;
                 return false;
             }
+            // The inbox is empty: reads held when it was full go on, or nothing would come.
+            if ib.held {
+                ib.held = false;
+                if let Some(c) = &ib.conn {
+                    c.hold_reads(false);
+                }
+            }
             let left = until.saturating_duration_since(Instant::now());
             if left.is_zero() {
                 return false;

@@ -146,6 +146,8 @@ struct FakeState {
     statuses: VecDeque<StandbyStatus>,
     woken: bool,
     closed: usize,
+    /// A status asking for a reply gets a keepalive, as a server's does.
+    replies: bool,
 }
 
 struct Fake {
@@ -172,6 +174,7 @@ impl Fake {
                 statuses: VecDeque::new(),
                 woken: false,
                 closed: 0,
+                replies: false,
             }),
             cv: Condvar::new(),
         })
@@ -339,6 +342,9 @@ impl ReplConn for FakeConn {
         let mut s = self.f.st();
         if s.statuses.len() < 10_000 {
             s.statuses.push_back(st);
+        }
+        if s.replies && st.reply_requested {
+            s.msgs.push_back(Msg::Keepalive(Lsn(1 << 20), false));
         }
         drop(s);
         self.f.cv.notify_all();
@@ -2082,4 +2088,89 @@ fn save_start() {
     let run = start(&s, None, true);
     run.result().unwrap();
     assert!(run.starts.lock().unwrap().is_empty());
+}
+
+/// A large transaction, spooled and plain, read by a slow sink: the pump waits for room in its
+/// queue, not for the server, and its silence check (a server silent for status_interval plus
+/// the connection's timeout, though asked for a reply) does not fire while it does (I185's
+/// interop, where it fired: the cause was akit-sync-net's held reads, which
+/// `wait_resumes_held_reads` covers).
+#[test]
+fn slow_sink_is_not_silence() {
+    let f = Catalog::new().fake();
+    let dir = TempDir::new();
+    let s0 = PgSource {
+        timeout: Duration::from_millis(50),
+        ..PgSource::with_dial(
+            &conf(&params(&[
+                ("status_interval", r#""5ms""#),
+                ("spool_dir", &format!("{:?}", dir.s())),
+            ]))
+            .unwrap(),
+            f.dialer(),
+        )
+        .unwrap()
+    };
+    f.st().replies = true;
+    const N: usize = 6000;
+    f.data(&rel(1, "t", b'd', &["id"]).0);
+    // Streamed: kept in a spool, read back at its commit.
+    f.data(&msg(b'S').u32(20).u8(1).0);
+    for i in 0..N {
+        let id = i.to_string();
+        f.data(
+            &msg(b'I')
+                .xid(20)
+                .u32(1)
+                .u8(b'N')
+                .tuple(&[Some(&id), Some("s"), None])
+                .0,
+        );
+    }
+    f.data(&msg(b'E').0);
+    f.data(&msg(b'c').u32(20).u8(0).u64(0x200).u64(0x210).u64(TS).0);
+    // Plain.
+    f.data(&begin(0x300, 21).0);
+    for i in 0..N {
+        f.data(&ins(1, &[Some(&(N + i).to_string()), Some("p"), None]).0);
+    }
+    f.data(&commit(0x310).0);
+    let n = Arc::new(AtomicU64::new(0));
+    let n2 = Arc::clone(&n);
+    let s0 = Arc::new(s0);
+    let s2 = Arc::clone(&s0);
+    let ctx = Ctx::new();
+    let c2 = ctx.clone();
+    let h = std::thread::spawn(move || {
+        let emit = move |_: Record| {
+            // A sink of 25,000 records a second: the whole a good deal slower than the timeout.
+            std::thread::sleep(Duration::from_micros(40));
+            n2.fetch_add(1, Ordering::Relaxed);
+            Ok(())
+        };
+        s2.run(&c2, &Run::new(None, false, "p", &emit))
+    });
+    let until = Instant::now() + T;
+    while n.load(Ordering::Relaxed) < 2 * N as u64 {
+        assert!(
+            !h.is_finished(),
+            "the run ended after {} records",
+            n.load(Ordering::Relaxed)
+        );
+        assert!(
+            Instant::now() < until,
+            "{} records",
+            n.load(Ordering::Relaxed)
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    // A quiet server that answers: still running a while after.
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(
+        !h.is_finished(),
+        "a quiet server that answers taken for gone"
+    );
+    ctx.cancel();
+    let e = h.join().unwrap().unwrap_err();
+    assert!(e.contains("stopping"), "{e}");
 }
