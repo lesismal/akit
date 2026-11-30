@@ -3519,6 +3519,8 @@ fit's do. fit's decisions pending review in each section bind as they stand.
   load ends equal by checksum, across replays and a kill, and against TiDB.
 - **Touches**: `akit-sync-mysql`, `akit-config`, `tests/compat`, `docs/reference`.
 - **fit**: `sync/mysql/sink.go`, `sync/tidb`; I176.
+- **Status**: done (2026-11-30); see the progress log. fit's `sync/tidb` is a TiDB source, which
+  comes with TiCDC in I192; `checkpoint: sink` restarts from the file until I198.
 
 ### I184 Sync VI g: a PostgreSQL client
 

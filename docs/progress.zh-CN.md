@@ -27,6 +27,25 @@
 
 ## 日志
 
+### 2026-11-30：I183，MySQL 和 TiDB 作为目标
+
+- 同 fit 的 I176：目标 `mysql`（`akit_sync_mysql::sink`，参数在 akit-config 的 `sync/mysql.rs`：连接参数（带
+  `database` 的 `MysqlConn`）、`table`（`{namespace}`）、`transactions`（`source` 或 `batch`）、`ddl`（`report` 或
+  `stop`）、`checkpoint`（`file` 或 `sink`）、`checkpoint_table`、`max_transaction_bytes`；拒绝 `tls_rsa`）。插入和
+  更新作为 `max_allowed_packet` 之内的多行 `INSERT ... ON DUPLICATE KEY UPDATE` 字面量，按键删除（`IN`，每条语句
+  1,000 个键或占位符上限），改变键的更新先删除旧行；按表批量，源事务作为一个事务写入（跨批次保持打开，在中断后于
+  新连接上重写）或合并批次；fit 的重试（SQLSTATE 类 22、23、42 及若干错误使记录永久失败，逐行找出；死锁、锁等待、
+  TiDB 的冲突和中断的连接整批重试）；会话为 UTC 并带 `NO_AUTO_VALUE_ON_ZERO`。按版本识别的 TiDB 设置
+  `allow_auto_random_explicit_insert` 并使用其 16 MiB 事务；MySQL 和 MariaDB 默认 256 MiB（决定 265）。作业的并行
+  写入，每个写入者各有连接（决定 263）；`checkpoint: sink` 写入其表，待 I198 提供钩子后在重启时读取（决定 264）。
+- 快照的互通测试（I182）现在经此目标复制，并在服务端比较表；`memory` 目标的临时方案（决定 257）已移除。
+- 测试：移植 fit 的 `sink_test.go` 和 `cover_test.go` 中目标的部分，针对内存模拟数据库（22 个测试，含默认上限、新运行
+  的重连、表的创建）；`tests/interop_sink.rs`（fit 的 `TestMySQLSinkAcrossKills`：两种 `transactions` 模式下 300 个键
+  上的 1,500 个事务、八次杀死、从头重放，表按 fit 的 CRC32 校验和相等），在基准主机上针对 MySQL 5.7、8.0、8.4，
+  MariaDB 10.11、11，以及 TiDB 8.5.3（`pingcap/tidb:v8.5.3`，现由 `tests/sync/mysql.sh` 启动）。
+- 供基准任务（规则 30）：写入 MySQL 8.4 和 TiDB 每秒的行数，批量 100 和 1,000 的插入以及两种 `transactions` 模式下
+  的混合负载；`max_parallel` 为 1、4 和 8 的作业；预处理与字面量的删除对比；接近 256 MiB 上限时的内存和提交。
+
 ### 2026-11-30：I186，PostgreSQL 快照
 
 - 同 fit 的 I179，在 `akit_sync_postgres::source::snapshot` 中：`snapshot` 为 `initial`（默认）或 `never`（决定

@@ -2876,6 +2876,8 @@ TLS 是基于流的 akio `BlockingTls`（A328，akio 的 ADR-201，自 `1174dbf2
   按校验和相等，对 TiDB 亦然。
 - **涉及**：`akit-sync-mysql`、`akit-config`、`tests/compat`、`docs/reference`。
 - **fit**：`sync/mysql/sink.go`、`sync/tidb`；I176。
+- **状态**：done（2026-11-30）；见进度日志。fit 的 `sync/tidb` 是 TiDB 源，随 I192 的 TiCDC 提供；在 I198 之前
+  `checkpoint: sink` 从文件重启。
 
 ### I184 同步 VI g：PostgreSQL 客户端
 

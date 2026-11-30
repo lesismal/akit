@@ -28,6 +28,34 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: I183, MySQL and TiDB as a sink
+
+- As fit's I176: the sink `mysql` (`akit_sync_mysql::sink`, params in akit-config's
+  `sync/mysql.rs`: the connection's (`MysqlConn` with `database`), `table` (`{namespace}`),
+  `transactions` (`source` or `batch`), `ddl` (`report` or `stop`), `checkpoint` (`file` or
+  `sink`), `checkpoint_table`, `max_transaction_bytes`; `tls_rsa` refused). Inserts and updates as
+  multi-row `INSERT ... ON DUPLICATE KEY UPDATE` of literals within `max_allowed_packet`, deletes by
+  key (`IN`, 1,000 keys or the placeholders a statement), an update that changed its key deleting
+  the old row first; batches by table, a source transaction written as one (held open across
+  batches and written again on a new connection after a cut) or batches grouped; fit's retries
+  (SQLSTATE classes 22, 23 and 42 and a few errors fail the record for good, found by a row at a
+  time; deadlocks, lock waits, TiDB's conflicts and cut connections retry the batch whole); the
+  session in UTC with `NO_AUTO_VALUE_ON_ZERO`. TiDB, told by its version, gets
+  `allow_auto_random_explicit_insert` and its 16 MiB transactions; MySQL and MariaDB 256 MiB by
+  default (decision 265). Parallel writes for jobs, each writer its own connection (decision 263);
+  `checkpoint: sink` writes its table, read on restart once I198 brings the hook (decision 264).
+- The snapshot's interop (I182) now copies through this sink and compares the tables on the
+  server; the memory sink's stopgap (decision 257) is gone.
+- Tests: fit's `sink_test.go` and the sink's parts of `cover_test.go` ported against an in-memory
+  fake database (22 tests, with the default bound, a reconnect for a new run, provisioning);
+  `tests/interop_sink.rs` (fit's `TestMySQLSinkAcrossKills`: 1,500 transactions over 300 keys in
+  both `transactions` modes, eight kills, a replay from nothing, the tables equal by fit's CRC32
+  checksum) against MySQL 5.7, 8.0 and 8.4, MariaDB 10.11 and 11, and TiDB 8.5.3
+  (`pingcap/tidb:v8.5.3`, which `tests/sync/mysql.sh` now starts) on the benchmark host.
+- For a benchmark task (rule 30): rows a second into MySQL 8.4 and TiDB, inserts at batches of 100
+  and 1,000 and a mixed load in both `transactions` modes; jobs at `max_parallel` 1, 4 and 8;
+  deletes prepared against literals; memory and commits near the 256 MiB bound.
+
 ### 2026-11-30: I186, the PostgreSQL snapshot
 
 - As fit's I179, in `akit_sync_postgres::source::snapshot`: `snapshot` `initial` (the default) or
