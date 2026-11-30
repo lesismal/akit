@@ -335,7 +335,7 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | I193 | Sync: Redis as a source and a sink (fit's I186) | I170, I174 | done |
 | I195, I195b | Sync: the Admin API and `akit sync`; connection tests (fit's I188, I188b) | I170, I174 | done |
 | I196 | Sync: metrics, logs and dead letters (fit's I189) | I195 | todo |
-| I197 | Sync: the console's Sync pages (fit's I190) | I195, I196 | todo |
+| I197 | Sync: the console's Sync pages (fit's I190) | I195, I196 | done |
 | I198 | Sync: exactly once into transactional sinks (fit's I191) | I183, I187, I208 | done |
 | I199 | Sync: the interoperability and recovery matrix (fit's I192) | the connectors | todo |
 | I200 | Sync: the benchmarks' harness, the runs the maintainer's (fit's I193) | I199 | todo |
@@ -3724,6 +3724,23 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
 - **fit**: `sync/control.go`, `admin/sync.go`, `cli/syncadmin.go`, the connectors' `Test`; I188,
   I188b.
 - **Status**: done (2026-12-01); see the progress log.
+
+### I197 Sync IX c: the console's Sync pages
+
+- **Do**: fit's I190: the console's **Sync** menu (pipelines with state, lag and throughput
+  sparklines; a pipeline's overview, editor from the schema, Test connection, Dry run, checkpoint
+  and dead letters, each change that skips or replays records behind a confirmation), on I195's
+  Admin API; the assistant's four read tools `sync_pipelines`, `sync_test`, `sync_dry_run` and
+  `sync_dead_letters`, records' values shown as kinds unless `admin.assistant.data.send_records`;
+  the skill `sync-pipeline`.
+- **Done when**: fit's `sync_test.go` (the assistant's) and `TestSyncWords` (the pages') pass
+  ported; the pages call the endpoints I195 serves.
+- **Touches**: `akit-assistant` (`sync.rs`), `akit-admin` (`tests/sync_pages.rs`),
+  `docs/guides/console.md`.
+- **fit**: `app/workbench/web/sync`, `assistant/tools_sync.go`, `assistant/skills/sync-pipeline.md`;
+  I190.
+- **Status**: done (2026-12-01); see the progress log. The pages and the skill came with the
+  console (I91, renamed by decision 037); their dead letters answer once I196 lands.
 
 ### I202 Sync XVII: RabbitMQ as a source and a sink
 

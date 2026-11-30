@@ -323,7 +323,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | I193 | 数据同步：Redis 作为源和目标（fit 的 I186） | I170、I174 | done |
 | I195、I195b | 数据同步：Admin API 和 `akit sync`；连接测试（fit 的 I188、I188b） | I170、I174 | done |
 | I196 | 数据同步：指标、日志和死信（fit 的 I189） | I195 | todo |
-| I197 | 数据同步：控制台的 Sync 页面（fit 的 I190） | I195、I196 | todo |
+| I197 | 数据同步：控制台的 Sync 页面（fit 的 I190） | I195、I196 | done |
 | I198 | 数据同步：写入事务型目标的恰好一次（fit 的 I191） | I183、I187、I208 | done |
 | I199 | 数据同步：互操作和恢复矩阵（fit 的 I192） | 各连接器 | todo |
 | I200 | 数据同步：基准的测试框架，运行由维护者进行（fit 的 I193） | I199 | todo |
@@ -3043,6 +3043,17 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
   `akit-admin`（`/node` 的能力 `sync`）、`akit`（`sync_admin.rs`）、`docs/guides/admin-api.md`。
 - **fit**：`sync/control.go`、`admin/sync.go`、`cli/syncadmin.go`、各连接器的 `Test`；I188、I188b。
 - **状态**：已完成（2026-12-01）；见进展日志。
+
+### I197 同步 IX c：控制台的同步页面
+
+- **做什么**：fit 的 I190：控制台的**同步**菜单（带状态、延迟和吞吐迷你图的流水线列表；一条流水线的概览、由 schema 生成的编辑器、
+  测试连接、试运行、检查点和死信，每个会跳过或重放记录的变更都需确认），基于 I195 的 Admin API；助手的四个只读工具
+  `sync_pipelines`、`sync_test`、`sync_dry_run` 和 `sync_dead_letters`，除非设置 `admin.assistant.data.send_records`，记录的值
+  只显示其类型；技能 `sync-pipeline`。
+- **完成标准**：移植后的 fit `sync_test.go`（助手的）和 `TestSyncWords`（页面的）通过；页面调用 I195 提供的端点。
+- **涉及**：`akit-assistant`（`sync.rs`）、`akit-admin`（`tests/sync_pages.rs`）、`docs/guides/console.md`。
+- **fit**：`app/workbench/web/sync`、`assistant/tools_sync.go`、`assistant/skills/sync-pipeline.md`；I190。
+- **状态**：已完成（2026-12-01）；见进展日志。页面和技能随控制台到来（I91，按决定 037 改名）；其死信在 I196 合入后可用。
 
 ### I202 同步 XVII：RabbitMQ 作为源和目标
 

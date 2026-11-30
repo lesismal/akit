@@ -111,14 +111,42 @@ writing there, the format and zone, the rotation and retention, the files on dis
 and ages; **Rotate now** and **Clean up now** (with a preview), each in the `admin` logger; and the
 forms of `log` and `access_log`, whose zone, rotation and retention apply without a restart.
 
+The **Sync** menu (I197, fit's I190) holds the sync role's pipelines: **Pipelines**, each one's
+state, throughput and lag as sparklines of the page's polls, records read and acknowledged, errors
+and the last one, its queue and the dead letters it keeps (and the draft's pipelines that do not run
+yet), and **New pipeline**; a pipeline's **Overview** with Pause, Resume, New snapshot, Test
+connection and Dry run, its counts, sinks and job; **Edit** (its form made from the schema, in the
+shared draft, whose Test connection and Dry run check the draft before Save and apply);
+**Checkpoint** (set or reset) and **Dead letters** (replayed or dropped); and **Sync config** for the
+whole `sync` member. Each change that skips, replays or loses records asks first. The pages call
+the Admin API's `/sync/...` ([the Admin API](admin-api.md#sync)); its dead letters come with I196.
+
+The assistant reads them with four read tools, which change no pipeline: pausing, resuming, a
+snapshot, the checkpoint and dead letters stay the person's, on the pages.
+
+| Tool | Level | What it does |
+| --- | --- | --- |
+| `sync_pipelines` | `read` | every pipeline's state, last error, counts, throughput, lag and dead letters kept; or one pipeline's whole status with its config as it runs, secrets redacted |
+| `sync_test` | `read` | a running pipeline's source and sink connections tested, writing no record |
+| `sync_dry_run` | `read` | a running pipeline's first records (5, at most 20) through its transforms, from its checkpoint or its start, writing nothing |
+| `sync_dead_letters` | `read` | a pipeline's dead letters (20, at most 100, after an ID): error, where it failed, attempts and record |
+
+The records of a dry run and of dead letters are the person's data: each value of their key and rows
+reaches the model as its kind only (`(string)`, `(int)`, a map's fields by name) unless
+`admin.assistant.data.send_records` is set (the Settings page's **Send the records of sync dry runs
+and dead letters as they are**); namespaces, operations, positions and errors always go. On a
+manager, `sync_pipelines` and `sync_dead_letters` take `member`. The skill `sync-pipeline` builds a
+pipeline and finds why one stalls, lags, stops or keeps dead letters; a pipeline's last error and
+its dead letters have Ask AI buttons that run it.
+
 What akit does not run yet shows as fit has it, and akit answers it as it answers the config:
 
 - The pages of fit's features that akit refuses in a config (streaming, media auth, WebRTC, the
-  tunnel and LLM roles, the media library, BitTorrent, sync) are in the menu; their forms edit the
+  tunnel and LLM roles, the media library, BitTorrent) are in the menu; their forms edit the
   draft, and a save that sets one is refused as "not supported yet".
 - Endpoints akit does not have answer 404, and the page that calls them says so: the consistency
   check (`/config/check`), **This node** (`/node`), the cluster manager's marks
-  (`/node/managed`), and the media, BitTorrent and sync pages' own.
+  (`/node/managed`), and the media and BitTorrent pages' own.
 - The `store` format of the transfer page exports a `fitstore` file sealed with the password given
   there, or with the running store's key, and imports one opened with its password or the store's
   (fit's and akit's alike); without a store a password must be given. One file's key is derived at

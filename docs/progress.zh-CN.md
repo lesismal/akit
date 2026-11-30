@@ -18,11 +18,24 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
-| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）、I176（Elasticsearch 和 OpenSearch 作为源）和 I177（ClickHouse 作为目标和源，`akit-sync-clickhouse`）已完成；连接器按 fit 的顺序随后到来；I179–I187（MySQL、MariaDB 和 PostgreSQL，`akit-sync-mysql` 和 `akit-sync-postgres`）、I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`）、I192b（其变更事件编解码器和 TiDB，`akit-sync-tidb`）、I203（NATS，`akit-sync-nats`）、I193（Redis，`akit-sync-redis`）、I188-I190b（MongoDB，`akit-sync-mongo`）、I202（RabbitMQ，`akit-sync-rabbitmq`）和 I206-I208 以及 I206b（SQL Server，`akit-sync-mssql`，含其 Windows 与 Entra ID 登录）已完成，I198（写入 MySQL、PostgreSQL 和 SQL Server 目标的恰好一次，`checkpoint: sink`）已完成；I195 和 I195b（Admin API 的 `/sync/...`、`akit sync`、各连接器的连接测试）已完成 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）、I176（Elasticsearch 和 OpenSearch 作为源）和 I177（ClickHouse 作为目标和源，`akit-sync-clickhouse`）已完成；连接器按 fit 的顺序随后到来；I179–I187（MySQL、MariaDB 和 PostgreSQL，`akit-sync-mysql` 和 `akit-sync-postgres`）、I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`）、I192b（其变更事件编解码器和 TiDB，`akit-sync-tidb`）、I203（NATS，`akit-sync-nats`）、I193（Redis，`akit-sync-redis`）、I188-I190b（MongoDB，`akit-sync-mongo`）、I202（RabbitMQ，`akit-sync-rabbitmq`）和 I206-I208 以及 I206b（SQL Server，`akit-sync-mssql`，含其 Windows 与 Entra ID 登录）已完成，I198（写入 MySQL、PostgreSQL 和 SQL Server 目标的恰好一次，`checkpoint: sink`）已完成；I195 和 I195b（Admin API 的 `/sync/...`、`akit sync`、各连接器的连接测试）以及 I197（控制台的同步页面、助手的同步工具）已完成 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
 
 ## 日志
+
+### 2026-12-01：I197，控制台的同步页面；助手的同步工具
+
+- 同步页面（fit 的 `app/workbench/web/sync`，按决定 037 改名）在 I91 随控制台到来，当时调用的端点 akit 还没有；有了 I195 它们就能
+  工作：流水线及其迷你图、一条流水线的概览、测试连接和试运行（运行中的流水线，或经 `/sync/test` 和 `/sync/dry-run` 的草稿）、
+  设置和重置检查点、暂停、恢复和新快照。其死信在 I196 合入后可用。`tests/sync_pages.rs`（fit 的 `TestSyncWords`）：每个词都有英文
+  和中文，占位符相同且都被使用；每个查找的键都有词；流水线可能处于的每个状态都有词；页面提供的每个端点都被调用。
+- `akit-assistant` 的 `sync`（fit 的 `tools_sync.go`）：`sync_pipelines`（全部的简要信息及保存的死信数；或一条的完整状态及其运行中的
+  配置，已遮蔽）、`sync_test`、`sync_dry_run`（5 条记录，最多 20 条，5 s）和 `sync_dead_letters`（20 条，最多 100 条），`sync` 组的
+  只读工具，在进程内经 Admin API 读取。试运行和死信中的记录，其键、before 和 after 中的每个值只以其类型（`(string)`、`(decimal)`、
+  按名称列出的映射字段）发给模型，除非 `data.send_records` 允许；在管理端上两个读取工具接受 `member`。技能 `sync-pipeline` 以及
+  功能和设置页面的词早已存在。测试：在 Admin API 的替身上移植的 fit `sync_test.go`，其新的 `routes` 钩子回答 `/sync`。
+- 留给基准任务：无（控制面，规则 24）。
 
 ### 2026-12-01：I195、I195b，Admin API 和 `akit sync`；连接测试
 

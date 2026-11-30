@@ -77,7 +77,12 @@ pub(crate) struct Cfgs {
     pub(crate) media: Option<Arc<crate::media::fixture::FakeMedia>>,
     /// The BitTorrent endpoints (I158), when the test has them.
     pub(crate) bt: Option<Arc<crate::bt::fixture::FakeBt>>,
+    /// Other endpoints a test answers itself (I197's `/sync`): `None` for a request not its own.
+    pub(crate) routes: Option<Routes>,
 }
+
+/// A test's own endpoints: the answer to a method, path, query and body, `None` for another's.
+pub(crate) type Routes = Arc<dyn Fn(&str, &str, &str, &str) -> Option<ApiAnswer> + Send + Sync>;
 
 /// The answer of `POST /config/validate` to a config.
 pub(crate) type Check = Arc<dyn Fn(&str) -> String + Send + Sync>;
@@ -167,6 +172,12 @@ impl Api for Fake {
         let bt = self.with(|c| c.bt.clone());
         if let Some(m) = bt {
             if let Some(a) = m.answer(method, path, query, &body, "") {
+                return a;
+            }
+        }
+        let routes = self.with(|c| c.routes.clone());
+        if let Some(r) = routes {
+            if let Some(a) = r(method, path, query, &body) {
                 return a;
             }
         }

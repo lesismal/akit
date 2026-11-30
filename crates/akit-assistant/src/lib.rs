@@ -69,6 +69,7 @@ pub mod redact;
 pub mod registry;
 pub mod settings;
 pub mod skills;
+pub mod sync;
 mod test;
 pub mod tools;
 pub mod tree;
@@ -408,6 +409,7 @@ impl Assistant {
         tools.extend(proposal::tools());
         tools.extend(media::tools());
         tools.extend(bt::tools());
+        tools.extend(sync::tools());
         tools.extend(pagetools::tools());
         tools.extend(extra);
         // On a manager, the read tools take member, and the cluster tools join them (I169).
