@@ -1,7 +1,7 @@
 # The compatibility gate's report (docs/compatibility.md), written by make compat-bless;
 # do not edit. The gate fails when a run's outcomes differ from these lines.
 # fit 7daee573, fit-examples 9659d7e4.
-# 80 fixtures: 64 valid, 15 refused only as not supported yet (fields refused: 24), 0 in a format not supported yet, 1 skipped, 0 failed.
+# 80 fixtures: 64 valid, 15 refused only as not supported yet (fields refused: 23), 0 in a format not supported yet, 1 skipped, 0 failed.
 examples/acme-on-demand: valid
 examples/acme-shared-storage: valid
 examples/admin: valid
@@ -59,7 +59,6 @@ examples/sync-mqtt-to-influxdb: not supported yet: sync.pipelines[].source<mqtt>
 examples/sync-mqtt-to-tdengine: not supported yet: sync.pipelines[].sinks[].sink<tdengine>
 examples/sync-mqtt-to-tdengine: not supported yet: sync.pipelines[].source<mqtt>
 examples/sync-mssql-to-kafka: not supported yet: sync.pipelines[].sinks[].sink<file>.params.codec<debezium>
-examples/sync-mssql-to-kafka: not supported yet: sync.pipelines[].source<mssql>
 examples/sync-mysql-to-doris: not supported yet: sync.pipelines[].sinks[].sink<doris>
 examples/sync-mysql-to-doris: not supported yet: sync.pipelines[].source<doris>
 examples/sync-mysql-to-doris: not supported yet: sync.pipelines[].source<mysql>

@@ -104,7 +104,9 @@ pub fn sync_registry() -> akit_sync::Registry {
     // I189, I190: the source and the sink `mongo`.
     let r = akit_sync_mongo::register(r);
     // I191, I192: the source and the sink `kafka`.
-    akit_sync_kafka::register(r)
+    let r = akit_sync_kafka::register(r);
+    // I207, I208: the source and the sink `mssql`.
+    akit_sync_mssql::register(r)
 }
 
 /// The role `sync` (I170) with [`sync_registry`]'s modules.

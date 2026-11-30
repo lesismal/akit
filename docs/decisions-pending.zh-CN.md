@@ -148,3 +148,15 @@
 | 171 | 2026-11-30 | akit，I192，目标的部分失败 | 无法生成的消息（编解码器失败，或单独就超过 `max_batch_bytes`）在其下标处失败；它之前的记录先被生产，流水线的重试从它开始 | 整批失败，如同 fit 在生产之前就返回 |
 | 172 | 2026-11-30 | akit，I192，编解码器 `raw` 及其余 | `raw`（消息的字节放在字段 `value`，原样写回）放在 akit-sync，任何源和目标都可用；`canal_json`、`debezium`、`ticdc_simple` 和源 `tidb` 拆到 I192b（该源等待 MySQL 客户端 I179），在此之前作为尚不支持而拒绝 | I192 一次做完，Kafka 等到 I179 |
 | 173 | 2026-11-30 | akit，akit-sync，消息系统的核心 | fit 的 `Acknowledger` 作为 `Source::acknowledged`（默认什么都不做，分块读取的作业从不调用，在释放状态锁之后调用），fit 的 `Origin` 和 `RecordIDs` 作为 `Record::origin`（默认未设置）、`record_ids` 和 `Record::append_origin`，转换产生的记录由流水线标出位置；在首先需要它们的 I202 之前单独落地，现有的源和目标不变 | 每个消息连接器各自保管位置和 ID |
+| 174 | 2026-11-30 | akit，I206，TLS | `encrypt: on`：TLS 1.2 握手基于 akio 的 `BlockingTls`（A328），跑在一个把记录装进 PRELOGIN 包的分帧传输之上，握手结束后该传输让开，TDS 随后走 TLS 流，一包一条记录；`strict`（TDS 8）：从第一个字节起即是 akio 的 TLS，在 I/O 线程上，拨号时带 ALPN 协议 `tds/8.0`。168 到 173 已被进行中的 ClickHouse 工作（I177）占用，所以这些行从 174 开始 | 在 akit 中为 pre-login 自写 TLS；`strict` 也用 `BlockingTls` |
+| 175 | 2026-11-30 | akit，I206，取消 | 调用的 `Ctx` 结束时发送 attention，已开始的等待经 akit-sync-net 的中断器（`9697d9d5`）唤醒，在其超时内读取 attention 的应答，连接保留；`Ctx` 在一个请求的两个包之间结束时关闭连接，因为消息不能截断 | 每次取消都关闭连接 |
+| 176 | 2026-11-30 | akit，I206，整个结果 | `query_all` 至多持有结果中 `max_value_bytes`（默认 64 MiB）的值，超出即为错误，每个缓冲都有界（规则 11）；fit 的无上限地整体读取结果 | fit 的无上限读取 |
+| 177 | 2026-11-30 | akit，I206，小的差异 | LOGIN7 的库名为 `akit`；解析 LOGINACK、ORDER 和 FEATUREEXTACK，格式错误的 LOGINACK 为错误（fit 跳过它们）；对 LOGIN7 的偏移量来说过长的名字被拒绝（fit 截断）；UTF-8 排序规则下字节不是 UTF-8 的 varchar 作为字节读取；`sql_variant` 中大于 7 的时间精度作为格式错误被拒绝（fit 越过其表索引而 panic） | 各项都按 fit 的行为 |
+| 178 | 2026-11-30 | akit，I206，NTLM | NTLMv2 的 NT 哈希基于 akio-crypto 的 MD4（A331，akio `b59aedfa`），为 I206b 准备；在 I206b 之前模块拒绝 `auth`，所以配置到达不了 NTLM | 在 akit 中自写 MD4 |
+| 179 | 2026-11-30 | akit，I207，作业的分块 | 源实现 `Chunker`（fit 的 mssql 没有），仿照 fit 的 mysql `Chunks`：每张表的键切成 100,000 行的区间，每次读 `job.max_parallel` 个 | 同 fit，作业的快照由一个读者整体读取 |
+| 180 | 2026-11-30 | akit，I207，位置 | akit-sync 的 `Run` 没有 fit 的 `SaveStart`、`EmitPosition` 或 `Lag`：`snapshot: never` 的运行若在第一条记录之前被杀，可能漏掉其间的变更；安静的表的检查点不随日志前进，所以在 CDC 清理之后重启可能无谓地要求快照；不报告延迟。这些是 akit-sync 的后续工作 | 在 I207 中为 akit-sync 加上这些钩子 |
+| 181 | 2026-11-30 | akit，I207，源的消息 | 源的警告（发现时 CDC 有损读取的 varchar 列；CDC 不再捕获的表）和提示（快照开始）经由 `LogFn` 钩子（`with_log`）发出，`register` 把它接到 akit 的同步日志（`akit-observe`，`sync mssql: ...`） | 经 akit-sync 的 `Registry` 传入日志器 |
+| 182 | 2026-11-30 | akit，I208，并行写入 | `parallel_writes` 为 true：作业的每个写入者有自己的连接（fit 的 I217 决定 1 是一个写入者） | 同 fit，一个写入者 |
+| 183 | 2026-11-30 | akit，I208，目标的检查点 | `checkpoint: sink` 会创建并读取其表，但 akit-sync 没有目标检查点的钩子（fit 的 `ReadCheckpoint`、`CheckpointSink`）：在 I198 之前，重启依据的是检查点文件 | 在 I208 中为 akit-sync 加上该钩子 |
+| 184 | 2026-11-30 | akit，I208，小的差异 | 客户端拒绝发送的语句（它无法编码的值）为永久错误；客户端无法带类型发送的 NULL（`text`、`ntext`、`image`、`timestamp`、`sql_variant`）按它能发送的类型发送；`ddl: report` 下的 `ddl` 记录被确认而不写日志 | 各项都按 fit 的行为 |
+| 185 | 2026-11-30 | akit，I206b，`auth` | `auth`（`kerberos`、`ntlm`、`entra`）由 akit-config 按 fit 的方式读取和检查，并像 I93 的 `admin.store` 那样在兼容性门禁中标为支持，但模块在加载时（`akit validate` 会加载它）拒绝它，并指明 I206b；在此之前只有 SQL 身份验证 | 由 akit-config 将 `auth` 作为“尚不支持”拒绝 |

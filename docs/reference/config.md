@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **2005** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 297 objects akit reads, each has its table below.
+akit reads **2105** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 303 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -3828,6 +3828,56 @@ sync {
 | `username` | string |  | The user to authenticate as, with SCRAM-SHA-256 and password_env, in place of a user in uri; no authentication when neither names one. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<mssql>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mssql>.params -->
+<a id="cfg-sync-pipelines-source-mssql-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `database` | string | required | The database whose tables are read. |
+| `address` | string | `"127.0.0.1:1433"` | The server's host and port: SQL Server 2016 or later. 127.0.0.1:1433 when left out. |
+| `auth` | [object](#cfg-sync-pipelines-source-mssql-params-auth) |  | A login other than SQL authentication's username and password: Microsoft Entra ID (Azure SQL), or Windows authentication by Kerberos or NTLM. SQL authentication when left out. **akit:** Read and checked as fit's, but the module refuses it when the pipeline loads (`akit validate` loads it), naming I206b: akit logs in with SQL authentication alone until Kerberos, NTLM and Entra ID come with that iteration. |
+| `batch_size` | integer, 0 to 100000 | `1000` | The rows a snapshot's query reads, by key, each in a transaction of its own. 1000 when left out or 0. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots. |
+| `encrypt` | string: `on`, `strict`, `off` | `"on"` | How the connection is encrypted: on, TLS negotiated in TDS's pre-login, refused by a server that cannot; strict, TDS 8's TLS first (SQL Server 2022 and later; on Linux, 2025 and later); off, none, the password and rows in clear. The server's certificate is checked against the system's roots or ca_file's; the check cannot be turned off. on when left out. |
+| `exclude` | list of string |  | Tables left out of those tables names, as schema.table globs. |
+| `keys` | map of list of string |  | The key's columns of tables, by schema.table, in place of the primary key (or the unique index CDC was enabled with): for a table without one. A table with neither has records without a key, and its snapshot is read in one query. |
+| `mode` | string: `cdc`, `change_tracking` | `"cdc"` | Where changes come from: cdc, the change tables, with whole rows before and after each change, every change in order; change_tracking, the keys changed since the last version, each row read back as it is then, an absent row a delete (lighter on the server, but changes between two polls are merged and rows have no before). cdc when left out. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads; none when left out. |
+| `poll_interval` | duration | `"500ms"` | How long the source waits, once it has read every change, before it looks again. 500ms when left out or 0. |
+| `server_name` | string |  | The name the server's certificate must have; address's host when left out. |
+| `snapshot` | string: `initial`, `always`, `never` | `"initial"` | Whether the tables' rows are read before the changes: initial, when the pipeline has no checkpoint; always, at every start of the source, unless its checkpoint is inside a snapshot, which it goes on with; never, the changes alone, from the checkpoint or from now. The position is read first and the changes start there, so what changes during the snapshot comes again. initial when left out. |
+| `tables` | list of string |  | The tables read, as schema.table globs (* and ? within a name, [ranges]): dbo.orders, sales.*. A table named whole must have CDC (or change tracking) on, or the pipeline fails saying how to turn it on; a glob matches the tables that have it, and picks up a table CDC begins to capture later. Every table CDC (or change tracking) follows when left out. |
+| `timeout` | duration | `"60s"` | How long connecting, and each wait for the server, may take. 60s when left out or 0. |
+| `username` | string |  | The SQL login, which needs SELECT on the tables, and on the cdc schema (db_owner, or the role CDC was enabled with) or VIEW CHANGE TRACKING on them; with auth, the Windows account (kerberos, ntlm). Needed but with auth's entra. |
+| `window_rows` | integer, 0 to 1000000 | `10000` | With cdc, the most changed rows held at once to put the change tables' rows in order: a window of transactions with more is read again smaller, and a single transaction with more is read in pages of this many. 10000 when left out or 0. |
+| `window_transactions` | integer, 0 to 100000 | `1000` | With cdc, the most transactions read from the change tables at once. 1000 when left out or 0. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mssql>.params.auth`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mssql>.params.auth -->
+<a id="cfg-sync-pipelines-source-mssql-params-auth"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `method` | string: `entra`, `kerberos`, `ntlm` | required | How the login is made: entra, Microsoft Entra ID (Azure SQL Database and Managed Instance), an access token (a service principal's, a managed identity's, or one given) sent in TDS's FEDAUTH, username and password_env unused; kerberos, Windows authentication with a Kerberos ticket, username the principal (user, or user@REALM), its key from password_env or keytab_file; ntlm, Windows authentication with NTLMv2, username DOMAIN\user and password_env its password, for a server outside a domain (weaker than Kerberos: the server is not authenticated). |
+| `authority` | string | `"https://login.microsoftonline.com"` | With entra and a service principal, the token endpoint's origin: another cloud's (https://login.microsoftonline.us, https://login.chinacloudapi.cn). https://login.microsoftonline.com when left out. |
+| `client_certificate_file` | string |  | With entra, a PEM file of the service principal's certificate and its RSA private key, which signs the client assertion in place of a secret. |
+| `client_id` | string |  | With entra, the service principal's application (client) ID; with managed_identity, a user-assigned identity's client ID (the system-assigned identity when left out). |
+| `client_secret_env` | string |  | With entra, the environment variable holding the service principal's client secret, read when the pipeline loads. |
+| `kdc` | list of string |  | With kerberos, the realm's KDCs, as host or host:port (88), tried in turn over TCP; krb5_conf's when left out. |
+| `keytab_file` | string |  | With kerberos, a keytab file holding the principal's keys (AES), in place of password_env. |
+| `krb5_conf` | string | `"/etc/krb5.conf"` | With kerberos, the krb5.conf whose default_realm and realms' kdc lines are read when realm or kdc is left out. /etc/krb5.conf when left out. |
+| `managed_identity` | boolean |  | With entra, the token is the host's managed identity's, from Azure's instance metadata service (or App Service's identity endpoint, when IDENTITY_ENDPOINT is set). false when left out. |
+| `realm` | string |  | With kerberos, the principal's realm; username's @REALM, or krb5_conf's default_realm, when left out. |
+| `spn` | string |  | With kerberos, the server's service principal name, as MSSQLSvc/host.example.com:1433; MSSQLSvc/ with address's host and port when left out (the host must then be the name the SPN was registered with, not an IP address). |
+| `tenant_id` | string |  | With entra, the service principal's directory (tenant) ID or domain. |
+| `token_env` | string |  | With entra, the environment variable holding an access token for https://database.windows.net/, read at each connection, for a token got elsewhere. |
+| `token_file` | string |  | With entra, a file holding an access token for https://database.windows.net/, read at each connection, so that whatever renews it may replace it. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<redis>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<redis>.params -->
@@ -4323,6 +4373,55 @@ sync {
 | `write_timeout` | duration |  | How long the server waits for the write concern (wtimeout) before it answers with an error, which the pipeline retries; the writes stay. Without a limit when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<mssql>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mssql>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mssql-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `address` | string | `"127.0.0.1:1433"` | The server's host and port: SQL Server 2016 or later. 127.0.0.1:1433 when left out. |
+| `auth` | [object](#cfg-sync-pipelines-sinks-sink-mssql-params-auth) |  | A login other than SQL authentication's username and password: Microsoft Entra ID (Azure SQL), or Windows authentication by Kerberos or NTLM. SQL authentication when left out. **akit:** Read and checked as fit's, but the module refuses it when the pipeline loads (`akit validate` loads it), naming I206b: akit logs in with SQL authentication alone until Kerberos, NTLM and Entra ID come with that iteration. |
+| `bulk_rows` | integer, 0 or more | `1000` | A run of at least this many inserts without a source transaction (a snapshot's, a job's) is bulk loaded (INSERT BULK) into a temporary table and merged from it into the table, rather than written as statements of parameters. A number larger than any batch turns it off. 1000 when left out or 0. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots. |
+| `checkpoint` | string: `file`, `sink` | `"file"` | Where the pipeline's checkpoint is kept: file, in the pipeline's file alone, so that a crash between a commit and the file's next checkpoint writes the records after it again (to the same rows); sink, also in checkpoint_table, written in the same transaction as the records it covers and read back when the pipeline starts, in preference to the file, so that no record is written twice: exactly once, while every sink of the pipeline keeps it. file when left out. **akit:** `sink` creates and reads the table, but akit-sync has no hook yet for a sink's checkpoint (fit's): until I198 the checkpoint file is the one a restart starts from. |
+| `checkpoint_table` | string | `"_fit_sync_checkpoints"` | With checkpoint sink, the table the checkpoint is kept in, a row a pipeline, made when missing (which needs CREATE TABLE); schema.table names its schema, the login's default otherwise. _akit_sync_checkpoints when left out. |
+| `database` | string |  | The database the tables are in; the login's default when left out. |
+| `ddl` | string: `report`, `stop` | `"report"` | What a ddl record does: report, logged and not applied; stop, fails, so that on_error takes it, which with on_error stop stops the pipeline before it, for a person to change the table. report when left out. |
+| `encrypt` | string: `on`, `strict`, `off` | `"on"` | How the connection is encrypted: on, TLS negotiated in TDS's pre-login, refused by a server that cannot; strict, TDS 8's TLS first (SQL Server 2022 and later; on Linux, 2025 and later); off, none, the password and rows in clear. The server's certificate is checked against the system's roots or ca_file's; the check cannot be turned off. on when left out. |
+| `identity_insert` | boolean |  | Write the rows' values in the tables' IDENTITY columns (SET IDENTITY_INSERT ON around each statement), as a copy of another database's keys needs; the login then needs ALTER on the tables. false when left out. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads; none when left out. |
+| `server_name` | string |  | The name the server's certificate must have; address's host when left out. |
+| `table` | string | `"{namespace}"` | The table a record goes to: text with {namespace} (or {$namespace}, as record templates write it), the record's namespace; its parts, split at dots, are schema.table or db.schema.table (a MySQL source's shop.orders is the schema shop's table orders). The table is not made: it is the user's, with a primary key or unique index on the record's key columns. {namespace} when left out. |
+| `timeout` | duration | `"60s"` | How long connecting, and each wait for the server, may take. 60s when left out or 0. |
+| `transactions` | string: `source`, `batch` | `"source"` | How records are grouped in the server's transactions: source, each source transaction as one, and the records without one (a snapshot's) of a batch together; batch, a batch's records up to the last that ends a source transaction in one, and those after it, a part of one source transaction, in one held open into the next batch. Either way a source transaction is never committed in part. source when left out. |
+| `upsert` | string: `merge`, `update_insert` | `"merge"` | How a row is written: merge, a MERGE ... WITH (HOLDLOCK) of the run's rows; update_insert, an UPDATE by the key and, when it found no row, an INSERT, for those who keep MERGE out of their servers. merge when left out. |
+| `username` | string |  | The SQL login, which needs SELECT, INSERT, UPDATE and DELETE on the tables written (and ALTER, with identity_insert); with auth, the Windows account (kerberos, ntlm). Needed but with auth's entra. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mssql>.params.auth`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mssql>.params.auth -->
+<a id="cfg-sync-pipelines-sinks-sink-mssql-params-auth"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `method` | string: `entra`, `kerberos`, `ntlm` | required | How the login is made: entra, Microsoft Entra ID (Azure SQL Database and Managed Instance), an access token (a service principal's, a managed identity's, or one given) sent in TDS's FEDAUTH, username and password_env unused; kerberos, Windows authentication with a Kerberos ticket, username the principal (user, or user@REALM), its key from password_env or keytab_file; ntlm, Windows authentication with NTLMv2, username DOMAIN\user and password_env its password, for a server outside a domain (weaker than Kerberos: the server is not authenticated). |
+| `authority` | string | `"https://login.microsoftonline.com"` | With entra and a service principal, the token endpoint's origin: another cloud's (https://login.microsoftonline.us, https://login.chinacloudapi.cn). https://login.microsoftonline.com when left out. |
+| `client_certificate_file` | string |  | With entra, a PEM file of the service principal's certificate and its RSA private key, which signs the client assertion in place of a secret. |
+| `client_id` | string |  | With entra, the service principal's application (client) ID; with managed_identity, a user-assigned identity's client ID (the system-assigned identity when left out). |
+| `client_secret_env` | string |  | With entra, the environment variable holding the service principal's client secret, read when the pipeline loads. |
+| `kdc` | list of string |  | With kerberos, the realm's KDCs, as host or host:port (88), tried in turn over TCP; krb5_conf's when left out. |
+| `keytab_file` | string |  | With kerberos, a keytab file holding the principal's keys (AES), in place of password_env. |
+| `krb5_conf` | string | `"/etc/krb5.conf"` | With kerberos, the krb5.conf whose default_realm and realms' kdc lines are read when realm or kdc is left out. /etc/krb5.conf when left out. |
+| `managed_identity` | boolean |  | With entra, the token is the host's managed identity's, from Azure's instance metadata service (or App Service's identity endpoint, when IDENTITY_ENDPOINT is set). false when left out. |
+| `realm` | string |  | With kerberos, the principal's realm; username's @REALM, or krb5_conf's default_realm, when left out. |
+| `spn` | string |  | With kerberos, the server's service principal name, as MSSQLSvc/host.example.com:1433; MSSQLSvc/ with address's host and port when left out (the host must then be the name the SPN was registered with, not an IP address). |
+| `tenant_id` | string |  | With entra, the service principal's directory (tenant) ID or domain. |
+| `token_env` | string |  | With entra, the environment variable holding an access token for https://database.windows.net/, read at each connection, for a token got elsewhere. |
+| `token_file` | string |  | With entra, a file holding an access token for https://database.windows.net/, read at each connection, so that whatever renews it may replace it. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<redis>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<redis>.params -->
@@ -4666,6 +4765,55 @@ sync {
 | `username` | string |  | The user to authenticate as, with SCRAM-SHA-256 and password_env, in place of a user in uri; no authentication when neither names one. |
 | `write_concern` | string |  | The write concern's w: majority, a number of members (1 or more; 0, unacknowledged writes, is refused), or a tag set's name. The server's default (majority on a replica set) when left out. |
 | `write_timeout` | duration |  | How long the server waits for the write concern (wtimeout) before it answers with an error, which the pipeline retries; the writes stay. Without a limit when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mssql>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mssql>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mssql-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `address` | string | `"127.0.0.1:1433"` | The server's host and port: SQL Server 2016 or later. 127.0.0.1:1433 when left out. |
+| `auth` | [object](#cfg-sync-pipelines-dead-letter-sink-mssql-params-auth) |  | A login other than SQL authentication's username and password: Microsoft Entra ID (Azure SQL), or Windows authentication by Kerberos or NTLM. SQL authentication when left out. **akit:** Read and checked as fit's, but the module refuses it when the pipeline loads (`akit validate` loads it), naming I206b: akit logs in with SQL authentication alone until Kerberos, NTLM and Entra ID come with that iteration. |
+| `bulk_rows` | integer, 0 or more | `1000` | A run of at least this many inserts without a source transaction (a snapshot's, a job's) is bulk loaded (INSERT BULK) into a temporary table and merged from it into the table, rather than written as statements of parameters. A number larger than any batch turns it off. 1000 when left out or 0. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots. |
+| `checkpoint` | string: `file`, `sink` | `"file"` | Where the pipeline's checkpoint is kept: file, in the pipeline's file alone, so that a crash between a commit and the file's next checkpoint writes the records after it again (to the same rows); sink, also in checkpoint_table, written in the same transaction as the records it covers and read back when the pipeline starts, in preference to the file, so that no record is written twice: exactly once, while every sink of the pipeline keeps it. file when left out. **akit:** `sink` creates and reads the table, but akit-sync has no hook yet for a sink's checkpoint (fit's): until I198 the checkpoint file is the one a restart starts from. |
+| `checkpoint_table` | string | `"_fit_sync_checkpoints"` | With checkpoint sink, the table the checkpoint is kept in, a row a pipeline, made when missing (which needs CREATE TABLE); schema.table names its schema, the login's default otherwise. _akit_sync_checkpoints when left out. |
+| `database` | string |  | The database the tables are in; the login's default when left out. |
+| `ddl` | string: `report`, `stop` | `"report"` | What a ddl record does: report, logged and not applied; stop, fails, so that on_error takes it, which with on_error stop stops the pipeline before it, for a person to change the table. report when left out. |
+| `encrypt` | string: `on`, `strict`, `off` | `"on"` | How the connection is encrypted: on, TLS negotiated in TDS's pre-login, refused by a server that cannot; strict, TDS 8's TLS first (SQL Server 2022 and later; on Linux, 2025 and later); off, none, the password and rows in clear. The server's certificate is checked against the system's roots or ca_file's; the check cannot be turned off. on when left out. |
+| `identity_insert` | boolean |  | Write the rows' values in the tables' IDENTITY columns (SET IDENTITY_INSERT ON around each statement), as a copy of another database's keys needs; the login then needs ALTER on the tables. false when left out. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads; none when left out. |
+| `server_name` | string |  | The name the server's certificate must have; address's host when left out. |
+| `table` | string | `"{namespace}"` | The table a record goes to: text with {namespace} (or {$namespace}, as record templates write it), the record's namespace; its parts, split at dots, are schema.table or db.schema.table (a MySQL source's shop.orders is the schema shop's table orders). The table is not made: it is the user's, with a primary key or unique index on the record's key columns. {namespace} when left out. |
+| `timeout` | duration | `"60s"` | How long connecting, and each wait for the server, may take. 60s when left out or 0. |
+| `transactions` | string: `source`, `batch` | `"source"` | How records are grouped in the server's transactions: source, each source transaction as one, and the records without one (a snapshot's) of a batch together; batch, a batch's records up to the last that ends a source transaction in one, and those after it, a part of one source transaction, in one held open into the next batch. Either way a source transaction is never committed in part. source when left out. |
+| `upsert` | string: `merge`, `update_insert` | `"merge"` | How a row is written: merge, a MERGE ... WITH (HOLDLOCK) of the run's rows; update_insert, an UPDATE by the key and, when it found no row, an INSERT, for those who keep MERGE out of their servers. merge when left out. |
+| `username` | string |  | The SQL login, which needs SELECT, INSERT, UPDATE and DELETE on the tables written (and ALTER, with identity_insert); with auth, the Windows account (kerberos, ntlm). Needed but with auth's entra. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mssql>.params.auth`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mssql>.params.auth -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mssql-params-auth"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `method` | string: `entra`, `kerberos`, `ntlm` | required | How the login is made: entra, Microsoft Entra ID (Azure SQL Database and Managed Instance), an access token (a service principal's, a managed identity's, or one given) sent in TDS's FEDAUTH, username and password_env unused; kerberos, Windows authentication with a Kerberos ticket, username the principal (user, or user@REALM), its key from password_env or keytab_file; ntlm, Windows authentication with NTLMv2, username DOMAIN\user and password_env its password, for a server outside a domain (weaker than Kerberos: the server is not authenticated). |
+| `authority` | string | `"https://login.microsoftonline.com"` | With entra and a service principal, the token endpoint's origin: another cloud's (https://login.microsoftonline.us, https://login.chinacloudapi.cn). https://login.microsoftonline.com when left out. |
+| `client_certificate_file` | string |  | With entra, a PEM file of the service principal's certificate and its RSA private key, which signs the client assertion in place of a secret. |
+| `client_id` | string |  | With entra, the service principal's application (client) ID; with managed_identity, a user-assigned identity's client ID (the system-assigned identity when left out). |
+| `client_secret_env` | string |  | With entra, the environment variable holding the service principal's client secret, read when the pipeline loads. |
+| `kdc` | list of string |  | With kerberos, the realm's KDCs, as host or host:port (88), tried in turn over TCP; krb5_conf's when left out. |
+| `keytab_file` | string |  | With kerberos, a keytab file holding the principal's keys (AES), in place of password_env. |
+| `krb5_conf` | string | `"/etc/krb5.conf"` | With kerberos, the krb5.conf whose default_realm and realms' kdc lines are read when realm or kdc is left out. /etc/krb5.conf when left out. |
+| `managed_identity` | boolean |  | With entra, the token is the host's managed identity's, from Azure's instance metadata service (or App Service's identity endpoint, when IDENTITY_ENDPOINT is set). false when left out. |
+| `realm` | string |  | With kerberos, the principal's realm; username's @REALM, or krb5_conf's default_realm, when left out. |
+| `spn` | string |  | With kerberos, the server's service principal name, as MSSQLSvc/host.example.com:1433; MSSQLSvc/ with address's host and port when left out (the host must then be the name the SPN was registered with, not an IP address). |
+| `tenant_id` | string |  | With entra, the service principal's directory (tenant) ID or domain. |
+| `token_env` | string |  | With entra, the environment variable holding an access token for https://database.windows.net/, read at each connection, for a token got elsewhere. |
+| `token_file` | string |  | With entra, a file holding an access token for https://database.windows.net/, read at each connection, so that whatever renews it may replace it. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<redis>.params`

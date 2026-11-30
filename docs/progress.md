@@ -19,7 +19,7 @@ done and where the work differs from the plan.
 | akio requests | A1–A24, A29, A30, A32, A33, A35–A38, A45, A48, A49, A51–A54, A57, A58, A63–A66, A75, A78, A79, A90–A94, A105, A108, A109, A111–A113, A117, A132–A135, A148, A165–A172, A180, A200, A214, A215, A220, A230–A238, A245 and A247–A249 on akio's main and pinned; A225 (an external review, L15) requested ([akio API requests](akio-api-requests.md)) |
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
-| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) and I176 (Elasticsearch and OpenSearch as a source) done; the connectors come by fit's order, on `akit-sync-net`: I191 and I192 (Kafka and Redpanda, `akit-sync-kafka`; I192b, its change-event codecs and TiDB, planned), I193 (Redis, `akit-sync-redis`) and I188-I190b (MongoDB, `akit-sync-mongo`) done |
+| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) and I176 (Elasticsearch and OpenSearch as a source) done; the connectors come by fit's order, on `akit-sync-net`: I191 and I192 (Kafka and Redpanda, `akit-sync-kafka`; I192b, its change-event codecs and TiDB, planned), I193 (Redis, `akit-sync-redis`), I188-I190b (MongoDB, `akit-sync-mongo`) and I206-I208 (SQL Server, `akit-sync-mssql`) done; I206b (SQL Server's Windows and Entra ID logins) planned |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
 | BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing), I157 (the Admin API, events, `akit bt`, metrics) and I159 (passkeys, RSS auto-download, the tracker's shared store in Redis) and I158 (the pages: their endpoints behind the console, the assistant's BitTorrent tools) done, on akio's A283–A288 since `575ab8fe` |
 
@@ -58,6 +58,83 @@ done and where the work differs from the plan.
   PLAIN, SCRAM-SHA-256 and -512 over SASL_PLAINTEXT and SASL_SSL, a wrong password and an unknown
   CA refused; the leaders stopped and killed under produce and fetch, nothing acknowledged lost;
   a Kafka-to-Kafka copy of keyed messages across kills, each key's order kept.
+### 2026-11-30: I206-I208, Sync: SQL Server
+
+- fit's I215 (but its Windows and Entra ID logins, I206b, still planned), I216 and I217 in a new
+  crate, `akit-sync-mssql`, by I173's recipe: `register` adds the source and the sink `mssql`,
+  their params read by akit-config (`sync/mssql.rs`, `Source::Mssql`, `SinkModule::Mssql`; one
+  set of connection params, `MssqlConn`, for both, `auth` among them), one line in
+  `akit::sync_registry`; `mssql` left `FIT_SYNC_SOURCES` and `FIT_SYNC_SINKS`.
+- The client (`wire`, I206), written from fit's `sync/mssql/wire` on `akit-sync-net`: TDS 7.4's
+  pre-login and LOGIN7 with SQL authentication; `encrypt` `on` (TLS 1.2's handshake on akio's
+  `BlockingTls`, A328, over a transport carrying its records in PRELOGIN packets and switched off
+  once it ends, then TDS over the TLS stream, the certificate verified), `strict` (TDS 8: akio's
+  TLS from the first byte, ALPN `tds/8.0`) or `off`; Azure's routing followed once; batches and
+  `sp_executesql` with typed parameters, stored procedures, result sets row by row with every
+  column type as fit reads them, bulk load (`INSERT BULK` with the table's types and
+  collations), transactions with the descriptor from ENVCHANGE in every request; cancellation by
+  attention, a wait woken through akit-sync-net's interrupter (`9697d9d5`) and the connection
+  kept. NTLMv2 is written, its NT hash on akio-crypto's MD4 (A331), for I206b. Every wait bounded
+  by `timeout`, a whole result by the client's `max_value_bytes` (64 MiB).
+- The source `mssql` (I207): a snapshot of the tables by key in batches, without locks (snapshot
+  isolation where the database allows it), handed over at the position read before it; then
+  CDC's change tables polled by LSN in windows of `window_transactions` (up to `window_rows`
+  rows held, a window of too many read again smaller, a lone transaction of too many read in
+  pages), each transaction's changes together in the server's order, two capture instances of a
+  table read in turn, a table CDC starts to capture read whole and followed, DDL from
+  `cdc.ddl_history` as `ddl` records; or, with `mode: change_tracking`, the keys changed since a
+  version, their rows read back. varchar of other code pages cast to nvarchar, with a warning at
+  discovery where CDC loses characters; CDC or change tracking off an error with the SQL that
+  turns it on; a lost position an error asking for a new snapshot. A job's chunks: ranges of each
+  table's key of 100,000 rows (fit's mssql has none; modelled on fit's mysql `Chunks`). The
+  source's warnings and notes go through a `LogFn` hook (`with_log`), which `register` wires to
+  akit's sync log (`akit-observe`, `sync mssql: ...`).
+- The sink `mssql` (I208): `MERGE ... WITH (HOLDLOCK)` upserts by the record's key (or `upsert:
+  update_insert`), `DELETE`s, an update that changed the key deleting the old row; runs of up to
+  1,000 rows and 2,000 parameters; runs of `bulk_rows` inserts without a source transaction bulk
+  loaded into a temporary table and merged from it; each source transaction one of the server's
+  (`transactions: source`) or a batch's together (`batch`), never committed in part; `XACT_ABORT
+  ON`, the record at fault found one statement at a time; NULLs sent as their columns' types;
+  `identity_insert`; `ddl` `report` or `stop`; parallel writes, a writer a connection. The
+  password read from `password_env` and the CA file checked when the module loads (`akit
+  validate` loads it); `auth` refused there, naming I206b.
+- Stopgaps: akit-sync's `Run` has no `SaveStart`, `EmitPosition` or `Lag`, so a `snapshot:
+  never` run killed before its first record can miss the changes made meanwhile, and a quiet
+  table's checkpoint does not follow the log (a restart after CDC's cleanup can ask for a
+  snapshot needlessly): follow-ups for akit-sync (decision 180). `checkpoint: sink` creates and
+  reads its table, but akit-sync has no hook for a sink's checkpoint, so until I198 the checkpoint
+  file is the one a restart starts from (decision 183). `auth` waits for I206b (decision 185).
+- Where it differs from fit: `query_all` bounded (decision 176); LOGIN7's library name `akit`,
+  LOGINACK, ORDER and FEATUREEXTACK parsed (a malformed LOGINACK an error), a name too long for
+  LOGIN7 refused rather than truncated, varchar under a UTF-8 collation whose bytes are not UTF-8
+  read as bytes, a `sql_variant` time scale above 7 refused rather than a panic (decision 177);
+  parallel writes (fit's one writer, decision 182); a statement the client refuses to send a
+  permanent error, NULLs of `text`, `ntext`, `image`, `timestamp` and `sql_variant` sent as types
+  the client can send, `ddl: report` acknowledged without a log line (decision 184). Decision rows
+  174-185 (168 to 173 are the ClickHouse work's, in flight).
+- The tests: fit's `sync/mssql` and `sync/mssql/wire` tests ported, 89 in `akit-sync-mssql`,
+  against in-process fakes (a TDS server with TLS inside the pre-login and TDS 8's, `wire/tests/`;
+  the source's and the sink's SQL Servers, `source_fake.rs`, `sink_fake.rs`; a fuzz target of
+  fixed seeds), with akit-config's sync tests (`mssql_modules`) and the gate's samples for the
+  params. fit's interop tests ported (`tests/interop.rs`, `tests/interop/`, servers started by
+  `tests/mssql.sh`, run one at a time): 15 of 15 passed on the benchmark host against SQL Server
+  2019 and 2022 (and TDS 8's `strict` against 2025): every type both ways, bulk load,
+  transactions, a cancelled `WAITFOR` leaving no request, a session killed mid-result, CDC and
+  change tracking across kills, a table captured while running, a dropped capture instance, the
+  sink converging and copying SQL Server to SQL Server, a Chinese_PRC_CI_AS database's text.
+  The first run found two faults the fakes could not: a connection dialled with an engine of the
+  caller's own (`Net::own`) closed once its `Net` was dropped (fixed in akit-sync-net
+  `969f3432`: a `Stream` keeps its `Net`), and a capture instance dropped between the source's
+  discovery and its following read as SQL error 208 rather than asking for a new snapshot: the
+  source now compares the instances it reads with CDC's whenever a read fails (stricter than fit,
+  which looks only when they changed since following began).
+- The compatibility gate: the example `sync-mssql-to-kafka` is now refused only for its `kafka`
+  sink, so the report changed (fields refused: 25 to 24); `auth`'s fields are marked supported,
+  as read by akit-config, with a note in the reference that the module refuses them until I206b.
+  The reference's six tables, the compatibility inventory and the v1 additions follow. akio
+  requests used: A328 and A331, both on akio's main at akit's pin; no new dependency.
+- Left for a benchmark task (rule 30): the source's changes and the sink's rows a second against
+  fit's connectors, in the Sync row of the dev plan's benchmark table.
 
 ### 2026-11-30: I176, Sync VII: Elasticsearch and OpenSearch as a source
 

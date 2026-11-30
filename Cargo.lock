@@ -397,6 +397,7 @@ dependencies = [
  "akit-sync-file",
  "akit-sync-kafka",
  "akit-sync-mongo",
+ "akit-sync-mssql",
  "akit-sync-redis",
  "akit-tls",
  "akit-tunnel",
@@ -787,6 +788,19 @@ dependencies = [
  "akio-crypto",
  "akio-x509",
  "akit-config",
+ "akit-sync",
+ "akit-sync-net",
+]
+
+[[package]]
+name = "akit-sync-mssql"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-crypto",
+ "akio-x509",
+ "akit-config",
+ "akit-observe",
  "akit-sync",
  "akit-sync-net",
 ]

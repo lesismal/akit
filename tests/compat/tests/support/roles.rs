@@ -2070,6 +2070,76 @@ fn channels(out: &mut Vec<(String, String, Read)>) {
 
 /// fit's `sync` (I170): the role's pipelines, their sinks, and the modules akit reads the params
 /// of (`generate`, `memory`, `stdout`).
+/// The `mssql` source's and sink's connection params (I206), SQL authentication's `username` and
+/// `password_env` (and the source's `database`) beside each.
+fn mssql_conn_fields() -> Vec<F> {
+    vec![
+        f("address", q("a:1433"), q("b:1433")),
+        f("username", q("a"), q("b")),
+        f("password_env", q("A"), q("B")),
+        f("database", q("a"), q("b")),
+        f("encrypt", q("on"), q("strict")),
+        fx("ca_file", q("a.pem"), q("b.pem"), &[("encrypt", r#""on""#)]),
+        fx("server_name", q("a"), q("b"), &[("encrypt", r#""strict""#)]),
+        f("timeout", q("1s"), q("2s")),
+        f("auth", r#"{"method": "ntlm"}"#, r#"{"method": "kerberos"}"#),
+    ]
+}
+
+/// The `mssql` connection's `auth` at `path` (read by akit-config; the module refuses it at
+/// load until I206b), `wrap` putting the object into the params: each method's own params
+/// beside the `method` that takes them, entra's with the one way to a token it needs.
+fn mssql_auth(out: &mut Vec<(String, String, Read)>, path: &str, wrap: Wrap<'_>) {
+    emit(
+        out,
+        path,
+        wrap,
+        &[],
+        vec![f("method", q("ntlm"), q("kerberos"))],
+    );
+    let principal: &[(&str, &str)] = &[
+        ("token_env", ""),
+        ("tenant_id", r#""t""#),
+        ("client_id", r#""c""#),
+    ];
+    emit(
+        out,
+        path,
+        wrap,
+        &[("method", q("entra")), ("token_env", q("T"))],
+        vec![
+            f("tenant_id", q("a"), q("b")),
+            f("client_id", q("a"), q("b")),
+            fx("client_secret_env", q("A"), q("B"), principal),
+            fx("client_certificate_file", q("a.pem"), q("b.pem"), principal),
+            f("token_env", q("A"), q("B")),
+            fx("token_file", q("a"), q("b"), &[("token_env", "")]),
+            f("authority", q("https://a"), q("https://b")),
+        ],
+    );
+    // One way to a token alone: managed_identity true, against false with token_env.
+    out.push((
+        format!("{path}.managed_identity"),
+        wrap(r#"{"method": "entra", "managed_identity": true}"#),
+        Read::Differs(wrap(
+            r#"{"method": "entra", "managed_identity": false, "token_env": "T"}"#,
+        )),
+    ));
+    emit(
+        out,
+        path,
+        wrap,
+        &[("method", q("kerberos"))],
+        vec![
+            f("realm", q("A"), q("B")),
+            f("kdc", r#"["a"]"#, r#"["b:88"]"#),
+            f("krb5_conf", q("a"), q("b")),
+            f("keytab_file", q("a"), q("b")),
+            f("spn", q("a"), q("b")),
+        ],
+    );
+}
+
 fn sync(out: &mut Vec<(String, String, Read)>) {
     const P: &str = r#"{"name": "p", "source": {"module": "generate"}, "sinks": [{"name": "m", "sink": {"module": "stdout"}}]}"#;
     const SRC: &str = r#"{"module": "generate"}"#;
@@ -2590,6 +2660,43 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
                 f("max_request_bytes", "1", "2"),
             ],
         );
+        // I206, I208: the sink mssql.
+        let mssql = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "mssql", "params": {{"username": "u", "password_env": "P"{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<mssql>"),
+            mssql(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<mssql>.params"),
+            mssql(""),
+            Read::Differs(mssql(r#", "table": "b""#)),
+        ));
+        let mp = |m: &str| in_sink(&format!(r#"{{"module": "mssql", "params": {m}}}"#));
+        let mut fields = mssql_conn_fields();
+        fields.extend([
+            f("table", q("a"), q("b")),
+            f("upsert", q("merge"), q("update_insert")),
+            f("identity_insert", "true", "false"),
+            f("transactions", q("source"), q("batch")),
+            f("ddl", q("report"), q("stop")),
+            f("checkpoint", q("file"), q("sink")),
+            f("checkpoint_table", q("a"), q("b")),
+            f("bulk_rows", "1", "2"),
+        ]);
+        emit(
+            out,
+            &format!("{path}.sink<mssql>.params"),
+            &mp,
+            &[("username", q("u")), ("password_env", q("P"))],
+            fields,
+        );
+        let aw = |m: &str| mp(&format!(r#"{{"username": "u", "auth": {m}}}"#));
+        mssql_auth(out, &format!("{path}.sink<mssql>.params.auth"), &aw);
     }
     let qw = |m: &str| with("queue", m);
     emit(
@@ -2956,6 +3063,52 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             f("chunk_documents", "1", "2"),
         ],
     );
+    // I206, I207: the source mssql.
+    let mssql = |params: &str| {
+        sw(&format!(
+            r#"{{"module": "mssql", "params": {{"username": "u", "password_env": "P", "database": "d"{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].source<mssql>".into(),
+        mssql(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<mssql>.params".into(),
+        mssql(""),
+        Read::Differs(mssql(r#", "mode": "change_tracking""#)),
+    ));
+    let mp = |m: &str| sw(&format!(r#"{{"module": "mssql", "params": {m}}}"#));
+    let mut fields = mssql_conn_fields();
+    fields.extend([
+        f("tables", r#"["dbo.a"]"#, r#"["dbo.*"]"#),
+        f("exclude", r#"["dbo.a"]"#, r#"["dbo.*"]"#),
+        f("keys", r#"{"dbo.a": ["id"]}"#, r#"{"dbo.a": ["id", "k"]}"#),
+        f("mode", q("cdc"), q("change_tracking")),
+        f("snapshot", q("initial"), q("never")),
+        f("batch_size", "1", "2"),
+        f("poll_interval", q("1s"), q("2s")),
+        f("window_transactions", "1", "2"),
+        f("window_rows", "1", "2"),
+    ]);
+    emit(
+        out,
+        "sync.pipelines[].source<mssql>.params",
+        &mp,
+        &[
+            ("username", q("u")),
+            ("password_env", q("P")),
+            ("database", q("d")),
+        ],
+        fields,
+    );
+    let aw = |m: &str| {
+        mp(&format!(
+            r#"{{"username": "u", "database": "d", "auth": {m}}}"#
+        ))
+    };
+    mssql_auth(out, "sync.pipelines[].source<mssql>.params.auth", &aw);
     transforms(out, &tw);
     // I172: the transform wasm.
     let wasm = |params: &str| {

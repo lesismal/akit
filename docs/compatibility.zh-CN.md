@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2005 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2105 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -409,7 +409,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/milvus`](#fields-sync-sinks-milvus) | 32 | 0 | 32 |
 | [`sync.sinks/mongo`](#fields-sync-sinks-mongo) | 44 | 44 | 0 |
 | [`sync.sinks/mqtt`](#fields-sync-sinks-mqtt) | 70 | 0 | 70 |
-| [`sync.sinks/mssql`](#fields-sync-sinks-mssql) | 66 | 0 | 66 |
+| [`sync.sinks/mssql`](#fields-sync-sinks-mssql) | 66 | 66 | 0 |
 | [`sync.sinks/mysql`](#fields-sync-sinks-mysql) | 40 | 0 | 40 |
 | [`sync.sinks/nats`](#fields-sync-sinks-nats) | 42 | 0 | 42 |
 | [`sync.sinks/otlp_logs`](#fields-sync-sinks-otlp-logs) | 52 | 0 | 52 |
@@ -431,7 +431,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sources/kafka`](#fields-sync-sources-kafka) | 24 | 24 | 0 |
 | [`sync.sources/mongo`](#fields-sync-sources-mongo) | 24 | 24 | 0 |
 | [`sync.sources/mqtt`](#fields-sync-sources-mqtt) | 34 | 0 | 34 |
-| [`sync.sources/mssql`](#fields-sync-sources-mssql) | 34 | 0 | 34 |
+| [`sync.sources/mssql`](#fields-sync-sources-mssql) | 34 | 34 | 0 |
 | [`sync.sources/mysql`](#fields-sync-sources-mysql) | 21 | 0 | 21 |
 | [`sync.sources/nats`](#fields-sync-sources-nats) | 32 | 0 | 32 |
 | [`sync.sources/postgres`](#fields-sync-sources-postgres) | 24 | 0 | 24 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 2005 | 1816 |
+| **合计** | 3821 | 2105 | 1716 |
 
 <a id="fields-access"></a>
 
@@ -3524,72 +3524,72 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<mssql>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.address` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.authority` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.client_certificate_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.client_id` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.client_secret_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.kdc` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.keytab_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.krb5_conf` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.managed_identity` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.method` | `enum(entra\|kerberos\|ntlm), required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.realm` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.spn` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.tenant_id` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.token_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.token_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.bulk_rows` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.checkpoint` | `enum(file\|sink)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.checkpoint_table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.ddl` | `enum(report\|stop)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.encrypt` | `enum(on\|strict\|off)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.identity_insert` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.transactions` | `enum(source\|batch)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.upsert` | `enum(merge\|update_insert)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.address` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.authority` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.client_certificate_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.client_id` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.client_secret_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.kdc` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.keytab_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.krb5_conf` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.managed_identity` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.method` | `enum(entra\|kerberos\|ntlm), required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.realm` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.spn` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.tenant_id` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.token_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.token_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.bulk_rows` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.checkpoint` | `enum(file\|sink)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.checkpoint_table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.ddl` | `enum(report\|stop)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.encrypt` | `enum(on\|strict\|off)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.identity_insert` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.transactions` | `enum(source\|batch)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.upsert` | `enum(merge\|update_insert)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mssql>.params.username` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<mssql>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.address` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.authority` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.client_certificate_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.client_id` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.client_secret_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.kdc` | `array<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.keytab_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.krb5_conf` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.managed_identity` | `boolean` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.method` | `enum(entra\|kerberos\|ntlm), required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.realm` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.spn` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.tenant_id` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.token_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.token_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.bulk_rows` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.checkpoint` | `enum(file\|sink)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.checkpoint_table` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.ddl` | `enum(report\|stop)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.encrypt` | `enum(on\|strict\|off)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.identity_insert` | `boolean` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.table` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.transactions` | `enum(source\|batch)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.upsert` | `enum(merge\|update_insert)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.address` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.authority` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.client_certificate_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.client_id` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.client_secret_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.kdc` | `array<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.keytab_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.krb5_conf` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.managed_identity` | `boolean` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.method` | `enum(entra\|kerberos\|ntlm), required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.realm` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.spn` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.tenant_id` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.token_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.token_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.bulk_rows` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.checkpoint` | `enum(file\|sink)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.checkpoint_table` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.ddl` | `enum(report\|stop)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.encrypt` | `enum(on\|strict\|off)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.identity_insert` | `boolean` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.table` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.transactions` | `enum(source\|batch)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.upsert` | `enum(merge\|update_insert)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mssql>.params.username` | `string` | 已支持 |
 
 <a id="fields-sync-sinks-mysql"></a>
 
@@ -4357,40 +4357,40 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].source<mssql>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.address` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.auth` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.auth.authority` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.auth.client_certificate_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.auth.client_id` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.auth.client_secret_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.auth.kdc` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.auth.keytab_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.auth.krb5_conf` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.auth.managed_identity` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.auth.method` | `enum(entra\|kerberos\|ntlm), required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.auth.realm` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.auth.spn` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.auth.tenant_id` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.auth.token_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.auth.token_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.batch_size` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.database` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.encrypt` | `enum(on\|strict\|off)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.exclude` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.keys` | `map<array<string>>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.mode` | `enum(cdc\|change_tracking)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.poll_interval` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.snapshot` | `enum(initial\|always\|never)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.tables` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.window_rows` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mssql>.params.window_transactions` | `integer` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<mssql>` | `module` | 已支持 |
+| `sync.pipelines[].source<mssql>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.address` | `string` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.auth` | `object` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.auth.authority` | `string` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.auth.client_certificate_file` | `string` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.auth.client_id` | `string` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.auth.client_secret_env` | `string` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.auth.kdc` | `array<string>` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.auth.keytab_file` | `string` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.auth.krb5_conf` | `string` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.auth.managed_identity` | `boolean` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.auth.method` | `enum(entra\|kerberos\|ntlm), required` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.auth.realm` | `string` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.auth.spn` | `string` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.auth.tenant_id` | `string` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.auth.token_env` | `string` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.auth.token_file` | `string` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.batch_size` | `integer` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.database` | `string, required` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.encrypt` | `enum(on\|strict\|off)` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.exclude` | `array<string>` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.keys` | `map<array<string>>` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.mode` | `enum(cdc\|change_tracking)` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.poll_interval` | `duration` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.snapshot` | `enum(initial\|always\|never)` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.tables` | `array<string>` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.window_rows` | `integer` | 已支持 |
+| `sync.pipelines[].source<mssql>.params.window_transactions` | `integer` | 已支持 |
 
 <a id="fields-sync-sources-mysql"></a>
 

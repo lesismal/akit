@@ -298,6 +298,10 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | I188 | 数据同步：MongoDB 客户端，BSON 与 OP_MSG（fit 的 I181） | I170 | done |
 | I189 | 数据同步：MongoDB 作为源（fit 的 I182） | I188、I174 | done |
 | I190、I190b | 数据同步：MongoDB 作为目标；一套 MongoDB 连接参数（fit 的 I183、I183b） | I188、I189 | done |
+| I206 | 数据同步：SQL Server 客户端，TDS、认证与查询（fit 的 I215） | I170 | done |
+| I206b | 数据同步：SQL Server 的 Windows 与 Entra ID 认证（fit 的 I215 的其余部分） | I206 | todo |
+| I207 | 数据同步：SQL Server 作为源（fit 的 I216） | I206、I174 | done |
+| I208 | 数据同步：SQL Server 作为目标（fit 的 I217） | I206、I207 | done |
 
 状态：`todo`、`doing` 或 `done`。下一个可用的迭代编号是 I127（为日志路线和访问控制列表路线预留的 I84 和 I88 未使用；I95 和 I96 为控制台路线预留；I97 改名了 fit 的对外名字；I98–I109、I102b、I102c、I102d、I103b、I109b、I109c 和 I109d 是隧道与 LLM 路线；I110–I114 是 WebRTC 路线，I115–I119 为它预留；I120–I126 是流媒体与媒体认证路线）。
 ## 基准与优化状态
@@ -359,7 +363,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | 访问控制列表 | I85–I87 | 否 | 否（已实现，未测量） | 同 fit 的 `BenchmarkAllows`：一个策略的查找（一个含 10、10,000 和 1,000,000 个前缀、从文件读入的列表，以及串联的三个列表），IPv4 和 IPv6 地址，1 和 16 个线程，不分配内存。与不带 `access` 的同一配置做同一轮 A/B、交替轮次：带大型拒绝列表时，监听器在 accept 时拒绝或接受的每秒连接数（akio 的过滤器，A3：每次 accept 一次 `Arc` 读取加一次查找）；路由带自己的列表（逐请求检查：一次图读取加一次查找）与不带时，fixed 和 proxy 场景在 HTTP/1.1、h2c 和 h3 上的表现；由 akit-l4 的入口决定的 `tcp` 服务每秒连接数；被拒绝的 `udp` 数据报洪泛（在 akio 的过滤器处丢弃，A220）对正常会话延迟的影响。 |
 | 控制台与加密的 store | I89–I93c | 否 | 否（控制面） | 控制台属于控制面（规则 24：自身无需基准），但与数据面共用主机。同一轮 A/B、交替轮次：fixed 和 proxy 场景在控制台遭受大量失败登录（成本 10 的 bcrypt 在其单线程登录池上，16 个等待，其余 503）时和没有时，并有一个已登录客户端每秒轮询 `GET /api/m/admin/status`：数据面的每秒请求数和 p99 不应变化。控制台自身的数字仅作记录：成本 10 和 12 时每秒登录数；工作台首次加载（其 2.5 MB 文件，从内存提供）在 HTTP/1.1 和 TLS 上的耗时。I93：启动时 store 的密钥派生（fit 的 Argon2id 参数 3、64 MiB、4 线程：耗时和峰值内存），以及 4 MiB 配置一次写入（密封、同步、重命名）的延迟。 |
 | 集群管理：管理端的轮询器和对成员的调用 | I132–I139c | 否 | 否（控制面） | 控制面（规则 24），但与数据面共用主机。同轮 A/B、交替进行：在每秒轮询 256 个替身成员（`max_concurrency` 8，各读 `/node` 和 `/status`）的管理端上跑 fixed 和 proxy 场景，与不轮询相比；在每秒被轮询的成员上跑，与未被轮询相比：每秒请求数和 p99 不应变化。记录：256 个成员一轮轮询的耗时；50 个成员、每批 10 个、门槛 5 s 的滚动发布从头到尾的耗时；有 256 个成员及其状态时管理端的内存。 |
-| 数据同步：流水线的吞吐 | I170、I171、I173、I174、I175、I176、I188-I190b | 否 | 否（已构建，未测量） | 热路径之外的数据面（规则 24）：`akit-sync` 的微基准。`generate` 流水线写入一个和两个 `memory` 汇以及 `stdout`（写到空写入器）：批大小 1、50 和 500、事务大小 1 和 10 时每秒的记录数和每条记录的 CPU；一条记录的规范 JSON（写和读，每条记录的分配次数）；汇停滞时队列的上限（持有的记录数和字节数，RSS 保持平稳）；检查点的写入（临时文件、fsync、rename、目录 sync）在 `checkpoint_interval` 为 1 ms 与 5 s 时的对比。在同一台主机上对照 fit 的 `BenchmarkPipeline`（`sync/pipeline_bench_test.go`）。I171：每条记录经过转换链的开销（fit 的七个转换串成一条链，处理一条包含各种值类型的 update：每条记录的耗时和分配次数，对照 fit 的 `BenchmarkChain`，`sync/transform_test.go`），以及有链和无链的流水线对比。I173：文件源每秒读的行数，对照 Filebeat（一个文件和一千个文件，100 字节和 1 KiB 的行，`line` 和 `json` 编解码器；每行的 CPU、同时打开的文件数、检查点的大小），以及文件目标每秒写入并 sync 的行数（含轮转），对照 fit 的 `syncfile` 基准（`sync/file/bench_test.go`）。I174：批量复制对照 DataX：一个分块的 `generate` 作业把一百万条记录写入 `memory` 目标（以及之后有了的数据库到数据库），`max_parallel` 为 1、4 和 16 时每秒的记录数和每条记录的 CPU，在同一台主机上对照 fit 的作业和 DataX；分块读取者和并行写入者的扩展性，以及规划 100,000 个分块时检查点的大小。I175：`elasticsearch` 目标每秒写入 Elasticsearch 8 和 OpenSearch 2 的文档数（每批 500 和 5,000 条记录，一个写入者和作业的八个），每个文档的 CPU 和字节数，在同一台主机上对照 fit 的目标；MySQL 到 Elasticsearch，对照 Canal 和 Debezium（与 I181 一起）。I176：`elasticsearch` 源每秒从 Elasticsearch 8 和 OpenSearch 2 读出的文档数（通过时间点读一百万个文档的快照，`page_size` 为 1,000 和 5,000；按游标轮询；作业的切片，`max_parallel` 为 1、4 和 16），每个文档的 CPU 和字节数，在同一台主机上对照 fit 的源；通过作业从 Elasticsearch 到 Elasticsearch，对照 Logstash 的 elasticsearch 输入。I188-I190b：`mongo` 源从 MongoDB 8 副本集每秒读出的变更数（先快照，再变更流），`mongo` 目标每秒写入其中的文档数（每批 500 和 5,000 条记录，一个写入者和作业的八个），每条记录的 CPU，在同一台主机上对照 fit 的连接器。 |
+| 数据同步：流水线的吞吐 | I170、I171、I173、I174、I175、I176、I188-I190b、I206-I208 | 否 | 否（已构建，未测量） | 热路径之外的数据面（规则 24）：`akit-sync` 的微基准。`generate` 流水线写入一个和两个 `memory` 汇以及 `stdout`（写到空写入器）：批大小 1、50 和 500、事务大小 1 和 10 时每秒的记录数和每条记录的 CPU；一条记录的规范 JSON（写和读，每条记录的分配次数）；汇停滞时队列的上限（持有的记录数和字节数，RSS 保持平稳）；检查点的写入（临时文件、fsync、rename、目录 sync）在 `checkpoint_interval` 为 1 ms 与 5 s 时的对比。在同一台主机上对照 fit 的 `BenchmarkPipeline`（`sync/pipeline_bench_test.go`）。I171：每条记录经过转换链的开销（fit 的七个转换串成一条链，处理一条包含各种值类型的 update：每条记录的耗时和分配次数，对照 fit 的 `BenchmarkChain`，`sync/transform_test.go`），以及有链和无链的流水线对比。I173：文件源每秒读的行数，对照 Filebeat（一个文件和一千个文件，100 字节和 1 KiB 的行，`line` 和 `json` 编解码器；每行的 CPU、同时打开的文件数、检查点的大小），以及文件目标每秒写入并 sync 的行数（含轮转），对照 fit 的 `syncfile` 基准（`sync/file/bench_test.go`）。I174：批量复制对照 DataX：一个分块的 `generate` 作业把一百万条记录写入 `memory` 目标（以及之后有了的数据库到数据库），`max_parallel` 为 1、4 和 16 时每秒的记录数和每条记录的 CPU，在同一台主机上对照 fit 的作业和 DataX；分块读取者和并行写入者的扩展性，以及规划 100,000 个分块时检查点的大小。I175：`elasticsearch` 目标每秒写入 Elasticsearch 8 和 OpenSearch 2 的文档数（每批 500 和 5,000 条记录，一个写入者和作业的八个），每个文档的 CPU 和字节数，在同一台主机上对照 fit 的目标；MySQL 到 Elasticsearch，对照 Canal 和 Debezium（与 I181 一起）。I176：`elasticsearch` 源每秒从 Elasticsearch 8 和 OpenSearch 2 读出的文档数（通过时间点读一百万个文档的快照，`page_size` 为 1,000 和 5,000；按游标轮询；作业的切片，`max_parallel` 为 1、4 和 16），每个文档的 CPU 和字节数，在同一台主机上对照 fit 的源；通过作业从 Elasticsearch 到 Elasticsearch，对照 Logstash 的 elasticsearch 输入。I188-I190b：`mongo` 源从 MongoDB 8 副本集每秒读出的变更数（先快照，再变更流），`mongo` 目标每秒写入其中的文档数（每批 500 和 5,000 条记录，一个写入者和作业的八个），每条记录的 CPU，在同一台主机上对照 fit 的连接器。 I206-I208：`mssql` 源从 SQL Server 2022 每秒读出的变更数（先快照，再 CDC 和变更跟踪），`mssql` 目标每秒写入其中的行数（`MERGE` 与批量加载，每批 500 和 5,000 条记录，一个写入者和作业的八个），每条记录的 CPU，在同一台主机上对照 fit 的连接器。 |
 | 数据同步：WASM 转换对照内置转换，按每条记录 | I172、I172b | 否 | 否（已构建，未测量） | 热路径之外的数据面（规则 24）：`akit-sync` 的微基准，对应 fit 的 `BenchmarkSyncTransform`。改写命名空间的 `wasm` 转换（fit 的测试插件，模式 `route`）对照做同样事的内置 `route`，按每条记录计：耗时和宿主的分配次数，批大小 64 和 256，一个和四个实例，二进制形式和 JSON（fit 在基准主机上：内置 109 ns；Go 的二进制形式在一个/四个实例上 3.38 / 1.15 µs，0.18 到 0.21 次分配；JSON 55.6 / 16.3 µs，209 次分配）。经过 `wasm` 转换的 `generate` 管道对照不经过的，每秒记录数。插件的启动（Go 运行时在 akio-wasm 解释器中）和每个实例的内存。 |
 | 助手：模型调用和对话的流 | I160–I169 | 否 | 否（控制面） | 控制面（规则 24），但其模型调用和对话与监听器共用 engine。同轮 A/B、交替进行：在 4 个对话以模型替身所能的最快速度流式输出（其中一个浏览器读得慢）时跑 fixed 和 proxy 场景，与没有对话相比：每秒请求数和 p99 不应变化。记录：浏览器停止读取时一个对话的内存（受水位约束，待定决定第 102 行）；替身立即应答时对话首个事件的耗时；一个令牌在 `max_concurrent_calls` 下每秒的 MCP 调用数。 |
 | akio 请求替换掉的权宜实现（A12、A79、A45、A117、A30、A54、A29、A75、A78、A22、A170、A24、A49、A35、A148） | —（akio 请求） | 否 | 否（已实现，未测量） | 对照这些提交之前的 main，同一轮 A/B 测 fixed 和 proxy 场景，HTTP/1.1、h2c 和 h3：访问日志和指标走监听器的响应观察者（`set_observed`，不分配）对比装箱的过滤器，以及每个请求都调用 `limit_body`；代理在 HTTP/1.1 上按长度成帧的下载对比 chunked；第 4 层转发由 akio 的每连接空闲超时关闭对比 akit 的扫描（大量空闲连接）；sockmap 转发经 `akio::ebpf::Tunnel`（以 root 测 TCP 吞吐，同 I51b 一行）；健康检查探测负载走 `akio::timer::after_send` 对比 akit 原来的定时线程。 |
@@ -2925,7 +2929,7 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
   被杀的会话报错而不是挂起。
 - **涉及**：`akit-sync-mssql`（新）。
 - **fit**：`sync/mssql/wire`；I215。
-- **状态**：计划中。
+- **状态**：已完成（2026-11-30）；见进展日志。
 
 ### I206b 同步：SQL Server 的 Windows 与 Entra ID 认证
 
@@ -2951,7 +2955,7 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
   捕获的表使连接测试失败并给出 `sp_cdc_enable_table` 调用。
 - **涉及**：`akit-sync-mssql`、`akit-config`（`sync/mssql.rs`）、`akit`、`tests/compat`、`docs/reference`。
 - **fit**：`sync/mssql/source.go`、`snapshot.go`、`cdc.go`、`ct.go`；I216。
-- **状态**：计划中。
+- **状态**：已完成（2026-11-30）；见进展日志。
 
 ### I208 同步：SQL Server 作为目标
 
@@ -2961,4 +2965,4 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
   与不终止的运行相同，所有类型复制一致，SQL Server 到 SQL Server。
 - **涉及**：`akit-sync-mssql`、`akit-config`（`sync/mssql.rs`）、`tests/compat`、`docs/reference`。
 - **fit**：`sync/mssql/sink.go`；I217。
-- **状态**：计划中。
+- **状态**：已完成（2026-11-30）；见进展日志。

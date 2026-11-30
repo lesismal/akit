@@ -381,6 +381,26 @@
     "sync.pipelines[].dead_letter.sink<file>.params.path": {
       "en": "The file is opened through the process's log files at the first write; akit's log or access log, or another file sink, on the same path is refused there (\"akit's log writes ...\"), not when the config is checked.",
       "zh": "文件在第一次写入时经由进程的日志文件打开；同一路径上已有 akit 的日志、访问日志或另一个 file sink 时，在那时拒绝（“akit's log writes ...”），而不是在检查配置时。"
+    },
+    "sync.pipelines[].source<mssql>.params.auth": {
+      "en": "Read and checked as fit's, but the module refuses it when the pipeline loads (`akit validate` loads it), naming I206b: akit logs in with SQL authentication alone until Kerberos, NTLM and Entra ID come with that iteration.",
+      "zh": "按 fit 的方式读取和检查，但模块在流水线加载时（`akit validate` 会加载它）拒绝它，并指明 I206b：在该迭代带来 Kerberos、NTLM 和 Entra ID 之前，akit 只用 SQL 身份验证登录。"
+    },
+    "sync.pipelines[].sinks[].sink<mssql>.params.auth": {
+      "en": "Read and checked as fit's, but the module refuses it when the pipeline loads (`akit validate` loads it), naming I206b: akit logs in with SQL authentication alone until Kerberos, NTLM and Entra ID come with that iteration.",
+      "zh": "按 fit 的方式读取和检查，但模块在流水线加载时（`akit validate` 会加载它）拒绝它，并指明 I206b：在该迭代带来 Kerberos、NTLM 和 Entra ID 之前，akit 只用 SQL 身份验证登录。"
+    },
+    "sync.pipelines[].dead_letter.sink<mssql>.params.auth": {
+      "en": "Read and checked as fit's, but the module refuses it when the pipeline loads (`akit validate` loads it), naming I206b: akit logs in with SQL authentication alone until Kerberos, NTLM and Entra ID come with that iteration.",
+      "zh": "按 fit 的方式读取和检查，但模块在流水线加载时（`akit validate` 会加载它）拒绝它，并指明 I206b：在该迭代带来 Kerberos、NTLM 和 Entra ID 之前，akit 只用 SQL 身份验证登录。"
+    },
+    "sync.pipelines[].sinks[].sink<mssql>.params.checkpoint": {
+      "en": "`sink` creates and reads the table, but akit-sync has no hook yet for a sink's checkpoint (fit's): until I198 the checkpoint file is the one a restart starts from.",
+      "zh": "`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。"
+    },
+    "sync.pipelines[].dead_letter.sink<mssql>.params.checkpoint": {
+      "en": "`sink` creates and reads the table, but akit-sync has no hook yet for a sink's checkpoint (fit's): until I198 the checkpoint file is the one a restart starts from.",
+      "zh": "`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。"
     }
   }
 }

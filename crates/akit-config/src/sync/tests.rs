@@ -1054,3 +1054,123 @@ fn mongo_modules() {
         assert!(e.contains(want), "{params}: {e}");
     }
 }
+
+/// The source and sink `mssql` (I206 to I208): the shared connection params with `auth`, and
+/// each side's own.
+#[test]
+fn mssql_modules() {
+    let c = load(
+        r#"[{"name": "a",
+		"source": {"module": "mssql", "params": {"address": "db:1433", "username": "sa", "password_env": "MSSQL_PW",
+		  "database": "shop", "encrypt": "strict", "ca_file": "/ca.pem", "tables": ["dbo.*"], "exclude": ["dbo.tmp_*"],
+		  "keys": {"dbo.log": ["id", "at"]}, "mode": "change_tracking", "snapshot": "always", "batch_size": 10,
+		  "poll_interval": "2s", "window_transactions": 5, "window_rows": 50}},
+		"sinks": [{"name": "m", "sink": {"module": "mssql", "params": {"username": "u", "auth": {"method": "kerberos", "realm": "EX.TEST",
+		  "kdc": ["kdc1"], "keytab_file": "/k.keytab"}, "table": "dbo.{namespace}", "upsert": "update_insert",
+		  "identity_insert": true, "transactions": "batch", "ddl": "stop", "checkpoint": "sink", "bulk_rows": 7}}}]}]"#,
+    )
+    .unwrap();
+    let p = &c.sync.as_ref().unwrap().pipelines[0];
+    let Source::Mssql(s) = &p.source else {
+        panic!("{:?}", p.source)
+    };
+    assert_eq!(p.source.name(), "mssql");
+    assert_eq!(
+        (s.conn.address(), s.conn.encrypt),
+        ("db:1433", MssqlEncrypt::Strict)
+    );
+    assert_eq!(s.conn.timeout(), DEFAULT_MSSQL_TIMEOUT);
+    assert_eq!(
+        (s.tables.as_slice(), s.exclude.as_slice()),
+        (&["dbo.*".to_owned()][..], &["dbo.tmp_*".to_owned()][..])
+    );
+    assert_eq!(s.keys["dbo.log"], ["id", "at"]);
+    assert!(s.change_tracking());
+    assert_eq!(
+        (s.snapshot(), s.batch_size(), s.poll_interval()),
+        ("always", 10, Duration::from_secs(2))
+    );
+    assert_eq!((s.window_transactions(), s.window_rows()), (5, 50));
+    let SinkModule::Mssql(k) = &p.sinks[0].sink else {
+        panic!("{:?}", p.sinks[0].sink)
+    };
+    assert_eq!(k.conn.address(), DEFAULT_MSSQL_ADDRESS);
+    let a = k.conn.auth.as_ref().unwrap();
+    assert_eq!(
+        (a.method.as_str(), a.realm.as_str(), a.kdc.as_slice()),
+        ("kerberos", "EX.TEST", &["kdc1".to_owned()][..])
+    );
+    assert_eq!(k.table(), "dbo.{namespace}");
+    assert!(
+        !k.merge()
+            && k.identity_insert
+            && k.batch_transactions()
+            && k.ddl_stops()
+            && k.checkpoint_in_sink()
+    );
+    assert_eq!(
+        (k.checkpoint_table(), k.bulk_rows()),
+        (DEFAULT_MSSQL_CHECKPOINT_TABLE, 7)
+    );
+    for (params, want) in [
+        (
+            r#"{"username": "u", "password_env": "P"}"#,
+            "database is needed",
+        ),
+        (
+            r#"{"database": "d", "password_env": "P"}"#,
+            "username is needed",
+        ),
+        (
+            r#"{"database": "d", "username": "u"}"#,
+            "needs password_env",
+        ),
+        (
+            r#"{"database": "d", "username": "u", "password_env": "P", "encrypt": "maybe"}"#,
+            "is not one of on, strict, off",
+        ),
+        (
+            r#"{"database": "d", "username": "u", "password_env": "P", "encrypt": "off", "ca_file": "/c"}"#,
+            "ca_file needs encrypt on or strict",
+        ),
+        (
+            r#"{"database": "d", "username": "u", "password_env": "P", "mode": "logs"}"#,
+            "is not one of cdc",
+        ),
+        (
+            r#"{"database": "d", "username": "u", "password_env": "P", "keys": {"t": []}}"#,
+            "a key names its columns",
+        ),
+        (
+            r#"{"database": "d", "auth": {"method": "entra"}}"#,
+            "entra takes one of",
+        ),
+        (
+            r#"{"database": "d", "auth": {"method": "entra", "client_secret_env": "S"}}"#,
+            "needs tenant_id and client_id",
+        ),
+        (
+            r#"{"database": "d", "password_env": "P", "auth": {"method": "entra", "token_env": "T"}}"#,
+            "entra takes no password_env",
+        ),
+        (
+            r#"{"database": "d", "encrypt": "off", "auth": {"method": "entra", "token_env": "T"}}"#,
+            "not sent with encrypt off",
+        ),
+        (
+            r#"{"database": "d", "auth": {"method": "ntlm"}}"#,
+            "ntlm needs username",
+        ),
+        (
+            r#"{"database": "d", "username": "u", "auth": {"method": "ntlm", "realm": "R"}}"#,
+            "realm is not a param of method ntlm",
+        ),
+        (
+            r#"{"database": "d", "username": "u", "auth": {"method": "basic"}}"#,
+            "is not one of entra, kerberos, ntlm",
+        ),
+    ] {
+        let e = load(&format!(r#"[{{"name": "a", "source": {{"module": "mssql", "params": {params}}}, "sinks": [{SINK}]}}]"#)).unwrap_err();
+        assert!(e.contains(want), "{params}: {e}");
+    }
+}

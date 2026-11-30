@@ -1,0 +1,27 @@
+[package]
+name = "akit-sync-mssql"
+description = "The sync role's SQL Server: a TDS client on akio, the source mssql (CDC and change tracking, a snapshot without locks) and the sink mssql (MERGE upserts, bulk load)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+akio-crypto = { workspace = true }
+akit-config = { workspace = true }
+akit-sync = { workspace = true }
+# The source's warnings and notes, in the sync logger.
+akit-observe = { workspace = true }
+# The connections: dialled by akio, read and written by the caller's thread within deadlines.
+akit-sync-net = { workspace = true }
+# TLS: the client configurations, and TDS 7.x's handshake inside the pre-login's packets.
+akio = { workspace = true }
+
+[dev-dependencies]
+# The fake server's TLS certificate.
+akio-x509 = { workspace = true }
+
+[lints]
+workspace = true

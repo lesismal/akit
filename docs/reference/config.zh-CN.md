@@ -14,7 +14,7 @@ akit 配置的每个字段：配置的每一部分是做什么的、一个示例
 akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **2005** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 297 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **2105** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 303 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -4061,6 +4061,60 @@ sync {
 | `username` | 字符串 |  |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<mssql>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mssql>.params -->
+<a id="cfg-sync-pipelines-source-mssql-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-mssql-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `database` | 字符串 | 必填 |  |
+| `address` | 字符串 | `"127.0.0.1:1433"` |  |
+| `auth` | [对象](#cfg-sync-pipelines-source-mssql-params-auth) |  | **akit：**按 fit 的方式读取和检查，但模块在流水线加载时（`akit validate` 会加载它）拒绝它，并指明 I206b：在该迭代带来 Kerberos、NTLM 和 Entra ID 之前，akit 只用 SQL 身份验证登录。 |
+| `batch_size` | 整数，0 到 100000 | `1000` |  |
+| `ca_file` | 字符串 |  |  |
+| `encrypt` | 字符串：`on`、`strict`、`off` | `"on"` |  |
+| `exclude` | 字符串的列表 |  |  |
+| `keys` | 值为字符串的列表的映射 |  |  |
+| `mode` | 字符串：`cdc`、`change_tracking` | `"cdc"` |  |
+| `password_env` | 字符串 |  |  |
+| `poll_interval` | 时长 | `"500ms"` |  |
+| `server_name` | 字符串 |  |  |
+| `snapshot` | 字符串：`initial`、`always`、`never` | `"initial"` |  |
+| `tables` | 字符串的列表 |  |  |
+| `timeout` | 时长 | `"60s"` |  |
+| `username` | 字符串 |  |  |
+| `window_rows` | 整数，0 到 1000000 | `10000` |  |
+| `window_transactions` | 整数，0 到 100000 | `1000` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mssql>.params.auth`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mssql>.params.auth -->
+<a id="cfg-sync-pipelines-source-mssql-params-auth"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-mssql-params-auth)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `method` | 字符串：`entra`、`kerberos`、`ntlm` | 必填 |  |
+| `authority` | 字符串 | `"https://login.microsoftonline.com"` |  |
+| `client_certificate_file` | 字符串 |  |  |
+| `client_id` | 字符串 |  |  |
+| `client_secret_env` | 字符串 |  |  |
+| `kdc` | 字符串的列表 |  |  |
+| `keytab_file` | 字符串 |  |  |
+| `krb5_conf` | 字符串 | `"/etc/krb5.conf"` |  |
+| `managed_identity` | 布尔值 |  |  |
+| `realm` | 字符串 |  |  |
+| `spn` | 字符串 |  |  |
+| `tenant_id` | 字符串 |  |  |
+| `token_env` | 字符串 |  |  |
+| `token_file` | 字符串 |  |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<redis>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<redis>.params -->
@@ -4626,6 +4680,59 @@ sync {
 | `write_timeout` | 时长 |  |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<mssql>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mssql>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mssql-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-mssql-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `address` | 字符串 | `"127.0.0.1:1433"` |  |
+| `auth` | [对象](#cfg-sync-pipelines-sinks-sink-mssql-params-auth) |  | **akit：**按 fit 的方式读取和检查，但模块在流水线加载时（`akit validate` 会加载它）拒绝它，并指明 I206b：在该迭代带来 Kerberos、NTLM 和 Entra ID 之前，akit 只用 SQL 身份验证登录。 |
+| `bulk_rows` | 整数，≥ 0 | `1000` |  |
+| `ca_file` | 字符串 |  |  |
+| `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。 |
+| `checkpoint_table` | 字符串 | `"_fit_sync_checkpoints"` |  |
+| `database` | 字符串 |  |  |
+| `ddl` | 字符串：`report`、`stop` | `"report"` |  |
+| `encrypt` | 字符串：`on`、`strict`、`off` | `"on"` |  |
+| `identity_insert` | 布尔值 |  |  |
+| `password_env` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `table` | 字符串 | `"{namespace}"` |  |
+| `timeout` | 时长 | `"60s"` |  |
+| `transactions` | 字符串：`source`、`batch` | `"source"` |  |
+| `upsert` | 字符串：`merge`、`update_insert` | `"merge"` |  |
+| `username` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mssql>.params.auth`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mssql>.params.auth -->
+<a id="cfg-sync-pipelines-sinks-sink-mssql-params-auth"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-mssql-params-auth)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `method` | 字符串：`entra`、`kerberos`、`ntlm` | 必填 |  |
+| `authority` | 字符串 | `"https://login.microsoftonline.com"` |  |
+| `client_certificate_file` | 字符串 |  |  |
+| `client_id` | 字符串 |  |  |
+| `client_secret_env` | 字符串 |  |  |
+| `kdc` | 字符串的列表 |  |  |
+| `keytab_file` | 字符串 |  |  |
+| `krb5_conf` | 字符串 | `"/etc/krb5.conf"` |  |
+| `managed_identity` | 布尔值 |  |  |
+| `realm` | 字符串 |  |  |
+| `spn` | 字符串 |  |  |
+| `tenant_id` | 字符串 |  |  |
+| `token_env` | 字符串 |  |  |
+| `token_file` | 字符串 |  |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<redis>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<redis>.params -->
@@ -5017,6 +5124,59 @@ sync {
 | `username` | 字符串 |  |  |
 | `write_concern` | 字符串 |  |  |
 | `write_timeout` | 时长 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mssql>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mssql>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mssql-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-mssql-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `address` | 字符串 | `"127.0.0.1:1433"` |  |
+| `auth` | [对象](#cfg-sync-pipelines-dead-letter-sink-mssql-params-auth) |  | **akit：**按 fit 的方式读取和检查，但模块在流水线加载时（`akit validate` 会加载它）拒绝它，并指明 I206b：在该迭代带来 Kerberos、NTLM 和 Entra ID 之前，akit 只用 SQL 身份验证登录。 |
+| `bulk_rows` | 整数，≥ 0 | `1000` |  |
+| `ca_file` | 字符串 |  |  |
+| `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。 |
+| `checkpoint_table` | 字符串 | `"_fit_sync_checkpoints"` |  |
+| `database` | 字符串 |  |  |
+| `ddl` | 字符串：`report`、`stop` | `"report"` |  |
+| `encrypt` | 字符串：`on`、`strict`、`off` | `"on"` |  |
+| `identity_insert` | 布尔值 |  |  |
+| `password_env` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `table` | 字符串 | `"{namespace}"` |  |
+| `timeout` | 时长 | `"60s"` |  |
+| `transactions` | 字符串：`source`、`batch` | `"source"` |  |
+| `upsert` | 字符串：`merge`、`update_insert` | `"merge"` |  |
+| `username` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mssql>.params.auth`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mssql>.params.auth -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mssql-params-auth"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-mssql-params-auth)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `method` | 字符串：`entra`、`kerberos`、`ntlm` | 必填 |  |
+| `authority` | 字符串 | `"https://login.microsoftonline.com"` |  |
+| `client_certificate_file` | 字符串 |  |  |
+| `client_id` | 字符串 |  |  |
+| `client_secret_env` | 字符串 |  |  |
+| `kdc` | 字符串的列表 |  |  |
+| `keytab_file` | 字符串 |  |  |
+| `krb5_conf` | 字符串 | `"/etc/krb5.conf"` |  |
+| `managed_identity` | 布尔值 |  |  |
+| `realm` | 字符串 |  |  |
+| `spn` | 字符串 |  |  |
+| `tenant_id` | 字符串 |  |  |
+| `token_env` | 字符串 |  |  |
+| `token_file` | 字符串 |  |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<redis>.params`

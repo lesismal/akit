@@ -30,6 +30,7 @@ mod elasticsearch;
 mod file;
 mod kafka;
 mod mongo;
+mod mssql;
 mod redis;
 mod transform;
 mod wasm;
@@ -58,6 +59,14 @@ pub use mongo::{
     DEFAULT_MONGO_MAX_AWAIT, DEFAULT_MONGO_MAX_CONNS, DEFAULT_MONGO_REQUEST_BYTES,
     DEFAULT_MONGO_TIMEOUT, MAX_MONGO_BATCH_SIZE, MAX_MONGO_CONNS, MAX_MONGO_REQUEST_BYTES,
     MongoConn, MongoSink, MongoSource,
+};
+pub use mssql::{
+    DEFAULT_MSSQL_ADDRESS, DEFAULT_MSSQL_AUTHORITY, DEFAULT_MSSQL_BATCH_SIZE,
+    DEFAULT_MSSQL_BULK_ROWS, DEFAULT_MSSQL_CHECKPOINT_TABLE, DEFAULT_MSSQL_KRB5_CONF,
+    DEFAULT_MSSQL_POLL_INTERVAL, DEFAULT_MSSQL_TABLE, DEFAULT_MSSQL_TIMEOUT,
+    DEFAULT_MSSQL_WINDOW_ROWS, DEFAULT_MSSQL_WINDOW_TRANSACTIONS, MAX_MSSQL_BATCH_SIZE,
+    MAX_MSSQL_WINDOW_ROWS, MAX_MSSQL_WINDOW_TRANSACTIONS, MssqlAuth, MssqlConn, MssqlEncrypt,
+    MssqlSink, MssqlSource,
 };
 pub use redis::{
     DEFAULT_REDIS_ADDRESS, DEFAULT_REDIS_BLOCK, DEFAULT_REDIS_COUNT, DEFAULT_REDIS_MAX_PIPELINE,
@@ -278,6 +287,8 @@ pub enum Source {
     Mongo(Box<MongoSource>),
     /// `kafka` (I192), with its params; the module is `akit-sync-kafka`'s.
     Kafka(KafkaSource),
+    /// `mssql` (I207), with its params; the module is `akit-sync-mssql`'s.
+    Mssql(Box<MssqlSource>),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -300,6 +311,7 @@ impl Source {
             Source::Elasticsearch(_) => "elasticsearch",
             Source::Mongo(_) => "mongo",
             Source::Kafka(_) => "kafka",
+            Source::Mssql(_) => "mssql",
             Source::Module(m) => &m.name,
         }
     }
@@ -386,6 +398,8 @@ pub enum SinkModule {
     Mongo(Box<MongoSink>),
     /// `kafka` (I192), with its params; the module is `akit-sync-kafka`'s.
     Kafka(KafkaSink),
+    /// `mssql` (I208), with its params; the module is `akit-sync-mssql`'s.
+    Mssql(Box<MssqlSink>),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -403,6 +417,7 @@ impl SinkModule {
             SinkModule::Redis(_) => "redis",
             SinkModule::Mongo(_) => "mongo",
             SinkModule::Kafka(_) => "kafka",
+            SinkModule::Mssql(_) => "mssql",
             SinkModule::Module(m) => &m.name,
         }
     }
@@ -451,7 +466,6 @@ const FIT_SYNC_SOURCES: &[&str] = &[
     "doris",
     "http",
     "mqtt",
-    "mssql",
     "mysql",
     "nats",
     "postgres",
@@ -470,7 +484,6 @@ const FIT_SYNC_SINKS: &[&str] = &[
     "loki",
     "milvus",
     "mqtt",
-    "mssql",
     "mysql",
     "nats",
     "otlp_logs",
@@ -778,6 +791,9 @@ fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
     if name == "kafka" {
         return Some(Source::Kafka(kafka::source(d, p, off, &pp)));
     }
+    if name == "mssql" {
+        return Some(Source::Mssql(Box::new(mssql::source(d, p, off, &pp))));
+    }
     if name != "generate" {
         return Some(Source::Module(Module {
             name,
@@ -839,6 +855,7 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
         "wasm" => Some(SinkModule::Wasm(wasm::sink(d, p, off, &pp))),
         "file" => Some(SinkModule::File(file::sink(d, p, off, &pp))),
         "mongo" => Some(SinkModule::Mongo(Box::new(mongo::sink(d, p, off, &pp)))),
+        "mssql" => Some(SinkModule::Mssql(Box::new(mssql::sink(d, p, off, &pp)))),
         "elasticsearch" => Some(SinkModule::Elasticsearch(elasticsearch::sink(
             d, p, off, &pp,
         ))),

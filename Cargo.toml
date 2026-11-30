@@ -31,6 +31,7 @@ members = [
     "crates/akit-sync",
     "crates/akit-sync-file",
     "crates/akit-sync-mongo",
+    "crates/akit-sync-mssql",
     "crates/akit-sync-mysql",
     "crates/akit-sync-kafka",
     "crates/akit-sync-net",
@@ -126,6 +127,7 @@ akit-assistant = { path = "crates/akit-assistant" }
 akit-sync = { path = "crates/akit-sync" }
 akit-sync-file = { path = "crates/akit-sync-file" }
 akit-sync-mongo = { path = "crates/akit-sync-mongo" }
+akit-sync-mssql = { path = "crates/akit-sync-mssql" }
 akit-sync-mysql = { path = "crates/akit-sync-mysql" }
 akit-sync-kafka = { path = "crates/akit-sync-kafka" }
 akit-sync-net = { path = "crates/akit-sync-net" }

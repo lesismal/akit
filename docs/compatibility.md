@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 2005 supported.
+3821 fields in 121 sections, at fit `7daee573`; 2105 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -479,7 +479,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/milvus`](#fields-sync-sinks-milvus) | 32 | 0 | 32 |
 | [`sync.sinks/mongo`](#fields-sync-sinks-mongo) | 44 | 44 | 0 |
 | [`sync.sinks/mqtt`](#fields-sync-sinks-mqtt) | 70 | 0 | 70 |
-| [`sync.sinks/mssql`](#fields-sync-sinks-mssql) | 66 | 0 | 66 |
+| [`sync.sinks/mssql`](#fields-sync-sinks-mssql) | 66 | 66 | 0 |
 | [`sync.sinks/mysql`](#fields-sync-sinks-mysql) | 40 | 0 | 40 |
 | [`sync.sinks/nats`](#fields-sync-sinks-nats) | 42 | 0 | 42 |
 | [`sync.sinks/otlp_logs`](#fields-sync-sinks-otlp-logs) | 52 | 0 | 52 |
@@ -501,7 +501,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sources/kafka`](#fields-sync-sources-kafka) | 24 | 24 | 0 |
 | [`sync.sources/mongo`](#fields-sync-sources-mongo) | 24 | 24 | 0 |
 | [`sync.sources/mqtt`](#fields-sync-sources-mqtt) | 34 | 0 | 34 |
-| [`sync.sources/mssql`](#fields-sync-sources-mssql) | 34 | 0 | 34 |
+| [`sync.sources/mssql`](#fields-sync-sources-mssql) | 34 | 34 | 0 |
 | [`sync.sources/mysql`](#fields-sync-sources-mysql) | 21 | 0 | 21 |
 | [`sync.sources/nats`](#fields-sync-sources-nats) | 32 | 0 | 32 |
 | [`sync.sources/postgres`](#fields-sync-sources-postgres) | 24 | 0 | 24 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 2005 | 1816 |
+| **Total** | 3821 | 2105 | 1716 |
 
 <a id="fields-access"></a>
 
@@ -3594,72 +3594,72 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<mssql>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.address` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.authority` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.client_certificate_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.client_id` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.client_secret_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.kdc` | `array<string>` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.keytab_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.krb5_conf` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.managed_identity` | `boolean` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.method` | `enum(entra\|kerberos\|ntlm), required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.realm` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.spn` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.tenant_id` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.token_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.token_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.bulk_rows` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.checkpoint` | `enum(file\|sink)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.checkpoint_table` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.ddl` | `enum(report\|stop)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.encrypt` | `enum(on\|strict\|off)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.identity_insert` | `boolean` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.table` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.transactions` | `enum(source\|batch)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.upsert` | `enum(merge\|update_insert)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mssql>.params.username` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.address` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.authority` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.client_certificate_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.client_id` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.client_secret_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.kdc` | `array<string>` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.keytab_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.krb5_conf` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.managed_identity` | `boolean` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.method` | `enum(entra\|kerberos\|ntlm), required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.realm` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.spn` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.tenant_id` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.token_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.auth.token_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.bulk_rows` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.checkpoint` | `enum(file\|sink)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.checkpoint_table` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.ddl` | `enum(report\|stop)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.encrypt` | `enum(on\|strict\|off)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.identity_insert` | `boolean` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.table` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.transactions` | `enum(source\|batch)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.upsert` | `enum(merge\|update_insert)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mssql>.params.username` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<mssql>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.address` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.authority` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.client_certificate_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.client_id` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.client_secret_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.kdc` | `array<string>` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.keytab_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.krb5_conf` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.managed_identity` | `boolean` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.method` | `enum(entra\|kerberos\|ntlm), required` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.realm` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.spn` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.tenant_id` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.token_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.auth.token_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.bulk_rows` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.checkpoint` | `enum(file\|sink)` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.checkpoint_table` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.database` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.ddl` | `enum(report\|stop)` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.encrypt` | `enum(on\|strict\|off)` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.identity_insert` | `boolean` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.password_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.server_name` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.table` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.transactions` | `enum(source\|batch)` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.upsert` | `enum(merge\|update_insert)` | supported |
+| `sync.pipelines[].dead_letter.sink<mssql>.params.username` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.address` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.authority` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.client_certificate_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.client_id` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.client_secret_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.kdc` | `array<string>` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.keytab_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.krb5_conf` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.managed_identity` | `boolean` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.method` | `enum(entra\|kerberos\|ntlm), required` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.realm` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.spn` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.tenant_id` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.token_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.auth.token_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.bulk_rows` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.checkpoint` | `enum(file\|sink)` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.checkpoint_table` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.database` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.ddl` | `enum(report\|stop)` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.encrypt` | `enum(on\|strict\|off)` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.identity_insert` | `boolean` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.password_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.server_name` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.table` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.transactions` | `enum(source\|batch)` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.upsert` | `enum(merge\|update_insert)` | supported |
+| `sync.pipelines[].sinks[].sink<mssql>.params.username` | `string` | supported |
 
 <a id="fields-sync-sinks-mysql"></a>
 
@@ -4427,40 +4427,40 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].source<mssql>` | `module` | not supported yet |
-| `sync.pipelines[].source<mssql>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.address` | `string` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.auth` | `object` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.auth.authority` | `string` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.auth.client_certificate_file` | `string` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.auth.client_id` | `string` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.auth.client_secret_env` | `string` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.auth.kdc` | `array<string>` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.auth.keytab_file` | `string` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.auth.krb5_conf` | `string` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.auth.managed_identity` | `boolean` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.auth.method` | `enum(entra\|kerberos\|ntlm), required` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.auth.realm` | `string` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.auth.spn` | `string` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.auth.tenant_id` | `string` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.auth.token_env` | `string` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.auth.token_file` | `string` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.batch_size` | `integer` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.database` | `string, required` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.encrypt` | `enum(on\|strict\|off)` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.exclude` | `array<string>` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.keys` | `map<array<string>>` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.mode` | `enum(cdc\|change_tracking)` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.poll_interval` | `duration` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.snapshot` | `enum(initial\|always\|never)` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.tables` | `array<string>` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.username` | `string` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.window_rows` | `integer` | not supported yet |
-| `sync.pipelines[].source<mssql>.params.window_transactions` | `integer` | not supported yet |
+| `sync.pipelines[].source<mssql>` | `module` | supported |
+| `sync.pipelines[].source<mssql>.params` | `object` | supported |
+| `sync.pipelines[].source<mssql>.params.address` | `string` | supported |
+| `sync.pipelines[].source<mssql>.params.auth` | `object` | supported |
+| `sync.pipelines[].source<mssql>.params.auth.authority` | `string` | supported |
+| `sync.pipelines[].source<mssql>.params.auth.client_certificate_file` | `string` | supported |
+| `sync.pipelines[].source<mssql>.params.auth.client_id` | `string` | supported |
+| `sync.pipelines[].source<mssql>.params.auth.client_secret_env` | `string` | supported |
+| `sync.pipelines[].source<mssql>.params.auth.kdc` | `array<string>` | supported |
+| `sync.pipelines[].source<mssql>.params.auth.keytab_file` | `string` | supported |
+| `sync.pipelines[].source<mssql>.params.auth.krb5_conf` | `string` | supported |
+| `sync.pipelines[].source<mssql>.params.auth.managed_identity` | `boolean` | supported |
+| `sync.pipelines[].source<mssql>.params.auth.method` | `enum(entra\|kerberos\|ntlm), required` | supported |
+| `sync.pipelines[].source<mssql>.params.auth.realm` | `string` | supported |
+| `sync.pipelines[].source<mssql>.params.auth.spn` | `string` | supported |
+| `sync.pipelines[].source<mssql>.params.auth.tenant_id` | `string` | supported |
+| `sync.pipelines[].source<mssql>.params.auth.token_env` | `string` | supported |
+| `sync.pipelines[].source<mssql>.params.auth.token_file` | `string` | supported |
+| `sync.pipelines[].source<mssql>.params.batch_size` | `integer` | supported |
+| `sync.pipelines[].source<mssql>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].source<mssql>.params.database` | `string, required` | supported |
+| `sync.pipelines[].source<mssql>.params.encrypt` | `enum(on\|strict\|off)` | supported |
+| `sync.pipelines[].source<mssql>.params.exclude` | `array<string>` | supported |
+| `sync.pipelines[].source<mssql>.params.keys` | `map<array<string>>` | supported |
+| `sync.pipelines[].source<mssql>.params.mode` | `enum(cdc\|change_tracking)` | supported |
+| `sync.pipelines[].source<mssql>.params.password_env` | `string` | supported |
+| `sync.pipelines[].source<mssql>.params.poll_interval` | `duration` | supported |
+| `sync.pipelines[].source<mssql>.params.server_name` | `string` | supported |
+| `sync.pipelines[].source<mssql>.params.snapshot` | `enum(initial\|always\|never)` | supported |
+| `sync.pipelines[].source<mssql>.params.tables` | `array<string>` | supported |
+| `sync.pipelines[].source<mssql>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].source<mssql>.params.username` | `string` | supported |
+| `sync.pipelines[].source<mssql>.params.window_rows` | `integer` | supported |
+| `sync.pipelines[].source<mssql>.params.window_transactions` | `integer` | supported |
 
 <a id="fields-sync-sources-mysql"></a>
 

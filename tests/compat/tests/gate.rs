@@ -3545,6 +3545,8 @@ fn akit_config_lists_match_the_inventory() {
         "sync/mongo.rs",
         // I192: the kafka source and sink.
         "sync/kafka.rs",
+        // I206-I208: the mssql source and sink.
+        "sync/mssql.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3560,7 +3562,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 296] = [
+    let objects: [(&str, &str, Option<&str>); 302] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4431,6 +4433,37 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_MONGO_SINK_FIELDS",
             None,
         ),
+        // I206-I208: the mssql source and sink, and their connection's auth (crate::sync::mssql).
+        (
+            "sync.pipelines[].source<mssql>.params",
+            "SYNC_MSSQL_SOURCE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<mssql>.params.auth",
+            "SYNC_MSSQL_AUTH_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<mssql>.params",
+            "SYNC_MSSQL_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<mssql>.params.auth",
+            "SYNC_MSSQL_AUTH_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<mssql>.params",
+            "SYNC_MSSQL_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<mssql>.params.auth",
+            "SYNC_MSSQL_AUTH_FIELDS",
+            None,
+        ),
     ];
     let mapped: BTreeSet<&str> = objects
         .iter()
@@ -4594,6 +4627,7 @@ fn akit_config_lists_match_the_inventory() {
                 "elasticsearch",
                 "mongo",
                 "kafka",
+                "mssql",
             ][..],
         ),
         (
@@ -4608,6 +4642,7 @@ fn akit_config_lists_match_the_inventory() {
                 "redis",
                 "mongo",
                 "kafka",
+                "mssql",
             ][..],
         ),
         (

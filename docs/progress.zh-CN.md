@@ -18,7 +18,7 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
-| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）和 I176（Elasticsearch 和 OpenSearch 作为源）已完成；连接器按 fit 的顺序随后到来；I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`；I192b，其变更事件编解码器和 TiDB，计划中）、I193（Redis，`akit-sync-redis`）和 I188-I190b（MongoDB，`akit-sync-mongo`）已完成 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）和 I176（Elasticsearch 和 OpenSearch 作为源）已完成；连接器按 fit 的顺序随后到来；I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`；I192b，其变更事件编解码器和 TiDB，计划中）、I193（Redis，`akit-sync-redis`）、I188-I190b（MongoDB，`akit-sync-mongo`）和 I206-I208（SQL Server，`akit-sync-mssql`）已完成；I206b（SQL Server 的 Windows 与 Entra ID 登录）计划中 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
 
@@ -48,6 +48,58 @@
   Kafka 3.9.1（三个 KRaft broker）和 Redpanda 25.2：每种编解码器写入和读取，在 Kafka 上还由 broker 重新压缩；
   SASL PLAIN、SCRAM-SHA-256 和 -512 经 SASL_PLAINTEXT 和 SASL_SSL，错误密码和未知 CA 被拒绝；在生产和拉取
   途中停止和杀掉 leader，已确认的消息一条不丢；带键消息的 Kafka 到 Kafka 复制在多次杀进程后保持每个键的顺序。
+### 2026-11-30：I206-I208，数据同步：SQL Server
+
+- fit 的 I215（但其 Windows 与 Entra ID 登录，即 I206b，仍在计划中）、I216 和 I217，放在新 crate
+  `akit-sync-mssql` 里，按 I173 的做法：`register` 加入源和目标 `mssql`，参数由 akit-config 读取
+  （`sync/mssql.rs`、`Source::Mssql`、`SinkModule::Mssql`；两者共用一套连接参数 `MssqlConn`，其中包括
+  `auth`），`akit::sync_registry` 中一行；`mssql` 移出了 `FIT_SYNC_SOURCES` 和 `FIT_SYNC_SINKS`。
+- 客户端（`wire`，I206），照 fit 的 `sync/mssql/wire` 写在 `akit-sync-net` 上：TDS 7.4 的 pre-login 和
+  LOGIN7，SQL 身份验证；`encrypt` 为 `on`（TLS 1.2 握手基于 akio 的 `BlockingTls`，A328，跑在把记录装进
+  PRELOGIN 包、握手结束即让开的传输上，之后 TDS 走 TLS 流，证书经过验证）、`strict`（TDS 8：从第一个字节起即是
+  akio 的 TLS，ALPN `tds/8.0`）或 `off`；Azure 的路由跟随一次；批处理和带类型参数的 `sp_executesql`、存储过程、
+  逐行读取的结果集（每种列类型按 fit 的方式读取）、批量加载（`INSERT BULK`，用表自己的类型和排序规则）、
+  每个请求都带 ENVCHANGE 给出的描述符的事务；以 attention 取消，等待经 akit-sync-net 的中断器（`9697d9d5`）
+  唤醒，连接保留。NTLMv2 已写好，其 NT 哈希基于 akio-crypto 的 MD4（A331），供 I206b 使用。每次等待受
+  `timeout` 限制，整个结果受客户端的 `max_value_bytes`（64 MiB）限制。
+- 源 `mssql`（I207）：按键分批快照各表，不加锁（数据库允许时用快照隔离），在快照之前读到的位置交接；之后按 LSN
+  轮询 CDC 的变更表，每个窗口 `window_transactions` 个事务（至多持有 `window_rows` 行，行数过多的窗口缩小后重读，
+  单个过大的事务分页读取），每个事务的变更按服务器的顺序放在一起，一张表的两个捕获实例依次读取，CDC 开始捕获的表
+  先整体读取再跟随，`cdc.ddl_history` 中的 DDL 成为 `ddl` 记录；或者在 `mode: change_tracking` 下，读取某个版本
+  以来变更的键，再读回其行。其他代码页的 varchar 转换为 nvarchar，在 CDC 会丢字符之处于发现时给出警告；CDC 或变更
+  跟踪未开启是带有开启它的 SQL 的错误；丢失的位置是要求重新快照的错误。作业的分块：每张表的键按 100,000 行切成
+  区间（fit 的 mssql 没有；仿照 fit 的 mysql `Chunks`）。源的警告和提示经由 `LogFn` 钩子（`with_log`）发出，
+  `register` 把它接到 akit 的同步日志（`akit-observe`，`sync mssql: ...`）。
+- 目标 `mssql`（I208）：按记录的键做 `MERGE ... WITH (HOLDLOCK)` upsert（或 `upsert: update_insert`）、`DELETE`，
+  改了键的更新删除旧键的行；每段至多 1,000 行、2,000 个参数；不在源事务中的连续 `bulk_rows` 条插入批量加载进临时表
+  再从中合并；每个源事务是服务器的一个事务（`transactions: source`），或一批合在一起（`batch`），绝不部分提交；
+  `XACT_ABORT ON`，出错的记录逐条语句找出；NULL 按其列的类型发送；`identity_insert`；`ddl` 为 `report` 或 `stop`；
+  并行写入，每个写入者一个连接。`password_env` 中的密码和 CA 文件在模块加载时读取和检查（`akit validate` 会加载
+  它）；`auth` 在那里被拒绝，并指明 I206b。
+- 权宜之处：akit-sync 的 `Run` 没有 `SaveStart`、`EmitPosition` 或 `Lag`，所以 `snapshot: never` 的运行若在第一条
+  记录之前被杀可能漏掉其间的变更，安静的表的检查点不随日志前进（在 CDC 清理之后重启可能无谓地要求快照）：作为
+  akit-sync 的后续工作（决定 180）。`checkpoint: sink` 会创建并读取其表，但 akit-sync 没有目标检查点的钩子，所以在
+  I198 之前重启依据的是检查点文件（决定 183）。`auth` 等待 I206b（决定 185）。
+- 与 fit 的不同：`query_all` 有上限（决定 176）；LOGIN7 的库名为 `akit`，解析 LOGINACK、ORDER 和 FEATUREEXTACK
+  （格式错误的 LOGINACK 为错误），对 LOGIN7 过长的名字被拒绝而不是截断，UTF-8 排序规则下字节不是 UTF-8 的 varchar
+  作为字节读取，`sql_variant` 中大于 7 的时间精度被拒绝而不是 panic（决定 177）；并行写入（fit 是一个写入者，决定
+  182）；客户端拒绝发送的语句为永久错误，`text`、`ntext`、`image`、`timestamp` 和 `sql_variant` 的 NULL 按客户端
+  能发送的类型发送，`ddl: report` 被确认而不写日志（决定 184）。决定 174-185（168 到 173 属于进行中的 ClickHouse
+  工作）。
+- 测试：fit 的 `sync/mssql` 和 `sync/mssql/wire` 测试已移植，`akit-sync-mssql` 中 89 个，对着进程内的假服务器
+  （带 pre-login 内 TLS 和 TDS 8 TLS 的 TDS 服务器，`wire/tests/`；源和目标的 SQL Server，`source_fake.rs`、
+  `sink_fake.rs`；固定种子的模糊测试目标），加上 akit-config 的同步测试（`mssql_modules`）和门禁中参数的样例。
+  fit 的互操作测试已移植（`tests/interop.rs`、`tests/interop/`，服务器由 `tests/mssql.sh` 启动，逐个运行）：在基准主机上
+  对着 SQL Server 2019 和 2022（以及对着 2025 的 TDS 8 `strict`）15 个全部通过：所有类型双向、批量加载、事务、被取消的
+  `WAITFOR` 不留请求、结果中途被杀的会话、随机终止下的 CDC 和变更跟踪、运行中被捕获的表、被删除的捕获实例、目标收敛
+  以及 SQL Server 到 SQL Server 的复制、Chinese_PRC_CI_AS 数据库的文本。第一次运行发现了替身服务器发现不了的两个
+  问题：用调用方自己的引擎（`Net::own`）拨出的连接在其 `Net` 被丢弃后关闭（已在 akit-sync-net `969f3432` 修复：
+  `Stream` 持有其 `Net`）；在源的发现与跟随之间被删除的捕获实例读作 SQL 错误 208，而不是要求新的快照：现在只要读取
+  失败，源就把它读取的实例与 CDC 当前的实例比较（比 fit 更严格，fit 只在开始跟随后实例有变化时才比较）。
+- 兼容性门禁：示例 `sync-mssql-to-kafka` 现在只因其 `kafka` 目标被拒绝，所以报告有变（被拒绝的字段从 25 变为
+  24）；`auth` 的字段标为支持，因为 akit-config 读取它们，参考文档中注明模块在 I206b 之前拒绝它们。参考文档的六张表、
+  兼容性清单和 v1 新增随之更新。用到的 akio 需求：A328 和 A331，都在 akit 所固定的 akio main 上；没有新依赖。
+- 留给基准任务（规则 30）：源每秒的变更数和目标每秒的行数，对照 fit 的连接器，见开发计划基准表的数据同步一行。
 
 ### 2026-11-30：I176，数据同步 VII：Elasticsearch 和 OpenSearch 作为源
 
