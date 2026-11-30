@@ -21,6 +21,8 @@ akit-sync-qdrant = { workspace = true }
 [dev-dependencies]
 # The interop tests' vectors (fit's fakeVector: SHA-256).
 akio-crypto = { workspace = true }
+# fit's TestEmbedToVectorsAcrossKills: the transform embed into Qdrant and Milvus.
+akit-sync-embed = { workspace = true }
 
 [lints]
 workspace = true

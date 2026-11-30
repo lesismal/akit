@@ -894,6 +894,7 @@ dependencies = [
  "akio-http",
  "akit-config",
  "akit-sync",
+ "akit-sync-embed",
  "akit-sync-loki",
  "akit-sync-qdrant",
 ]

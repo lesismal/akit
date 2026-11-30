@@ -1,8 +1,9 @@
 //! fit's interop tests of the milvus sink (`test/sync/vector_test.go`'s `TestMilvusConverges`
 //! and `TestMilvusDeleteKeyTypes`), against a real Milvus: `milvusdb/milvus:v2.5.17` standalone,
-//! as fit's `test/sync/obs.sh` starts it; and its `TestEmbedToVectorsAcrossKills` without the
-//! `embed` transform, which akit has not yet: generate's records, each given a fixed vector by
-//! the `fields` transform, into Qdrant and Milvus, the pipeline killed at random points.
+//! as fit's `test/sync/obs.sh` starts it; and its `TestEmbedToVectorsAcrossKills`: generate's
+//! records through the `embed` transform (against a stand-in embeddings API), and again each
+//! given a fixed vector by the `fields` transform, into Qdrant and Milvus, the pipeline killed at
+//! random points.
 //!
 //! They are `#[ignore]`d, and run with `cargo test -p akit-sync-milvus -- --ignored` when
 //! `AKIT_SYNC_MILVUS_URL` names the server (`http://127.0.0.1:19530`, with
@@ -23,6 +24,12 @@ use akit_sync::{
 use akit_sync_loki::rest::{Conn, Request};
 
 use super::load;
+
+#[allow(dead_code, unreachable_pub)]
+#[path = "../../../akit-sync-embed/src/tests/stand.rs"]
+mod stand;
+
+use stand::{Reply, Req, Stand};
 
 const DIMS: usize = 4;
 
@@ -423,6 +430,82 @@ fn run_killed(cfg: &akit_config::sync::Sync, reg: &dyn Fn() -> Registry, rnd: &m
 #[test]
 #[ignore = "needs a Milvus and a Qdrant: AKIT_SYNC_MILVUS_URL, AKIT_SYNC_QDRANT_URL"]
 fn vectors_across_kills() {
+    across_kills(
+        "akit_kills",
+        r#"{"module": "fields", "params": {"set": {"embedding": [{"float": 0.25}, {"float": 0.5}, {"float": 0.75}, {"float": 1}]}}}"#,
+        &|r| r,
+        // Qdrant normalizes a Cosine collection's vectors.
+        &|_, v| same_direction(v, &[0.25, 0.5, 0.75, 1.0]),
+    );
+}
+
+/// fit's `TestEmbedToVectorsAcrossKills`: generate's inserts, updates and deletes through the
+/// `embed` transform, against a stand-in embeddings API making [`fake_vector`]'s vectors, into
+/// Qdrant and Milvus, killed at random points and started again from the checkpoint: both end
+/// with every row the records leave, each with the vector of its text, and the deletes gone.
+#[test]
+#[ignore = "needs a Milvus and a Qdrant: AKIT_SYNC_MILVUS_URL, AKIT_SYNC_QDRANT_URL"]
+fn embed_to_vectors_across_kills() {
+    let calls = Arc::new(AtomicU32::new(0));
+    let seen = Arc::clone(&calls);
+    let api = Stand::new(Arc::new(move |_, r: &Req| {
+        seen.fetch_add(1, Ordering::Relaxed);
+        let v = parse_plain(std::str::from_utf8(&r.body).unwrap_or("")).unwrap_or_default();
+        let (true, Some(Value::Array(input))) = (r.target == "/v1/embeddings", v.get("input"))
+        else {
+            return Reply::status(400, "no");
+        };
+        let mut b = String::from(r#"{"data":["#);
+        for (i, t) in input.iter().enumerate() {
+            let Value::String(t) = t else {
+                return Reply::status(400, "not a string");
+            };
+            if i > 0 {
+                b.push(',');
+            }
+            let v: Vec<String> = fake_vector(t).iter().map(f64::to_string).collect();
+            b.push_str(&format!(r#"{{"index":{i},"embedding":[{}]}}"#, v.join(",")));
+        }
+        b.push_str("]}");
+        Reply::Answer(
+            200,
+            vec![("Content-Type".into(), "application/json".into())],
+            b.into_bytes(),
+        )
+    }));
+    let url = format!("{}/v1", api.url());
+    across_kills(
+        "akit_embed",
+        &format!(
+            r#"{{"module": "embed", "params": {{"url": {url:?}, "model": "fake", "fields": ["name"], "into": "embedding"}}}}"#
+        ),
+        &akit_sync_embed::register,
+        &|name, v| same_direction(v, &fake_vector(name)),
+    );
+    eprintln!("{} embeddings requests", calls.load(Ordering::Relaxed));
+}
+
+/// Whether `a` and `b` point the same way (Qdrant normalizes Cosine vectors; Milvus keeps
+/// float32s).
+fn same_direction(a: &[f64], b: &[f64]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let dot: f64 = a.iter().zip(b).map(|(x, y)| x * y).sum();
+    let na: f64 = a.iter().map(|x| x * x).sum::<f64>().sqrt();
+    let nb: f64 = b.iter().map(|x| x * x).sum::<f64>().sqrt();
+    na > 0.0 && nb > 0.0 && (dot / (na * nb) - 1.0).abs() < 1e-5
+}
+
+/// generate's 3,000 records through `transform` into the collection `name` of Qdrant and of
+/// Milvus, killed at random points (fit's `TestEmbedToVectorsAcrossKills`); each row's vector
+/// is checked by `vector_of` against its text.
+fn across_kills(
+    name: &str,
+    transform: &str,
+    more: &dyn Fn(Registry) -> Registry,
+    vector_of: &dyn Fn(&str, &[f64]) -> bool,
+) {
     let (Some(murl), Some(qurl)) = (
         env_or_skip("AKIT_SYNC_MILVUS_URL"),
         env_or_skip("AKIT_SYNC_QDRANT_URL"),
@@ -430,12 +513,12 @@ fn vectors_across_kills() {
         return;
     };
     let m = Milvus::new(&murl);
-    m.collection("akit_kills");
+    m.collection(name);
     let q = Server::new(&qurl, Vec::new());
-    q.call(Method::Delete, "/collections/akit_kills", "");
+    q.call(Method::Delete, &format!("/collections/{name}"), "");
     let (st, v) = q.call(
         Method::Put,
-        "/collections/akit_kills",
+        &format!("/collections/{name}"),
         &format!(r#"{{"vectors": {{"size": {DIMS}, "distance": "Cosine"}}}}"#),
     );
     assert_eq!(st, 200, "{v:?}");
@@ -451,15 +534,15 @@ fn vectors_across_kills() {
     let src = format!(
         r#"{{"sync": {{"state_dir": {:?}, "pipelines": [{{"name": "p", "mode": "once", "on_error": "stop", "checkpoint_interval": "1ms",
 		"source": {{"module": "generate", "params": {{"records": {RECORDS}, "tx_size": 10}}}},
-		"transforms": [{{"module": "fields", "params": {{"set": {{"embedding": [{{"float": 0.25}}, {{"float": 0.5}}, {{"float": 0.75}}, {{"float": 1}}]}}}}}}],
+		"transforms": [{transform}],
 		"sinks": [
-			{{"name": "q", "sink": {{"module": "qdrant", "params": {{"url": {qurl:?}, "collection": "akit_kills", "payload": ["id", "name"]}}}}, "batch": {{"max_records": 97, "max_wait": "1ms"}}}},
-			{{"name": "m", "sink": {{"module": "milvus", "params": {{"url": {murl:?}, "token_env": "AKIT_TEST_MILVUS_TOKEN", "collection": "akit_kills", "fields": ["name", "embedding"]}}}}, "batch": {{"max_records": 131, "max_wait": "1ms"}}}}]}}]}}}}"#,
+			{{"name": "q", "sink": {{"module": "qdrant", "params": {{"url": {qurl:?}, "collection": {name:?}, "payload": ["id", "name"]}}}}, "batch": {{"max_records": 97, "max_wait": "1ms"}}}},
+			{{"name": "m", "sink": {{"module": "milvus", "params": {{"url": {murl:?}, "token_env": "AKIT_TEST_MILVUS_TOKEN", "collection": {name:?}, "fields": ["name", "embedding"]}}}}, "batch": {{"max_records": 131, "max_wait": "1ms"}}}}]}}]}}}}"#,
         dir.join("state"),
     );
     let c = akit_config::from_json(&src, None).unwrap();
     let reg = || {
-        let r = akit_sync_qdrant::register(Registry::standard());
+        let r = more(akit_sync_qdrant::register(Registry::standard()));
         r.sink_of("milvus", |s, reg| match s {
             akit_config::sync::SinkModule::Milvus(c) => {
                 Ok(Arc::new(crate::MilvusSink::with_env(c, reg, &super::env)?)
@@ -476,25 +559,35 @@ fn vectors_across_kills() {
         .collect();
     let (st, v) = q.call(
         Method::Post,
-        "/collections/akit_kills/points/scroll",
+        &format!("/collections/{name}/points/scroll"),
         r#"{"limit": 100000, "with_payload": true, "with_vector": true}"#,
     );
     assert_eq!(st, 200, "{v:?}");
     let mut got_q = BTreeMap::new();
     for p in v.get("result").unwrap().get("points").unwrap().elems() {
         let pl = p.get("payload").unwrap();
-        got_q.insert(int(pl.get("id")), pl.get("name").unwrap().text().to_owned());
-        assert_eq!(floats(p.get("vector").unwrap()).len(), DIMS);
+        let (id, text) = (int(pl.get("id")), pl.get("name").unwrap().text().to_owned());
+        assert!(
+            vector_of(&text, &floats(p.get("vector").unwrap())),
+            "Qdrant's point {id}'s vector is not of {text:?}"
+        );
+        got_q.insert(id, text);
     }
     assert_eq!(got_q, want, "Qdrant");
     let data = m.call(
         "/v2/vectordb/entities/query",
-        r#"{"collectionName": "akit_kills", "filter": "id >= 0", "limit": 16384, "outputFields": ["id", "name", "embedding"], "consistencyLevel": "Strong"}"#,
+        &format!(
+            r#"{{"collectionName": {name:?}, "filter": "id >= 0", "limit": 16384, "outputFields": ["id", "name", "embedding"], "consistencyLevel": "Strong"}}"#
+        ),
     );
     let mut got_m = BTreeMap::new();
     for r in data.elems() {
-        got_m.insert(int(r.get("id")), r.get("name").unwrap().text().to_owned());
-        assert_eq!(floats(r.get("embedding").unwrap()), [0.25, 0.5, 0.75, 1.0]);
+        let (id, text) = (int(r.get("id")), r.get("name").unwrap().text().to_owned());
+        assert!(
+            vector_of(&text, &floats(r.get("embedding").unwrap())),
+            "Milvus's entity {id}'s vector is not of {text:?}"
+        );
+        got_m.insert(id, text);
     }
     assert_eq!(got_m, want, "Milvus");
     eprintln!("{} rows across {kills} kills", want.len());
