@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 2636 supported.
+3821 fields in 121 sections, at fit `7daee573`; 2657 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -502,7 +502,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sources/mongo`](#fields-sync-sources-mongo) | 24 | 24 | 0 |
 | [`sync.sources/mqtt`](#fields-sync-sources-mqtt) | 34 | 0 | 34 |
 | [`sync.sources/mssql`](#fields-sync-sources-mssql) | 34 | 34 | 0 |
-| [`sync.sources/mysql`](#fields-sync-sources-mysql) | 21 | 0 | 21 |
+| [`sync.sources/mysql`](#fields-sync-sources-mysql) | 21 | 21 | 0 |
 | [`sync.sources/nats`](#fields-sync-sources-nats) | 32 | 0 | 32 |
 | [`sync.sources/postgres`](#fields-sync-sources-postgres) | 24 | 0 | 24 |
 | [`sync.sources/pulsar`](#fields-sync-sources-pulsar) | 21 | 0 | 21 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 2636 | 1185 |
+| **Total** | 3821 | 2657 | 1164 |
 
 <a id="fields-access"></a>
 
@@ -4468,27 +4468,27 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].source<mysql>` | `module` | not supported yet |
-| `sync.pipelines[].source<mysql>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.address` | `string` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.batch_size` | `integer` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.chunk_rows` | `integer` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.exclude` | `array<string>` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.heartbeat` | `duration` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.keys` | `map<array<string>>` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.server_id` | `integer, required` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.server_public_key_file` | `string` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.snapshot` | `enum(initial\|always\|never)` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.tables` | `array<string>` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.tls_rsa` | `boolean` | not supported yet |
-| `sync.pipelines[].source<mysql>.params.username` | `string, required` | not supported yet |
+| `sync.pipelines[].source<mysql>` | `module` | supported |
+| `sync.pipelines[].source<mysql>.params` | `object` | supported |
+| `sync.pipelines[].source<mysql>.params.address` | `string` | supported |
+| `sync.pipelines[].source<mysql>.params.batch_size` | `integer` | supported |
+| `sync.pipelines[].source<mysql>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].source<mysql>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].source<mysql>.params.chunk_rows` | `integer` | supported |
+| `sync.pipelines[].source<mysql>.params.exclude` | `array<string>` | supported |
+| `sync.pipelines[].source<mysql>.params.heartbeat` | `duration` | supported |
+| `sync.pipelines[].source<mysql>.params.key_file` | `string` | supported |
+| `sync.pipelines[].source<mysql>.params.keys` | `map<array<string>>` | supported |
+| `sync.pipelines[].source<mysql>.params.password_env` | `string` | supported |
+| `sync.pipelines[].source<mysql>.params.server_id` | `integer, required` | supported |
+| `sync.pipelines[].source<mysql>.params.server_name` | `string` | supported |
+| `sync.pipelines[].source<mysql>.params.server_public_key_file` | `string` | supported |
+| `sync.pipelines[].source<mysql>.params.snapshot` | `enum(initial\|always\|never)` | supported |
+| `sync.pipelines[].source<mysql>.params.tables` | `array<string>` | supported |
+| `sync.pipelines[].source<mysql>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].source<mysql>.params.tls` | `boolean` | supported |
+| `sync.pipelines[].source<mysql>.params.tls_rsa` | `boolean` | supported |
+| `sync.pipelines[].source<mysql>.params.username` | `string, required` | supported |
 
 <a id="fields-sync-sources-nats"></a>
 

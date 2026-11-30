@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2636 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2657 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -432,7 +432,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sources/mongo`](#fields-sync-sources-mongo) | 24 | 24 | 0 |
 | [`sync.sources/mqtt`](#fields-sync-sources-mqtt) | 34 | 0 | 34 |
 | [`sync.sources/mssql`](#fields-sync-sources-mssql) | 34 | 34 | 0 |
-| [`sync.sources/mysql`](#fields-sync-sources-mysql) | 21 | 0 | 21 |
+| [`sync.sources/mysql`](#fields-sync-sources-mysql) | 21 | 21 | 0 |
 | [`sync.sources/nats`](#fields-sync-sources-nats) | 32 | 0 | 32 |
 | [`sync.sources/postgres`](#fields-sync-sources-postgres) | 24 | 0 | 24 |
 | [`sync.sources/pulsar`](#fields-sync-sources-pulsar) | 21 | 0 | 21 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 2636 | 1185 |
+| **合计** | 3821 | 2657 | 1164 |
 
 <a id="fields-access"></a>
 
@@ -4398,27 +4398,27 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].source<mysql>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.address` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.batch_size` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.chunk_rows` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.exclude` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.heartbeat` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.keys` | `map<array<string>>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.server_id` | `integer, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.server_public_key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.snapshot` | `enum(initial\|always\|never)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.tables` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.tls_rsa` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mysql>.params.username` | `string, required` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<mysql>` | `module` | 已支持 |
+| `sync.pipelines[].source<mysql>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.address` | `string` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.batch_size` | `integer` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.chunk_rows` | `integer` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.exclude` | `array<string>` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.heartbeat` | `duration` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.keys` | `map<array<string>>` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.server_id` | `integer, required` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.server_public_key_file` | `string` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.snapshot` | `enum(initial\|always\|never)` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.tables` | `array<string>` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.tls_rsa` | `boolean` | 已支持 |
+| `sync.pipelines[].source<mysql>.params.username` | `string, required` | 已支持 |
 
 <a id="fields-sync-sources-nats"></a>
 

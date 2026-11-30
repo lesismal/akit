@@ -3669,6 +3669,68 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
         ))
     };
     mssql_auth(out, "sync.pipelines[].source<mssql>.params.auth", &aw);
+    // I181: the source mysql; its snapshot is I182's, so its samples read the binlog alone.
+    let mysql = |params: &str| {
+        sw(&format!(
+            r#"{{"module": "mysql", "params": {{"username": "u", "server_id": 1, "snapshot": "never"{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].source<mysql>".into(),
+        mysql(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<mysql>.params".into(),
+        mysql(""),
+        Read::Differs(mysql(r#", "heartbeat": "2s""#)),
+    ));
+    let myp = |m: &str| sw(&format!(r#"{{"module": "mysql", "params": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<mysql>.params",
+        &myp,
+        &[
+            ("username", q("u")),
+            ("server_id", "1".to_owned()),
+            ("snapshot", q("never")),
+        ],
+        vec![
+            f("address", q("a:3306"), q("b:3306")),
+            f("username", q("a"), q("b")),
+            f("password_env", q("A"), q("B")),
+            f("tls", "true", "false"),
+            fx("ca_file", q("a.pem"), q("b.pem"), &[("tls", "true")]),
+            fx(
+                "cert_file",
+                q("a.pem"),
+                q("b.pem"),
+                &[("tls", "true"), ("key_file", r#""k""#)],
+            ),
+            fx(
+                "key_file",
+                q("a.key"),
+                q("b.key"),
+                &[("tls", "true"), ("cert_file", r#""c""#)],
+            ),
+            fx("server_name", q("a"), q("b"), &[("tls", "true")]),
+            refused("tls_rsa", "true", "tls_rsa needs tls"),
+            f("server_public_key_file", q("a.pem"), q("b.pem")),
+            f("timeout", q("30s"), q("40s")),
+            f("server_id", "1", "2"),
+            f("tables", r#"["a.b"]"#, r#"["a.*"]"#),
+            f("exclude", r#"["a.b"]"#, r#"["a.*"]"#),
+            f("keys", r#"{"a.b": ["id"]}"#, r#"{"a.b": ["id", "k"]}"#),
+            f("heartbeat", q("1s"), q("2s")),
+            refused(
+                "snapshot",
+                q("initial"),
+                "not supported yet: the \"mysql\" source's snapshot",
+            ),
+            f("batch_size", "1", "2"),
+            f("chunk_rows", "1", "2"),
+        ],
+    );
     transforms(out, &tw);
     // I172: the transform wasm.
     let wasm = |params: &str| {

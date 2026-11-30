@@ -219,8 +219,8 @@ fn sync() {
         ),
         // fit's connectors akit has not yet: not supported yet.
         (
-            format!(r#"[{{"name": "a", "source": {{"module": "mysql"}}, "sinks": [{SINK}]}}]"#),
-            r#"sync.pipelines[0].source.module: not supported yet: the "mysql" source"#,
+            format!(r#"[{{"name": "a", "source": {{"module": "tidb"}}, "sinks": [{SINK}]}}]"#),
+            r#"sync.pipelines[0].source.module: not supported yet: the "tidb" source"#,
         ),
         (
             r#"[{"name": "a", "source": {"module": "g"}, "sinks": [{"name": "m", "sink": {"module": "pulsar"}}]}]"#.into(),
@@ -1171,6 +1171,147 @@ fn mssql_modules() {
         ),
     ] {
         let e = load(&format!(r#"[{{"name": "a", "source": {{"module": "mssql", "params": {params}}}, "sinks": [{SINK}]}}]"#)).unwrap_err();
+        assert!(e.contains(want), "{params}: {e}");
+    }
+}
+
+/// The source `mysql` (I181): the connection's params, the replica's, and the checks fit makes
+/// when it provisions the source; `tls_rsa` refused, and a snapshot not supported yet (I182).
+#[test]
+fn mysql_source() {
+    let c = load(
+        r#"[{"name": "a",
+		"source": {"module": "mysql", "params": {"address": "db:3307", "username": "repl", "password_env": "MYSQL_PW",
+		  "tls": true, "ca_file": "/ca.pem", "cert_file": "/c.pem", "key_file": "/k.pem", "server_name": "db",
+		  "server_public_key_file": "/rsa.pem", "timeout": "30s", "server_id": 4101, "tables": ["shop.*", "crm.users"],
+		  "exclude": ["shop.tmp_*"], "keys": {"shop.log": ["id", "at"]}, "heartbeat": "5s", "snapshot": "never",
+		  "batch_size": 10, "chunk_rows": 500}},
+		"sinks": [{"name": "m", "sink": {"module": "memory"}}]}]"#,
+    )
+    .unwrap();
+    let p = &c.sync.as_ref().unwrap().pipelines[0];
+    let Source::Mysql(s) = &p.source else {
+        panic!("{:?}", p.source)
+    };
+    assert_eq!(p.source.name(), "mysql");
+    assert_eq!(
+        (s.conn.address(), s.conn.username.as_str(), s.conn.tls),
+        ("db:3307", "repl", true)
+    );
+    assert_eq!(
+        (s.conn.timeout(), s.heartbeat(), s.server_id),
+        (Duration::from_secs(30), Duration::from_secs(5), 4101)
+    );
+    assert_eq!(s.tables, ["shop.*", "crm.users"]);
+    assert_eq!(s.exclude, ["shop.tmp_*"]);
+    assert_eq!(s.keys["shop.log"], ["id", "at"]);
+    assert_eq!(
+        (s.snapshot(), s.batch_size(), s.chunk_rows()),
+        ("never", 10, 500)
+    );
+    let d = load(
+        r#"[{"name": "a", "source": {"module": "mysql", "params": {"username": "u", "server_id": 1, "snapshot": "never"}},
+		"sinks": [{"name": "m", "sink": {"module": "memory"}}]}]"#,
+    )
+    .unwrap();
+    let Source::Mysql(s) = &d.sync.as_ref().unwrap().pipelines[0].source else {
+        panic!()
+    };
+    assert_eq!(
+        (s.conn.address(), s.conn.timeout(), s.heartbeat()),
+        (
+            DEFAULT_MYSQL_ADDRESS,
+            DEFAULT_MYSQL_TIMEOUT,
+            DEFAULT_MYSQL_HEARTBEAT
+        )
+    );
+    assert_eq!(
+        (s.batch_size(), s.chunk_rows()),
+        (DEFAULT_MYSQL_BATCH_SIZE, DEFAULT_MYSQL_CHUNK_ROWS)
+    );
+    let ok = r#""username": "u", "server_id": 1, "snapshot": "never""#;
+    for (params, want) in [
+        (
+            r#"{"server_id": 1, "snapshot": "never"}"#.to_owned(),
+            "username is required",
+        ),
+        (
+            r#"{"username": "u", "snapshot": "never"}"#.to_owned(),
+            "server_id is required",
+        ),
+        (
+            r#"{"username": "u", "server_id": 0, "snapshot": "never"}"#.to_owned(),
+            "server_id may not be 0",
+        ),
+        (
+            r#"{"username": "u", "server_id": 4294967296, "snapshot": "never"}"#.to_owned(),
+            "server_id",
+        ),
+        (
+            format!(r#"{{{ok}, "tables": ["nodot"]}}"#),
+            "is not a db.table glob",
+        ),
+        (
+            format!(r#"{{{ok}, "exclude": ["a.[b"]}}"#),
+            "is not a db.table glob",
+        ),
+        (
+            format!(r#"{{{ok}, "tables": ["a.b.c"]}}"#),
+            "is not a db.table glob",
+        ),
+        (
+            format!(r#"{{{ok}, "keys": {{"t": ["a"]}}}}"#),
+            "a key is a db.table and its columns",
+        ),
+        (
+            format!(r#"{{{ok}, "keys": {{"a.t": []}}}}"#),
+            "a key is a db.table and its columns",
+        ),
+        (
+            format!(r#"{{{ok}, "heartbeat": "2m"}}"#),
+            "is not below timeout",
+        ),
+        (
+            format!(r#"{{{ok}, "heartbeat": "5s", "timeout": "5s"}}"#),
+            "is not below timeout",
+        ),
+        (format!(r#"{{{ok}, "ca_file": "/c"}}"#), "ca_file needs tls"),
+        (
+            format!(r#"{{{ok}, "server_name": "x"}}"#),
+            "server_name needs tls",
+        ),
+        (format!(r#"{{{ok}, "tls_rsa": true}}"#), "tls_rsa needs tls"),
+        (
+            format!(r#"{{{ok}, "tls": true, "tls_rsa": true}}"#),
+            "RSA key exchange is not offered",
+        ),
+        (
+            format!(r#"{{{ok}, "tls": true, "cert_file": "/c"}}"#),
+            "cert_file and key_file go together",
+        ),
+        (
+            format!(r#"{{{ok}, "password_env": "1x"}}"#),
+            "is not an environment variable's name",
+        ),
+        (format!(r#"{{{ok}, "batch_size": 100001}}"#), "batch_size"),
+        (format!(r#"{{{ok}, "database": "d"}}"#), "database"),
+        (
+            r#"{"username": "u", "server_id": 1}"#.to_owned(),
+            r#"not supported yet: the "mysql" source's snapshot "initial" (I182)"#,
+        ),
+        (
+            r#"{"username": "u", "server_id": 1, "snapshot": "always"}"#.to_owned(),
+            r#"not supported yet: the "mysql" source's snapshot "always" (I182)"#,
+        ),
+        (
+            r#"{"username": "u", "server_id": 1, "snapshot": "sometimes"}"#.to_owned(),
+            "is not one of initial, always, never",
+        ),
+    ] {
+        let e = load(&format!(
+            r#"[{{"name": "a", "source": {{"module": "mysql", "params": {params}}}, "sinks": [{SINK}]}}]"#
+        ))
+        .unwrap_err();
         assert!(e.contains(want), "{params}: {e}");
     }
 }

@@ -110,6 +110,8 @@ pub fn sync_registry() -> akit_sync::Registry {
     let r = akit_sync_kafka::register(r);
     // I207, I208: the source and the sink `mssql`.
     let r = akit_sync_mssql::register(r);
+    // I181: the source `mysql`.
+    let r = akit_sync_mysql::register(r);
     // I177: the source and the sink `clickhouse`.
     let r = akit_sync_clickhouse::register(r);
     // I178: the source and the sink `http`.

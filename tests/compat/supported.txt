@@ -2430,6 +2430,32 @@ sync.pipelines[].source<mssql>.params.username
 sync.pipelines[].source<mssql>.params.window_rows
 sync.pipelines[].source<mssql>.params.window_transactions
 
+# I181: MySQL and MariaDB as a source (fit's I174): the mysql source, the binlog followed as a
+# replica (akit-sync-mysql's wire client and binlog decoder), its params read strictly with fit's
+# defaults and checks; tls_rsa refused (akio-tls has no RSA key exchange), and snapshot other than
+# never not supported yet (the snapshot is I182's).
+sync.pipelines[].source<mysql>
+sync.pipelines[].source<mysql>.params
+sync.pipelines[].source<mysql>.params.address
+sync.pipelines[].source<mysql>.params.batch_size
+sync.pipelines[].source<mysql>.params.ca_file
+sync.pipelines[].source<mysql>.params.cert_file
+sync.pipelines[].source<mysql>.params.chunk_rows
+sync.pipelines[].source<mysql>.params.exclude
+sync.pipelines[].source<mysql>.params.heartbeat
+sync.pipelines[].source<mysql>.params.key_file
+sync.pipelines[].source<mysql>.params.keys
+sync.pipelines[].source<mysql>.params.password_env
+sync.pipelines[].source<mysql>.params.server_id
+sync.pipelines[].source<mysql>.params.server_name
+sync.pipelines[].source<mysql>.params.server_public_key_file
+sync.pipelines[].source<mysql>.params.snapshot
+sync.pipelines[].source<mysql>.params.tables
+sync.pipelines[].source<mysql>.params.timeout
+sync.pipelines[].source<mysql>.params.tls
+sync.pipelines[].source<mysql>.params.tls_rsa
+sync.pipelines[].source<mysql>.params.username
+
 # I177: ClickHouse as a sink and a source (fit's I170): the clickhouse sink and source
 # (akit-sync-clickhouse), their params read strictly with fit's defaults and checks.
 sync.pipelines[].dead_letter.sink<clickhouse>

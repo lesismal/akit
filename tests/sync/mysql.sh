@@ -1,14 +1,16 @@
 #!/bin/sh
 # MySQL 5.7, 8.0 and 8.4 and MariaDB 10.11 and 11 in Docker for akit-sync-mysql's interop tests
-# (I179, fit's test/sync/mysql.sh): each server with TLS (a CA and a server certificate for
-# localhost and 127.0.0.1, made with openssl, the host's or a mysql image's), a root password,
+# (the client's, I179, and the source's, I181; fit's test/sync/mysql.sh): each server with TLS
+# (a CA and a server certificate for localhost and 127.0.0.1, made with openssl, the host's or a
+# mysql image's), a root password,
 # mysql_native_password enabled (8.4), a max_allowed_packet of 64 MiB, the binlog on in row
 # format (GTIDs on for MySQL; MariaDB has its own always) and secure_file_priv off. Run alone, it
 # starts the servers, runs
 #
-#   cargo test -p akit-sync-mysql --test interop -- --test-threads=4
+#   cargo test -p akit-sync-mysql --test interop --test interop_source -- --test-threads=4
 #
-# with the environment the tests read, and removes the servers (KEEP=1 keeps them, and a second
+# (cargo runs the two binaries one after the other: the source's test purges binlogs, which the
+# client's replica test must not be reading meanwhile) with the environment the tests read, and removes the servers (KEEP=1 keeps them, and a second
 # run reuses them):
 #
 #   AKIT_SYNC_MYSQL           mysql57=127.0.0.1:29210,mysql80=127.0.0.1:29211,...
@@ -19,8 +21,8 @@
 # MYSQL_SERVERS ("mysql57 mysql80 mysql84 mariadb1011 mariadb11") picks the servers; MYSQL_PORT
 # (29210, the first of five host ports, one a server in that order) and MYSQL_PREFIX
 # (akit-sync-my-) choose the rest. TiDB (fit's beside them) is left out for now. Load tests and
-# benchmarks are not run here; this is the client's interop, for the benchmark host (rules 23
-# and 30).
+# benchmarks are not run here; this is the client's and the source's interop, for the benchmark
+# host (rules 23 and 30).
 set -eu
 
 MYSQL_SERVERS=${MYSQL_SERVERS:-mysql57 mysql80 mysql84 mariadb1011 mariadb11}
@@ -133,4 +135,4 @@ triple=$(rustc -vV | sed -n 's/^host: //p' | tr 'a-z-' 'A-Z_')
 export "CARGO_TARGET_${triple}_RUNNER=$ROOT/tools/test-timeout.sh"
 AKIT_SYNC_MYSQL=$addrs AKIT_SYNC_MYSQL_PASSWORD=$MYSQL_PASSWORD AKIT_SYNC_MYSQL_CA=$CA \
 	AKIT_SYNC_INTEROP=${AKIT_SYNC_INTEROP:-required} \
-	cargo test -p akit-sync-mysql --test interop -- --test-threads=4 "$@"
+	cargo test -p akit-sync-mysql --test interop --test interop_source -- --test-threads=4 "$@"

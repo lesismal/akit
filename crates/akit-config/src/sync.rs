@@ -35,6 +35,7 @@ mod kafka;
 mod loki;
 mod mongo;
 mod mssql;
+mod mysql;
 mod otlp;
 mod redis;
 mod s3;
@@ -97,6 +98,10 @@ pub use mssql::{
     DEFAULT_MSSQL_WINDOW_ROWS, DEFAULT_MSSQL_WINDOW_TRANSACTIONS, MAX_MSSQL_BATCH_SIZE,
     MAX_MSSQL_WINDOW_ROWS, MAX_MSSQL_WINDOW_TRANSACTIONS, MssqlAuth, MssqlConn, MssqlEncrypt,
     MssqlSink, MssqlSource,
+};
+pub use mysql::{
+    DEFAULT_MYSQL_ADDRESS, DEFAULT_MYSQL_BATCH_SIZE, DEFAULT_MYSQL_CHUNK_ROWS,
+    DEFAULT_MYSQL_HEARTBEAT, DEFAULT_MYSQL_TIMEOUT, MAX_MYSQL_BATCH_SIZE, MysqlConn, MysqlSource,
 };
 pub use otlp::{
     DEFAULT_OTLP_ATTRIBUTES, DEFAULT_OTLP_MAX_REQUEST_BYTES, DEFAULT_OTLP_SERVICE_NAME,
@@ -329,6 +334,8 @@ pub enum Source {
     Kafka(KafkaSource),
     /// `mssql` (I207), with its params; the module is `akit-sync-mssql`'s.
     Mssql(Box<MssqlSource>),
+    /// `mysql` (I181), with its params; the module is `akit-sync-mysql`'s.
+    Mysql(Box<MysqlSource>),
     /// `clickhouse` (I177), with its params; the module is `akit-sync-clickhouse`'s.
     ClickHouse(ClickHouseSource),
     /// `http` (I178), with its params; the module is `akit-sync-http`'s.
@@ -360,6 +367,7 @@ impl Source {
             Source::Mongo(_) => "mongo",
             Source::Kafka(_) => "kafka",
             Source::Mssql(_) => "mssql",
+            Source::Mysql(_) => "mysql",
             Source::ClickHouse(_) => "clickhouse",
             Source::Http(_) => "http",
             Source::S3(_) => "s3",
@@ -531,9 +539,7 @@ const GENERATE_FIELDS: &[&str] = &[
 ];
 const MEMORY_SINK_FIELDS: &[&str] = &["store", "max_records"];
 /// fit's sources (`sync.sources`) akit does not have yet.
-const FIT_SYNC_SOURCES: &[&str] = &[
-    "mqtt", "mysql", "nats", "postgres", "pulsar", "rabbitmq", "tidb",
-];
+const FIT_SYNC_SOURCES: &[&str] = &["mqtt", "nats", "postgres", "pulsar", "rabbitmq", "tidb"];
 /// fit's sinks (`sync.sinks`) akit does not have yet.
 const FIT_SYNC_SINKS: &[&str] = &[
     "dead_letters",
@@ -847,6 +853,9 @@ fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
     }
     if name == "mssql" {
         return Some(Source::Mssql(Box::new(mssql::source(d, p, off, &pp))));
+    }
+    if name == "mysql" {
+        return Some(Source::Mysql(Box::new(mysql::source(d, p, off, &pp))));
     }
     if name == "clickhouse" {
         return Some(Source::ClickHouse(clickhouse::source(d, p, off, &pp)));

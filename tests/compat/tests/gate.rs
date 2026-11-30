@@ -310,7 +310,8 @@ fn validate_with_akit_config(path: &Path) -> Result<(), Vec<Finding>> {
 /// `the "<module>" handler` (or `middleware`), which the inventory writes `<handler><<module>>`;
 /// a field of a module's params that another module akit reads also has is refused as
 /// `the "<module>" middleware's <field>: ...` (or `handler's`, I110), at the field of
-/// `<ref><<module>>.params`; any other
+/// `<ref><<module>>.params`; a value of a source's field akit reads, `the "<module>" source's
+/// <field> <value>...` at that field, is the value at `source<<module>>.params.<field>`; any other
 /// "not supported yet: <what>" is a value of the field at the path (a protocol), or what its
 /// absence asks for, reported with `what`.
 fn finding(e: &akit_config::Error) -> Finding {
@@ -331,6 +332,21 @@ fn finding(e: &akit_config::Error) -> Finding {
             // I173: a connector's codec, `the "raw" codec`.
             .or_else(|| r.strip_suffix("\" codec"))
     });
+    // I181: a value of a source's field akit reads, not supported yet (`the "mysql" source's
+    // snapshot "initial" (I182)...` at `source.params.snapshot`): the value, at the field of
+    // `source<mysql>.params`.
+    if let Some((m, rest)) = quoted.and_then(|r| r.split_once("\" source's ")) {
+        if let (Some((at, field)), Some((name, what))) =
+            (e.path.split_once(".params."), rest.split_once(' '))
+        {
+            if field == name {
+                return Finding::UnsupportedValue {
+                    path: format!("{at}<{m}>.params.{field}"),
+                    what: what.to_owned(),
+                };
+            }
+        }
+    }
     // A field of a module's params: the path with the module's tag.
     if let Some((m, _)) = quoted.and_then(|r| {
         r.split_once("\" middleware's ")
@@ -3547,6 +3563,8 @@ fn akit_config_lists_match_the_inventory() {
         "sync/kafka.rs",
         // I206-I208: the mssql source and sink.
         "sync/mssql.rs",
+        // I181: the mysql source.
+        "sync/mysql.rs",
         // I177: the clickhouse sink and source.
         "sync/clickhouse.rs",
         // I178: the http source and sink, and the sync_ingest handler.
@@ -3573,7 +3591,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 379] = [
+    let objects: [(&str, &str, Option<&str>); 380] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4866,6 +4884,12 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_MSSQL_AUTH_FIELDS",
             None,
         ),
+        // I181: the mysql source (crate::sync::mysql).
+        (
+            "sync.pipelines[].source<mysql>.params",
+            "SYNC_MYSQL_SOURCE_FIELDS",
+            None,
+        ),
     ];
     let mapped: BTreeSet<&str> = objects
         .iter()
@@ -5033,6 +5057,7 @@ fn akit_config_lists_match_the_inventory() {
                 "mongo",
                 "kafka",
                 "mssql",
+                "mysql",
                 "clickhouse",
                 "http",
                 "s3",

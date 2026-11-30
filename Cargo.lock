@@ -402,6 +402,7 @@ dependencies = [
  "akit-sync-loki",
  "akit-sync-mongo",
  "akit-sync-mssql",
+ "akit-sync-mysql",
  "akit-sync-otlp",
  "akit-sync-redis",
  "akit-sync-s3",

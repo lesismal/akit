@@ -58,9 +58,9 @@ examples/sync-mqtt-to-influxdb: not supported yet: sync.pipelines[].source<mqtt>
 examples/sync-mqtt-to-tdengine: not supported yet: sync.pipelines[].sinks[].sink<tdengine>
 examples/sync-mqtt-to-tdengine: not supported yet: sync.pipelines[].source<mqtt>
 examples/sync-mssql-to-kafka: not supported yet: sync.pipelines[].sinks[].sink<file>.params.codec<debezium>
-examples/sync-mysql-to-doris: not supported yet: sync.pipelines[].source<mysql>
+examples/sync-mysql-to-doris: not supported yet: sync.pipelines[].source<mysql>.params.snapshot: "initial" (I182); "never" reads the binlog alone
 examples/sync-mysql-to-postgres: not supported yet: sync.pipelines[].sinks[].sink<postgres>
-examples/sync-mysql-to-postgres: not supported yet: sync.pipelines[].source<mysql>
+examples/sync-mysql-to-postgres: not supported yet: sync.pipelines[].source<mysql>.params.snapshot: "initial" (I182); "never" reads the binlog alone
 examples/sync-postgres-to-kafka: not supported yet: sync.pipelines[].sinks[].sink<file>.params.codec<debezium>
 examples/sync-postgres-to-kafka: not supported yet: sync.pipelines[].source<postgres>
 examples/sync-postgres-to-nats: not supported yet: sync.pipelines[].sinks[].sink<nats>
@@ -71,7 +71,7 @@ examples/sync-postgres-to-vectors: not supported yet: sync.pipelines[].sinks[].s
 examples/sync-postgres-to-vectors: not supported yet: sync.pipelines[].source<postgres>
 examples/sync-postgres-to-vectors: not supported yet: sync.pipelines[].transforms[]<embed>
 examples/sync-pulsar-to-elasticsearch: not supported yet: sync.pipelines[].sinks[].sink<pulsar>
-examples/sync-pulsar-to-elasticsearch: not supported yet: sync.pipelines[].source<mysql>
+examples/sync-pulsar-to-elasticsearch: not supported yet: sync.pipelines[].source<mysql>.params.snapshot: "initial" (I182); "never" reads the binlog alone
 examples/sync-pulsar-to-elasticsearch: not supported yet: sync.pipelines[].source<pulsar>
 examples/sync-rabbitmq-to-kafka: not supported yet: sync.pipelines[].sinks[].sink<rabbitmq>
 examples/sync-rabbitmq-to-kafka: not supported yet: sync.pipelines[].source<rabbitmq>

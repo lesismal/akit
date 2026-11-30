@@ -56,6 +56,8 @@ akit-sync = { workspace = true }
 akit-sync-file = { workspace = true }
 akit-sync-mongo = { workspace = true }
 akit-sync-mssql = { workspace = true }
+# The sync role's MySQL and MariaDB (I181): the source `mysql`.
+akit-sync-mysql = { workspace = true }
 # The sync role's Elasticsearch and OpenSearch (I175): the sink `elasticsearch`.
 akit-sync-elasticsearch = { workspace = true }
 akit-sync-kafka = { workspace = true }
