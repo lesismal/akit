@@ -86,8 +86,10 @@ done and where the work differs from the plan.
   `postgres_source_test.go`): changes across tables, a large transaction, a truncate and server
   restarts, against PostgreSQL 13 to 17 on the benchmark host, with akit killed at random points
   losing no transaction.
-- akio pinned at `915182c5`: the io_uring ring's fallback on `ENOMEM` and provided buffers
-  resident only once used (akio `27b1ef02`, the `ENOMEM` flakes of akit's io_uring runs), and A332.
+- The interop found that `Stream::wait` in akit-sync-net let a connection's reads stay held once
+  its inbox had passed `hold_at`: the pump, which waits there and then takes what arrived, slept
+  with the socket unread, and the silence check fired under a large transaction. A wait now lets
+  held reads go on, as a read does.
 - For a benchmark task (rule 30): WAL to sink in rows a second, small transactions and one large
   streamed one, against fit's source and Debezium on PostgreSQL 16, with and without TLS; the
   pump's copies; the time from a checkpoint to `confirmed_flush_lsn`.

@@ -67,8 +67,8 @@
   服务端、立即发送的确认、发出被阻塞时的状态、保存的起点和延迟；`tests/interop_source.rs`（fit 的
   `postgres_source_test.go`）：在基准主机上针对 PostgreSQL 13 至 17，跨表变更、大事务、truncate 和服务端重启，
   在随机点杀死 akit 不丢失事务。
-- akio 固定在 `915182c5`：io_uring 环在 `ENOMEM` 时的回退以及只在使用时才驻留的提供缓冲区（akio `27b1ef02`，
-  akit 的 io_uring 运行中的 `ENOMEM` 偶发失败），以及 A332。
+- 互通测试发现 akit-sync-net 的 `Stream::wait` 在收件箱超过 `hold_at` 后让连接的读取一直暂停：泵在那里等待、再取走
+  到达的数据，于是在套接字未读的情况下睡眠，大事务下沉默检查便触发。现在等待像读取一样恢复被暂停的读取。
 - 供基准任务（规则 30）：WAL 到目标每秒的行数，小事务和一个大的流式事务，与 fit 的源和 Debezium 在 PostgreSQL 16
   上对比，带与不带 TLS；泵的复制；从检查点到 `confirmed_flush_lsn` 的时间。
 
