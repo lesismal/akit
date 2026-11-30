@@ -2,9 +2,9 @@
 //! that turns bytes into records and records into bytes, named in the params of the sources and
 //! sinks that read and write bytes (`file` now; Kafka, HTTP and S3 later), `line` when left out.
 //!
-//! The built-in codecs `line`, `json` and `csv` and the `wasm` codec (I172) have their params
-//! read here; fit's other codecs are refused as not supported yet; any other name is kept with
-//! its params for the sync runtime's registry to find.
+//! The built-in codecs `line`, `json` and `csv`, the `wasm` codec (I172), `raw` (I192) and the
+//! change formats `canal_json`, `debezium` and `ticdc_simple` (I192b) have their params read
+//! here; any other name is kept with its params for the sync runtime's registry to find.
 
 use super::{Module, module_ref, params};
 use crate::decode::Decoder;
@@ -14,8 +14,11 @@ use crate::value::Value;
 
 use super::wasm::{self, WasmCodec};
 
-/// fit's codecs (`sync.codecs`) akit does not have yet.
-pub(crate) const FIT_SYNC_CODECS: &[&str] = &["canal_json", "debezium", "ticdc_simple"];
+/// fit's codecs (`sync.codecs`) akit does not have yet: none since I192b.
+pub(crate) const FIT_SYNC_CODECS: &[&str] = &[];
+pub(crate) const SYNC_CANAL_JSON_CODEC_FIELDS: &[&str] = &["time_zone"];
+pub(crate) const SYNC_DEBEZIUM_CODEC_FIELDS: &[&str] = &[];
+pub(crate) const SYNC_TICDC_SIMPLE_CODEC_FIELDS: &[&str] = &["time_zone"];
 pub(crate) const SYNC_LINE_CODEC_FIELDS: &[&str] = &["field"];
 pub(crate) const SYNC_RAW_CODEC_FIELDS: &[&str] = &["field"];
 pub(crate) const SYNC_JSON_CODEC_FIELDS: &[&str] = &["form"];
@@ -32,6 +35,12 @@ pub enum Codec {
     Csv(CsvCodec),
     /// `raw` (I192): a message's value as it is.
     Raw(RawCodec),
+    /// `canal_json` (I192b): Canal's JSON, as Canal and TiCDC write it.
+    CanalJson(ZoneCodec),
+    /// `debezium` (I192b): Debezium's JSON change events.
+    Debezium,
+    /// `ticdc_simple` (I192b): TiCDC's simple protocol, in JSON; it only decodes.
+    TicdcSimple(ZoneCodec),
     /// `wasm` (I172).
     Wasm(WasmCodec),
     /// Another module, for the sync runtime's registry to find.
@@ -53,6 +62,9 @@ impl Codec {
             Codec::Json(_) => "json",
             Codec::Csv(_) => "csv",
             Codec::Raw(_) => "raw",
+            Codec::CanalJson(_) => "canal_json",
+            Codec::Debezium => "debezium",
+            Codec::TicdcSimple(_) => "ticdc_simple",
             Codec::Wasm(_) => "wasm",
             Codec::Module(m) => &m.name,
         }
@@ -77,6 +89,15 @@ impl RawCodec {
             &self.field
         }
     }
+}
+
+/// The params of the codecs `canal_json` and `ticdc_simple` (fit's `CanalJSON` and
+/// `TiCDCSimple`, I192b): the zone their `DATETIME` values are written in.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ZoneCodec {
+    /// `time_zone`: an IANA name, `UTC` or `Local`; UTC when empty. Its form is checked here,
+    /// the zone loaded when the codec is made.
+    pub time_zone: String,
 }
 
 /// The codec `line`'s params (fit's `LineCodec`): a line is a message record whose `after`
@@ -149,6 +170,38 @@ pub(crate) fn read(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Codec> {
                 o.finish(d, SYNC_RAW_CODEC_FIELDS, &[]);
             }
             Some(Codec::Raw(c))
+        }
+        "canal_json" | "ticdc_simple" => {
+            let mut c = ZoneCodec::default();
+            if let Some(mut o) = params(d, p, &pp) {
+                if let Some((tz, at)) = text_at(d, &mut o, "time_zone") {
+                    if !tz.is_empty() && !crate::channels::zone_name_form(&tz) {
+                        d.error(
+                            at,
+                            &o.at("time_zone"),
+                            format!("{tz:?} is not a time zone: an IANA name, as Asia/Shanghai, UTC or Local"),
+                        );
+                    }
+                    c.time_zone = tz;
+                }
+                let known = if name == "canal_json" {
+                    SYNC_CANAL_JSON_CODEC_FIELDS
+                } else {
+                    SYNC_TICDC_SIMPLE_CODEC_FIELDS
+                };
+                o.finish(d, known, &[]);
+            }
+            if name == "canal_json" {
+                Some(Codec::CanalJson(c))
+            } else {
+                Some(Codec::TicdcSimple(c))
+            }
+        }
+        "debezium" => {
+            if let Some(o) = params(d, p, &pp) {
+                o.finish(d, SYNC_DEBEZIUM_CODEC_FIELDS, &[]);
+            }
+            Some(Codec::Debezium)
         }
         "line" => {
             let mut c = LineCodec::default();

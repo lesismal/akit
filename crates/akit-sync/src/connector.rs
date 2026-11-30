@@ -619,6 +619,14 @@ pub trait Codec: Send + Sync {
     ///
     /// Why `recs` cannot be written.
     fn encode(&self, b: &mut Vec<u8>, recs: &[Arc<Record>]) -> Result<(), String>;
+
+    /// Reads a message's key, for a codec whose format has keys of its own (fit's `KeyDecoder`):
+    /// Debezium's key events hold the row's key columns, which the source `kafka` gives a record
+    /// that has no key of its own rather than the key's text. `None`, the default, for a codec
+    /// that reads no keys.
+    fn decode_key(&self, _key: &[u8]) -> Option<Result<crate::value::Value, String>> {
+        None
+    }
 }
 
 /// Makes a source of its params.

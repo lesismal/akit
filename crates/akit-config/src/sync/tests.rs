@@ -219,8 +219,8 @@ fn sync() {
         ),
         // fit's connectors akit has not yet: not supported yet.
         (
-            format!(r#"[{{"name": "a", "source": {{"module": "tidb"}}, "sinks": [{SINK}]}}]"#),
-            r#"sync.pipelines[0].source.module: not supported yet: the "tidb" source"#,
+            format!(r#"[{{"name": "a", "source": {{"module": "pulsar"}}, "sinks": [{SINK}]}}]"#),
+            r#"sync.pipelines[0].source.module: not supported yet: the "pulsar" source"#,
         ),
         (
             r#"[{"name": "a", "source": {"module": "g"}, "sinks": [{"name": "m", "sink": {"module": "pulsar"}}]}]"#.into(),
@@ -585,8 +585,14 @@ fn file_modules() {
         ),
         (src(r#"{"paths": ["a"], "nope": 1}"#), "nope: unknown field"),
         (
-            src(r#"{"paths": ["a"], "codec": {"module": "debezium"}}"#),
-            "not supported yet: the \"debezium\" codec",
+            src(r#"{"paths": ["a"], "codec": {"module": "debezium", "params": {"x": 1}}}"#),
+            "x: unknown field",
+        ),
+        (
+            src(
+                r#"{"paths": ["a"], "codec": {"module": "canal_json", "params": {"time_zone": "../x"}}}"#,
+            ),
+            "is not a time zone",
         ),
         (
             src(r#"{"paths": ["a"], "codec": {"module": "json", "params": {"form": "x"}}}"#),
@@ -1516,5 +1522,101 @@ fn postgres_sink() {
         ))
         .unwrap_err();
         assert!(e.contains(want), "{params}: {e}");
+    }
+}
+
+/// The source `tidb`'s params (I192b, fit's `sync/tidb` `TestErrors`' config cases) and the
+/// change codecs' (fit's `canal_json` and `ticdc_simple` `time_zone`).
+#[test]
+fn tidb_source() {
+    const K: &str = r#""kafka": {"brokers": ["b:9092"], "topics": ["cdc"]}"#;
+    let tidb = |params: &str| {
+        load(&format!(
+            r#"[{{"name": "a", "source": {{"module": "tidb", "params": {{{params}}}}}, "sinks": [{SINK}]}}]"#
+        ))
+    };
+    let c = tidb(&format!(
+        r#""tables": ["d.t", "a.b.c"], "page_rows": 7, "protocol": "simple", "time_zone": "Asia/Shanghai",
+        "address": "tidb:4000", "password_env": "TIDB_PW", "timeout": "5s", {K}"#
+    ))
+    .unwrap();
+    let Source::Tidb(s) = &c.sync.as_ref().unwrap().pipelines[0].source else {
+        panic!()
+    };
+    assert_eq!(s.tables, ["d.t", "a.b.c"]);
+    assert_eq!(
+        (s.page_rows(), s.simple(), s.snapshot()),
+        (7, true, "initial")
+    );
+    assert_eq!(s.time_zone, "Asia/Shanghai");
+    assert_eq!(s.conn().address, "tidb:4000");
+    assert_eq!(s.conn().username, DEFAULT_TIDB_USERNAME);
+    assert_eq!(s.timeout(), Duration::from_secs(5));
+    assert_eq!(s.kafka.topics, ["cdc"]);
+    let c = tidb(&format!(r#""snapshot": "never", {K}"#)).unwrap();
+    let Source::Tidb(s) = &c.sync.as_ref().unwrap().pipelines[0].source else {
+        panic!()
+    };
+    assert_eq!(
+        (
+            s.conn().address.as_str(),
+            s.page_rows(),
+            s.simple(),
+            s.timeout()
+        ),
+        (
+            DEFAULT_TIDB_ADDRESS,
+            DEFAULT_TIDB_PAGE_ROWS,
+            false,
+            DEFAULT_MYSQL_TIMEOUT
+        )
+    );
+    for (params, want) in [
+        (format!(r#""tables": ["nodot"], {K}"#), "is not db.table"),
+        (format!(r#""tables": [".t"], {K}"#), "is not db.table"),
+        (format!(r#""tables": ["d.t", "d.t"], {K}"#), "named twice"),
+        (format!(r#""snapshot": "initial", {K}"#), "snapshot initial needs tables"),
+        (K.to_owned(), "snapshot initial needs tables"),
+        (format!(r#""snapshot": "always", "tables": ["d.t"], {K}"#), "is not one of initial, never"),
+        (format!(r#""protocol": "avro", "tables": ["d.t"], {K}"#), "is not one of canal-json, simple"),
+        (format!(r#""page_rows": 100001, "tables": ["d.t"], {K}"#), "page_rows"),
+        (format!(r#""time_zone": "/etc/x", "tables": ["d.t"], {K}"#), "is not a time zone"),
+        (r#""tables": ["d.t"]"#.to_owned(), "kafka: missing required field"),
+        (
+            r#""tables": ["d.t"], "kafka": {"brokers": ["b:1"], "topics": ["c"], "codec": {"module": "raw"}}"#.to_owned(),
+            "codec is protocol's to pick",
+        ),
+        (r#""tables": ["d.t"], "kafka": {"brokers": ["b:1"]}"#.to_owned(), "topics"),
+        (format!(r#""tables": ["d.t"], "tls_rsa": true, {K}"#), "tls_rsa: unknown field"),
+        (format!(r#""tables": ["d.t"], "ca_file": "x", {K}"#), "ca_file needs tls"),
+        (format!(r#""tables": ["d.t"], "password_env": "1x", {K}"#), "environment variable"),
+    ] {
+        let e = tidb(&params).unwrap_err();
+        assert!(e.contains(want), "{params}: {e}");
+    }
+    for codec in ["canal_json", "ticdc_simple"] {
+        let c = load(&format!(
+            r#"[{{"name": "a", "source": {{"module": "kafka", "params": {{"brokers": ["b:1"], "topics": ["t"],
+            "codec": {{"module": "{codec}", "params": {{"time_zone": "Local"}}}}}}}}, "sinks": [{SINK}]}}]"#
+        ))
+        .unwrap();
+        let Source::Kafka(k) = &c.sync.as_ref().unwrap().pipelines[0].source else {
+            panic!()
+        };
+        let want = ZoneCodec {
+            time_zone: "Local".into(),
+        };
+        match (codec, k.codec.as_ref().unwrap()) {
+            ("canal_json", Codec::CanalJson(z)) | ("ticdc_simple", Codec::TicdcSimple(z)) => {
+                assert_eq!(z, &want);
+            }
+            other => panic!("{other:?}"),
+        }
+        let e = load(&format!(
+            r#"[{{"name": "a", "source": {{"module": "kafka", "params": {{"brokers": ["b:1"], "topics": ["t"],
+            "codec": {{"module": "{codec}", "params": {{"zone": "UTC"}}}}}}}}, "sinks": [{SINK}]}}]"#
+        ))
+        .unwrap_err();
+        assert!(e.contains("zone: unknown field"), "{e}");
     }
 }

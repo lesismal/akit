@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3198** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 437 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3411** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 484 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -4013,6 +4013,30 @@ sync {
 | `field` | 字符串 | `"value"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<file>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-source-file-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-file-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<file>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-source-file-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-file-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<file>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec<wasm>.params -->
@@ -4174,6 +4198,76 @@ sync {
 | `username` | 字符串 |  |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<tidb>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<tidb>.params -->
+<a id="cfg-sync-pipelines-source-tidb-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-tidb-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `kafka` | [对象](#cfg-sync-pipelines-source-tidb-params-kafka) | 必填 |  |
+| `address` | 字符串 | `"127.0.0.1:4000"` |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `key_file` | 字符串 |  |  |
+| `page_rows` | 整数，0 到 100000 | `1000` |  |
+| `password_env` | 字符串 |  |  |
+| `protocol` | 字符串：`canal-json`、`simple` | `"canal-json"` |  |
+| `server_name` | 字符串 |  |  |
+| `snapshot` | 字符串：`initial`、`never` | `"initial"` |  |
+| `tables` | 字符串的列表 |  |  |
+| `time_zone` | 字符串 | `"UTC"` |  |
+| `timeout` | 时长 | `"60s"` |  |
+| `tls` | 布尔值 |  |  |
+| `username` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<tidb>.params.kafka`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<tidb>.params.kafka -->
+<a id="cfg-sync-pipelines-source-tidb-params-kafka"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-tidb-params-kafka)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `brokers` | 字符串的列表 | 必填 |  |
+| `topics` | 字符串的列表 | 必填 |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `client_id` | 字符串 | `"fit-sync"` |  |
+| `codec` | [对象](#cfg-sync-pipelines-source-tidb-params-kafka-codec) |  |  |
+| `key_file` | 字符串 |  |  |
+| `max_wait` | 时长 | `"500ms"` |  |
+| `namespace` | 字符串 |  |  |
+| `offset_reset` | 字符串：`error`、`earliest`、`latest` | `"error"` |  |
+| `partition_max_bytes` | 整数，≥ 0 | `1048576` |  |
+| `password_env` | 字符串 |  |  |
+| `read_uncommitted` | 布尔值 |  |  |
+| `sasl` | 字符串：`PLAIN`、`SCRAM-SHA-256`、`SCRAM-SHA-512` |  |  |
+| `server_name` | 字符串 |  |  |
+| `start` | 字符串：`earliest`、`latest` | `"earliest"` |  |
+| `timeout` | 时长 | `"30s"` |  |
+| `tls` | 布尔值 |  |  |
+| `tombstones` | 字符串：`delete`、`skip` | `"delete"` |  |
+| `username` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<tidb>.params.kafka.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<tidb>.params.kafka.codec -->
+<a id="cfg-sync-pipelines-source-tidb-params-kafka-codec"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-tidb-params-kafka-codec)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`canal_json`、`csv`、`debezium`、`json`、`line`、`raw`、`ticdc_simple`、`wasm` | 必填 | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `params` | 对象 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<kafka>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<kafka>.params -->
@@ -4265,6 +4359,30 @@ sync {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<kafka>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<kafka>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-source-kafka-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-kafka-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<kafka>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<kafka>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-source-kafka-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-kafka-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].source<rabbitmq>.params`
@@ -4376,6 +4494,30 @@ sync {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<rabbitmq>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<rabbitmq>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-source-rabbitmq-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-rabbitmq-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-source-rabbitmq-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-rabbitmq-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].source<kafka>.params.codec<wasm>.params`
@@ -4544,6 +4686,30 @@ sync {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<s3>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<s3>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-source-s3-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-s3-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<s3>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<s3>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-source-s3-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-s3-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].source<s3>.params.codec<wasm>.params`
@@ -4726,6 +4892,30 @@ sync {
 | `field` | 字符串 | `"value"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<nats>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-source-nats-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-nats-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<nats>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-source-nats-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-nats-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<nats>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec<wasm>.params -->
@@ -4819,6 +5009,30 @@ sync {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<http>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-source-http-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-http-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<http>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-source-http-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-http-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].source<http>.params.codec<wasm>.params`
@@ -5188,6 +5402,30 @@ sync {
 | `field` | 字符串 | `"value"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<file>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-file-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<file>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-file-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<file>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec<wasm>.params -->
@@ -5481,6 +5719,30 @@ sync {
 | `field` | 字符串 | `"value"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<kafka>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<kafka>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-kafka-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-kafka-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<kafka>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<kafka>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-kafka-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-kafka-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<rabbitmq>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<rabbitmq>.params -->
@@ -5588,6 +5850,30 @@ sync {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-rabbitmq-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-rabbitmq-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-rabbitmq-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-rabbitmq-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params`
@@ -5784,6 +6070,30 @@ sync {
 | `field` | 字符串 | `"value"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<s3>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<s3>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-s3-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-s3-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<s3>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<s3>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-s3-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-s3-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<s3>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<s3>.params.codec<wasm>.params -->
@@ -5919,6 +6229,30 @@ sync {
 | `field` | 字符串 | `"value"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<loki>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<loki>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-loki-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-loki-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<loki>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<loki>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-loki-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-loki-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params -->
@@ -6028,6 +6362,30 @@ sync {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-otlp-logs-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-otlp-logs-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-otlp-logs-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-otlp-logs-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].sinks[].sink<qdrant>.params`
@@ -6214,6 +6572,30 @@ sync {
 | `field` | 字符串 | `"value"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<nats>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-nats-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<nats>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-nats-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params -->
@@ -6318,6 +6700,30 @@ sync {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<http>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-http-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<http>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-http-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params`
@@ -6500,6 +6906,30 @@ sync {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-file-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-file-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<file>.params.codec<wasm>.params`
@@ -6795,6 +7225,30 @@ sync {
 | `field` | 字符串 | `"value"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].dead_letter.sink<kafka>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<kafka>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-kafka-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-kafka-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<kafka>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<kafka>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-kafka-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-kafka-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].dead_letter.sink<rabbitmq>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<rabbitmq>.params -->
@@ -6902,6 +7356,30 @@ sync {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-rabbitmq-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-rabbitmq-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-rabbitmq-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-rabbitmq-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params`
@@ -7098,6 +7576,30 @@ sync {
 | `field` | 字符串 | `"value"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].dead_letter.sink<s3>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<s3>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-s3-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-s3-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<s3>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<s3>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-s3-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-s3-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].dead_letter.sink<s3>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<s3>.params.codec<wasm>.params -->
@@ -7233,6 +7735,30 @@ sync {
 | `field` | 字符串 | `"value"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].dead_letter.sink<loki>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<loki>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-loki-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-loki-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<loki>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<loki>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-loki-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-loki-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params -->
@@ -7342,6 +7868,30 @@ sync {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-otlp-logs-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-otlp-logs-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-otlp-logs-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-otlp-logs-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<qdrant>.params`
@@ -7528,6 +8078,30 @@ sync {
 | `field` | 字符串 | `"value"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].dead_letter.sink<nats>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-nats-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<nats>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-nats-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params -->
@@ -7632,6 +8206,30 @@ sync {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<http>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params-codec-canal-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-http-params-codec-canal-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<http>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params-codec-ticdc-simple-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-http-params-codec-ticdc-simple-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `time_zone` | 字符串 | `"UTC"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params`

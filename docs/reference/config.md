@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **3198** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 437 objects akit reads, each has its table below.
+akit reads **3411** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 484 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -3783,6 +3783,26 @@ sync {
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<file>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-source-file-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<file>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-source-file-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<file>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<file>.params.codec<wasm>.params -->
@@ -3932,6 +3952,70 @@ sync {
 | `username` | string |  | The ACL user to authenticate as, with password_env; the default user when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<tidb>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<tidb>.params -->
+<a id="cfg-sync-pipelines-source-tidb-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kafka` | [object](#cfg-sync-pipelines-source-tidb-params-kafka) | required | Where the changefeed writes: the kafka source's params (brokers, topics, TLS, SASL, start), without codec, which protocol picks. |
+| `address` | string | `"127.0.0.1:4000"` | TiDB's MySQL host and port, for the snapshot and the tables' schemas. 127.0.0.1:4000 when left out. |
+| `ca_file` | string |  | A PEM file of the certificates TiDB's is checked against, in place of the system's roots; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it; needs tls and key_file. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `page_rows` | integer, 0 to 100000 | `1000` | The rows one SELECT of the snapshot reads. 1000 when left out or 0. |
+| `password_env` | string |  | The environment variable holding the password, read when the pipeline loads; none when left out. |
+| `protocol` | string: `canal-json`, `simple` | `"canal-json"` | The changefeed's protocol: canal-json (with enable-tidb-extension=true, for the commit TS) or simple. canal-json when left out. |
+| `server_name` | string |  | The name TiDB's certificate must have; address's host when left out. |
+| `snapshot` | string: `initial`, `never` | `"initial"` | What a pipeline without a checkpoint does first: initial, read tables at a timestamp, then the changes after it; never, only the changes, from the kafka source's start. initial when left out; it needs tables. |
+| `tables` | list of string |  | The tables, as db.table, the snapshot reads and the changes are kept of; each needs a primary key. Every table the changefeed writes, with no snapshot, when left out. |
+| `time_zone` | string | `"UTC"` | The changefeed's time-zone, in which it writes DATETIME values (and canal-json TIMESTAMP ones). UTC when left out. |
+| `timeout` | duration | `"60s"` | How long connecting and each statement of the snapshot may take. 60s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, required and verified against the system's roots or ca_file's. |
+| `username` | string |  | The user to log in as; it needs SELECT on the tables. root when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<tidb>.params.kafka`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<tidb>.params.kafka -->
+<a id="cfg-sync-pipelines-source-tidb-params-kafka"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `brokers` | list of string | required | The bootstrap brokers, host:port each; the others are found from them. |
+| `topics` | list of string | required | The topics read, every partition of each; partitions added to them are found within a minute and read from their start. |
+| `ca_file` | string |  | A PEM file of the certificates the brokers' are checked against, in place of the system's roots; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, for brokers that ask for one; needs tls and key_file. |
+| `client_id` | string | `"fit-sync"` | The client ID the brokers see, in their logs and quotas. fit-sync when left out. |
+| `codec` | [object](#cfg-sync-pipelines-source-tidb-params-kafka-codec) |  | What makes records of a message's value: raw when left out, a message record holding it as after's value. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_wait` | duration | `"500ms"` | How long a broker holds a fetch waiting for messages. 500ms when left out or 0. |
+| `namespace` | string |  | The records' namespace. The codec's (canal_json's db.table, say), or the topic, when left out. |
+| `offset_reset` | string: `error`, `earliest`, `latest` | `"error"` | What happens when the checkpoint's offset of a partition is no longer in its log, its messages deleted by retention before they were read: error, the pipeline fails and says so, for a person to decide; earliest or latest, it goes on from there, the messages between lost. error when left out. |
+| `partition_max_bytes` | integer, 0 or more | `1048576` | The most bytes a fetch reads of a partition, though a partition's first batch comes whole. 1048576 when left out or 0. |
+| `password_env` | string |  | The environment variable holding the SASL password, read when the pipeline loads. |
+| `read_uncommitted` | boolean |  | Read transactional producers' messages before they commit, and those of aborted transactions; otherwise only committed ones, up to the last stable offset. |
+| `sasl` | string: `PLAIN`, `SCRAM-SHA-256`, `SCRAM-SHA-512` |  | The SASL mechanism to authenticate with, with username and password_env: PLAIN (over TLS, or the password goes in clear), SCRAM-SHA-256 or SCRAM-SHA-512. None when left out. |
+| `server_name` | string |  | The name the brokers' certificates must have; each broker's host when left out. |
+| `start` | string: `earliest`, `latest` | `"earliest"` | Where a partition the checkpoint does not hold starts, when the pipeline has no checkpoint: earliest, the oldest message kept; latest, after the newest, reading only what comes after. A partition found later, or missing from a checkpoint, starts at its earliest. earliest when left out. |
+| `timeout` | duration | `"30s"` | How long connecting, each answer beyond the fetch's wait, and the retries of a leader that moved may take. 30s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the brokers' certificates checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `tombstones` | string: `delete`, `skip` | `"delete"` | What a message with a null value is: delete, a delete record of the message's key, as a compacted topic means it; skip, nothing, as after a Debezium delete event. delete when left out. |
+| `username` | string |  | The SASL user. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<tidb>.params.kafka.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<tidb>.params.kafka.codec -->
+<a id="cfg-sync-pipelines-source-tidb-params-kafka-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | **Not supported yet**: refused by name. The module's name within its namespace. |
+| `params` | object |  | **Not supported yet**: refused by name. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<kafka>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<kafka>.params -->
@@ -4011,6 +4095,26 @@ sync {
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<kafka>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<kafka>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-source-kafka-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<kafka>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<kafka>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-source-kafka-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].source<rabbitmq>.params`
@@ -4108,6 +4212,26 @@ sync {
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<rabbitmq>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<rabbitmq>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-source-rabbitmq-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-source-rabbitmq-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].source<kafka>.params.codec<wasm>.params`
@@ -4258,6 +4382,26 @@ sync {
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<s3>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<s3>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-source-s3-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<s3>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<s3>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-source-s3-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].source<s3>.params.codec<wasm>.params`
@@ -4422,6 +4566,26 @@ sync {
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<nats>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-source-nats-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<nats>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-source-nats-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<nats>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec<wasm>.params -->
@@ -4501,6 +4665,26 @@ sync {
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<http>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-source-http-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<http>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<http>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-source-http-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].source<http>.params.codec<wasm>.params`
@@ -4820,6 +5004,26 @@ sync {
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<file>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<file>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-file-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<file>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<file>.params.codec<wasm>.params -->
@@ -5085,6 +5289,26 @@ sync {
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<kafka>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<kafka>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-kafka-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<kafka>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<kafka>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-kafka-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<rabbitmq>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<rabbitmq>.params -->
@@ -5178,6 +5402,26 @@ sync {
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-rabbitmq-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-rabbitmq-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params`
@@ -5354,6 +5598,26 @@ sync {
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<s3>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<s3>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-s3-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<s3>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<s3>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-s3-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<s3>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<s3>.params.codec<wasm>.params -->
@@ -5473,6 +5737,26 @@ sync {
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<loki>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<loki>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-loki-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<loki>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<loki>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-loki-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params -->
@@ -5568,6 +5852,26 @@ sync {
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-otlp-logs-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-otlp-logs-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].sinks[].sink<qdrant>.params`
@@ -5734,6 +6038,26 @@ sync {
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<nats>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<nats>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params -->
@@ -5824,6 +6148,26 @@ sync {
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<http>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<http>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-http-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].sinks[].sink<http>.params.codec<wasm>.params`
@@ -5980,6 +6324,26 @@ sync {
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<file>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<file>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-file-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<file>.params.codec<wasm>.params`
@@ -6247,6 +6611,26 @@ sync {
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].dead_letter.sink<kafka>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<kafka>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-kafka-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<kafka>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<kafka>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-kafka-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].dead_letter.sink<rabbitmq>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<rabbitmq>.params -->
@@ -6340,6 +6724,26 @@ sync {
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-rabbitmq-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-rabbitmq-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params`
@@ -6516,6 +6920,26 @@ sync {
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].dead_letter.sink<s3>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<s3>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-s3-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<s3>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<s3>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-s3-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].dead_letter.sink<s3>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<s3>.params.codec<wasm>.params -->
@@ -6635,6 +7059,26 @@ sync {
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].dead_letter.sink<loki>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<loki>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-loki-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<loki>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<loki>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-loki-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params -->
@@ -6730,6 +7174,26 @@ sync {
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-otlp-logs-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-otlp-logs-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<qdrant>.params`
@@ -6896,6 +7360,26 @@ sync {
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].dead_letter.sink<nats>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<nats>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params -->
@@ -6986,6 +7470,26 @@ sync {
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<http>.params.codec<canal_json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params.codec<canal_json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params-codec-canal-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME and TIMESTAMP values are written in: TiCDC's changefeed's time-zone, the server's for Canal. UTC when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<http>.params.codec<ticdc_simple>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<http>.params.codec<ticdc_simple>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-http-params-codec-ticdc-simple-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `time_zone` | string | `"UTC"` | The zone DATETIME values are written in, the changefeed's time-zone; TIMESTAMP values carry their own. UTC when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<http>.params.codec<wasm>.params`

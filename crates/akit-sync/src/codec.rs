@@ -215,6 +215,11 @@ pub fn parse_plain(src: &str) -> Result<Value, String> {
     Ok(plain(&n, src))
 }
 
+/// A node of a JSON document read as [`parse_plain`] reads a value.
+pub(crate) fn plain_node(n: &Node, src: &str) -> Value {
+    plain(n, src)
+}
+
 fn plain(n: &Node, src: &str) -> Value {
     match &n.kind {
         Kind::Null => Value::Null,
@@ -428,6 +433,11 @@ impl Registry {
             Some(Conf::Json(j)) => Arc::new(JsonCodec::new(j.form)),
             Some(Conf::Csv(c)) => Arc::new(CsvCodec::new(c)),
             Some(Conf::Raw(r)) => Arc::new(RawCodec::new(r)),
+            Some(Conf::CanalJson(c)) => Arc::new(crate::cdc::CanalJsonCodec::named(&c.time_zone)?),
+            Some(Conf::Debezium) => Arc::new(crate::cdc::DebeziumCodec),
+            Some(Conf::TicdcSimple(c)) => {
+                Arc::new(crate::cdc::TicdcSimpleCodec::named(&c.time_zone)?)
+            }
             Some(Conf::Wasm(w)) => Arc::new(crate::wasm::WasmCodec::new(w)?),
             Some(Conf::Module(m)) => return self.new_codec(&m.name, m.params.as_ref()),
         })

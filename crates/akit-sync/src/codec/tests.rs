@@ -207,9 +207,11 @@ fn codec_of() {
         Ok(Arc::new(LineCodec::default()) as Arc<dyn Codec>)
     });
     assert!(reg.codec_of(Some(&m)).is_ok());
-    // fit's codecs akit has not yet are refused by the config.
-    let err = conf(r#"{"module": "debezium"}"#).unwrap_err();
-    assert!(err.contains("not supported yet"), "{err}");
+    // fit's change codecs (I192b), by their params.
+    let d = conf(r#"{"module": "debezium"}"#).unwrap();
+    assert!(reg.codec_of(Some(&d)).is_ok());
+    let c = conf(r#"{"module": "canal_json", "params": {"time_zone": "Asia/Shanghai"}}"#).unwrap();
+    assert!(reg.codec_of(Some(&c)).is_ok());
 }
 
 #[test]

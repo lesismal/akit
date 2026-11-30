@@ -808,3 +808,88 @@ fn copy_across_kills() {
         );
     }
 }
+
+/// I192b: `generate`'s records of every value type written to a topic by the kafka sink in each
+/// codec that encodes, and read back by the kafka source: the same records, their operations,
+/// namespaces and keys, on Kafka and Redpanda (fit's `TestKafkaSourceSinkCodecs`).
+#[test]
+fn source_sink_codecs() {
+    for srv in servers() {
+        let c = client(config(&srv.brokers));
+        for codec in [
+            r#"{"module": "json", "params": {"form": "record"}}"#,
+            r#"{"module": "canal_json"}"#,
+            r#"{"module": "canal_json", "params": {"time_zone": "Asia/Shanghai"}}"#,
+            r#"{"module": "debezium"}"#,
+        ] {
+            let t = topic(&c, "codec", 2, srv.rf, &[]);
+            let dir = std::env::temp_dir().join(format!("akit-kafka-codec-{}", now_nanos()));
+            std::fs::create_dir_all(&dir).unwrap();
+            let b = format!("{:?}", split(&srv.brokers));
+            let store = format!("codec-{}", now_nanos());
+            let cfg = |source: &str, sink: &str| {
+                akit_config::from_json(
+                    &format!(
+                        r#"{{"sync": {{"state_dir": {dir:?}, "pipelines": [{{"name": "p", "mode": "once", "on_error": "stop",
+                            "source": {source}, "sinks": [{{"name": "s", "sink": {sink}}}]}}]}}}}"#,
+                        dir = dir.display().to_string()
+                    ),
+                    None,
+                )
+                .unwrap()
+                .sync
+                .unwrap()
+            };
+            let write = cfg(
+                r#"{"module": "generate", "params": {"records": 200}}"#,
+                &format!(
+                    r#"{{"module": "kafka", "params": {{"brokers": {b}, "topic": "{}", "codec": {codec}, "deletes": "encode"}}}}"#,
+                    t.name
+                ),
+            );
+            let options = || Options {
+                registry: akit_sync_kafka::register(Registry::standard()),
+                log: Some(Arc::new(|_, _| {})),
+                ..Options::default()
+            };
+            let st = run_pipeline(&write, "p", options(), &Ctx::new()).unwrap();
+            assert_eq!(st.state, "finished", "{codec}: {:?}", st.error);
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            let read = cfg(
+                &format!(
+                    r#"{{"module": "kafka", "params": {{"brokers": {b}, "topics": ["{}"], "codec": {codec}}}}}"#,
+                    t.name
+                ),
+                &format!(r#"{{"module": "memory", "params": {{"store": "{store}"}}}}"#),
+            );
+            let st = run_pipeline(&read, "p", options(), &Ctx::new()).unwrap();
+            assert_eq!(st.state, "finished", "{codec}: {:?}", st.error);
+            let got = akit_sync::testconn::memory_store(&store).records();
+            assert_eq!(got.len(), 200, "{codec}");
+            let mut want: HashMap<String, (Option<akit_sync::Op>, String)> = HashMap::new();
+            for n in 0..200 {
+                let r = akit_sync::testconn::generate_record("", n, 200, 1);
+                want.insert(r.key.to_json().unwrap(), (r.op, r.namespace));
+            }
+            for r in &got {
+                if codec.contains("record") {
+                    let k = r.key.to_json().unwrap();
+                    assert_eq!(want.get(&k).map(|w| w.0), Some(r.op), "{codec}: {k}");
+                } else {
+                    let k = r.key.to_json().unwrap();
+                    let w = want
+                        .get(&k)
+                        .unwrap_or_else(|| panic!("{codec}: a key not written: {k}"));
+                    assert_eq!((r.op, &r.namespace), (w.0, &w.1), "{codec}: {k}");
+                }
+            }
+            let _ = std::fs::remove_dir_all(&dir);
+            eprintln!(
+                "{}: {codec}: 200 records, the first {}",
+                srv.name,
+                got[0].to_json().unwrap()
+            );
+        }
+    }
+}

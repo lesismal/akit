@@ -1,0 +1,30 @@
+[package]
+name = "akit-sync-tidb"
+description = "The sync role's TiDB: the source tidb, a snapshot of tables over MySQL's protocol at one TiDB timestamp, then the changes a TiCDC changefeed writes to Kafka (canal-json or the simple protocol), read by the kafka source."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+akit-config = { workspace = true }
+# The records, the change codecs (canal_json, ticdc_simple) and their typing of MySQL's text.
+akit-sync = { workspace = true }
+# The changes: the kafka source, its codec the protocol's.
+akit-sync-kafka = { workspace = true }
+# The snapshot and the tables' schemas: the MySQL client, and the connection params' config.
+akit-sync-mysql = { workspace = true }
+# The connections' engine.
+akit-sync-net = { workspace = true }
+# The changefeed's zone.
+akit-observe = { workspace = true }
+
+[dev-dependencies]
+# The interop test's PostgreSQL: the sink and its client, for the checksum; its CA.
+akit-sync-postgres = { workspace = true }
+akio = { workspace = true }
+
+[lints]
+workspace = true

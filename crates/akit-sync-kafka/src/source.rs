@@ -29,6 +29,9 @@ pub struct KafkaSource {
     conf: Conf,
     client: Arc<Client>,
     codec: Arc<dyn Codec>,
+    /// A message of one record keeps its codec's transaction, as one of its own (the `tidb`
+    /// source's, which leaves out the changes committed before its snapshot by it).
+    single_tx: bool,
 }
 
 impl std::fmt::Debug for KafkaSource {
@@ -74,6 +77,26 @@ impl KafkaSource {
             conf,
             client,
             codec,
+            single_tx: false,
+        }
+    }
+
+    /// The source with a message of one record keeping its codec's transaction ID, a
+    /// transaction of that one record (`first` and `last`), where fit's, and this source by
+    /// default, leave such a record without one: for a source built on this one that reads the
+    /// commit a codec gives (the `tidb` source, I192b).
+    #[must_use]
+    pub fn keep_single_tx(mut self) -> KafkaSource {
+        self.single_tx = true;
+        self
+    }
+
+    /// A record's key of a message's: what the codec decodes of it, when it decodes keys and
+    /// gives one (fit's `KeyDecoder`, Debezium's key events), or its text.
+    fn key(&self, k: &[u8]) -> Value {
+        match self.codec.decode_key(k) {
+            Some(Ok(v)) if !v.is_null() => v,
+            _ => text(k),
         }
     }
 
@@ -258,7 +281,7 @@ impl KafkaSource {
             }
             if r.key.is_null() {
                 if let Some(k) = &m.key {
-                    r.key = text(k);
+                    r.key = self.key(k);
                 }
             }
             if r.commit_time.is_none() {
@@ -274,6 +297,12 @@ impl KafkaSource {
                     id,
                     first: i == 0,
                     last: i.saturating_add(1) == n,
+                }
+            } else if self.single_tx && !r.tx.id.is_empty() {
+                Tx {
+                    id: std::mem::take(&mut r.tx.id),
+                    first: true,
+                    last: true,
                 }
             } else {
                 Tx::default()

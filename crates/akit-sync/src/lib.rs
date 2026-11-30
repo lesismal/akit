@@ -20,7 +20,8 @@
 //!   ([`wasm`]), on akio-wasm's instance pool, never an I/O thread, records crossing as canonical
 //!   JSON or in the binary form ([`binary`]); a [`BatchTransform`] takes the dispatcher's records
 //!   at once, and [`Codec`]s turn bytes into records and back.
-//! - The built-in codecs `line`, `json` and `csv` (I173, fit's I166), and
+//! - The built-in codecs `line`, `json` and `csv` (I173, fit's I166), `raw` (I192), the change
+//!   formats `canal_json`, `debezium` and `ticdc_simple` ([`cdc`], I192b, fit's I185), and
 //!   [`Registry::codec_of`], which makes the codec a connector's params name.
 //! - The connectors of crates of their own (`akit-sync-file` and those after it), each added to
 //!   the [`Registry`] by its crate's `register`, which `akit` calls (`akit::sync_registry`).
@@ -35,6 +36,7 @@
 //! fill this crate in.
 
 pub mod binary;
+pub mod cdc;
 mod checkpoint;
 mod codec;
 mod connector;

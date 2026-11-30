@@ -64,6 +64,8 @@ akit-sync-kafka = { workspace = true }
 # The sync role's NATS (I203): the source and the sink `nats`.
 akit-sync-nats = { workspace = true }
 akit-sync-rabbitmq = { workspace = true }
+# The sync role's TiDB through TiCDC (I192b): the source `tidb`.
+akit-sync-tidb = { workspace = true }
 akit-sync-redis = { workspace = true }
 # The sync role's ClickHouse (I177): the source and the sink `clickhouse`.
 akit-sync-clickhouse = { workspace = true }

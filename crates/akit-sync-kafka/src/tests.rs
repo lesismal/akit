@@ -592,3 +592,116 @@ fn lag() {
     assert_eq!(*got.lock().unwrap(), 20);
     assert_eq!(lags.lock().unwrap().last(), Some(&0));
 }
+
+/// I192b: records through the sink and back through the source in each change format that
+/// encodes (fit's `TestKafkaSourceSinkCodecs`, against the fake cluster): the same rows and
+/// operations; Debezium's key events read as the record's key (fit's `KeyDecoder`); a message of
+/// one record keeps its codec's transaction only with `keep_single_tx`.
+#[test]
+fn change_codecs() {
+    let fc = Cluster::new(1);
+    for codec in [r#"{"module": "canal_json"}"#, r#"{"module": "debezium"}"#] {
+        let topic = if codec.contains("canal") { "c" } else { "d" };
+        fc.add_topic(topic, 1);
+        let s = sink_of(
+            &fc,
+            &format!(r#", "topic": "{topic}", "codec": {codec}, "deletes": "encode""#),
+        );
+        let row = |i: i64| {
+            Value::Map(vec![
+                Field::new("id", Value::Int(i)),
+                Field::new("v", Value::String(format!("v{i}"))),
+            ])
+        };
+        let mut batch = Vec::new();
+        for i in 0..10 {
+            let mut r = Record::default();
+            r.namespace = "d.t".into();
+            r.op = Some(if i % 3 == 2 { Op::Delete } else { Op::Insert });
+            r.key = Value::Map(vec![Field::new("id", Value::Int(i))]);
+            if r.op == Some(Op::Delete) {
+                r.before = row(i);
+            } else {
+                r.after = row(i);
+            }
+            r.commit_time = Some(Time::utc(1_700_000_000, 0));
+            batch.push(Arc::new(r));
+        }
+        s.write(&Ctx::new(), &batch).unwrap();
+        let src = source_of(
+            &fc,
+            &format!(r#", "topics": ["{topic}"], "codec": {codec}"#),
+        );
+        let got = run_once(src.as_ref(), None).unwrap();
+        assert_eq!(got.len(), 10, "{codec}");
+        for (r, w) in got.iter().zip(&batch) {
+            assert_eq!(r.namespace, "d.t");
+            assert_eq!(r.op, w.op);
+            assert_eq!(r.after, w.after, "{codec}");
+            assert_eq!(r.before, w.before, "{codec}");
+            assert!(r.tx.id.is_empty());
+            // canal_json names the key by pkNames; debezium reads the message's key, the key
+            // as plain JSON, as a key event without a schema.
+            assert_eq!(r.key, w.key, "{codec}");
+        }
+    }
+    // A Debezium key event, and a TiCDC canal-json message with its commit TS.
+    fc.add_topic("k", 1);
+    let raw = sink_of(&fc, r#", "topic": "k""#);
+    let key_event = r#"{"schema":{"type":"struct","fields":[{"field":"id","type":"int64"}]},"payload":{"id":42}}"#;
+    let ev =
+        r#"{"payload":{"op":"c","after":{"id":42},"source":{"db":"d","table":"t","commit_ts":7}}}"#;
+    let canal = r#"{"database":"d","table":"t","pkNames":["id"],"type":"INSERT","mysqlType":{"id":"bigint"},"data":[{"id":"1"}],"_tidb":{"commitTs":470326864360767496}}"#;
+    raw.write(
+        &Ctx::new(),
+        &[
+            rec(
+                "k",
+                Op::Insert,
+                Value::String(key_event.into()),
+                value(ev.as_bytes()),
+            ),
+            rec(
+                "k",
+                Op::Insert,
+                Value::String("x".into()),
+                value(canal.as_bytes()),
+            ),
+        ],
+    )
+    .unwrap();
+    let got = run_once(
+        source_of(&fc, r#", "topics": ["k"], "codec": {"module": "debezium"}"#).as_ref(),
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        got[0].key.to_json().unwrap(),
+        r#"{"map":{"id":{"int":42}}}"#
+    );
+    assert_eq!(got[0].namespace, "d.t");
+    let c = conf(
+        &format!(
+            r#"{{"module": "kafka", "params": {{"brokers": {}, "timeout": "3s", "max_wait": "20ms", "topics": ["k"]}}}}"#,
+            brokers(&fc)
+        ),
+        r#"{"module": "memory"}"#,
+    );
+    let SourceConf::Kafka(k) = &c.pipelines[0].source else {
+        panic!()
+    };
+    let canal_codec: Arc<dyn akit_sync::Codec> =
+        Arc::new(akit_sync::cdc::CanalJsonCodec::default());
+    let plain = crate::source_with_codec(k, &Registry::standard(), canal_codec.clone()).unwrap();
+    let got = run_once(&plain, Some(r#"{"offsets":{"k":{"0":1}}}"#)).unwrap();
+    assert!(
+        got[0].tx.id.is_empty(),
+        "fit's: a record alone has no transaction"
+    );
+    let kept = crate::source_with_codec(k, &Registry::standard(), canal_codec)
+        .unwrap()
+        .keep_single_tx();
+    let got = run_once(&kept, Some(r#"{"offsets":{"k":{"0":1}}}"#)).unwrap();
+    assert_eq!(got[0].tx.id, "470326864360767496");
+    assert!(got[0].tx.first && got[0].tx.last);
+}

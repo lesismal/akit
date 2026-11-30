@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 3198 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 3411 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -388,13 +388,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`services`](#fields-services) | 13 | 13 | 0 |
 | [`streaming`](#fields-streaming) | 76 | 74 | 2 |
 | [`sync`](#fields-sync) | 42 | 42 | 0 |
-| [`sync.codecs/canal_json`](#fields-sync-codecs-canal-json) | 87 | 0 | 87 |
+| [`sync.codecs/canal_json`](#fields-sync-codecs-canal-json) | 87 | 66 | 21 |
 | [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 88 | 28 |
-| [`sync.codecs/debezium`](#fields-sync-codecs-debezium) | 58 | 0 | 58 |
+| [`sync.codecs/debezium`](#fields-sync-codecs-debezium) | 58 | 44 | 14 |
 | [`sync.codecs/json`](#fields-sync-codecs-json) | 87 | 66 | 21 |
 | [`sync.codecs/line`](#fields-sync-codecs-line) | 87 | 66 | 21 |
 | [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 66 | 21 |
-| [`sync.codecs/ticdc_simple`](#fields-sync-codecs-ticdc-simple) | 87 | 0 | 87 |
+| [`sync.codecs/ticdc_simple`](#fields-sync-codecs-ticdc-simple) | 87 | 66 | 21 |
 | [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 154 | 49 |
 | [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 38 | 0 |
 | [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 0 | 12 |
@@ -439,7 +439,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sources/rabbitmq`](#fields-sync-sources-rabbitmq) | 26 | 26 | 0 |
 | [`sync.sources/redis`](#fields-sync-sources-redis) | 19 | 19 | 0 |
 | [`sync.sources/s3`](#fields-sync-sources-s3) | 22 | 22 | 0 |
-| [`sync.sources/tidb`](#fields-sync-sources-tidb) | 39 | 0 | 39 |
+| [`sync.sources/tidb`](#fields-sync-sources-tidb) | 39 | 37 | 2 |
 | [`sync.sources/wasm`](#fields-sync-sources-wasm) | 10 | 10 | 0 |
 | [`sync.transforms/cast`](#fields-sync-transforms-cast) | 3 | 3 | 0 |
 | [`sync.transforms/embed`](#fields-sync-transforms-embed) | 17 | 17 | 0 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 3198 | 623 |
+| **合计** | 3821 | 3411 | 410 |
 
 <a id="fields-access"></a>
 
@@ -2073,90 +2073,90 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<s3>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<s3>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<s3>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<s3>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<s3>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<s3>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<s3>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<s3>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<s3>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<file>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<file>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<file>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<http>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<http>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<http>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<s3>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<s3>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<s3>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].source<file>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].source<file>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<file>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].source<http>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].source<http>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<http>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
 | `sync.pipelines[].source<mqtt>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<nats>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
 | `sync.pipelines[].source<pulsar>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<pulsar>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<pulsar>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<rabbitmq>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<rabbitmq>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<rabbitmq>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<s3>.params.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<s3>.params.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<s3>.params.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<rabbitmq>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].source<rabbitmq>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<rabbitmq>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].source<s3>.params.codec<canal_json>` | `module` | 已支持 |
+| `sync.pipelines[].source<s3>.params.codec<canal_json>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<s3>.params.codec<canal_json>.params.time_zone` | `string` | 已支持 |
 | `sync.pipelines[].source<tidb>.params.kafka.codec<canal_json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<tidb>.params.kafka.codec<canal_json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<tidb>.params.kafka.codec<canal_json>.params.time_zone` | `string` | 尚不支持（not supported yet） |
@@ -2290,62 +2290,62 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<debezium>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<debezium>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<debezium>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<debezium>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<debezium>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<debezium>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<s3>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<s3>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<debezium>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<s3>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<s3>.params.codec<debezium>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<debezium>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<debezium>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<debezium>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<debezium>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<debezium>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<debezium>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<s3>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<s3>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<file>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<file>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<http>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<http>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<debezium>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<s3>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<s3>.params.codec<debezium>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<file>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].source<file>.params.codec<debezium>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<http>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].source<http>.params.codec<debezium>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<debezium>.params` | `object` | 已支持 |
 | `sync.pipelines[].source<mqtt>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<nats>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<debezium>.params` | `object` | 已支持 |
 | `sync.pipelines[].source<pulsar>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<pulsar>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<rabbitmq>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<rabbitmq>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<s3>.params.codec<debezium>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<s3>.params.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<rabbitmq>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].source<rabbitmq>.params.codec<debezium>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<s3>.params.codec<debezium>` | `module` | 已支持 |
+| `sync.pipelines[].source<s3>.params.codec<debezium>.params` | `object` | 已支持 |
 | `sync.pipelines[].source<tidb>.params.kafka.codec<debezium>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<tidb>.params.kafka.codec<debezium>.params` | `object` | 尚不支持（not supported yet） |
 
@@ -2637,90 +2637,90 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<s3>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<s3>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<s3>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<s3>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<s3>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<s3>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<s3>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<s3>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<s3>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<file>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<file>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<file>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<http>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<http>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<http>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<kafka>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<s3>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<s3>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<s3>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].source<file>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].source<file>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<file>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].source<http>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].source<http>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<http>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<kafka>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
 | `sync.pipelines[].source<mqtt>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<nats>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
 | `sync.pipelines[].source<pulsar>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<pulsar>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<pulsar>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<s3>.params.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<s3>.params.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<s3>.params.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].source<s3>.params.codec<ticdc_simple>` | `module` | 已支持 |
+| `sync.pipelines[].source<s3>.params.codec<ticdc_simple>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<s3>.params.codec<ticdc_simple>.params.time_zone` | `string` | 已支持 |
 | `sync.pipelines[].source<tidb>.params.kafka.codec<ticdc_simple>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<tidb>.params.kafka.codec<ticdc_simple>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<tidb>.params.kafka.codec<ticdc_simple>.params.time_zone` | `string` | 尚不支持（not supported yet） |
@@ -4612,45 +4612,45 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].source<tidb>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.address` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka` | `object, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.brokers` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.client_id` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.codec` | `object` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<tidb>` | `module` | 已支持 |
+| `sync.pipelines[].source<tidb>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.address` | `string` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka` | `object, required` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.brokers` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.client_id` | `string` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.codec` | `object` | 已支持 |
 | `sync.pipelines[].source<tidb>.params.kafka.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<tidb>.params.kafka.codec.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.max_wait` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.namespace` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.offset_reset` | `enum(error\|earliest\|latest)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.partition_max_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.read_uncommitted` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.sasl` | `enum(PLAIN\|SCRAM-SHA-256\|SCRAM-SHA-512)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.start` | `enum(earliest\|latest)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.tombstones` | `enum(delete\|skip)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.topics` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.kafka.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.page_rows` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.protocol` | `enum(canal-json\|simple)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.snapshot` | `enum(initial\|never)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.tables` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.time_zone` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<tidb>.params.username` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<tidb>.params.kafka.key_file` | `string` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.max_wait` | `duration` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.namespace` | `string` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.offset_reset` | `enum(error\|earliest\|latest)` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.partition_max_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.password_env` | `string` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.read_uncommitted` | `boolean` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.sasl` | `enum(PLAIN\|SCRAM-SHA-256\|SCRAM-SHA-512)` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.server_name` | `string` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.start` | `enum(earliest\|latest)` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.tombstones` | `enum(delete\|skip)` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.topics` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.kafka.username` | `string` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.page_rows` | `integer` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.protocol` | `enum(canal-json\|simple)` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.snapshot` | `enum(initial\|never)` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.tables` | `array<string>` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.time_zone` | `string` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].source<tidb>.params.username` | `string` | 已支持 |
 
 <a id="fields-sync-sources-wasm"></a>
 

@@ -3590,6 +3590,8 @@ fn akit_config_lists_match_the_inventory() {
         "sync/nats.rs",
         // I212: the embed transform.
         "sync/embed.rs",
+        // I192b: the tidb source.
+        "sync/tidb.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3605,7 +3607,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 436] = [
+    let objects: [(&str, &str, Option<&str>); 504] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4249,6 +4251,21 @@ fn akit_config_lists_match_the_inventory() {
             None,
         ),
         (
+            "sync.pipelines[].source<nats>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<nats>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<nats>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
             "sync.pipelines[].sinks[].sink<nats>.params.codec",
             "SYNC_MODULE_FIELDS",
             None,
@@ -4276,6 +4293,21 @@ fn akit_config_lists_match_the_inventory() {
         (
             "sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params",
             "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<nats>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<nats>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<nats>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
             None,
         ),
         (
@@ -4412,6 +4444,66 @@ fn akit_config_lists_match_the_inventory() {
         (
             "sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<raw>.params",
             "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<nats>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<nats>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<nats>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<rabbitmq>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<rabbitmq>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
             None,
         ),
         // I191, I192: the kafka source and sink (crate::sync::kafka), and the codec raw.
@@ -5192,6 +5284,258 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_MYSQL_SINK_FIELDS",
             None,
         ),
+        // I192b: the change codecs canal_json, debezium and ticdc_simple wherever a codec is
+        // taken, and the tidb source (crate::sync::tidb), its kafka the kafka source's params.
+        (
+            "sync.pipelines[].source<file>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<file>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<file>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<file>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<file>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<file>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<file>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<file>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<file>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<kafka>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<kafka>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<kafka>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<kafka>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<kafka>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<kafka>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<kafka>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<kafka>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<kafka>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<http>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<http>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<http>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<http>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<http>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<http>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<http>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<http>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<http>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<loki>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<loki>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<loki>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<loki>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<loki>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<loki>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<s3>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<s3>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<s3>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<s3>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<s3>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<s3>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<s3>.params.codec<canal_json>.params",
+            "SYNC_CANAL_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<s3>.params.codec<debezium>.params",
+            "SYNC_DEBEZIUM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<s3>.params.codec<ticdc_simple>.params",
+            "SYNC_TICDC_SIMPLE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<tidb>.params",
+            "SYNC_TIDB_SOURCE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<tidb>.params.kafka",
+            "SYNC_KAFKA_SOURCE_FIELDS",
+            None,
+        ),
     ];
     let mapped: BTreeSet<&str> = objects
         .iter()
@@ -5367,6 +5711,7 @@ fn akit_config_lists_match_the_inventory() {
                 "postgres",
                 "nats",
                 "rabbitmq",
+                "tidb",
             ][..],
         ),
         (
@@ -5409,117 +5754,315 @@ fn akit_config_lists_match_the_inventory() {
         (
             "sync.pipelines[].source<file>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].sinks[].sink<file>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].dead_letter.sink<file>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].source<kafka>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].sinks[].sink<kafka>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].dead_letter.sink<kafka>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         // I203: a nats source's or sink's codec.
         (
             "sync.pipelines[].source<nats>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].sinks[].sink<nats>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].dead_letter.sink<nats>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         // I202: a rabbitmq source's or sink's codec.
         (
             "sync.pipelines[].source<rabbitmq>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].sinks[].sink<rabbitmq>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         // I178: an http source's or sink's codec.
         (
             "sync.pipelines[].source<http>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].sinks[].sink<http>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].dead_letter.sink<http>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         // I210: a loki or otlp_logs sink's codec.
         (
             "sync.pipelines[].sinks[].sink<loki>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].dead_letter.sink<loki>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].sinks[].sink<otlp_logs>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         // I194: an s3 source's or sink's codec.
         (
             "sync.pipelines[].source<s3>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].sinks[].sink<s3>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
         (
             "sync.pipelines[].dead_letter.sink<s3>.params.codec",
             "FIT_SYNC_CODECS",
-            &["line", "json", "csv", "wasm", "raw"][..],
+            &[
+                "line",
+                "json",
+                "csv",
+                "wasm",
+                "raw",
+                "canal_json",
+                "debezium",
+                "ticdc_simple",
+            ][..],
         ),
     ] {
         let mut modules: BTreeSet<String> = list(list_name).iter().cloned().collect();

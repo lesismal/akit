@@ -417,6 +417,7 @@ dependencies = [
  "akit-sync-redis",
  "akit-sync-s3",
  "akit-sync-tdengine",
+ "akit-sync-tidb",
  "akit-tls",
  "akit-tunnel",
  "akit-webrtc",
@@ -1043,6 +1044,20 @@ dependencies = [
  "akit-config",
  "akit-sync",
  "akit-sync-influxdb",
+]
+
+[[package]]
+name = "akit-sync-tidb"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akit-config",
+ "akit-observe",
+ "akit-sync",
+ "akit-sync-kafka",
+ "akit-sync-mysql",
+ "akit-sync-net",
+ "akit-sync-postgres",
 ]
 
 [[package]]

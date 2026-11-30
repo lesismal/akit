@@ -85,6 +85,22 @@ pub fn source(c: &akit_config::sync::KafkaSource, reg: &Registry) -> Result<Kafk
     ))
 }
 
+/// The source `kafka` of `c` reading its messages with `codec`, not the one `c` names: for a
+/// source built on this one that picks the codec itself (the `tidb` source, I192b; fit's
+/// `SetCodec`).
+///
+/// # Errors
+///
+/// What the client refuses.
+pub fn source_with_codec(
+    c: &akit_config::sync::KafkaSource,
+    reg: &Registry,
+    codec: Arc<dyn Codec>,
+) -> Result<KafkaSource, String> {
+    let cl = client(&c.conn, Net::of(reg)?)?;
+    Ok(KafkaSource::new(c.clone(), Arc::new(cl), codec))
+}
+
 /// The sink `kafka` of `c`, as [`source`].
 ///
 /// # Errors

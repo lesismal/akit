@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 3198 supported.
+3821 fields in 121 sections, at fit `7daee573`; 3411 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -458,13 +458,13 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`services`](#fields-services) | 13 | 13 | 0 |
 | [`streaming`](#fields-streaming) | 76 | 74 | 2 |
 | [`sync`](#fields-sync) | 42 | 42 | 0 |
-| [`sync.codecs/canal_json`](#fields-sync-codecs-canal-json) | 87 | 0 | 87 |
+| [`sync.codecs/canal_json`](#fields-sync-codecs-canal-json) | 87 | 66 | 21 |
 | [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 88 | 28 |
-| [`sync.codecs/debezium`](#fields-sync-codecs-debezium) | 58 | 0 | 58 |
+| [`sync.codecs/debezium`](#fields-sync-codecs-debezium) | 58 | 44 | 14 |
 | [`sync.codecs/json`](#fields-sync-codecs-json) | 87 | 66 | 21 |
 | [`sync.codecs/line`](#fields-sync-codecs-line) | 87 | 66 | 21 |
 | [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 66 | 21 |
-| [`sync.codecs/ticdc_simple`](#fields-sync-codecs-ticdc-simple) | 87 | 0 | 87 |
+| [`sync.codecs/ticdc_simple`](#fields-sync-codecs-ticdc-simple) | 87 | 66 | 21 |
 | [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 154 | 49 |
 | [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 38 | 0 |
 | [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 0 | 12 |
@@ -509,7 +509,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sources/rabbitmq`](#fields-sync-sources-rabbitmq) | 26 | 26 | 0 |
 | [`sync.sources/redis`](#fields-sync-sources-redis) | 19 | 19 | 0 |
 | [`sync.sources/s3`](#fields-sync-sources-s3) | 22 | 22 | 0 |
-| [`sync.sources/tidb`](#fields-sync-sources-tidb) | 39 | 0 | 39 |
+| [`sync.sources/tidb`](#fields-sync-sources-tidb) | 39 | 37 | 2 |
 | [`sync.sources/wasm`](#fields-sync-sources-wasm) | 10 | 10 | 0 |
 | [`sync.transforms/cast`](#fields-sync-transforms-cast) | 3 | 3 | 0 |
 | [`sync.transforms/embed`](#fields-sync-transforms-embed) | 17 | 17 | 0 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 3198 | 623 |
+| **Total** | 3821 | 3411 | 410 |
 
 <a id="fields-access"></a>
 
@@ -2143,90 +2143,90 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<canal_json>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<canal_json>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<canal_json>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<canal_json>.params.time_zone` | `string` | supported |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<canal_json>` | `module` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<canal_json>.params` | `object` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<canal_json>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<canal_json>.params.time_zone` | `string` | supported |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<canal_json>` | `module` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<canal_json>.params` | `object` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<s3>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<s3>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<s3>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<canal_json>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<s3>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<s3>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<s3>.params.codec<canal_json>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<canal_json>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<canal_json>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<canal_json>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<canal_json>.params.time_zone` | `string` | supported |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<canal_json>` | `module` | not supported yet |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<canal_json>.params` | `object` | not supported yet |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<canal_json>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<canal_json>.params.time_zone` | `string` | supported |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<canal_json>` | `module` | not supported yet |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<canal_json>.params` | `object` | not supported yet |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<s3>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<s3>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<s3>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].source<file>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].source<file>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<file>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].source<kafka>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].source<kafka>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<kafka>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<canal_json>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<s3>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<s3>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<s3>.params.codec<canal_json>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].source<file>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].source<file>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].source<file>.params.codec<canal_json>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].source<http>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].source<http>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].source<http>.params.codec<canal_json>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].source<kafka>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].source<kafka>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].source<kafka>.params.codec<canal_json>.params.time_zone` | `string` | supported |
 | `sync.pipelines[].source<mqtt>.params.codec<canal_json>` | `module` | not supported yet |
 | `sync.pipelines[].source<mqtt>.params.codec<canal_json>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<mqtt>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
+| `sync.pipelines[].source<nats>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].source<nats>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].source<nats>.params.codec<canal_json>.params.time_zone` | `string` | supported |
 | `sync.pipelines[].source<pulsar>.params.codec<canal_json>` | `module` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<canal_json>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].source<s3>.params.codec<canal_json>` | `module` | not supported yet |
-| `sync.pipelines[].source<s3>.params.codec<canal_json>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<s3>.params.codec<canal_json>.params.time_zone` | `string` | not supported yet |
+| `sync.pipelines[].source<rabbitmq>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<canal_json>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].source<s3>.params.codec<canal_json>` | `module` | supported |
+| `sync.pipelines[].source<s3>.params.codec<canal_json>.params` | `object` | supported |
+| `sync.pipelines[].source<s3>.params.codec<canal_json>.params.time_zone` | `string` | supported |
 | `sync.pipelines[].source<tidb>.params.kafka.codec<canal_json>` | `module` | not supported yet |
 | `sync.pipelines[].source<tidb>.params.kafka.codec<canal_json>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<tidb>.params.kafka.codec<canal_json>.params.time_zone` | `string` | not supported yet |
@@ -2360,62 +2360,62 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<debezium>.params` | `object` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<debezium>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<debezium>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<debezium>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<debezium>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<debezium>` | `module` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<debezium>.params` | `object` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<debezium>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<debezium>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<debezium>` | `module` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<s3>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<s3>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<debezium>.params` | `object` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<debezium>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<s3>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<s3>.params.codec<debezium>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<debezium>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<debezium>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<debezium>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<debezium>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<debezium>` | `module` | not supported yet |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<debezium>.params` | `object` | not supported yet |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<debezium>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<debezium>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<debezium>` | `module` | not supported yet |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<s3>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<s3>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<file>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].source<file>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<kafka>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].source<kafka>.params.codec<debezium>.params` | `object` | not supported yet |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<debezium>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<s3>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<s3>.params.codec<debezium>.params` | `object` | supported |
+| `sync.pipelines[].source<file>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].source<file>.params.codec<debezium>.params` | `object` | supported |
+| `sync.pipelines[].source<http>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].source<http>.params.codec<debezium>.params` | `object` | supported |
+| `sync.pipelines[].source<kafka>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].source<kafka>.params.codec<debezium>.params` | `object` | supported |
 | `sync.pipelines[].source<mqtt>.params.codec<debezium>` | `module` | not supported yet |
 | `sync.pipelines[].source<mqtt>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<debezium>.params` | `object` | not supported yet |
+| `sync.pipelines[].source<nats>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].source<nats>.params.codec<debezium>.params` | `object` | supported |
 | `sync.pipelines[].source<pulsar>.params.codec<debezium>` | `module` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<debezium>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<s3>.params.codec<debezium>` | `module` | not supported yet |
-| `sync.pipelines[].source<s3>.params.codec<debezium>.params` | `object` | not supported yet |
+| `sync.pipelines[].source<rabbitmq>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<debezium>.params` | `object` | supported |
+| `sync.pipelines[].source<s3>.params.codec<debezium>` | `module` | supported |
+| `sync.pipelines[].source<s3>.params.codec<debezium>.params` | `object` | supported |
 | `sync.pipelines[].source<tidb>.params.kafka.codec<debezium>` | `module` | not supported yet |
 | `sync.pipelines[].source<tidb>.params.kafka.codec<debezium>.params` | `object` | not supported yet |
 
@@ -2707,90 +2707,90 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<file>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<http>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<loki>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<file>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<http>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<kafka>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<loki>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<ticdc_simple>` | `module` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<ticdc_simple>` | `module` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<pulsar>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<s3>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<s3>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<s3>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<file>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<http>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<kafka>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<loki>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<rabbitmq>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<s3>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<s3>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<s3>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<file>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<http>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<kafka>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<loki>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<ticdc_simple>` | `module` | not supported yet |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<ticdc_simple>` | `module` | not supported yet |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
 | `sync.pipelines[].sinks[].sink<pulsar>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<s3>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<s3>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<s3>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].source<file>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].source<file>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<file>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<http>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].source<kafka>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].source<kafka>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<kafka>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<rabbitmq>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<s3>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<s3>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<s3>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].source<file>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].source<file>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].source<file>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].source<http>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].source<http>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].source<http>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].source<kafka>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].source<kafka>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].source<kafka>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
 | `sync.pipelines[].source<mqtt>.params.codec<ticdc_simple>` | `module` | not supported yet |
 | `sync.pipelines[].source<mqtt>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<mqtt>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
+| `sync.pipelines[].source<nats>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].source<nats>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].source<nats>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
 | `sync.pipelines[].source<pulsar>.params.codec<ticdc_simple>` | `module` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].source<s3>.params.codec<ticdc_simple>` | `module` | not supported yet |
-| `sync.pipelines[].source<s3>.params.codec<ticdc_simple>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<s3>.params.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
+| `sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].source<rabbitmq>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].source<s3>.params.codec<ticdc_simple>` | `module` | supported |
+| `sync.pipelines[].source<s3>.params.codec<ticdc_simple>.params` | `object` | supported |
+| `sync.pipelines[].source<s3>.params.codec<ticdc_simple>.params.time_zone` | `string` | supported |
 | `sync.pipelines[].source<tidb>.params.kafka.codec<ticdc_simple>` | `module` | not supported yet |
 | `sync.pipelines[].source<tidb>.params.kafka.codec<ticdc_simple>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<tidb>.params.kafka.codec<ticdc_simple>.params.time_zone` | `string` | not supported yet |
@@ -4682,45 +4682,45 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].source<tidb>` | `module` | not supported yet |
-| `sync.pipelines[].source<tidb>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.address` | `string` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka` | `object, required` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.brokers` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.client_id` | `string` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.codec` | `object` | not supported yet |
+| `sync.pipelines[].source<tidb>` | `module` | supported |
+| `sync.pipelines[].source<tidb>.params` | `object` | supported |
+| `sync.pipelines[].source<tidb>.params.address` | `string` | supported |
+| `sync.pipelines[].source<tidb>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].source<tidb>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka` | `object, required` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.brokers` | `array<string>, required` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.ca_file` | `string` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.cert_file` | `string` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.client_id` | `string` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.codec` | `object` | supported |
 | `sync.pipelines[].source<tidb>.params.kafka.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | not supported yet |
 | `sync.pipelines[].source<tidb>.params.kafka.codec.params` | `object` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.key_file` | `string` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.max_wait` | `duration` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.namespace` | `string` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.offset_reset` | `enum(error\|earliest\|latest)` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.partition_max_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.password_env` | `string` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.read_uncommitted` | `boolean` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.sasl` | `enum(PLAIN\|SCRAM-SHA-256\|SCRAM-SHA-512)` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.server_name` | `string` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.start` | `enum(earliest\|latest)` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.tombstones` | `enum(delete\|skip)` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.topics` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.kafka.username` | `string` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.page_rows` | `integer` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.protocol` | `enum(canal-json\|simple)` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.snapshot` | `enum(initial\|never)` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.tables` | `array<string>` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.time_zone` | `string` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].source<tidb>.params.username` | `string` | not supported yet |
+| `sync.pipelines[].source<tidb>.params.kafka.key_file` | `string` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.max_wait` | `duration` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.namespace` | `string` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.offset_reset` | `enum(error\|earliest\|latest)` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.partition_max_bytes` | `integer` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.password_env` | `string` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.read_uncommitted` | `boolean` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.sasl` | `enum(PLAIN\|SCRAM-SHA-256\|SCRAM-SHA-512)` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.server_name` | `string` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.start` | `enum(earliest\|latest)` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.timeout` | `duration` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.tls` | `boolean` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.tombstones` | `enum(delete\|skip)` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.topics` | `array<string>, required` | supported |
+| `sync.pipelines[].source<tidb>.params.kafka.username` | `string` | supported |
+| `sync.pipelines[].source<tidb>.params.key_file` | `string` | supported |
+| `sync.pipelines[].source<tidb>.params.page_rows` | `integer` | supported |
+| `sync.pipelines[].source<tidb>.params.password_env` | `string` | supported |
+| `sync.pipelines[].source<tidb>.params.protocol` | `enum(canal-json\|simple)` | supported |
+| `sync.pipelines[].source<tidb>.params.server_name` | `string` | supported |
+| `sync.pipelines[].source<tidb>.params.snapshot` | `enum(initial\|never)` | supported |
+| `sync.pipelines[].source<tidb>.params.tables` | `array<string>` | supported |
+| `sync.pipelines[].source<tidb>.params.time_zone` | `string` | supported |
+| `sync.pipelines[].source<tidb>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].source<tidb>.params.tls` | `boolean` | supported |
+| `sync.pipelines[].source<tidb>.params.username` | `string` | supported |
 
 <a id="fields-sync-sources-wasm"></a>
 

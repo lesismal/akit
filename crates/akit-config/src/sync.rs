@@ -47,6 +47,7 @@ mod rabbitmq;
 mod redis;
 mod s3;
 mod tdengine;
+mod tidb;
 mod transform;
 mod wasm;
 
@@ -56,7 +57,7 @@ pub use clickhouse::{
     DEFAULT_CH_POLL_INTERVAL, DEFAULT_CH_TIMEOUT, DEFAULT_CH_VERSION_COLUMN, MAX_CH_PAGE_ROWS,
     parse_ch_table,
 };
-pub use codec::{Codec, CsvCodec, JsonCodec, JsonForm, LineCodec, RawCodec};
+pub use codec::{Codec, CsvCodec, JsonCodec, JsonForm, LineCodec, RawCodec, ZoneCodec};
 pub use doris::{
     DEFAULT_DORIS_ADDRESS, DEFAULT_DORIS_LABEL_PREFIX, DEFAULT_DORIS_MAX_REQUEST_BYTES,
     DEFAULT_DORIS_PAGE_ROWS, DEFAULT_DORIS_POLL_INTERVAL, DEFAULT_DORIS_TIMEOUT, DorisDeletes,
@@ -169,6 +170,10 @@ pub use s3::{
 pub use tdengine::{
     DEFAULT_TD_MAX_REQUEST_BYTES, DEFAULT_TD_TIME_COLUMN, DEFAULT_TD_TIMEOUT, TdMode, TdengineSink,
     check_td_ident,
+};
+pub use tidb::{
+    DEFAULT_TIDB_ADDRESS, DEFAULT_TIDB_PAGE_ROWS, DEFAULT_TIDB_USERNAME, MAX_TIDB_PAGE_ROWS,
+    TidbSource,
 };
 pub use transform::{
     CAST_TYPES, Cast, Condition, Deletes, Envelope, Fields, Filter, Key, KeyFormat, META_NAMES,
@@ -402,6 +407,8 @@ pub enum Source {
     Postgres(Box<PostgresSource>),
     /// `nats` (I203), with its params; the module is `akit-sync-nats`'s.
     Nats(Box<NatsSource>),
+    /// `tidb` (I192b), with its params; the module is `akit-sync-tidb`'s.
+    Tidb(Box<TidbSource>),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -433,6 +440,7 @@ impl Source {
             Source::Doris(_) => "doris",
             Source::Postgres(_) => "postgres",
             Source::Nats(_) => "nats",
+            Source::Tidb(_) => "tidb",
             Source::Module(m) => &m.name,
         }
     }
@@ -624,7 +632,7 @@ const GENERATE_FIELDS: &[&str] = &[
 ];
 const MEMORY_SINK_FIELDS: &[&str] = &["store", "max_records"];
 /// fit's sources (`sync.sources`) akit does not have yet.
-const FIT_SYNC_SOURCES: &[&str] = &["mqtt", "pulsar", "tidb"];
+const FIT_SYNC_SOURCES: &[&str] = &["mqtt", "pulsar"];
 /// fit's sinks (`sync.sinks`) akit does not have yet.
 const FIT_SYNC_SINKS: &[&str] = &["dead_letters", "mqtt", "pulsar"];
 /// fit's transforms (`sync.transforms`) akit does not have yet none since `embed`.
@@ -950,6 +958,9 @@ fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
     }
     if name == "nats" {
         return Some(Source::Nats(Box::new(nats::source(d, p, off, &pp))));
+    }
+    if name == "tidb" {
+        return Some(Source::Tidb(Box::new(tidb::source(d, p, off, &pp))));
     }
     if name != "generate" {
         return Some(Source::Module(Module {

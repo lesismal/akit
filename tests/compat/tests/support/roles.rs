@@ -3622,6 +3622,121 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
     );
     let kc = |m: &str| kafka(&format!(r#", "codec": {m}"#));
     codecs(out, "sync.pipelines[].source<kafka>.params", &kc);
+    // I192b: the source tidb, its kafka the kafka source's params, without codec.
+    const TK: &str = r#"{"brokers": ["a:1"], "topics": ["t"]}"#;
+    let tidb = |params: &str| {
+        sw(&format!(
+            r#"{{"module": "tidb", "params": {{"tables": ["d.t"], "kafka": {TK}{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].source<tidb>".into(),
+        tidb(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<tidb>.params".into(),
+        tidb(""),
+        Read::Differs(tidb(r#", "page_rows": 5"#)),
+    ));
+    let tp = |m: &str| sw(&format!(r#"{{"module": "tidb", "params": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<tidb>.params",
+        &tp,
+        &[
+            ("tables", r#"["d.t"]"#.to_owned()),
+            ("kafka", TK.to_owned()),
+        ],
+        vec![
+            f("address", q("a:1"), q("b:1")),
+            f("username", q("a"), q("b")),
+            f("password_env", q("A"), q("B")),
+            f("tls", "false", "true"),
+            fx("ca_file", q("a"), q("b"), &[("tls", "true")]),
+            fx(
+                "cert_file",
+                q("a"),
+                q("b"),
+                &[("tls", "true"), ("key_file", "\"k\"")],
+            ),
+            fx(
+                "key_file",
+                q("a"),
+                q("b"),
+                &[("tls", "true"), ("cert_file", "\"c\"")],
+            ),
+            fx("server_name", q("a"), q("b"), &[("tls", "true")]),
+            f("timeout", q("1s"), q("2s")),
+            f("tables", r#"["a.b"]"#, r#"["c.d"]"#),
+            f("snapshot", q("initial"), q("never")),
+            f("page_rows", "1", "2"),
+            f("protocol", q("canal-json"), q("simple")),
+            f("time_zone", q("UTC"), q("Asia/Shanghai")),
+            f("kafka", TK, r#"{"brokers": ["a:1"], "topics": ["u"]}"#),
+        ],
+    );
+    let tk = |m: &str| tp(&format!(r#"{{"tables": ["d.t"], "kafka": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<tidb>.params.kafka",
+        &tk,
+        &[
+            ("brokers", r#"["a:1"]"#.to_owned()),
+            ("topics", r#"["t"]"#.to_owned()),
+        ],
+        vec![
+            f("brokers", r#"["a:1"]"#, r#"["b:1"]"#),
+            f("client_id", q("a"), q("b")),
+            f("tls", "false", "true"),
+            fx("ca_file", q("a"), q("b"), &[("tls", "true")]),
+            fx(
+                "cert_file",
+                q("a"),
+                q("b"),
+                &[("tls", "true"), ("key_file", "\"k\"")],
+            ),
+            fx(
+                "key_file",
+                q("a"),
+                q("b"),
+                &[("tls", "true"), ("cert_file", "\"c\"")],
+            ),
+            fx("server_name", q("a"), q("b"), &[("tls", "true")]),
+            fx(
+                "sasl",
+                q("PLAIN"),
+                q("SCRAM-SHA-256"),
+                &[("username", "\"u\""), ("password_env", "\"P\"")],
+            ),
+            fx(
+                "username",
+                q("a"),
+                q("b"),
+                &[("sasl", "\"PLAIN\""), ("password_env", "\"P\"")],
+            ),
+            fx(
+                "password_env",
+                q("A"),
+                q("B"),
+                &[("sasl", "\"PLAIN\""), ("username", "\"u\"")],
+            ),
+            f("timeout", q("1s"), q("2s")),
+            f("topics", r#"["a"]"#, r#"["b"]"#),
+            refused(
+                "codec",
+                r#"{"module": "raw"}"#,
+                "codec is protocol's to pick",
+            ),
+            f("namespace", q("a"), q("b")),
+            f("start", q("earliest"), q("latest")),
+            f("offset_reset", q("earliest"), q("latest")),
+            f("tombstones", q("delete"), q("skip")),
+            f("read_uncommitted", "false", "true"),
+            f("max_wait", q("1s"), q("2s")),
+            f("partition_max_bytes", "1", "2"),
+        ],
+    );
     // I203: the source nats.
     let nats = |params: &str| {
         sw(&format!(
@@ -4432,6 +4547,9 @@ fn codecs(out: &mut Vec<(String, String, Read)>, at: &str, cw: Wrap<'_>) {
         ("json", "{}", r#"{"form": "record"}"#),
         ("csv", "{}", r#"{"comma": ";"}"#),
         ("raw", "{}", r#"{"field": "a"}"#),
+        // I192b: the change codecs.
+        ("canal_json", "{}", r#"{"time_zone": "UTC"}"#),
+        ("ticdc_simple", "{}", r#"{"time_zone": "UTC"}"#),
         (
             "wasm",
             r#"{"path": "a.wasm"}"#,
@@ -4466,6 +4584,27 @@ fn codecs(out: &mut Vec<(String, String, Read)>, at: &str, cw: Wrap<'_>) {
         &[],
         vec![f("field", q("a"), q("b"))],
     );
+    for z in ["canal_json", "ticdc_simple"] {
+        let zp = |p: &str| codec(z, p);
+        emit(
+            out,
+            &format!("{c}<{z}>.params"),
+            &zp,
+            &[],
+            vec![f("time_zone", q("UTC"), q("Asia/Shanghai"))],
+        );
+    }
+    // debezium has no params: its params an object, as any codec's.
+    out.push((
+        format!("{c}<debezium>"),
+        codec("debezium", "{}"),
+        Read::Differs(line.clone()),
+    ));
+    out.push((
+        format!("{c}<debezium>.params"),
+        codec("debezium", "[]"),
+        Read::Refused("expected an object, got an array"),
+    ));
     let jp = |p: &str| codec("json", p);
     emit(
         out,
