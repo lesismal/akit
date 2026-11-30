@@ -385,6 +385,9 @@ pub struct Stream {
     /// The contexts its waits were woken by, each with its hook's key: a hook is registered
     /// once for each, and taken back when the stream goes.
     ctxs: Mutex<Vec<(Ctx, u64)>>,
+    /// The engine it was dialled by, kept while it lives: an engine of the connector's own stops
+    /// with its last `Net`, and would close the connection under a caller that let its `Net` go.
+    _net: Net,
 }
 
 impl fmt::Debug for Stream {
@@ -434,6 +437,7 @@ impl Stream {
         let s = Stream {
             wire: Arc::clone(&wire),
             ctxs: Mutex::new(Vec::new()),
+            _net: net.clone(),
         };
         s.hook(ctx);
         let failed = Arc::clone(&wire);

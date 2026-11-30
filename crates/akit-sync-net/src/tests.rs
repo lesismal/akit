@@ -356,6 +356,26 @@ fn an_answer_before_a_close_is_read_after_a_write() {
     assert_eq!(got, "refused\n");
 }
 
+/// A stream keeps the engine it was dialled by: a caller that let its `Net` go (an engine of
+/// its own, as `akit sync run` and the tests have) still talks on it after the engine's
+/// shutdown would have closed it.
+#[test]
+fn a_stream_keeps_its_engine() {
+    let addr = server(|mut s| {
+        let mut b = [0u8; 4];
+        s.read_exact(&mut b).unwrap();
+        s.write_all(b"pong\n").unwrap();
+        let mut bye = [0u8; 1];
+        let _ = s.read(&mut bye);
+    });
+    let st = dial(&Net::own().unwrap(), addr, Limits::default());
+    thread::sleep(Duration::from_millis(1500));
+    st.send(b"ping").unwrap();
+    assert_eq!(st.read(&Ctx::new(), soon(10), line).unwrap(), "pong");
+    assert!(st.broken().is_none());
+    st.send(b"!").unwrap();
+}
+
 #[test]
 fn io_errors() {
     for (e, kind) in [
