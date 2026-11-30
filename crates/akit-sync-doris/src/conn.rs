@@ -6,6 +6,11 @@
 //! akio's client drops `Authorization` on a redirect to another origin, as browsers do, while
 //! a frontend's Stream Load redirect to a backend must carry it (curl's `--location-trusted`):
 //! the redirects are followed here, as fit's `fibrest` follows them, not by the client.
+//!
+//! A request with `Expect: 100-continue` (a Stream Load) sends its head alone and holds the
+//! body for the server's `100 Continue`, at most [`EXPECT_CONTINUE_TIMEOUT`] (akio's A332, as
+//! fit's `fibrest` waits): a frontend's redirect comes back before the body was sent, which then
+//! goes once, to the backend.
 
 use std::fmt;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -31,6 +36,10 @@ pub const MAX_REDIRECTS: usize = 3;
 /// How many times a load is sent in all while it fails to be answered or is answered 408, 429
 /// or 5xx (fit's `fibrest.DefaultAttempts`).
 pub const ATTEMPTS: usize = 5;
+
+/// How long a request with `Expect: 100-continue` holds its body for the server's
+/// `100 Continue` before sending it anyway (fit's `fibrest`, Go's `ExpectContinueTimeout`: 1s).
+pub(crate) const EXPECT_CONTINUE_TIMEOUT: Duration = Duration::from_secs(1);
 
 /// How long past the request's own timeout the waiting thread gives up on an answer the client
 /// never hands over.
@@ -312,6 +321,8 @@ impl Conn {
         opts.max_idle = 16;
         opts.idle_timeout = Some(Duration::from_secs(90));
         opts.response_header_timeout = Some(self.timeout);
+        // Only requests with `Expect: 100-continue` wait (A332).
+        opts.expect_continue_timeout = Some(EXPECT_CONTINUE_TIMEOUT);
         // fit's DialTimeout: the request's timeout, 10s at most.
         opts.happy_eyeballs.connect_timeout = self.timeout.min(Duration::from_secs(10));
         let mut c = Client::new(engine)

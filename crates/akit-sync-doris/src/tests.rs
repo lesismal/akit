@@ -26,8 +26,8 @@ use akit_sync::{
 };
 
 use super::{DorisSink, LoadError, LoadResult, label, path_escape, register};
-use crate::conn::Url;
-use stand::{Reply, Stand};
+use crate::conn::{EXPECT_CONTINUE_TIMEOUT, Url};
+use stand::{Continue, Reply, Stand};
 
 mod interop;
 mod source;
@@ -81,6 +81,10 @@ struct Load {
     path: String,
     headers: Vec<(String, String)>,
     body: String,
+    /// The body had not come with the head (it waited for `100 Continue`).
+    held: bool,
+    /// From the head to the body.
+    waited: Duration,
 }
 
 impl Load {
@@ -103,7 +107,8 @@ struct FakeState {
 
 /// A frontend that redirects each load to a backend, which keeps the loads and refuses a label
 /// it loaded already, as Doris does; `answer`, when set, answers a load in place of that (fit's
-/// `fakeDoris`).
+/// `fakeDoris`). The frontend answers its redirect to the load's head, as Doris's does, never
+/// reading a body; the backend answers `100 Continue`, or, made with [`Continue::Never`], never.
 struct Fake {
     st: Arc<Mutex<FakeState>>,
     fe_down: Arc<AtomicBool>,
@@ -113,60 +118,61 @@ struct Fake {
 
 impl Fake {
     fn new() -> Fake {
+        Fake::with(Continue::Send)
+    }
+
+    fn with(cont: Continue) -> Fake {
         let st = Arc::new(Mutex::new(FakeState::default()));
         let s = Arc::clone(&st);
-        let be = Stand::new(Arc::new(move |req: &stand::Req| {
-            let l = Load {
-                method: req.method.clone(),
-                path: req.path.clone(),
-                headers: req.headers.clone(),
-                body: String::from_utf8_lossy(&req.body).into_owned(),
-            };
-            let mut g = lock(&s);
-            if req.header("authorization").is_empty() {
-                return Reply::Answer(401, Vec::new(), String::new());
-            }
-            if let Some(a) = g.answer.clone() {
-                if let Some((status, out)) = a(&l) {
-                    return Reply::Answer(status, Vec::new(), out);
+        let be = Stand::with(
+            Arc::new(move |req: &stand::Req| {
+                let l = Load {
+                    method: req.method.clone(),
+                    path: req.path.clone(),
+                    headers: req.headers.clone(),
+                    body: String::from_utf8_lossy(&req.body).into_owned(),
+                    held: req.held,
+                    waited: req.waited,
+                };
+                let mut g = lock(&s);
+                if req.header("authorization").is_empty() {
+                    return Reply::Answer(401, Vec::new(), String::new());
                 }
-            }
-            let label = req.header("label").to_owned();
-            if !label.is_empty() && g.labels.contains(&label) {
-                return Reply::Answer(
+                if let Some(a) = g.answer.clone() {
+                    if let Some((status, out)) = a(&l) {
+                        return Reply::Answer(status, Vec::new(), out);
+                    }
+                }
+                let label = req.header("label").to_owned();
+                if !label.is_empty() && g.labels.contains(&label) {
+                    return Reply::Answer(
+                        200,
+                        Vec::new(),
+                        format!(
+                            r#"{{"Status":"Label Already Exists","ExistingJobStatus":"FINISHED","Label":"{label}"}}"#
+                        ),
+                    );
+                }
+                g.labels.insert(label.clone());
+                g.loads.push(l);
+                Reply::Answer(
                     200,
                     Vec::new(),
-                    format!(
-                        r#"{{"Status":"Label Already Exists","ExistingJobStatus":"FINISHED","Label":"{label}"}}"#
-                    ),
-                );
-            }
-            g.labels.insert(label.clone());
-            g.loads.push(l);
-            Reply::Answer(
-                200,
-                Vec::new(),
-                format!(r#"{{"Status":"Success","Label":"{label}","NumberLoadedRows":1}}"#),
-            )
-        }));
+                    format!(r#"{{"Status":"Success","Label":"{label}","NumberLoadedRows":1}}"#),
+                )
+            }),
+            None,
+            cont,
+        );
         let be_url = be.url();
         let fe_down = Arc::new(AtomicBool::new(false));
         let down = Arc::clone(&fe_down);
-        let fe = Stand::new(Arc::new(move |req: &stand::Req| {
-            if down.load(Ordering::Acquire) {
-                return Reply::Drop;
+        let down2 = Arc::clone(&fe_down);
+        let redirect: stand::Head = Arc::new(move |req: &stand::Req| {
+            if down2.load(Ordering::Acquire) {
+                return Some(Reply::Drop);
             }
-            if req.path == "/api/health" {
-                return Reply::Answer(200, Vec::new(), r#"{"msg":"success","code":0}"#.into());
-            }
-            if req.header("expect") != "100-continue" {
-                return Reply::Answer(
-                    200,
-                    Vec::new(),
-                    r#"{"Status":"Fail","Message":"There is no 100-continue header"}"#.into(),
-                );
-            }
-            Reply::Answer(
+            Some(Reply::Answer(
                 307,
                 vec![(
                     "Location".into(),
@@ -177,8 +183,25 @@ impl Fake {
                     ),
                 )],
                 String::new(),
-            )
-        }));
+            ))
+        });
+        let fe = Stand::with(
+            Arc::new(move |req: &stand::Req| {
+                if down.load(Ordering::Acquire) {
+                    return Reply::Drop;
+                }
+                if req.path == "/api/health" {
+                    return Reply::Answer(200, Vec::new(), r#"{"msg":"success","code":0}"#.into());
+                }
+                Reply::Answer(
+                    200,
+                    Vec::new(),
+                    r#"{"Status":"Fail","Message":"There is no 100-continue header"}"#.into(),
+                )
+            }),
+            Some(redirect),
+            Continue::Send,
+        );
         Fake {
             st,
             fe_down,
@@ -201,6 +224,12 @@ impl Fake {
 
     fn url(&self) -> String {
         self.fe.url()
+    }
+
+    /// The loads the frontend answered on their heads, and the bytes of body it was sent all
+    /// the same, once their connections are closed.
+    fn fe_early(&self) -> (usize, usize) {
+        self.fe.early_settled()
     }
 
     /// Takes the frontend down: its connections dropped, no new one taken.
@@ -317,6 +346,9 @@ fn load_json() {
     s.write(&Ctx::new(), &batch).unwrap();
     let got = f.got();
     assert_eq!(got.len(), 2, "{got:?}");
+    // Redirected on their heads, the loads' bodies went to the backend alone.
+    assert_eq!(f.fe_early(), (2, 0));
+    assert!(got.iter().all(|l| l.held), "{got:?}");
     let l = &got[0];
     assert_eq!(l.path, "/api/shop/orders/_stream_load");
     assert_eq!(l.method, "PUT");
@@ -516,6 +548,40 @@ fn load_answers() {
     assert_eq!(got[1].header("label"), "", "{:?}", got[1]);
     f.down();
     assert!(s.test(&Ctx::new()).is_err(), "a closed server passed");
+}
+
+/// A Stream Load waits for `100 Continue` (A332, fit's 1s): the frontend answers its redirect
+/// to the head alone and is never sent the body; a backend that answers `100 Continue` gets the
+/// body then, without the wait running out, and one that never does gets it once the wait has.
+#[test]
+fn expect_continue() {
+    for cont in [Continue::Send, Continue::Never] {
+        let f = Fake::with(cont);
+        let s = fake_sink(&f, "");
+        s.write(&Ctx::new(), &[rec("d.t", 1, Op::Insert, 1, "a")])
+            .unwrap();
+        let got = f.got();
+        assert_eq!(got.len(), 1, "{cont:?}: {got:?}");
+        let l = &got[0];
+        assert_eq!(l.header("expect"), "100-continue", "{l:?}");
+        assert!(l.held, "{cont:?}: the body came with the head");
+        assert!(l.body.starts_with(r#"{"id":1,"#), "{cont:?}: {l:?}");
+        let wait = EXPECT_CONTINUE_TIMEOUT;
+        if cont == Continue::Send {
+            assert!(
+                l.waited < wait / 2,
+                "the body came {:?} after 100 Continue",
+                l.waited
+            );
+        } else {
+            assert!(
+                l.waited >= wait.saturating_sub(Duration::from_millis(100)),
+                "the body came {:?} after the head, before the wait ran out",
+                l.waited
+            );
+        }
+        assert_eq!(f.fe_early(), (1, 0), "{cont:?}: the frontend's loads");
+    }
 }
 
 /// A 5xx is sent again, five times in all, then fails for the pipeline to retry; a 503's

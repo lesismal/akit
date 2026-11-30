@@ -562,6 +562,8 @@ impl DorisSink {
             return Ok(());
         };
         let (db, table) = (&first.db, &first.table);
+        // The body waits for `100 Continue` (the connection's `EXPECT_CONTINUE_TIMEOUT`): the
+        // frontend answers its redirect to the head alone, and the body goes to the backend.
         let mut h: Vec<(String, String)> = vec![("Expect".into(), "100-continue".into())];
         let label = label(&self.label_prefix, db, table, recs);
         if let Some(l) = &label {
