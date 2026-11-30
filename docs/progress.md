@@ -159,6 +159,11 @@ done and where the work differs from the plan.
   with it; akit builds unchanged. The range brings io_uring's ring setup falling back and its
   buffers resident lazily (akio `27b1ef02`), which ends the `ENOMEM` that `crates/akit/tests/cluster.rs`
   hit on gpu51 under load; the API changes only by two additions to akio-crypto.
+- With it, a loop's provided buffers become resident on its first receive, so akit-proxy's
+  `stream.rs` (a 64 MiB body, the resident memory's rise under 16 MiB) allows two loops' receive
+  areas (16 MiB each) on io_uring, as akio's own `relay_memory` does; 5/5 on io_uring, 2/2 on
+  epoll on gpu51.
+
 ### 2026-11-30: the MongoDB and SQL Server sources on the sync core's new hooks
 
 - The MongoDB source saves its stream's start (`{"start": <token>}`) before the snapshot's first

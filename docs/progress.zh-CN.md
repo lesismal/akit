@@ -117,6 +117,8 @@
 - akio：akio 主线上的 `70c69e2c`（原为 `34b664c4`）。akit 的 `rev` 和 `akit_runtime::AKIO_REV` 随之更新；akit
   无需改动即可构建。这一范围带来了 io_uring 的 ring 建立失败时回退、缓冲区按需驻留（akio `27b1ef02`），
   消除了 gpu51 负载下 `crates/akit/tests/cluster.rs` 遇到的 `ENOMEM`；API 只在 akio-crypto 中新增了两项。
+- 随之，一个事件循环的 provided buffers 在它第一次接收时才驻留，因此 akit-proxy 的 `stream.rs`（64 MiB 正文，常驻内存增长须小于 16 MiB）在 io_uring 上额外允许两个循环的接收区（各 16 MiB），与 akio 自己的 `relay_memory` 一致；在 gpu51 上 io_uring 5/5、epoll 2/2 通过。
+
 ### 2026-11-30：MongoDB 与 SQL Server 源采用同步核心的新钩子
 
 - MongoDB 源像 fit 那样在快照的第一条记录之前保存其流的起点（`{"start": <令牌>}`）（决定 163 已解决）：一次在空快照之后、

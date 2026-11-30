@@ -36,6 +36,21 @@ use akit_runtime::{Env, GraphCell, HandlerParams, Registry, compile};
 /// its race builds, a quarter of what moves.
 const SIZE: usize = 64 << 20;
 const MAX_RISE: usize = 16 << 20;
+/// On io_uring, a loop's provided buffers (1024 of 16 KiB) become resident only once it receives
+/// (akio `27b1ef02`), so a body's first pass through a loop adds that area to the resident
+/// memory: a bound of the engine's, paid once a loop, as akio's own `relay_memory` test allows. A
+/// proxied body is received on two connections, the client's and the upstream's, which may be on
+/// two loops.
+const URING_RECV_AREA: usize = 16 << 20;
+
+/// [`MAX_RISE`], and on io_uring the receive areas of two loops.
+fn max_rise() -> usize {
+    if std::env::var("AKIO_TEST_BACKEND").as_deref() == Ok("uring") {
+        MAX_RISE + 2 * URING_RECV_AREA
+    } else {
+        MAX_RISE
+    }
+}
 
 /// The tests one at a time: the memory is the process's.
 static SERIAL: Mutex<()> = Mutex::new(());
@@ -795,7 +810,7 @@ impl H2 {
 }
 
 /// Reports how long a body took and how far the memory rose, and checks that it stayed below
-/// [`MAX_RISE`] where it was sampled.
+/// [`max_rise`] where it was sampled.
 fn bounded(name: &str, watch: Watch, start: Instant) {
     let took = start.elapsed();
     match watch.rise() {
@@ -806,7 +821,7 @@ fn bounded(name: &str, watch: Watch, start: Instant) {
                 rise as f64 / f64::from(1 << 20)
             );
             assert!(
-                rise < MAX_RISE,
+                rise < max_rise(),
                 "{name}: resident memory rose {rise} bytes moving {SIZE}"
             );
         }
