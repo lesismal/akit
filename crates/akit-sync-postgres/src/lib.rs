@@ -14,26 +14,40 @@
 //!
 //! The connector is added to the sync role's modules by [`register`], which `akit` calls where it
 //! builds them (`akit::sync_registry`); its params are read by akit-config
-//! (`akit_config::sync::PostgresSource`, `crates/akit-config/src/sync/postgres.rs`).
+//! (`akit_config::sync::PostgresSource` and `PostgresSink`, `crates/akit-config/src/sync/postgres.rs`).
 //!
 //! Part of [akit](https://github.com/lesismal/akit); see `docs/dev-plan.md` for the iterations that
 //! fill this crate in.
 
 use std::sync::Arc;
 
-use akit_config::sync::Source as SourceConf;
-use akit_sync::{Registry, Source};
+use akit_config::sync::{SinkModule, Source as SourceConf};
+use akit_sync::{Registry, Sink, Source};
 
+mod conn;
+mod sink;
+mod sink_values;
 mod source;
 pub mod wire;
 
+#[cfg(test)]
+mod sink_fake;
+#[cfg(test)]
+mod sink_tests;
+
+pub use sink::{MAX_PARAMS, PgSink, permanent};
+pub use sink_values::{ident, param, quote_table};
 pub use source::{NAME, PgSource};
 
-/// Adds the source `postgres` to `r`: the one line `akit` has for this crate.
+/// Adds the source and the sink `postgres` to `r`: the one line `akit` has for this crate.
 #[must_use]
 pub fn register(r: Registry) -> Registry {
     r.source_of(NAME, |s, reg| match s {
         SourceConf::Postgres(c) => Ok(Arc::new(PgSource::new(c, reg)?) as Arc<dyn Source>),
         other => Err(format!("{:?} is not the postgres source", other.name())),
+    })
+    .sink_of(sink::NAME, |s, reg| match s {
+        SinkModule::Postgres(c) => Ok(Arc::new(PgSink::new(c, reg)?) as Arc<dyn Sink>),
+        other => Err(format!("{:?} is not the postgres sink", other.name())),
     })
 }

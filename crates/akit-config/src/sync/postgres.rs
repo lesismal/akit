@@ -1,11 +1,13 @@
-//! The `postgres` source's params (I185, fit's I178: `sync/postgres`'s `Source`), read with
-//! fit's fields, defaults, bounds and checks. The connector itself is `akit-sync-postgres`'s.
+//! The `postgres` source's params (I185, fit's I178: `sync/postgres`'s `Source`) and the sink's
+//! (I187, fit's I180: `sync/postgres/sink`'s `Sink`), read with fit's fields, defaults, bounds and
+//! checks. The connector itself is `akit-sync-postgres`'s.
 //!
 //! What is left out is kept empty or zero; the methods give fit's defaults for it. What can only
 //! be checked where the pipeline runs is checked when the module loads (`akit validate` loads
 //! it): the password's variable set, the TLS files read, `spool_dir` a directory.
 //!
-//! The connection's params ([`PostgresConn`]) are the source's and, with I187, the sink's.
+//! The connection's params ([`PostgresConn`]) are the source's and the sink's; the sink's
+//! `database` is optional (the user's name, as the server has it), and its `timeout` its own.
 //! `snapshot` (`initial`, the default, or `never`), `snapshot_parallel` and `chunk_rows` are the
 //! snapshot's (I186, fit's I179).
 
@@ -14,7 +16,7 @@ use std::time::Duration;
 use crate::decode::{Decoder, Obj};
 use crate::error::join_index;
 use crate::json::Node;
-use crate::roles::{boolean, bytes, duration, text_at};
+use crate::roles::{boolean, bytes, count, duration, text_at};
 
 use super::wasm::{empty as empty_params, params_of as params_or_empty};
 
@@ -32,6 +34,18 @@ pub const DEFAULT_POSTGRES_CHUNK_ROWS: i64 = 100_000;
 pub const DEFAULT_POSTGRES_SNAPSHOT_PARALLEL: usize = 4;
 /// The most `snapshot_parallel` takes (fit's `max:"64"`).
 pub const MAX_POSTGRES_SNAPSHOT_PARALLEL: i64 = 64;
+/// The sink's `timeout` default (fit's `DefaultTimeout`).
+pub const DEFAULT_POSTGRES_SINK_TIMEOUT: Duration = Duration::from_secs(60);
+/// The sink's `table` default.
+pub const DEFAULT_POSTGRES_TABLE: &str = "{namespace}";
+/// The sink's `copy_min_rows` default (fit's `DefaultCopyMinRows`).
+pub const DEFAULT_POSTGRES_COPY_MIN_ROWS: usize = 100;
+/// The sink's `max_statement_rows` default (fit's `DefaultMaxStatementRows`).
+pub const DEFAULT_POSTGRES_MAX_STATEMENT_ROWS: usize = 1000;
+/// The most `max_statement_rows` takes: a statement's most parameters.
+pub const MAX_POSTGRES_STATEMENT_ROWS: i64 = 65_535;
+/// The sink's `checkpoint_table` default (fit's `_fit_sync_checkpoints`, named for akit).
+pub const DEFAULT_POSTGRES_CHECKPOINT_TABLE: &str = "_akit_sync_checkpoints";
 
 pub(crate) const SYNC_POSTGRES_SOURCE_FIELDS: &[&str] = &[
     "address",
@@ -58,11 +72,37 @@ pub(crate) const SYNC_POSTGRES_SOURCE_FIELDS: &[&str] = &[
     "lag_warning",
 ];
 
+/// The sink's params: the connection's ([`PostgresConn`]), then its own.
+pub(crate) const SYNC_POSTGRES_SINK_FIELDS: &[&str] = &[
+    "address",
+    "user",
+    "password_env",
+    "database",
+    "sslmode",
+    "ca_file",
+    "cert_file",
+    "key_file",
+    "server_name",
+    "channel_binding",
+    "timeout",
+    "table",
+    "key_columns",
+    "transactions",
+    "checkpoint",
+    "checkpoint_table",
+    "copy",
+    "copy_min_rows",
+    "max_statement_rows",
+];
+
 // Values, not fields: arrays, which the compatibility gate's scan of field lists leaves.
 const SSL_MODES: [&str; 4] = ["disable", "require", "verify-ca", "verify-full"];
 const CHANNEL_BINDINGS: [&str; 3] = ["prefer", "require", "disable"];
 const STREAMINGS: [&str; 2] = ["auto", "off"];
 const SNAPSHOTS: [&str; 2] = ["initial", "never"];
+const TRANSACTIONS: [&str; 2] = ["batch", "source"];
+const CHECKPOINTS: [&str; 2] = ["file", "sink"];
+const COPIES: [&str; 3] = ["auto", "always", "never"];
 
 fn or<T: PartialEq + Default>(v: T, def: T) -> T {
     if v == T::default() { def } else { v }
@@ -216,6 +256,89 @@ impl PostgresSource {
                 (s.to_owned(), n.to_owned())
             })
             .collect()
+    }
+}
+
+/// The sink `postgres`'s params (fit's `syncpgsink.Sink`).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct PostgresSink {
+    /// The connection; `database` optional.
+    pub conn: PostgresConn,
+    /// `timeout`: zero for [`DEFAULT_POSTGRES_SINK_TIMEOUT`].
+    pub timeout: Duration,
+    /// `table`: a template of `{namespace}` (or `{$namespace}`), no other brace;
+    /// [`DEFAULT_POSTGRES_TABLE`] when empty.
+    pub table: String,
+    /// `key_columns`: the key's fields when empty.
+    pub key_columns: Vec<String>,
+    /// `transactions`: `batch` (when empty, unless `checkpoint` is `sink`) or `source`.
+    pub transactions: String,
+    /// `checkpoint`: `file` (when empty) or `sink`.
+    pub checkpoint: String,
+    /// `checkpoint_table`: [`DEFAULT_POSTGRES_CHECKPOINT_TABLE`] when empty.
+    pub checkpoint_table: String,
+    /// `copy`: `auto` (when empty), `always` or `never`.
+    pub copy: String,
+    /// `copy_min_rows`: 0 for [`DEFAULT_POSTGRES_COPY_MIN_ROWS`].
+    pub copy_min_rows: usize,
+    /// `max_statement_rows`: 0 for [`DEFAULT_POSTGRES_MAX_STATEMENT_ROWS`].
+    pub max_statement_rows: usize,
+}
+
+impl PostgresSink {
+    /// `timeout`, or its default.
+    #[must_use]
+    pub fn timeout(&self) -> Duration {
+        or(self.timeout, DEFAULT_POSTGRES_SINK_TIMEOUT)
+    }
+
+    /// `table`, or its default.
+    #[must_use]
+    pub fn table(&self) -> &str {
+        if self.table.is_empty() {
+            DEFAULT_POSTGRES_TABLE
+        } else {
+            &self.table
+        }
+    }
+
+    /// Whether the checkpoint is kept in the sink's table too (`checkpoint: sink`).
+    #[must_use]
+    pub fn checkpoint_in_sink(&self) -> bool {
+        self.checkpoint == "sink"
+    }
+
+    /// Whether each source transaction is one of the server's: `transactions: source`, which
+    /// `checkpoint: sink` implies.
+    #[must_use]
+    pub fn source_transactions(&self) -> bool {
+        self.transactions == "source" || self.checkpoint_in_sink()
+    }
+
+    /// `checkpoint_table`, or its default.
+    #[must_use]
+    pub fn checkpoint_table(&self) -> &str {
+        if self.checkpoint_table.is_empty() {
+            DEFAULT_POSTGRES_CHECKPOINT_TABLE
+        } else {
+            &self.checkpoint_table
+        }
+    }
+
+    /// Whether a run of `rows` upserts is copied, as `copy` and `copy_min_rows` say.
+    #[must_use]
+    pub fn copies(&self, rows: usize) -> bool {
+        match self.copy.as_str() {
+            "always" => true,
+            "never" => false,
+            _ => rows >= or(self.copy_min_rows, DEFAULT_POSTGRES_COPY_MIN_ROWS),
+        }
+    }
+
+    /// `max_statement_rows`, or its default.
+    #[must_use]
+    pub fn max_statement_rows(&self) -> usize {
+        or(self.max_statement_rows, DEFAULT_POSTGRES_MAX_STATEMENT_ROWS)
     }
 }
 
@@ -453,5 +576,70 @@ pub(super) fn source(
     s.status_interval = duration(d, &mut o, "status_interval");
     s.lag_warning = bytes(d, &mut o, "lag_warning");
     o.finish(d, SYNC_POSTGRES_SOURCE_FIELDS, &[]);
+    s
+}
+
+/// The sink `postgres`'s params.
+pub(super) fn sink(
+    d: &mut Decoder<'_>,
+    params: Option<&Node>,
+    off: usize,
+    pp: &str,
+) -> PostgresSink {
+    let none = empty_params(off);
+    let Some(mut o) = d.object(params_or_empty(params, &none), pp) else {
+        return PostgresSink::default();
+    };
+    let mut s = PostgresSink {
+        conn: conn(d, &mut o, false),
+        ..PostgresSink::default()
+    };
+    s.timeout = duration(d, &mut o, "timeout");
+    if let Some((t, toff)) = text_at(d, &mut o, "table") {
+        let canon = t.replace("{$namespace}", "{namespace}");
+        if canon.replace("{namespace}", "").contains(['{', '}']) {
+            d.error(
+                toff,
+                &o.at("table"),
+                format!("{t:?} has a brace other than {{namespace}}'s (or {{$namespace}}'s)"),
+            );
+        }
+        s.table = t;
+    }
+    if let Some(v) = o.take("key_columns") {
+        let at = o.at("key_columns");
+        for (i, (koff, k)) in d.strings(v, &at).into_iter().enumerate() {
+            if k.is_empty() {
+                d.error(koff, &join_index(&at, i), "a column without a name");
+            } else if s.key_columns.contains(&k) {
+                d.error(koff, &join_index(&at, i), format!("{k} is named twice"));
+            }
+            s.key_columns.push(k);
+        }
+    }
+    let tx_off = o.off;
+    s.transactions = one_of(d, &mut o, "transactions", &TRANSACTIONS).unwrap_or_default();
+    s.checkpoint = one_of(d, &mut o, "checkpoint", &CHECKPOINTS).unwrap_or_default();
+    if s.checkpoint_in_sink() && s.transactions == "batch" {
+        d.error(
+            tx_off,
+            &o.at("transactions"),
+            "batch cannot go with checkpoint sink: a batch's transaction may end inside a source transaction",
+        );
+    }
+    if let Some((t, toff)) = text_at(d, &mut o, "checkpoint_table") {
+        if !t.is_empty() && (t.starts_with('.') || t.ends_with('.') || t.contains('\0')) {
+            d.error(
+                toff,
+                &o.at("checkpoint_table"),
+                format!("{t:?} is not a table's name: schema.table or table"),
+            );
+        }
+        s.checkpoint_table = t;
+    }
+    s.copy = one_of(d, &mut o, "copy", &COPIES).unwrap_or_default();
+    s.copy_min_rows = count(d, &mut o, "copy_min_rows", i64::MAX);
+    s.max_statement_rows = count(d, &mut o, "max_statement_rows", MAX_POSTGRES_STATEMENT_ROWS);
+    o.finish(d, SYNC_POSTGRES_SINK_FIELDS, &[]);
     s
 }

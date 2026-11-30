@@ -954,6 +954,7 @@ dependencies = [
  "akit-config",
  "akit-observe",
  "akit-sync",
+ "akit-sync-mysql",
  "akit-sync-net",
 ]
 

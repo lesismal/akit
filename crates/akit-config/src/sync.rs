@@ -125,6 +125,11 @@ pub use postgres::{
     DEFAULT_POSTGRES_STATUS_INTERVAL, MAX_POSTGRES_SNAPSHOT_PARALLEL, PostgresConn, PostgresSource,
     split_table,
 };
+pub use postgres::{
+    DEFAULT_POSTGRES_CHECKPOINT_TABLE, DEFAULT_POSTGRES_COPY_MIN_ROWS,
+    DEFAULT_POSTGRES_MAX_STATEMENT_ROWS, DEFAULT_POSTGRES_SINK_TIMEOUT, DEFAULT_POSTGRES_TABLE,
+    MAX_POSTGRES_STATEMENT_ROWS, PostgresSink,
+};
 pub use qdrant::{
     CollectionPart, DEFAULT_QDRANT_VECTOR_FIELD, DEFAULT_VECTOR_MAX_REQUEST_BYTES,
     DEFAULT_VECTOR_SINK_TIMEOUT, QdrantSink, VectorConn, parse_collection_template,
@@ -512,6 +517,8 @@ pub enum SinkModule {
     Qdrant(Box<QdrantSink>),
     /// `milvus` (I212), with its params; the module is `akit-sync-milvus`'s.
     Milvus(Box<MilvusSink>),
+    /// `postgres` (I187), with its params; the module is `akit-sync-postgres`'s.
+    Postgres(Box<PostgresSink>),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -541,6 +548,7 @@ impl SinkModule {
             SinkModule::Tdengine(_) => "tdengine",
             SinkModule::Qdrant(_) => "qdrant",
             SinkModule::Milvus(_) => "milvus",
+            SinkModule::Postgres(_) => "postgres",
             SinkModule::Module(m) => &m.name,
         }
     }
@@ -590,7 +598,6 @@ const FIT_SYNC_SINKS: &[&str] = &[
     "dead_letters",
     "mqtt",
     "nats",
-    "postgres",
     "pulsar",
     "rabbitmq",
 ];
@@ -994,6 +1001,9 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
         )))),
         "qdrant" => Some(SinkModule::Qdrant(Box::new(qdrant::sink(d, p, off, &pp)))),
         "milvus" => Some(SinkModule::Milvus(Box::new(milvus::sink(d, p, off, &pp)))),
+        "postgres" => Some(SinkModule::Postgres(Box::new(postgres::sink(
+            d, p, off, &pp,
+        )))),
         "memory" => {
             let mut m = Memory::default();
             if let Some(mut o) = params(d, p, &pp) {

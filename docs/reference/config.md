@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **2871** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 392 objects akit reads, each has its table below.
+akit reads **2913** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 394 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -5295,6 +5295,34 @@ sync {
 | `username` | string |  | The user, with password_env, sent as the token user:password. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<postgres>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<postgres>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-postgres-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `user` | string | required | The user to connect as, which needs INSERT, UPDATE and DELETE on the tables written, and TEMPORARY on the database for COPY. |
+| `address` | string | `"127.0.0.1:5432"` | The server's host and port. 127.0.0.1:5432 when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots, for a CA of its own. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
+| `channel_binding` | string: `prefer`, `require`, `disable` | `"prefer"` | SCRAM's channel binding to the TLS connection: prefer, when the server offers it; require, refusing a server that does not authenticate with it; disable. prefer when left out. |
+| `checkpoint` | string: `file`, `sink` | `"file"` | Where the pipeline's checkpoint is kept: file, in the pipeline's file alone, so that a crash between a commit and the file's next checkpoint writes the records after it again (to the same rows); sink, also in checkpoint_table, written in the same transaction as the records it covers and read back when the pipeline starts, in preference to the file, so that no record is written twice: exactly once, while every sink of the pipeline keeps it. Needs transactions source. file when left out. **akit:** `sink` creates and reads the table, but akit-sync has no hook yet for a sink's checkpoint (fit's): until I198 the checkpoint file is the one a restart starts from. |
+| `checkpoint_table` | string | `"_fit_sync_checkpoints"` | With checkpoint sink, the table the checkpoint is kept in, a row a pipeline, made when missing (which needs CREATE on its schema); schema.table names the schema too, found by the search_path otherwise. _akit_sync_checkpoints when left out. |
+| `copy` | string: `auto`, `always`, `never` | `"auto"` | When a run of upserts is copied: COPY into a temporary table, then one INSERT ... SELECT ... ON CONFLICT DO UPDATE from it, faster for many rows, as a snapshot's: auto, a run of copy_min_rows or more; always; never. auto when left out. |
+| `copy_min_rows` | integer, 0 or more | `100` | With copy auto, the fewest rows of a run that is copied. 100 when left out or 0. |
+| `database` | string |  | The database; the user's name when left out, as the server has it. |
+| `key_columns` | list of string |  | The columns of the key the upserts conflict on and the deletes delete by, their values taken from the record's key, or from its row. The record's key's fields when left out, so that the key must then be a map of columns. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_statement_rows` | integer, 0 to 65535 | `1000` | The most rows of one INSERT or DELETE (and fewer when its parameters would pass PostgreSQL's 65535); a longer run is written in several. 1000 when left out or 0. |
+| `password_env` | string |  | The environment variable holding user's password, read when the pipeline loads; none when left out. SCRAM-SHA-256 is used; MD5 and cleartext passwords are refused. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; address's host when left out. |
+| `sslmode` | string: `disable`, `require`, `verify-ca`, `verify-full` | `"verify-full"` | TLS: verify-full, the server's certificate and its name checked; verify-ca, the certificate only; require, TLS without a check; disable, none. There is no prefer: a connection does not fall back to plain text. verify-full when left out. |
+| `table` | string | `"{namespace}"` | The table a record goes to: text with {namespace} (or {$namespace}, as record templates write it), the record's namespace; split at its first dot into the schema and the table (shop.orders is the table orders of the schema shop), a name without a dot found by the search_path. The table is not made: it must have a primary key or unique index on the key's columns. {namespace} when left out. |
+| `timeout` | duration | `"60s"` | How long connecting and writing one batch may take; a write that takes longer breaks its connection and is tried again. 60s when left out or 0. **akit:** Each wait for the server (connecting included) is bounded by it, and a batch sends no statement once it has passed since the write began; the batch is then rolled back and tried again, its connection kept when it can be. |
+| `transactions` | string: `batch`, `source` | `"batch"` | What a transaction of the sink's holds: batch, each batch written; source, each of the source's transactions, its records held across batches until its last arrives, so that a reader never sees part of one. A transaction with a record the server refuses for good is then not written at all; on_error takes the record refused, or the first of the batch for one held. batch when left out, source with checkpoint sink, which batch cannot go with. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params -->
@@ -6240,6 +6268,34 @@ sync {
 | `timeout` | duration | `"30s"` | How long one request may take, from connecting to the end of its answer. 30s when left out or 0. |
 | `token_env` | string |  | The environment variable holding a token, sent as Authorization: Bearer, read when the pipeline loads: an API key, or user:password. Not with username. |
 | `username` | string |  | The user, with password_env, sent as the token user:password. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<postgres>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<postgres>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-postgres-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `user` | string | required | The user to connect as, which needs INSERT, UPDATE and DELETE on the tables written, and TEMPORARY on the database for COPY. |
+| `address` | string | `"127.0.0.1:5432"` | The server's host and port. 127.0.0.1:5432 when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots, for a CA of its own. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, presented to a server that asks for one; needs key_file. |
+| `channel_binding` | string: `prefer`, `require`, `disable` | `"prefer"` | SCRAM's channel binding to the TLS connection: prefer, when the server offers it; require, refusing a server that does not authenticate with it; disable. prefer when left out. |
+| `checkpoint` | string: `file`, `sink` | `"file"` | Where the pipeline's checkpoint is kept: file, in the pipeline's file alone, so that a crash between a commit and the file's next checkpoint writes the records after it again (to the same rows); sink, also in checkpoint_table, written in the same transaction as the records it covers and read back when the pipeline starts, in preference to the file, so that no record is written twice: exactly once, while every sink of the pipeline keeps it. Needs transactions source. file when left out. **akit:** `sink` creates and reads the table, but akit-sync has no hook yet for a sink's checkpoint (fit's): until I198 the checkpoint file is the one a restart starts from. |
+| `checkpoint_table` | string | `"_fit_sync_checkpoints"` | With checkpoint sink, the table the checkpoint is kept in, a row a pipeline, made when missing (which needs CREATE on its schema); schema.table names the schema too, found by the search_path otherwise. _akit_sync_checkpoints when left out. |
+| `copy` | string: `auto`, `always`, `never` | `"auto"` | When a run of upserts is copied: COPY into a temporary table, then one INSERT ... SELECT ... ON CONFLICT DO UPDATE from it, faster for many rows, as a snapshot's: auto, a run of copy_min_rows or more; always; never. auto when left out. |
+| `copy_min_rows` | integer, 0 or more | `100` | With copy auto, the fewest rows of a run that is copied. 100 when left out or 0. |
+| `database` | string |  | The database; the user's name when left out, as the server has it. |
+| `key_columns` | list of string |  | The columns of the key the upserts conflict on and the deletes delete by, their values taken from the record's key, or from its row. The record's key's fields when left out, so that the key must then be a map of columns. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_statement_rows` | integer, 0 to 65535 | `1000` | The most rows of one INSERT or DELETE (and fewer when its parameters would pass PostgreSQL's 65535); a longer run is written in several. 1000 when left out or 0. |
+| `password_env` | string |  | The environment variable holding user's password, read when the pipeline loads; none when left out. SCRAM-SHA-256 is used; MD5 and cleartext passwords are refused. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; address's host when left out. |
+| `sslmode` | string: `disable`, `require`, `verify-ca`, `verify-full` | `"verify-full"` | TLS: verify-full, the server's certificate and its name checked; verify-ca, the certificate only; require, TLS without a check; disable, none. There is no prefer: a connection does not fall back to plain text. verify-full when left out. |
+| `table` | string | `"{namespace}"` | The table a record goes to: text with {namespace} (or {$namespace}, as record templates write it), the record's namespace; split at its first dot into the schema and the table (shop.orders is the table orders of the schema shop), a name without a dot found by the search_path. The table is not made: it must have a primary key or unique index on the key's columns. {namespace} when left out. |
+| `timeout` | duration | `"60s"` | How long connecting and writing one batch may take; a write that takes longer breaks its connection and is tried again. 60s when left out or 0. **akit:** Each wait for the server (connecting included) is bounded by it, and a batch sends no statement once it has passed since the write began; the batch is then rolled back and tried again, its connection kept when it can be. |
+| `transactions` | string: `batch`, `source` | `"batch"` | What a transaction of the sink's holds: batch, each batch written; source, each of the source's transactions, its records held across batches until its last arrives, so that a reader never sees part of one. A transaction with a record the server refuses for good is then not written at all; on_error takes the record refused, or the first of the batch for one held. batch when left out, source with checkpoint sink, which batch cannot go with. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params`

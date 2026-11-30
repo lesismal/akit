@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2871 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2913 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -413,7 +413,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/mysql`](#fields-sync-sinks-mysql) | 40 | 40 | 0 |
 | [`sync.sinks/nats`](#fields-sync-sinks-nats) | 42 | 0 | 42 |
 | [`sync.sinks/otlp_logs`](#fields-sync-sinks-otlp-logs) | 52 | 52 | 0 |
-| [`sync.sinks/postgres`](#fields-sync-sinks-postgres) | 42 | 0 | 42 |
+| [`sync.sinks/postgres`](#fields-sync-sinks-postgres) | 42 | 42 | 0 |
 | [`sync.sinks/pulsar`](#fields-sync-sinks-pulsar) | 38 | 0 | 38 |
 | [`sync.sinks/qdrant`](#fields-sync-sinks-qdrant) | 28 | 28 | 0 |
 | [`sync.sinks/rabbitmq`](#fields-sync-sinks-rabbitmq) | 48 | 0 | 48 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 2871 | 950 |
+| **合计** | 3821 | 2913 | 908 |
 
 <a id="fields-access"></a>
 
@@ -3752,48 +3752,48 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<postgres>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.address` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.channel_binding` | `enum(prefer\|require\|disable)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.checkpoint` | `enum(file\|sink)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.checkpoint_table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.copy` | `enum(auto\|always\|never)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.copy_min_rows` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.key_columns` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.max_statement_rows` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.sslmode` | `enum(disable\|require\|verify-ca\|verify-full)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.transactions` | `enum(batch\|source)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.user` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.address` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.channel_binding` | `enum(prefer\|require\|disable)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.checkpoint` | `enum(file\|sink)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.checkpoint_table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.copy` | `enum(auto\|always\|never)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.copy_min_rows` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.key_columns` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.max_statement_rows` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.sslmode` | `enum(disable\|require\|verify-ca\|verify-full)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.table` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.transactions` | `enum(batch\|source)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<postgres>.params.user` | `string, required` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<postgres>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.address` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.channel_binding` | `enum(prefer\|require\|disable)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.checkpoint` | `enum(file\|sink)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.checkpoint_table` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.copy` | `enum(auto\|always\|never)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.copy_min_rows` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.key_columns` | `array<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.max_statement_rows` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.sslmode` | `enum(disable\|require\|verify-ca\|verify-full)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.table` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.transactions` | `enum(batch\|source)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.user` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.address` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.channel_binding` | `enum(prefer\|require\|disable)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.checkpoint` | `enum(file\|sink)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.checkpoint_table` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.copy` | `enum(auto\|always\|never)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.copy_min_rows` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.key_columns` | `array<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.max_statement_rows` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.sslmode` | `enum(disable\|require\|verify-ca\|verify-full)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.table` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.transactions` | `enum(batch\|source)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<postgres>.params.user` | `string, required` | 已支持 |
 
 <a id="fields-sync-sinks-pulsar"></a>
 

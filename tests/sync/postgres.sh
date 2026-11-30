@@ -1,5 +1,5 @@
 #!/bin/sh
-# PostgreSQL 13 to 17 in Docker for akit-sync-postgres's interop tests (I184 to I186, fit's
+# PostgreSQL 13 to 17 in Docker for akit-sync-postgres's interop tests (I184 to I187, fit's
 # test/sync/postgres.sh): each server with TLS (a CA and a server certificate for localhost and
 # 127.0.0.1, made with openssl in a postgres image), SCRAM-SHA-256 for a user akit, and
 # wal_level=logical. Run alone, it starts the servers, runs
@@ -7,9 +7,10 @@
 #   cargo test -p akit-sync-postgres --test interop -- --test-threads=4
 #   cargo test -p akit-sync-postgres --test interop_source -- --test-threads=1
 #   cargo test -p akit-sync-postgres --test interop_snapshot -- --test-threads=1
+#   cargo test -p akit-sync-postgres --test interop_sink -- --test-threads=1
 #
-# (the source's tests one at a time, as one restarts the servers; the snapshot's too, each
-# loading every server), with the environment the
+# (the source's tests one at a time, as one restarts the servers; the snapshot's and the sink's
+# too, each loading every server), with the environment the
 # tests read, and removes the servers (KEEP=1 keeps them):
 #
 #   AKIT_SYNC_POSTGRES           13=127.0.0.1:29333,14=127.0.0.1:29334,...
@@ -19,7 +20,11 @@
 #                                server (docker restart <prefix><version>)
 #   AKIT_SYNC_INTEROP=required   a missing server is a failure, not a skip
 #
-# TESTS ("interop interop_source interop_snapshot") picks the test targets.
+# interop_sink's MySQL-to-PostgreSQL test runs too when AKIT_SYNC_MYSQL, AKIT_SYNC_MYSQL_PASSWORD
+# and AKIT_SYNC_MYSQL_CA are set (tests/sync/mysql.sh's servers, kept with KEEP=1), and is
+# skipped otherwise.
+#
+# TESTS ("interop interop_source interop_snapshot interop_sink") picks the test targets.
 #
 # PG_SERVERS ("13 14 15 16 17") picks the versions; PG_PORT (29320; a version's port is PG_PORT
 # plus the version) and PG_PREFIX (akit-sync-pg-) choose the rest. Load tests and benchmarks are
@@ -107,7 +112,7 @@ triple=$(rustc -vV | sed -n 's/^host: //p' | tr 'a-z-' 'A-Z_')
 export "CARGO_TARGET_${triple}_RUNNER=$ROOT/tools/test-timeout.sh"
 export AKIT_SYNC_POSTGRES=$addrs AKIT_SYNC_POSTGRES_PASSWORD=$PG_PASSWORD AKIT_SYNC_POSTGRES_CA=$CA \
 	AKIT_SYNC_POSTGRES_PREFIX=$PG_PREFIX AKIT_SYNC_INTEROP=${AKIT_SYNC_INTEROP:-required}
-for t in ${TESTS:-interop interop_source interop_snapshot}; do
+for t in ${TESTS:-interop interop_source interop_snapshot interop_sink}; do
 	threads=4
 	if [ "$t" != interop ]; then
 		threads=1

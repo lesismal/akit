@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **2871** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 392 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **2913** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 394 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -5715,6 +5715,36 @@ sync {
 | `username` | 字符串 |  |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<postgres>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<postgres>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-postgres-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-postgres-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `user` | 字符串 | 必填 |  |
+| `address` | 字符串 | `"127.0.0.1:5432"` |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `channel_binding` | 字符串：`prefer`、`require`、`disable` | `"prefer"` |  |
+| `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。 |
+| `checkpoint_table` | 字符串 | `"_fit_sync_checkpoints"` |  |
+| `copy` | 字符串：`auto`、`always`、`never` | `"auto"` |  |
+| `copy_min_rows` | 整数，≥ 0 | `100` |  |
+| `database` | 字符串 |  |  |
+| `key_columns` | 字符串的列表 |  |  |
+| `key_file` | 字符串 |  |  |
+| `max_statement_rows` | 整数，0 到 65535 | `1000` |  |
+| `password_env` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `sslmode` | 字符串：`disable`、`require`、`verify-ca`、`verify-full` | `"verify-full"` |  |
+| `table` | 字符串 | `"{namespace}"` |  |
+| `timeout` | 时长 | `"60s"` | **akit：**每次等待服务器（包括连接）都受它限制，写入开始后超过它，批次便不再发送语句；该批次随即回滚并重试，连接能保留时保留。 |
+| `transactions` | 字符串：`batch`、`source` | `"batch"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params -->
@@ -6782,6 +6812,36 @@ sync {
 | `timeout` | 时长 | `"30s"` |  |
 | `token_env` | 字符串 |  |  |
 | `username` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<postgres>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<postgres>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-postgres-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-postgres-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `user` | 字符串 | 必填 |  |
+| `address` | 字符串 | `"127.0.0.1:5432"` |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `channel_binding` | 字符串：`prefer`、`require`、`disable` | `"prefer"` |  |
+| `checkpoint` | 字符串：`file`、`sink` | `"file"` | **akit：**`sink` 会创建并读取该表，但 akit-sync 尚无 sink 检查点的钩子（fit 有）：在 I198 之前，重启时依据的仍是检查点文件。 |
+| `checkpoint_table` | 字符串 | `"_fit_sync_checkpoints"` |  |
+| `copy` | 字符串：`auto`、`always`、`never` | `"auto"` |  |
+| `copy_min_rows` | 整数，≥ 0 | `100` |  |
+| `database` | 字符串 |  |  |
+| `key_columns` | 字符串的列表 |  |  |
+| `key_file` | 字符串 |  |  |
+| `max_statement_rows` | 整数，0 到 65535 | `1000` |  |
+| `password_env` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `sslmode` | 字符串：`disable`、`require`、`verify-ca`、`verify-full` | `"verify-full"` |  |
+| `table` | 字符串 | `"{namespace}"` |  |
+| `timeout` | 时长 | `"60s"` | **akit：**每次等待服务器（包括连接）都受它限制，写入开始后超过它，批次便不再发送语句；该批次随即回滚并重试，连接能保留时保留。 |
+| `transactions` | 字符串：`batch`、`source` | `"batch"` |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params`

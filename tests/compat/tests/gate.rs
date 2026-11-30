@@ -3599,7 +3599,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 391] = [
+    let objects: [(&str, &str, Option<&str>); 393] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4576,6 +4576,17 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_POSTGRES_SOURCE_FIELDS",
             None,
         ),
+        // I187: the postgres sink (crate::sync::postgres).
+        (
+            "sync.pipelines[].sinks[].sink<postgres>.params",
+            "SYNC_POSTGRES_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<postgres>.params",
+            "SYNC_POSTGRES_SINK_FIELDS",
+            None,
+        ),
         // I209: the doris sink and source (crate::sync::doris).
         (
             "sync.pipelines[].source<doris>.params",
@@ -5156,6 +5167,7 @@ fn akit_config_lists_match_the_inventory() {
                 "tdengine",
                 "qdrant",
                 "milvus",
+                "postgres",
             ][..],
         ),
         (

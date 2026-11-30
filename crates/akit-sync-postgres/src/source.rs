@@ -37,11 +37,10 @@ use std::time::{Duration, Instant};
 use akit_config::sync::{PostgresSource as Conf, split_table};
 use akit_observe::logger::{Level, Logger};
 use akit_sync::{Chunker, Ctx, LAG_BYTES, Record, Registry, Run, Source, Stopped};
-use akit_sync_net::{Net, TlsFiles};
 
 use crate::wire::{
-    ChannelBinding, Config, Conn, Error, Lsn, QueryResult, ReplicationMessage, Slot, SlotOptions,
-    Snapshot, SslMode, StandbyStatus, System, TlsOptions, quote_identifier, quote_literal,
+    Config, Conn, Error, Lsn, QueryResult, ReplicationMessage, Slot, SlotOptions, Snapshot,
+    StandbyStatus, System, quote_identifier, quote_literal,
 };
 
 mod pgoutput;
@@ -282,56 +281,11 @@ impl std::fmt::Debug for PgSource {
 
 /// The connection's config of the source's params, the password and the TLS files read now.
 fn wire_config(c: &Conf) -> Result<Config, String> {
-    let k = &c.conn;
-    let mut cfg = Config {
-        address: k.address().to_owned(),
-        user: k.user.clone(),
-        database: k.database.clone(),
-        ssl_mode: SslMode::parse(k.sslmode()).map_err(|e| e.to_string())?,
-        channel_binding: ChannelBinding::parse(k.channel_binding()).map_err(|e| e.to_string())?,
+    Ok(Config {
         replication: true,
-        application_name: "akit-sync".into(),
-        params: [
-            ("DateStyle", "ISO"),
-            ("TimeZone", "UTC"),
-            ("extra_float_digits", "3"),
-            ("bytea_output", "hex"),
-            ("IntervalStyle", "postgres"),
-        ]
-        .iter()
-        .map(|(a, b)| ((*a).to_owned(), (*b).to_owned()))
-        .collect(),
         connect_timeout: c.connect_timeout(),
-        ..Config::default()
-    };
-    if !k.password_env.is_empty() {
-        cfg.password = std::env::var(&k.password_env).unwrap_or_default();
-        if cfg.password.is_empty() {
-            return Err(format!(
-                "password_env: the environment variable {} is not set, or empty",
-                k.password_env
-            ));
-        }
-    }
-    if cfg.ssl_mode != SslMode::Disable {
-        let ca = TlsOptions::from_files(&TlsFiles {
-            ca_file: k.ca_file.clone(),
-            ..TlsFiles::default()
-        })
-        .map_err(|e| format!("ca_file: {e}"))?;
-        let cert = TlsOptions::from_files(&TlsFiles {
-            cert_file: k.cert_file.clone(),
-            key_file: k.key_file.clone(),
-            ..TlsFiles::default()
-        })
-        .map_err(|e| format!("cert_file: {e}"))?;
-        cfg.tls = TlsOptions {
-            roots: ca.roots,
-            client_cert: cert.client_cert,
-            server_name: k.server_name.clone(),
-        };
-    }
-    Ok(cfg)
+        ..crate::conn::wire_config(&c.conn)?
+    })
 }
 
 impl PgSource {
@@ -345,20 +299,7 @@ impl PgSource {
     /// directory.
     pub fn new(c: &Conf, reg: &Registry) -> Result<PgSource, String> {
         let cfg = wire_config(c)?;
-        let reg = reg.clone();
-        let net: Arc<Mutex<Option<Net>>> = Arc::default();
-        let net_of = move || -> Result<Net, String> {
-            let mut g = lock(&net);
-            match &*g {
-                Some(n) => Ok(n.clone()),
-                None => {
-                    let n = Net::of(&reg)?;
-                    *g = Some(n.clone());
-                    Ok(n)
-                }
-            }
-        };
-        let net_of = Arc::new(net_of);
+        let net_of = crate::conn::net_of(reg);
         let (n2, cfg2) = (Arc::clone(&net_of), cfg.clone());
         let dial: Dialer = Arc::new(move |ctx: &Ctx| {
             Conn::connect(&n2()?, ctx, cfg2.clone())

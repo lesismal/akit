@@ -3234,6 +3234,60 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
         );
         let aw = |m: &str| mp(&format!(r#"{{"username": "u", "auth": {m}}}"#));
         mssql_auth(out, &format!("{path}.sink<mssql>.params.auth"), &aw);
+        // I187: the sink postgres.
+        let pgs = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "postgres", "params": {{"user": "u"{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<postgres>"),
+            pgs(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<postgres>.params"),
+            pgs(""),
+            Read::Differs(pgs(r#", "table": "b""#)),
+        ));
+        let pp = |m: &str| in_sink(&format!(r#"{{"module": "postgres", "params": {m}}}"#));
+        emit(
+            out,
+            &format!("{path}.sink<postgres>.params"),
+            &pp,
+            &[("user", q("u"))],
+            vec![
+                f("address", q("a:1"), q("b:2")),
+                f("user", q("a"), q("b")),
+                f("password_env", q("A"), q("B")),
+                f("database", q("a"), q("b")),
+                f("sslmode", q("require"), q("verify-ca")),
+                f("ca_file", q("a.pem"), q("b.pem")),
+                fx(
+                    "cert_file",
+                    q("a.pem"),
+                    q("b.pem"),
+                    &[("key_file", r#""k""#)],
+                ),
+                fx(
+                    "key_file",
+                    q("a.key"),
+                    q("b.key"),
+                    &[("cert_file", r#""c""#)],
+                ),
+                f("server_name", q("a"), q("b")),
+                f("channel_binding", q("prefer"), q("require")),
+                f("timeout", q("1s"), q("2s")),
+                f("table", q("a"), q("b")),
+                f("key_columns", r#"["a"]"#, r#"["b"]"#),
+                f("transactions", q("batch"), q("source")),
+                f("checkpoint", q("file"), q("sink")),
+                f("checkpoint_table", q("a"), q("b")),
+                f("copy", q("auto"), q("never")),
+                f("copy_min_rows", "1", "2"),
+                f("max_statement_rows", "1", "2"),
+            ],
+        );
         // I183: the sink mysql.
         let mysql = |params: &str| {
             in_sink(&format!(

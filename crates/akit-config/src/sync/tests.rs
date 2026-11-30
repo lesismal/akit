@@ -1435,3 +1435,85 @@ fn mysql_source() {
         assert!(e.contains(want), "{params}: {e}");
     }
 }
+
+/// The sink `postgres` (I187, fit's I180): the connection's params, `database` optional, and the
+/// sink's own, with fit's defaults and checks.
+#[test]
+fn postgres_sink() {
+    let c = load(
+        r#"[{"name": "a", "source": {"module": "generate"},
+		"sinks": [{"name": "pg", "sink": {"module": "postgres", "params": {"user": "u", "address": "db:5433",
+		  "sslmode": "disable", "timeout": "5s", "table": "shop.{$namespace}", "key_columns": ["a", "b"],
+		  "checkpoint": "sink", "checkpoint_table": "ops.ck", "copy": "always", "copy_min_rows": 7,
+		  "max_statement_rows": 9}}}]}]"#,
+    )
+    .unwrap();
+    let p = &c.sync.as_ref().unwrap().pipelines[0];
+    let SinkModule::Postgres(k) = &p.sinks[0].sink else {
+        panic!("{:?}", p.sinks[0].sink)
+    };
+    assert_eq!(p.sinks[0].sink.name(), "postgres");
+    assert_eq!(
+        (k.conn.address(), k.conn.sslmode(), k.conn.database.as_str()),
+        ("db:5433", "disable", "")
+    );
+    assert_eq!(
+        (k.timeout(), k.table(), k.key_columns.as_slice()),
+        (
+            Duration::from_secs(5),
+            "shop.{$namespace}",
+            &["a".to_owned(), "b".to_owned()][..]
+        )
+    );
+    // checkpoint sink implies transactions source.
+    assert!(k.checkpoint_in_sink() && k.source_transactions());
+    assert_eq!(
+        (k.checkpoint_table(), k.max_statement_rows()),
+        ("ops.ck", 9)
+    );
+    assert!(k.copies(1));
+    let d = PostgresSink::default();
+    assert_eq!(
+        (
+            d.timeout(),
+            d.table(),
+            d.checkpoint_table(),
+            d.max_statement_rows()
+        ),
+        (
+            DEFAULT_POSTGRES_SINK_TIMEOUT,
+            DEFAULT_POSTGRES_TABLE,
+            DEFAULT_POSTGRES_CHECKPOINT_TABLE,
+            DEFAULT_POSTGRES_MAX_STATEMENT_ROWS
+        )
+    );
+    assert!(!d.source_transactions() && !d.copies(99) && d.copies(100));
+    for (params, want) in [
+        (r#"{}"#, "user"),
+        (r#"{"user": "u", "table": "{table}"}"#, "brace"),
+        (r#"{"user": "u", "key_columns": ["a", "a"]}"#, "named twice"),
+        (r#"{"user": "u", "key_columns": [""]}"#, "without a name"),
+        (
+            r#"{"user": "u", "checkpoint": "sink", "transactions": "batch"}"#,
+            "batch cannot go with checkpoint sink",
+        ),
+        (r#"{"user": "u", "transactions": "tx"}"#, "is not one of"),
+        (r#"{"user": "u", "copy": "x"}"#, "is not one of"),
+        (
+            r#"{"user": "u", "max_statement_rows": 65536}"#,
+            "max_statement_rows",
+        ),
+        (
+            r#"{"user": "u", "checkpoint_table": ".a"}"#,
+            "not a table's name",
+        ),
+        (r#"{"user": "u", "address": "a:b"}"#, "not a host and port"),
+        (r#"{"user": "u", "replication": true}"#, "replication"),
+    ] {
+        let e = load(&format!(
+            r#"[{{"name": "a", "source": {{"module": "generate"}}, "sinks": [{{"name": "pg", "sink": {{"module": "postgres", "params": {params}}}}}]}}]"#
+        ))
+        .unwrap_err();
+        assert!(e.contains(want), "{params}: {e}");
+    }
+}

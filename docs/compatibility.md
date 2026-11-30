@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 2871 supported.
+3821 fields in 121 sections, at fit `7daee573`; 2913 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -483,7 +483,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/mysql`](#fields-sync-sinks-mysql) | 40 | 40 | 0 |
 | [`sync.sinks/nats`](#fields-sync-sinks-nats) | 42 | 0 | 42 |
 | [`sync.sinks/otlp_logs`](#fields-sync-sinks-otlp-logs) | 52 | 52 | 0 |
-| [`sync.sinks/postgres`](#fields-sync-sinks-postgres) | 42 | 0 | 42 |
+| [`sync.sinks/postgres`](#fields-sync-sinks-postgres) | 42 | 42 | 0 |
 | [`sync.sinks/pulsar`](#fields-sync-sinks-pulsar) | 38 | 0 | 38 |
 | [`sync.sinks/qdrant`](#fields-sync-sinks-qdrant) | 28 | 28 | 0 |
 | [`sync.sinks/rabbitmq`](#fields-sync-sinks-rabbitmq) | 48 | 0 | 48 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 2871 | 950 |
+| **Total** | 3821 | 2913 | 908 |
 
 <a id="fields-access"></a>
 
@@ -3822,48 +3822,48 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<postgres>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.address` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.channel_binding` | `enum(prefer\|require\|disable)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.checkpoint` | `enum(file\|sink)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.checkpoint_table` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.copy` | `enum(auto\|always\|never)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.copy_min_rows` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.key_columns` | `array<string>` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.max_statement_rows` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.sslmode` | `enum(disable\|require\|verify-ca\|verify-full)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.table` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.transactions` | `enum(batch\|source)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<postgres>.params.user` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.address` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.channel_binding` | `enum(prefer\|require\|disable)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.checkpoint` | `enum(file\|sink)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.checkpoint_table` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.copy` | `enum(auto\|always\|never)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.copy_min_rows` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.key_columns` | `array<string>` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.max_statement_rows` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.sslmode` | `enum(disable\|require\|verify-ca\|verify-full)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.table` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.transactions` | `enum(batch\|source)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<postgres>.params.user` | `string, required` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<postgres>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.address` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.channel_binding` | `enum(prefer\|require\|disable)` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.checkpoint` | `enum(file\|sink)` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.checkpoint_table` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.copy` | `enum(auto\|always\|never)` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.copy_min_rows` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.database` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.key_columns` | `array<string>` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.key_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.max_statement_rows` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.password_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.server_name` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.sslmode` | `enum(disable\|require\|verify-ca\|verify-full)` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.table` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.transactions` | `enum(batch\|source)` | supported |
+| `sync.pipelines[].dead_letter.sink<postgres>.params.user` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.address` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.channel_binding` | `enum(prefer\|require\|disable)` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.checkpoint` | `enum(file\|sink)` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.checkpoint_table` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.copy` | `enum(auto\|always\|never)` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.copy_min_rows` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.database` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.key_columns` | `array<string>` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.key_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.max_statement_rows` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.password_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.server_name` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.sslmode` | `enum(disable\|require\|verify-ca\|verify-full)` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.table` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.transactions` | `enum(batch\|source)` | supported |
+| `sync.pipelines[].sinks[].sink<postgres>.params.user` | `string, required` | supported |
 
 <a id="fields-sync-sinks-pulsar"></a>
 

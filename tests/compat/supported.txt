@@ -3073,6 +3073,51 @@ sync.pipelines[].source<postgres>.params.streaming
 sync.pipelines[].source<postgres>.params.tables
 sync.pipelines[].source<postgres>.params.user
 
+# I187: the sink postgres (fit's I180): upserts by key (INSERT ... ON CONFLICT), deletes by key,
+# COPY through a temporary table, the source's transactions kept when asked, checkpoint sink.
+sync.pipelines[].dead_letter.sink<postgres>
+sync.pipelines[].dead_letter.sink<postgres>.params
+sync.pipelines[].dead_letter.sink<postgres>.params.address
+sync.pipelines[].dead_letter.sink<postgres>.params.ca_file
+sync.pipelines[].dead_letter.sink<postgres>.params.cert_file
+sync.pipelines[].dead_letter.sink<postgres>.params.channel_binding
+sync.pipelines[].dead_letter.sink<postgres>.params.checkpoint
+sync.pipelines[].dead_letter.sink<postgres>.params.checkpoint_table
+sync.pipelines[].dead_letter.sink<postgres>.params.copy
+sync.pipelines[].dead_letter.sink<postgres>.params.copy_min_rows
+sync.pipelines[].dead_letter.sink<postgres>.params.database
+sync.pipelines[].dead_letter.sink<postgres>.params.key_columns
+sync.pipelines[].dead_letter.sink<postgres>.params.key_file
+sync.pipelines[].dead_letter.sink<postgres>.params.max_statement_rows
+sync.pipelines[].dead_letter.sink<postgres>.params.password_env
+sync.pipelines[].dead_letter.sink<postgres>.params.server_name
+sync.pipelines[].dead_letter.sink<postgres>.params.sslmode
+sync.pipelines[].dead_letter.sink<postgres>.params.table
+sync.pipelines[].dead_letter.sink<postgres>.params.timeout
+sync.pipelines[].dead_letter.sink<postgres>.params.transactions
+sync.pipelines[].dead_letter.sink<postgres>.params.user
+sync.pipelines[].sinks[].sink<postgres>
+sync.pipelines[].sinks[].sink<postgres>.params
+sync.pipelines[].sinks[].sink<postgres>.params.address
+sync.pipelines[].sinks[].sink<postgres>.params.ca_file
+sync.pipelines[].sinks[].sink<postgres>.params.cert_file
+sync.pipelines[].sinks[].sink<postgres>.params.channel_binding
+sync.pipelines[].sinks[].sink<postgres>.params.checkpoint
+sync.pipelines[].sinks[].sink<postgres>.params.checkpoint_table
+sync.pipelines[].sinks[].sink<postgres>.params.copy
+sync.pipelines[].sinks[].sink<postgres>.params.copy_min_rows
+sync.pipelines[].sinks[].sink<postgres>.params.database
+sync.pipelines[].sinks[].sink<postgres>.params.key_columns
+sync.pipelines[].sinks[].sink<postgres>.params.key_file
+sync.pipelines[].sinks[].sink<postgres>.params.max_statement_rows
+sync.pipelines[].sinks[].sink<postgres>.params.password_env
+sync.pipelines[].sinks[].sink<postgres>.params.server_name
+sync.pipelines[].sinks[].sink<postgres>.params.sslmode
+sync.pipelines[].sinks[].sink<postgres>.params.table
+sync.pipelines[].sinks[].sink<postgres>.params.timeout
+sync.pipelines[].sinks[].sink<postgres>.params.transactions
+sync.pipelines[].sinks[].sink<postgres>.params.user
+
 # I211: InfluxDB and TDengine as sinks (fit's I220): the influxdb and tdengine sinks
 # (akit-sync-influxdb, akit-sync-tdengine), their params read strictly with fit's defaults and checks.
 sync.pipelines[].dead_letter.sink<influxdb>
