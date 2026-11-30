@@ -100,7 +100,9 @@ pub fn sync_registry() -> akit_sync::Registry {
     // I175: the sink `elasticsearch`.
     let r = akit_sync_elasticsearch::register(r);
     // I193: the source and the sink `redis`.
-    akit_sync_redis::register(r)
+    let r = akit_sync_redis::register(r);
+    // I189, I190: the source and the sink `mongo`.
+    akit_sync_mongo::register(r)
 }
 
 /// The role `sync` (I170) with [`sync_registry`]'s modules.

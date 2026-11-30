@@ -19,7 +19,7 @@
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
 | 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）和 I176（Elasticsearch 和 OpenSearch 作为源）已完成；连接器按 fit 的顺序随后到来 |
-| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）和 I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）已完成；连接器按 fit 的顺序随后到来；I193（Redis，`akit-sync-redis`）已完成 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）和 I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）已完成；连接器按 fit 的顺序随后到来；I193（Redis，`akit-sync-redis`）和 I188-I190b（MongoDB，`akit-sync-mongo`）已完成 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
 
@@ -100,6 +100,54 @@
   崩溃点被杀的流水线复制后每个条目恰好一次，针对逐字节讲 RESP 的进程内服务器，以及经 akio 走 TCP 的同一服务器。
   互通（`tests/interop.rs`，在基准主机的 Docker 中）：Redis 7.4.12 和 Valkey 8.1.12，在 RESP3 和 RESP2 下经多次
   杀进程恰好一次复制 3000 个条目，keys 模式与 fit 相同（哈希整体替换、TTL、删除）。决定 156。
+### 2026-11-30：I188-I190b，数据同步：MongoDB
+
+- fit 的 I181、I182、I183 和 I183b，放在新 crate `akit-sync-mongo` 里，按 I173 的做法：`register`
+  加入源和目标 `mongo`，参数由 akit-config 读取（`sync/mongo.rs`、`Source::Mongo`、
+  `SinkModule::Mongo`；两者共用一套连接参数 `MongoConn`，即 fit 的 I183b），`akit::sync_registry`
+  中一行；`mongo` 移出了 `FIT_SYNC_SOURCES` 和 `FIT_SYNC_SINKS`。
+- 客户端（`wire`，I188），照 fit 的 `sync/mongo/wire` 写在 `akit-sync-net` 上：BSON 原地读取，从命令或记录的值
+  写出（没有对应的类型标记为规范扩展 JSON，并写回为原类型；decimal128 精确或拒绝；时间为 UTC 毫秒）；`OP_MSG`
+  及其各节，校验和与大小在读其余部分之前检查；`hello`，从种子及其列出的成员中找主节点（在选择超时之内每轮
+  100 ms 到 1 s；没有监控线程，连接出错或回答不是主节点时重新寻找）；一条命令最多发送两次；到主节点的有界连接池
+  （`max_conns`，4），游标占用各自的连接，`getMore`；不做 SASLprep 的 SCRAM-SHA-256；基于 akio 的
+  `BlockingTls`（A328）的 TLS；拒绝 4.2 之前的服务器；`mongodb://` 连接字符串只接受 fit 的选项，其余拒绝。
+  每次往返受 `timeout` 限制，连接的拨号、TLS、`hello` 和认证受 `connect_timeout` 限制，流水线的 `Ctx`
+  结束任何等待。
+- 源 `mongo`（I189）：先取变更流的起始令牌，再按 `_id` 快照（`find` 在 `_id` 索引上用 `min` 和 `max`，
+  读关注 `majority`），然后读一个集合、一个数据库或整个部署的变更流，带 `fullDocument`（以及
+  `fullDocumentBeforeChange`）；键为 `{"_id": ...}`，位置为规范 JSON（`{"token": ...}`，快照期间是起始令牌、
+  命名空间和最后的 `_id`）；事务来自 `lsid` 和 `txnNumber`；`drop`、`rename` 和 `dropDatabase` 为 `ddl`
+  记录；游标原地恢复最多五次；令牌已不在 oplog 中或 invalidate 是要求重新快照的错误；作业的分块来自 `count`
+  和排序后的 `$sample`（`chunk_documents`）。
+- 目标 `mongo`（I190）：无序的 `update`（按 `_id` 替换式 upsert）和 `delete`，一批中每个文档只发送最后一条
+  记录，按 `max_request_bytes` 和 100,000 条语句切分；失败文档那一段按顺序重写，使错误指向确切的记录；文档的
+  写入错误是永久的，除非其错误码可以重试，命令的错误会重试，除非其错误码说明照原样无法通过，`writeConcernError`
+  会重试；写关注（`write_concern`、`journal`、`write_timeout`，拒绝 `w: 0`）；命名空间的数据库和集合，
+  `database` 和 `collection` 优先；在客户端的连接池上并行写入。`password_env` 中的密码和 TLS 文件在模块加载时
+  读取和检查（`akit validate` 会加载它）。
+- 途中发现并在 `akit-sync-net` 中修复：在流水线已取消的上下文下使用池中的连接会随之停止（`dc554869`：上下文的
+  结束只停止在它之下进行的等待，池中的连接比它那次运行的上下文活得更久）；不受信任的服务器证书被读成“服务器关闭了
+  连接”（`b60cbeb2`：握手拒绝的证书是说明原因的 TLS 错误）。
+- 权宜之处：源在第一条记录之前不保存任何东西，因为 akit-sync 的 `Run` 没有 fit 的 `SaveStart`：一次在空快照之后、
+  第一条记录之前被杀掉的运行，会从更新的起始令牌重新开始，可能漏掉其间的变更，作为 akit-sync 的后续工作
+  （决定 163）。没有读完就被丢弃的 `Cursor` 关闭它的连接而不发送 `killCursors`，因为 `Drop` 没有上下文和截止
+  时间（决定 164）。
+- 与 fit 的不同：超时是 `Duration`，零表示默认值，没有“负数表示不限”（规则 10）；连接字符串的选项按首次出现的
+  顺序应用（Go 的 map 顺序是随机的）；不是 UTF-8 的 BSON 字符串和键有损地读取，解码出非 UTF-8 字节的 URI 转义
+  被拒绝；code-with-scope 的 scope 深度向下传递（fit 从 1 重新开始）；`appName` 默认 `akit-sync`；互操作测试
+  逐个运行（一个测试中的主节点降级会打断另一个的写入），每次重启新建一个源。决定 163-167。
+- 测试：fit 的 `sync/mongo` 和 `sync/mongo/wire` 测试已移植，`akit-sync-mongo` 中 47 个，对着进程内的假服务器
+  （`wire/fake.rs`、`source_fake.rs`；还有固定种子的 BSON 模糊测试目标），加上 akit-config 的同步测试
+  （`mongo_modules`）和门禁中参数的样例。fit 的互操作测试（`test/sync/mongo*_test.go`）已移植
+  （`tests/interop.rs`、`tests/interop/`），在基准主机上对着 `tests/mongo.sh` 在 Docker 中启动的 MongoDB 6、7、8
+  副本集运行（每个三个成员，keyfile 认证，自有 CA 的 TLS）：客户端经 TLS 和 SCRAM、跟随降级的主节点，源的快照之后
+  各种变更和一个事务、从某个位置重启、drop 和 invalidate、在随机杀进程中复制并收敛、作业的分块和快照到变更流的
+  交接，目标在重放和杀进程之后收敛、每种 BSON 类型的集合逐字节复制、校验器的拒绝是永久的（MongoDB 到 MongoDB）：
+  每个版本 11 个全部通过。
+- 兼容性门禁：没有夹具使用 `mongo`，报告不变；参考文档的三张表、兼容性清单和 v1 新增随之更新。没有 akio 需求，
+  没有新依赖。
+- 留给基准任务（规则 30）：源每秒的变更数和目标每秒的文档数，对照 fit 的连接器，见开发计划基准表的数据同步一行。
 
 ### 2026-11-30：I175，数据同步 VI：Elasticsearch 和 OpenSearch 作为目标
 

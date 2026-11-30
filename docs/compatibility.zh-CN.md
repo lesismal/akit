@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1792 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 1860 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -407,7 +407,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/loki`](#fields-sync-sinks-loki) | 42 | 0 | 42 |
 | [`sync.sinks/memory`](#fields-sync-sinks-memory) | 8 | 8 | 0 |
 | [`sync.sinks/milvus`](#fields-sync-sinks-milvus) | 32 | 0 | 32 |
-| [`sync.sinks/mongo`](#fields-sync-sinks-mongo) | 44 | 0 | 44 |
+| [`sync.sinks/mongo`](#fields-sync-sinks-mongo) | 44 | 44 | 0 |
 | [`sync.sinks/mqtt`](#fields-sync-sinks-mqtt) | 70 | 0 | 70 |
 | [`sync.sinks/mssql`](#fields-sync-sinks-mssql) | 66 | 0 | 66 |
 | [`sync.sinks/mysql`](#fields-sync-sinks-mysql) | 40 | 0 | 40 |
@@ -429,7 +429,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sources/generate`](#fields-sync-sources-generate) | 7 | 7 | 0 |
 | [`sync.sources/http`](#fields-sync-sources-http) | 10 | 0 | 10 |
 | [`sync.sources/kafka`](#fields-sync-sources-kafka) | 24 | 0 | 24 |
-| [`sync.sources/mongo`](#fields-sync-sources-mongo) | 24 | 0 | 24 |
+| [`sync.sources/mongo`](#fields-sync-sources-mongo) | 24 | 24 | 0 |
 | [`sync.sources/mqtt`](#fields-sync-sources-mqtt) | 34 | 0 | 34 |
 | [`sync.sources/mssql`](#fields-sync-sources-mssql) | 34 | 0 | 34 |
 | [`sync.sources/mysql`](#fields-sync-sources-mysql) | 21 | 0 | 21 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 1792 | 2029 |
+| **合计** | 3821 | 1860 | 1961 |
 
 <a id="fields-access"></a>
 
@@ -3396,50 +3396,50 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<mongo>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.auth_source` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.collection` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.connect_timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.hosts` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.journal` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.max_conns` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.replica_set` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.uri` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.write_concern` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.write_timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.auth_source` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.collection` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.connect_timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.hosts` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.journal` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.max_conns` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.max_request_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.replica_set` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.uri` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.write_concern` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mongo>.params.write_timeout` | `duration` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<mongo>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.auth_source` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.collection` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.connect_timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.hosts` | `array<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.journal` | `boolean` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.max_conns` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.replica_set` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.uri` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.write_concern` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.write_timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.auth_source` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.collection` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.connect_timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.hosts` | `array<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.journal` | `boolean` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.max_conns` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.max_request_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.replica_set` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.uri` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.write_concern` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mongo>.params.write_timeout` | `duration` | 已支持 |
 
 <a id="fields-sync-sinks-mqtt"></a>
 
@@ -4285,30 +4285,30 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].source<mongo>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.auth_source` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.batch_size` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.chunk_documents` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.collections` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.connect_timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.database` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.full_document` | `enum(updateLookup\|whenAvailable\|required)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.full_document_before_change` | `enum(off\|whenAvailable\|required)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.hosts` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.max_await` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.max_conns` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.replica_set` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.snapshot` | `enum(initial\|never)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.uri` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mongo>.params.username` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<mongo>` | `module` | 已支持 |
+| `sync.pipelines[].source<mongo>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.auth_source` | `string` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.batch_size` | `integer` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.chunk_documents` | `integer` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.collections` | `array<string>` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.connect_timeout` | `duration` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.database` | `string` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.full_document` | `enum(updateLookup\|whenAvailable\|required)` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.full_document_before_change` | `enum(off\|whenAvailable\|required)` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.hosts` | `array<string>` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.max_await` | `duration` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.max_conns` | `integer` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.replica_set` | `string` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.snapshot` | `enum(initial\|never)` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.uri` | `string` | 已支持 |
+| `sync.pipelines[].source<mongo>.params.username` | `string` | 已支持 |
 
 <a id="fields-sync-sources-mqtt"></a>
 

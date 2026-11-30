@@ -14,7 +14,7 @@ akit 配置的每个字段：配置的每一部分是做什么的、一个示例
 akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1792** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 268 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **1860** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 271 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -4016,6 +4016,39 @@ sync {
 | `timeout` | 时长 | `"1s"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<mongo>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mongo>.params -->
+<a id="cfg-sync-pipelines-source-mongo-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-mongo-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `auth_source` | 字符串 |  |  |
+| `batch_size` | 整数，0 到 100000 | `1000` |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `chunk_documents` | 整数，≥ 0 | `100000` |  |
+| `collections` | 字符串的列表 |  |  |
+| `connect_timeout` | 时长 | `"10s"` |  |
+| `database` | 字符串 |  |  |
+| `full_document` | 字符串：`updateLookup`、`whenAvailable`、`required` | `"updateLookup"` |  |
+| `full_document_before_change` | 字符串：`off`、`whenAvailable`、`required` | `"off"` |  |
+| `hosts` | 字符串的列表 |  |  |
+| `key_file` | 字符串 |  |  |
+| `max_await` | 时长 | `"1s"` |  |
+| `max_conns` | 整数，0 到 1000 | `4` |  |
+| `password_env` | 字符串 |  |  |
+| `replica_set` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `snapshot` | 字符串：`initial`、`never` | `"initial"` |  |
+| `timeout` | 时长 | `"60s"` |  |
+| `tls` | 布尔值 |  |  |
+| `uri` | 字符串 |  |  |
+| `username` | 字符串 |  |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<redis>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<redis>.params -->
@@ -4429,6 +4462,37 @@ sync {
 | `username` | 字符串 |  |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<mongo>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mongo>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mongo-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-mongo-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `auth_source` | 字符串 |  |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `collection` | 字符串 |  |  |
+| `connect_timeout` | 时长 | `"10s"` |  |
+| `database` | 字符串 |  |  |
+| `hosts` | 字符串的列表 |  |  |
+| `journal` | 布尔值 |  |  |
+| `key_file` | 字符串 |  |  |
+| `max_conns` | 整数，0 到 1000 | `4` |  |
+| `max_request_bytes` | 整数，0 到 41943040 | `8388608` |  |
+| `password_env` | 字符串 |  |  |
+| `replica_set` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `timeout` | 时长 | `"60s"` |  |
+| `tls` | 布尔值 |  |  |
+| `uri` | 字符串 |  |  |
+| `username` | 字符串 |  |  |
+| `write_concern` | 字符串 |  |  |
+| `write_timeout` | 时长 |  |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<redis>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<redis>.params -->
@@ -4655,6 +4719,37 @@ sync {
 | `time_zone` | 字符串 |  |  |
 | `timeout` | 时长 | `"60s"` |  |
 | `username` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mongo>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mongo>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mongo-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-mongo-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `auth_source` | 字符串 |  |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `collection` | 字符串 |  |  |
+| `connect_timeout` | 时长 | `"10s"` |  |
+| `database` | 字符串 |  |  |
+| `hosts` | 字符串的列表 |  |  |
+| `journal` | 布尔值 |  |  |
+| `key_file` | 字符串 |  |  |
+| `max_conns` | 整数，0 到 1000 | `4` |  |
+| `max_request_bytes` | 整数，0 到 41943040 | `8388608` |  |
+| `password_env` | 字符串 |  |  |
+| `replica_set` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `timeout` | 时长 | `"60s"` |  |
+| `tls` | 布尔值 |  |  |
+| `uri` | 字符串 |  |  |
+| `username` | 字符串 |  |  |
+| `write_concern` | 字符串 |  |  |
+| `write_timeout` | 时长 |  |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<redis>.params`

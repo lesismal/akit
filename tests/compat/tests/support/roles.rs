@@ -2453,6 +2453,56 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
                 f("max_request_bytes", "1", "2"),
             ],
         );
+        // I190, I190b: the sink mongo.
+        let mongo = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "mongo", "params": {{"uri": "mongodb://a"{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<mongo>"),
+            mongo(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<mongo>.params"),
+            mongo(""),
+            Read::Differs(mongo(r#", "collection": "b""#)),
+        ));
+        let mp = |m: &str| in_sink(&format!(r#"{{"module": "mongo", "params": {m}}}"#));
+        emit(
+            out,
+            &format!("{path}.sink<mongo>.params"),
+            &mp,
+            &[("uri", q("mongodb://a"))],
+            vec![
+                f("uri", q("mongodb://a"), q("mongodb://b")),
+                fx("hosts", r#"["a"]"#, r#"["b:27018"]"#, &[("uri", "")]),
+                f("replica_set", q("a"), q("b")),
+                fx("username", q("a"), q("b"), &[("password_env", r#""P""#)]),
+                f("password_env", q("A"), q("B")),
+                f("auth_source", q("a"), q("b")),
+                f("tls", "true", "false"),
+                fx("ca_file", q("a.pem"), q("b.pem"), &[("tls", "true")]),
+                fx("cert_file", q("a.pem"), q("b.pem"), &[("tls", "true")]),
+                fx(
+                    "key_file",
+                    q("a.key"),
+                    q("b.key"),
+                    &[("tls", "true"), ("cert_file", r#""c""#)],
+                ),
+                fx("server_name", q("a"), q("b"), &[("tls", "true")]),
+                f("connect_timeout", q("1s"), q("2s")),
+                f("timeout", q("1s"), q("2s")),
+                f("max_conns", "1", "2"),
+                f("database", q("a"), q("b")),
+                f("collection", q("a"), q("b")),
+                f("write_concern", q("majority"), q("1")),
+                f("journal", "true", "false"),
+                f("write_timeout", q("1s"), q("2s")),
+                f("max_request_bytes", "1", "2"),
+            ],
+        );
     }
     let qw = |m: &str| with("queue", m);
     emit(
@@ -2684,6 +2734,63 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             f("page_size", "1", "2"),
             f("max_page_bytes", "1", "2"),
             f("keep_alive", q("1s"), q("2s")),
+            f("chunk_documents", "1", "2"),
+        ],
+    );
+    // I189: the source mongo.
+    let mongo = |params: &str| {
+        sw(&format!(
+            r#"{{"module": "mongo", "params": {{"uri": "mongodb://a"{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].source<mongo>".into(),
+        mongo(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<mongo>.params".into(),
+        mongo(""),
+        Read::Differs(mongo(r#", "database": "b""#)),
+    ));
+    let mp = |m: &str| sw(&format!(r#"{{"module": "mongo", "params": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<mongo>.params",
+        &mp,
+        &[("uri", q("mongodb://a"))],
+        vec![
+            f("uri", q("mongodb://a"), q("mongodb://b")),
+            fx("hosts", r#"["a"]"#, r#"["b:27018"]"#, &[("uri", "")]),
+            f("replica_set", q("a"), q("b")),
+            fx("username", q("a"), q("b"), &[("password_env", r#""P""#)]),
+            f("password_env", q("A"), q("B")),
+            f("auth_source", q("a"), q("b")),
+            f("tls", "true", "false"),
+            fx("ca_file", q("a.pem"), q("b.pem"), &[("tls", "true")]),
+            fx("cert_file", q("a.pem"), q("b.pem"), &[("tls", "true")]),
+            fx(
+                "key_file",
+                q("a.key"),
+                q("b.key"),
+                &[("tls", "true"), ("cert_file", r#""c""#)],
+            ),
+            fx("server_name", q("a"), q("b"), &[("tls", "true")]),
+            f("connect_timeout", q("1s"), q("2s")),
+            f("timeout", q("1s"), q("2s")),
+            f("max_conns", "1", "2"),
+            f("database", q("a"), q("b")),
+            fx(
+                "collections",
+                r#"["a"]"#,
+                r#"["b"]"#,
+                &[("database", r#""d""#)],
+            ),
+            f("full_document", q("updateLookup"), q("required")),
+            f("full_document_before_change", q("off"), q("whenAvailable")),
+            f("snapshot", q("initial"), q("never")),
+            f("batch_size", "1", "2"),
+            f("max_await", q("1s"), q("2s")),
             f("chunk_documents", "1", "2"),
         ],
     );

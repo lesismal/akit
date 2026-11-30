@@ -6,9 +6,9 @@
 //! `sync.transforms`. The ones akit has (the source `generate`, the sinks `memory` and `stdout`,
 //! the built-in transforms of [`Transform`], I171, the `wasm` transform, source and sink, I172,
 //! the `file` source and sink with their `codec`, I173, the `elasticsearch` sink, I175, and
-//! source, I176) have their params read here, as
-//! strictly as a handler's; fit's other connectors, transforms and codecs are refused as not
-//! supported yet; any other
+//! source, I176, and the `mongo` source and sink, I189-I190b) have their params read here,
+//! as strictly as a handler's; fit's other connectors, transforms and codecs are refused as
+//! not supported yet; any other
 //! name is kept with its params for the sync runtime's registry to find (`akit-sync`), which
 //! reports one it has not.
 //!
@@ -28,6 +28,7 @@ mod codec;
 pub mod cron;
 mod elasticsearch;
 mod file;
+mod mongo;
 mod redis;
 mod transform;
 mod wasm;
@@ -45,6 +46,12 @@ pub use file::{
     DEFAULT_FILE_POLL_INTERVAL, DEFAULT_FILE_SCAN_INTERVAL, FilePart, FileSink, FileSource,
     MAX_FILE_FILES, MAX_FILE_FINGERPRINT_BYTES, MAX_FILE_LINE_BYTES, MAX_FILE_MULTILINE_LINES,
     MAX_FILE_OPEN_FILES, Multiline, parse_file_template,
+};
+pub use mongo::{
+    DEFAULT_MONGO_BATCH_SIZE, DEFAULT_MONGO_CHUNK_DOCUMENTS, DEFAULT_MONGO_CONNECT_TIMEOUT,
+    DEFAULT_MONGO_MAX_AWAIT, DEFAULT_MONGO_MAX_CONNS, DEFAULT_MONGO_REQUEST_BYTES,
+    DEFAULT_MONGO_TIMEOUT, MAX_MONGO_BATCH_SIZE, MAX_MONGO_CONNS, MAX_MONGO_REQUEST_BYTES,
+    MongoConn, MongoSink, MongoSource,
 };
 pub use redis::{
     DEFAULT_REDIS_ADDRESS, DEFAULT_REDIS_BLOCK, DEFAULT_REDIS_COUNT, DEFAULT_REDIS_MAX_PIPELINE,
@@ -261,6 +268,8 @@ pub enum Source {
     Redis(RedisSource),
     /// `elasticsearch` (I176), with its params; the module is `akit-sync-elasticsearch`'s.
     Elasticsearch(ElasticsearchSource),
+    /// `mongo` (I189), with its params; the module is `akit-sync-mongo`'s.
+    Mongo(Box<MongoSource>),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -281,6 +290,7 @@ impl Source {
             Source::File(_) => "file",
             Source::Redis(_) => "redis",
             Source::Elasticsearch(_) => "elasticsearch",
+            Source::Mongo(_) => "mongo",
             Source::Module(m) => &m.name,
         }
     }
@@ -363,6 +373,8 @@ pub enum SinkModule {
     Elasticsearch(ElasticsearchSink),
     /// `redis` (I193), with its params; the module is `akit-sync-redis`'s.
     Redis(RedisSink),
+    /// `mongo` (I190), with its params; the module is `akit-sync-mongo`'s.
+    Mongo(Box<MongoSink>),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -378,6 +390,7 @@ impl SinkModule {
             SinkModule::File(_) => "file",
             SinkModule::Elasticsearch(_) => "elasticsearch",
             SinkModule::Redis(_) => "redis",
+            SinkModule::Mongo(_) => "mongo",
             SinkModule::Module(m) => &m.name,
         }
     }
@@ -426,7 +439,6 @@ const FIT_SYNC_SOURCES: &[&str] = &[
     "doris",
     "http",
     "kafka",
-    "mongo",
     "mqtt",
     "mssql",
     "mysql",
@@ -447,7 +459,6 @@ const FIT_SYNC_SINKS: &[&str] = &[
     "kafka",
     "loki",
     "milvus",
-    "mongo",
     "mqtt",
     "mssql",
     "mysql",
@@ -751,6 +762,9 @@ fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
     if name == "elasticsearch" {
         return Some(Source::Elasticsearch(elasticsearch::source(d, p, off, &pp)));
     }
+    if name == "mongo" {
+        return Some(Source::Mongo(Box::new(mongo::source(d, p, off, &pp))));
+    }
     if name != "generate" {
         return Some(Source::Module(Module {
             name,
@@ -811,6 +825,7 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
     match name.as_str() {
         "wasm" => Some(SinkModule::Wasm(wasm::sink(d, p, off, &pp))),
         "file" => Some(SinkModule::File(file::sink(d, p, off, &pp))),
+        "mongo" => Some(SinkModule::Mongo(Box::new(mongo::sink(d, p, off, &pp)))),
         "elasticsearch" => Some(SinkModule::Elasticsearch(elasticsearch::sink(
             d, p, off, &pp,
         ))),

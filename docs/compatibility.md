@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 1792 supported.
+3821 fields in 121 sections, at fit `7daee573`; 1860 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -477,7 +477,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/loki`](#fields-sync-sinks-loki) | 42 | 0 | 42 |
 | [`sync.sinks/memory`](#fields-sync-sinks-memory) | 8 | 8 | 0 |
 | [`sync.sinks/milvus`](#fields-sync-sinks-milvus) | 32 | 0 | 32 |
-| [`sync.sinks/mongo`](#fields-sync-sinks-mongo) | 44 | 0 | 44 |
+| [`sync.sinks/mongo`](#fields-sync-sinks-mongo) | 44 | 44 | 0 |
 | [`sync.sinks/mqtt`](#fields-sync-sinks-mqtt) | 70 | 0 | 70 |
 | [`sync.sinks/mssql`](#fields-sync-sinks-mssql) | 66 | 0 | 66 |
 | [`sync.sinks/mysql`](#fields-sync-sinks-mysql) | 40 | 0 | 40 |
@@ -499,7 +499,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sources/generate`](#fields-sync-sources-generate) | 7 | 7 | 0 |
 | [`sync.sources/http`](#fields-sync-sources-http) | 10 | 0 | 10 |
 | [`sync.sources/kafka`](#fields-sync-sources-kafka) | 24 | 0 | 24 |
-| [`sync.sources/mongo`](#fields-sync-sources-mongo) | 24 | 0 | 24 |
+| [`sync.sources/mongo`](#fields-sync-sources-mongo) | 24 | 24 | 0 |
 | [`sync.sources/mqtt`](#fields-sync-sources-mqtt) | 34 | 0 | 34 |
 | [`sync.sources/mssql`](#fields-sync-sources-mssql) | 34 | 0 | 34 |
 | [`sync.sources/mysql`](#fields-sync-sources-mysql) | 21 | 0 | 21 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 1792 | 2029 |
+| **Total** | 3821 | 1860 | 1961 |
 
 <a id="fields-access"></a>
 
@@ -3466,50 +3466,50 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<mongo>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.auth_source` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.collection` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.connect_timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.hosts` | `array<string>` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.journal` | `boolean` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.max_conns` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.replica_set` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.uri` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.username` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.write_concern` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<mongo>.params.write_timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.auth_source` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.collection` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.connect_timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.hosts` | `array<string>` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.journal` | `boolean` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.max_conns` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.max_request_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.replica_set` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.uri` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.username` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.write_concern` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<mongo>.params.write_timeout` | `duration` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<mongo>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.auth_source` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.collection` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.connect_timeout` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.database` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.hosts` | `array<string>` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.journal` | `boolean` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.key_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.max_conns` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.password_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.replica_set` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.server_name` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.tls` | `boolean` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.uri` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.username` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.write_concern` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<mongo>.params.write_timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.auth_source` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.collection` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.connect_timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.database` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.hosts` | `array<string>` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.journal` | `boolean` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.key_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.max_conns` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.max_request_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.password_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.replica_set` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.server_name` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.tls` | `boolean` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.uri` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.username` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.write_concern` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<mongo>.params.write_timeout` | `duration` | supported |
 
 <a id="fields-sync-sinks-mqtt"></a>
 
@@ -4355,30 +4355,30 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].source<mongo>` | `module` | not supported yet |
-| `sync.pipelines[].source<mongo>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.auth_source` | `string` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.batch_size` | `integer` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.chunk_documents` | `integer` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.collections` | `array<string>` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.connect_timeout` | `duration` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.database` | `string` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.full_document` | `enum(updateLookup\|whenAvailable\|required)` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.full_document_before_change` | `enum(off\|whenAvailable\|required)` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.hosts` | `array<string>` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.max_await` | `duration` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.max_conns` | `integer` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.replica_set` | `string` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.snapshot` | `enum(initial\|never)` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.uri` | `string` | not supported yet |
-| `sync.pipelines[].source<mongo>.params.username` | `string` | not supported yet |
+| `sync.pipelines[].source<mongo>` | `module` | supported |
+| `sync.pipelines[].source<mongo>.params` | `object` | supported |
+| `sync.pipelines[].source<mongo>.params.auth_source` | `string` | supported |
+| `sync.pipelines[].source<mongo>.params.batch_size` | `integer` | supported |
+| `sync.pipelines[].source<mongo>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].source<mongo>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].source<mongo>.params.chunk_documents` | `integer` | supported |
+| `sync.pipelines[].source<mongo>.params.collections` | `array<string>` | supported |
+| `sync.pipelines[].source<mongo>.params.connect_timeout` | `duration` | supported |
+| `sync.pipelines[].source<mongo>.params.database` | `string` | supported |
+| `sync.pipelines[].source<mongo>.params.full_document` | `enum(updateLookup\|whenAvailable\|required)` | supported |
+| `sync.pipelines[].source<mongo>.params.full_document_before_change` | `enum(off\|whenAvailable\|required)` | supported |
+| `sync.pipelines[].source<mongo>.params.hosts` | `array<string>` | supported |
+| `sync.pipelines[].source<mongo>.params.key_file` | `string` | supported |
+| `sync.pipelines[].source<mongo>.params.max_await` | `duration` | supported |
+| `sync.pipelines[].source<mongo>.params.max_conns` | `integer` | supported |
+| `sync.pipelines[].source<mongo>.params.password_env` | `string` | supported |
+| `sync.pipelines[].source<mongo>.params.replica_set` | `string` | supported |
+| `sync.pipelines[].source<mongo>.params.server_name` | `string` | supported |
+| `sync.pipelines[].source<mongo>.params.snapshot` | `enum(initial\|never)` | supported |
+| `sync.pipelines[].source<mongo>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].source<mongo>.params.tls` | `boolean` | supported |
+| `sync.pipelines[].source<mongo>.params.uri` | `string` | supported |
+| `sync.pipelines[].source<mongo>.params.username` | `string` | supported |
 
 <a id="fields-sync-sources-mqtt"></a>
 

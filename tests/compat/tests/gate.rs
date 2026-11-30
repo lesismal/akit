@@ -3541,6 +3541,8 @@ fn akit_config_lists_match_the_inventory() {
         "sync/elasticsearch.rs",
         // I193: the redis source and sink.
         "sync/redis.rs",
+        // I189-I190b: the mongo source and sink.
+        "sync/mongo.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3556,7 +3558,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 267] = [
+    let objects: [(&str, &str, Option<&str>); 270] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4280,6 +4282,22 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_ES_SINK_FIELDS",
             None,
         ),
+        // I189-I190b: the mongo source and sink (crate::sync::mongo).
+        (
+            "sync.pipelines[].source<mongo>.params",
+            "SYNC_MONGO_SOURCE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<mongo>.params",
+            "SYNC_MONGO_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<mongo>.params",
+            "SYNC_MONGO_SINK_FIELDS",
+            None,
+        ),
     ];
     let mapped: BTreeSet<&str> = objects
         .iter()
@@ -4435,12 +4453,27 @@ fn akit_config_lists_match_the_inventory() {
         (
             "sync.pipelines[].source",
             "FIT_SYNC_SOURCES",
-            &["generate", "wasm", "file", "redis", "elasticsearch"][..],
+            &[
+                "generate",
+                "wasm",
+                "file",
+                "redis",
+                "elasticsearch",
+                "mongo",
+            ][..],
         ),
         (
             "sync.pipelines[].sinks[].sink",
             "FIT_SYNC_SINKS",
-            &["memory", "stdout", "wasm", "file", "elasticsearch", "redis"][..],
+            &[
+                "memory",
+                "stdout",
+                "wasm",
+                "file",
+                "elasticsearch",
+                "redis",
+                "mongo",
+            ][..],
         ),
         (
             "sync.pipelines[].transforms[]",

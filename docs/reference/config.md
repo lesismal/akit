@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **1792** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 268 objects akit reads, each has its table below.
+akit reads **1860** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 271 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -3787,6 +3787,37 @@ sync {
 | `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<mongo>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mongo>.params -->
+<a id="cfg-sync-pipelines-source-mongo-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `auth_source` | string |  | The database the user is defined in. admin when left out. |
+| `batch_size` | integer, 0 to 100000 | `1000` | The most documents, or changes, one batch of a cursor holds. 1000 when left out or 0. |
+| `ca_file` | string |  | A PEM file of the certificates the servers' are checked against, in place of the system's roots, for a CA of its own; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, presented to servers that ask for one; with its key in it too, as MongoDB's tlsCertificateKeyFile, unless key_file is set. Needs tls. |
+| `chunk_documents` | integer, 0 or more | `100000` | In a job (mode once), the documents a chunk of the snapshot is reckoned to hold: each collection is split into as many ranges of _id as its count needs, from a sample of _ids, read job.max_parallel at a time. 100000 when left out or 0. |
+| `collections` | list of string |  | The collections of database read. Every collection of it (not views, time series or system collections) when left out; needs database. |
+| `connect_timeout` | duration | `"10s"` | How long connecting to a server may take, its TLS, hello and authentication. 10s when left out or 0. |
+| `database` | string |  | The database read. Every database but admin, config and local when left out. |
+| `full_document` | string: `updateLookup`, `whenAvailable`, `required` | `"updateLookup"` | What an update's after is: updateLookup, the document as it is when the change is read (an update of a document deleted since is passed over: its delete follows); whenAvailable or required, its post-image, which the collection must record (changeStreamPreAndPostImages), passed over or an error when there is none. updateLookup when left out. |
+| `full_document_before_change` | string: `off`, `whenAvailable`, `required` | `"off"` | Whether updates and deletes carry the document as it was, their before: off, no; whenAvailable or required, its pre-image, which the collection must record (changeStreamPreAndPostImages), left out or an error when there is none. off when left out. |
+| `hosts` | list of string |  | The servers to find the primary from, host or host:port (27017 when left out), in place of uri: a replica set's members (the others are learned from them), a standalone server, or mongos routers. The primary is found again after a failover. |
+| `key_file` | string |  | The PEM file of cert_file's private key, when cert_file does not hold it. |
+| `max_await` | duration | `"1s"` | How long the server holds a request for changes while there are none, below timeout; also how long the last record of a transaction may wait to be known as its last. 1s when left out or 0. |
+| `max_conns` | integer, 0 to 1000 | `4` | The most connections open to the primary, the open cursors' among them, shared by a job's parallel readers or writers. 4 when left out or 0. |
+| `password_env` | string |  | The environment variable holding the user's password, read when the pipeline loads; needs a user, in username or uri. |
+| `replica_set` | string |  | The replica set's name: a server of another set is not taken. Any set when left out. |
+| `server_name` | string |  | The name the servers' certificates must have, and the TLS server name sent; each server's host when left out. |
+| `snapshot` | string: `initial`, `never` | `"initial"` | Where a pipeline without a checkpoint starts: initial, every document there is, then the changes from just before it read them; never, the changes from now. initial when left out. |
+| `timeout` | duration | `"60s"` | How long one command may take, from sending it to the end of its answer: a batch of a cursor, a bulk write of up to the sink's max_request_bytes. 60s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the servers' certificates checked against the system's roots or ca_file's; the check cannot be turned off. These TLS params replace the connection string's TLS options. |
+| `uri` | string |  | The servers as a connection string, mongodb://[user@]host1[:port1][,host2...][/authdb][?options], as the MongoDB drivers take it, with the options replicaSet, authSource, authMechanism (SCRAM-SHA-256), tls, tlsCAFile, tlsCertificateKeyFile, connectTimeoutMS, socketTimeoutMS, serverSelectionTimeoutMS, maxPoolSize and appName; any other is refused, and so is a password in it: password_env holds it. mongodb+srv is not read. uri or hosts; the params below replace what it sets. |
+| `username` | string |  | The user to authenticate as, with SCRAM-SHA-256 and password_env, in place of a user in uri; no authentication when neither names one. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<redis>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<redis>.params -->
@@ -4148,6 +4179,35 @@ sync {
 | `username` | string |  | The user for basic authentication, with password_env. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<mongo>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mongo>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mongo-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `auth_source` | string |  | The database the user is defined in. admin when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the servers' are checked against, in place of the system's roots, for a CA of its own; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, presented to servers that ask for one; with its key in it too, as MongoDB's tlsCertificateKeyFile, unless key_file is set. Needs tls. |
+| `collection` | string |  | The collection every record is written to. When left out, the record's namespace after its first '.', or the whole namespace when it has none and database is set. |
+| `connect_timeout` | duration | `"10s"` | How long connecting to a server may take, its TLS, hello and authentication. 10s when left out or 0. |
+| `database` | string |  | The database every record is written to. When left out, the record's namespace's part before its first '.', a namespace without one failing its record. |
+| `hosts` | list of string |  | The servers to find the primary from, host or host:port (27017 when left out), in place of uri: a replica set's members (the others are learned from them), a standalone server, or mongos routers. The primary is found again after a failover. |
+| `journal` | boolean |  | Ask for the writes to be in the journal before they are acknowledged (j: true). |
+| `key_file` | string |  | The PEM file of cert_file's private key, when cert_file does not hold it. |
+| `max_conns` | integer, 0 to 1000 | `4` | The most connections open to the primary, the open cursors' among them, shared by a job's parallel readers or writers. 4 when left out or 0. |
+| `max_request_bytes` | integer, 0 to 41943040 | `8388608` | The most bytes of documents in one bulk write; a batch larger is sent in several. A document larger than 16 MiB fails its record. 8 MiB when left out or 0. |
+| `password_env` | string |  | The environment variable holding the user's password, read when the pipeline loads; needs a user, in username or uri. |
+| `replica_set` | string |  | The replica set's name: a server of another set is not taken. Any set when left out. |
+| `server_name` | string |  | The name the servers' certificates must have, and the TLS server name sent; each server's host when left out. |
+| `timeout` | duration | `"60s"` | How long one command may take, from sending it to the end of its answer: a batch of a cursor, a bulk write of up to the sink's max_request_bytes. 60s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the servers' certificates checked against the system's roots or ca_file's; the check cannot be turned off. These TLS params replace the connection string's TLS options. |
+| `uri` | string |  | The servers as a connection string, mongodb://[user@]host1[:port1][,host2...][/authdb][?options], as the MongoDB drivers take it, with the options replicaSet, authSource, authMechanism (SCRAM-SHA-256), tls, tlsCAFile, tlsCertificateKeyFile, connectTimeoutMS, socketTimeoutMS, serverSelectionTimeoutMS, maxPoolSize and appName; any other is refused, and so is a password in it: password_env holds it. mongodb+srv is not read. uri or hosts; the params below replace what it sets. |
+| `username` | string |  | The user to authenticate as, with SCRAM-SHA-256 and password_env, in place of a user in uri; no authentication when neither names one. |
+| `write_concern` | string |  | The write concern's w: majority, a number of members (1 or more; 0, unacknowledged writes, is refused), or a tag set's name. The server's default (majority on a replica set) when left out. |
+| `write_timeout` | duration |  | How long the server waits for the write concern (wtimeout) before it answers with an error, which the pipeline retries; the writes stay. Without a limit when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<redis>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<redis>.params -->
@@ -4346,6 +4406,35 @@ sync {
 | `time_zone` | string |  | The zone index's dates are in: UTC when left out, local, or an IANA name such as Asia/Shanghai. |
 | `timeout` | duration | `"60s"` | How long one request may take, from connecting to the end of its answer. 60s when left out or 0. |
 | `username` | string |  | The user for basic authentication, with password_env. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mongo>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mongo>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mongo-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `auth_source` | string |  | The database the user is defined in. admin when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the servers' are checked against, in place of the system's roots, for a CA of its own; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, presented to servers that ask for one; with its key in it too, as MongoDB's tlsCertificateKeyFile, unless key_file is set. Needs tls. |
+| `collection` | string |  | The collection every record is written to. When left out, the record's namespace after its first '.', or the whole namespace when it has none and database is set. |
+| `connect_timeout` | duration | `"10s"` | How long connecting to a server may take, its TLS, hello and authentication. 10s when left out or 0. |
+| `database` | string |  | The database every record is written to. When left out, the record's namespace's part before its first '.', a namespace without one failing its record. |
+| `hosts` | list of string |  | The servers to find the primary from, host or host:port (27017 when left out), in place of uri: a replica set's members (the others are learned from them), a standalone server, or mongos routers. The primary is found again after a failover. |
+| `journal` | boolean |  | Ask for the writes to be in the journal before they are acknowledged (j: true). |
+| `key_file` | string |  | The PEM file of cert_file's private key, when cert_file does not hold it. |
+| `max_conns` | integer, 0 to 1000 | `4` | The most connections open to the primary, the open cursors' among them, shared by a job's parallel readers or writers. 4 when left out or 0. |
+| `max_request_bytes` | integer, 0 to 41943040 | `8388608` | The most bytes of documents in one bulk write; a batch larger is sent in several. A document larger than 16 MiB fails its record. 8 MiB when left out or 0. |
+| `password_env` | string |  | The environment variable holding the user's password, read when the pipeline loads; needs a user, in username or uri. |
+| `replica_set` | string |  | The replica set's name: a server of another set is not taken. Any set when left out. |
+| `server_name` | string |  | The name the servers' certificates must have, and the TLS server name sent; each server's host when left out. |
+| `timeout` | duration | `"60s"` | How long one command may take, from sending it to the end of its answer: a batch of a cursor, a bulk write of up to the sink's max_request_bytes. 60s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the servers' certificates checked against the system's roots or ca_file's; the check cannot be turned off. These TLS params replace the connection string's TLS options. |
+| `uri` | string |  | The servers as a connection string, mongodb://[user@]host1[:port1][,host2...][/authdb][?options], as the MongoDB drivers take it, with the options replicaSet, authSource, authMechanism (SCRAM-SHA-256), tls, tlsCAFile, tlsCertificateKeyFile, connectTimeoutMS, socketTimeoutMS, serverSelectionTimeoutMS, maxPoolSize and appName; any other is refused, and so is a password in it: password_env holds it. mongodb+srv is not read. uri or hosts; the params below replace what it sets. |
+| `username` | string |  | The user to authenticate as, with SCRAM-SHA-256 and password_env, in place of a user in uri; no authentication when neither names one. |
+| `write_concern` | string |  | The write concern's w: majority, a number of members (1 or more; 0, unacknowledged writes, is refused), or a tag set's name. The server's default (majority on a replica set) when left out. |
+| `write_timeout` | duration |  | How long the server waits for the write concern (wtimeout) before it answers with an error, which the pipeline retries; the writes stay. Without a limit when left out. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].dead_letter.sink<redis>.params`

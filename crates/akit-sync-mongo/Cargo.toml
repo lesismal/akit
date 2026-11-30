@@ -1,0 +1,26 @@
+[package]
+name = "akit-sync-mongo"
+description = "The sync role's MongoDB: a client of BSON and OP_MSG on akio, the source mongo (change streams and a snapshot by _id) and the sink mongo (bulk upserts and deletes by _id)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# SCRAM-SHA-256: SHA-256, HMAC and PBKDF2; the nonce's random bytes.
+akio-crypto = { workspace = true }
+akit-config = { workspace = true }
+akit-sync = { workspace = true }
+# The connections: dialled by akio, read and written by the caller's thread within deadlines.
+akit-sync-net = { workspace = true }
+# The TLS client configuration the connections are dialled with.
+akio = { workspace = true }
+
+[dev-dependencies]
+# The fake server's TLS certificate.
+akio-x509 = { workspace = true }
+
+[lints]
+workspace = true

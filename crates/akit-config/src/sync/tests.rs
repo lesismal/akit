@@ -931,3 +931,126 @@ fn elasticsearch_source() {
         }
     }
 }
+
+/// The source and sink `mongo` (I189, I190, I190b): one set of connection params, fit's
+/// `ConnParams`, and each side's own.
+#[test]
+fn mongo_modules() {
+    let c = load(
+        r#"[{"name": "a",
+		"source": {"module": "mongo", "params": {"uri": "mongodb://u@h1,h2/?replicaSet=rs", "password_env": "MONGO_PW",
+		  "database": "shop", "collections": ["orders"], "full_document": "whenAvailable", "snapshot": "never",
+		  "batch_size": 50, "max_await": "2s", "chunk_documents": 10, "max_conns": 8}},
+		"sinks": [{"name": "m", "sink": {"module": "mongo", "params": {"hosts": ["db1", "db2:27018"], "username": "w",
+		  "password_env": "W_PW", "tls": true, "ca_file": "/ca.pem", "server_name": "db.test", "write_concern": "majority",
+		  "journal": true, "write_timeout": "5s", "max_request_bytes": 1024, "timeout": "30s"}}}]}]"#,
+    )
+    .unwrap();
+    let p = &c.sync.as_ref().unwrap().pipelines[0];
+    let Source::Mongo(s) = &p.source else {
+        panic!("{:?}", p.source)
+    };
+    assert_eq!(p.source.name(), "mongo");
+    assert_eq!(s.conn.uri, "mongodb://u@h1,h2/?replicaSet=rs");
+    assert_eq!(s.conn.password_env, "MONGO_PW");
+    assert_eq!(s.conn.max_conns, 8);
+    assert_eq!(
+        (s.database.as_str(), s.collections.as_slice()),
+        ("shop", &["orders".to_owned()][..])
+    );
+    assert_eq!((s.full_document(), s.before()), ("whenAvailable", "off"));
+    assert!(!s.snapshot_initial());
+    assert_eq!(
+        (s.batch_size(), s.max_await(), s.chunk_documents()),
+        (50, Duration::from_secs(2), 10)
+    );
+    let SinkModule::Mongo(k) = &p.sinks[0].sink else {
+        panic!("{:?}", p.sinks[0].sink)
+    };
+    assert_eq!(p.sinks[0].sink.name(), "mongo");
+    assert_eq!(k.conn.hosts, ["db1", "db2:27018"]);
+    assert!(k.conn.tls);
+    assert_eq!(
+        (k.conn.ca_file.as_str(), k.conn.server_name.as_str()),
+        ("/ca.pem", "db.test")
+    );
+    assert_eq!(k.conn.timeout, Duration::from_secs(30));
+    assert_eq!((k.write_concern.as_str(), k.journal), ("majority", true));
+    assert_eq!(
+        (k.write_timeout, k.max_request_bytes()),
+        (Duration::from_secs(5), 1024)
+    );
+    // Defaults.
+    let c = load(r#"[{"name": "a", "source": {"module": "mongo", "params": {"hosts": ["h"]}}, "sinks": [{"name": "m", "sink": {"module": "mongo", "params": {"hosts": ["h"]}}}]}]"#).unwrap();
+    let p = &c.sync.as_ref().unwrap().pipelines[0];
+    let Source::Mongo(s) = &p.source else {
+        panic!()
+    };
+    assert_eq!(
+        (s.full_document(), s.before(), s.snapshot_initial()),
+        ("updateLookup", "off", true)
+    );
+    assert_eq!(
+        (s.batch_size(), s.max_await(), s.chunk_documents()),
+        (
+            DEFAULT_MONGO_BATCH_SIZE,
+            DEFAULT_MONGO_MAX_AWAIT,
+            DEFAULT_MONGO_CHUNK_DOCUMENTS
+        )
+    );
+    let SinkModule::Mongo(k) = &p.sinks[0].sink else {
+        panic!()
+    };
+    assert_eq!(k.max_request_bytes(), DEFAULT_MONGO_REQUEST_BYTES);
+    // What is refused.
+    for (params, want) in [
+        (r#"{}"#, "the servers are needed: uri or hosts"),
+        (r#"{"uri": "mongodb://h", "hosts": ["h"]}"#, "set one"),
+        (r#"{"hosts": ["a,b"]}"#, "is not a host or host:port"),
+        (
+            r#"{"hosts": ["h"], "username": "u"}"#,
+            "username needs password_env",
+        ),
+        (
+            r#"{"hosts": ["h"], "username": "u", "password_env": "1X"}"#,
+            "is not an environment variable's name",
+        ),
+        (r#"{"hosts": ["h"], "ca_file": "/ca"}"#, "ca_file needs tls"),
+        (
+            r#"{"hosts": ["h"], "tls": true, "key_file": "/k"}"#,
+            "key_file needs cert_file",
+        ),
+        (
+            r#"{"hosts": ["h"], "collections": ["c"]}"#,
+            "collections needs database",
+        ),
+        (
+            r#"{"hosts": ["h"], "full_document": "x"}"#,
+            "is not one of updateLookup",
+        ),
+        (
+            r#"{"hosts": ["h"], "snapshot": "always"}"#,
+            "is not one of initial, never",
+        ),
+        (r#"{"hosts": ["h"], "batch_size": 100001}"#, "batch_size"),
+        (r#"{"hosts": ["h"], "max_conns": 1001}"#, "max_conns"),
+        (r#"{"hosts": ["h"], "nope": 1}"#, "nope"),
+    ] {
+        let e = load(&format!(r#"[{{"name": "a", "source": {{"module": "mongo", "params": {params}}}, "sinks": [{SINK}]}}]"#)).unwrap_err();
+        assert!(e.contains(want), "{params}: {e}");
+    }
+    for (params, want) in [
+        (
+            r#"{"hosts": ["h"], "write_concern": "0"}"#,
+            "cannot be checkpointed",
+        ),
+        (
+            r#"{"hosts": ["h"], "max_request_bytes": 41943041}"#,
+            "max_request_bytes",
+        ),
+        (r#"{"hosts": ["h"], "batch_size": 5}"#, "batch_size"),
+    ] {
+        let e = load(&format!(r#"[{{"name": "a", "source": {{"module": "generate"}}, "sinks": [{{"name": "m", "sink": {{"module": "mongo", "params": {params}}}}}]}}]"#)).unwrap_err();
+        assert!(e.contains(want), "{params}: {e}");
+    }
+}

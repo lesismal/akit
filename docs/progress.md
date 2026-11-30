@@ -20,7 +20,7 @@ done and where the work differs from the plan.
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
 | Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) and I176 (Elasticsearch and OpenSearch as a source) done; the connectors come by fit's order |
-| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) and I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) done; the connectors come by fit's order, on `akit-sync-net`: I193 (Redis, `akit-sync-redis`) done |
+| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) and I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`) done; the connectors come by fit's order, on `akit-sync-net`: I193 (Redis, `akit-sync-redis`) and I188-I190b (MongoDB, `akit-sync-mongo`) done |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
 | BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing), I157 (the Admin API, events, `akit bt`, metrics) and I159 (passkeys, RSS auto-download, the tracker's shared store in Redis) and I158 (the pages: their endpoints behind the console, the assistant's BitTorrent tools) done, on akio's A283–A288 since `575ab8fe` |
 
@@ -134,6 +134,74 @@ done and where the work differs from the plan.
   Interop (`tests/interop.rs`, on the benchmark host in Docker): Redis 7.4.12 and Valkey 8.1.12,
   3000 entries copied exactly once across kills in RESP3 and in RESP2, keys mode as fit's (a hash
   replaced whole, its TTL, a delete). Decision 156.
+### 2026-11-30: I188-I190b, Sync: MongoDB
+
+- fit's I181, I182, I183 and I183b in a new crate, `akit-sync-mongo`, by I173's recipe:
+  `register` adds the source and the sink `mongo`, their params read by akit-config
+  (`sync/mongo.rs`, `Source::Mongo`, `SinkModule::Mongo`; one set of connection params,
+  `MongoConn`, for both, fit's I183b), one line in `akit::sync_registry`; `mongo` left
+  `FIT_SYNC_SOURCES` and `FIT_SYNC_SINKS`.
+- The client (`wire`, I188), written from fit's `sync/mongo/wire` on `akit-sync-net`: BSON read
+  in place and written from commands or from the record's values (types with no match tagged as
+  canonical extended JSON and written back as their type, decimal128 exact or refused, times UTC
+  milliseconds); `OP_MSG` with its sections, checksum and size checked before the rest is read;
+  `hello`, the primary found from the seeds and the members they name (rounds of 100 ms to 1 s
+  within the selection timeout; no monitoring thread, looked for again on a connection's error or
+  a not-primary answer); a command sent at most twice; a bounded pool to the primary
+  (`max_conns`, 4) with cursors holding theirs, `getMore`; SCRAM-SHA-256 without SASLprep; TLS on
+  akio's `BlockingTls` (A328); servers before 4.2 refused; `mongodb://` connection strings with
+  fit's options, any other refused. Every round trip bounded by `timeout`, a connection's dial,
+  TLS, `hello` and authentication by `connect_timeout`, the pipeline's `Ctx` ending any wait.
+- The source `mongo` (I189): a snapshot by `_id` (`find` with `min` and `max` on the `_id`
+  index, read concern `majority`) after the change stream's start token is taken, then the
+  stream with `fullDocument` (and `fullDocumentBeforeChange`) of a collection, a database or the
+  deployment; the key `{"_id": ...}`, positions as canonical JSON (`{"token": ...}`, and during
+  the snapshot the start token, the namespace and the last `_id`); transactions from `lsid` and
+  `txnNumber`; `drop`, `rename` and `dropDatabase` as `ddl` records; a cursor resumed in place up
+  to five times; a lost token or an invalidate an error asking for a new snapshot; a job's chunks
+  from `count` and a sorted `$sample` (`chunk_documents`).
+- The sink `mongo` (I190): unordered `update` with replace-upserts by `_id` and `delete`, each
+  document's last record of a batch sent, cut by `max_request_bytes` and 100,000 statements; a
+  failed document's run written again in order so the error names the exact record; a
+  document's write error permanent unless its code may pass, a command's retried unless its code
+  says it cannot pass, a `writeConcernError` retried; write concern (`write_concern`, `journal`,
+  `write_timeout`, `w: 0` refused); the namespace's database and collection, `database` and
+  `collection` over them; parallel writes on the client's pool. The password read from
+  `password_env` and the TLS files checked when the module loads (`akit validate` loads it).
+- Found on the way, fixed in `akit-sync-net`: a pooled connection used under a pipeline's
+  cancelled context was stopped with it (`dc554869`: a context's end stops only the waits made
+  under it, so a pooled connection outlives its run's context); an untrusted server certificate
+  read as "the server closed the connection" (`b60cbeb2`: a certificate the handshake refuses is
+  a TLS error saying why).
+- Stopgaps: the source saves nothing before its first record, since akit-sync's `Run` has no
+  `SaveStart` as fit's has: a run killed after an empty snapshot and before its first record
+  starts again from a newer start token and can miss the changes between, a follow-up for
+  akit-sync (decision 163). A dropped `Cursor` not read to its end closes its connection rather
+  than sending `killCursors`, `Drop` having no context or deadline (decision 164).
+- Where it differs from fit: timeouts are a `Duration`, zero for the default, with no "negative
+  for unbounded" (rule 10); the connection string's options apply in the order they first appear
+  (Go's map order was random); BSON strings and keys that are not UTF-8 are read lossily, and a
+  URI escape decoding to bytes that are not UTF-8 is refused; the depth of a code-with-scope's
+  scope is passed down (fit started again at 1); `appName` is `akit-sync` by default; the
+  interop tests run one at a time (a step-down in one would break another's writes) and make a
+  new source for each restart. Decision rows 163-167.
+- The tests: fit's `sync/mongo` and `sync/mongo/wire` tests ported, 47 in `akit-sync-mongo`,
+  against in-process fakes of a server (`wire/fake.rs`, `source_fake.rs`; a BSON fuzz target of
+  fixed seeds too), with akit-config's sync tests (`mongo_modules`) and the gate's samples for
+  the params. fit's interop tests (`test/sync/mongo*_test.go`) ported (`tests/interop.rs`,
+  `tests/interop/`), run on the benchmark host against replica sets of MongoDB 6, 7 and 8 that
+  `tests/mongo.sh` starts in Docker (three members each, keyfile authentication, TLS with a CA
+  of its own): the client over TLS with SCRAM, a stepped-down primary followed, the source's
+  snapshot then every kind of change and a transaction, a restart from a position, a drop and an
+  invalidate, a copy across random kills converging, a job's chunks and the snapshot's hand-over
+  to the stream, the sink's convergence after replays and across kills, a collection of every BSON type
+  copied byte for byte and a validator's refusal permanent (MongoDB to MongoDB): 11 of 11 pass
+  on each version.
+- The compatibility gate: no fixture uses `mongo`, so the report holds; the reference's three
+  tables, the compatibility inventory and the v1 additions follow. No akio request, no new
+  dependency.
+- Left for a benchmark task (rule 30): the source's changes and the sink's documents a second
+  against fit's connectors, in the Sync row of the dev plan's benchmark table.
 
 ### 2026-11-30: I175, Sync VI: Elasticsearch and OpenSearch as a sink
 
