@@ -28,6 +28,35 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-11-30: I186, the PostgreSQL snapshot
+
+- As fit's I179, in `akit_sync_postgres::source::snapshot`: `snapshot` `initial` (the default) or
+  `never` (decision 258), `snapshot_parallel` and `chunk_rows`. A new slot is made with
+  `EXPORT_SNAPSHOT` (or, beside an existing slot, a temporary one for a new snapshot), the tables
+  planned in chunks by key (a `row_number()` split), and read `snapshot_parallel` at a time by
+  readers with their own connections in transactions that `SET TRANSACTION SNAPSHOT` to it, by a
+  cursor; the stream then starts at the slot's consistent point, so the hand-over is exact;
+  progress in the checkpoint, fit's bytes (Go's `<` and `&` escapes included). A resumed snapshot
+  whose exported snapshot is gone starts its table again and says so; the exporter is held five
+  minutes for a resume, then let go. As a `Chunker` (I174), a job's chunks. The publication's
+  column lists and row filters (PostgreSQL 15 on) are read for the snapshot's columns and rows.
+  The start is saved before the first record, also for a snapshot with nothing to read (decision
+  260).
+- akit-config: the snapshot's params accepted; the refusal until I186 gone, and the gate now takes
+  fit's `sync-postgres-to-kafka`, `-nats` and `-vectors`.
+- Tests: fit's `source_snapshot_test.go` and the snapshot parts of the source's tests ported
+  against the fakes (a new slot, a resume, the start saved, every error, a snapshot gone, the
+  hold's expiry, a job, the tables and the position's bytes, an empty snapshot);
+  `tests/interop_snapshot.rs` (fit's `postgres_snapshot_test.go`): 3,000 rows under concurrent
+  inserts each read exactly once, with a slot the run makes and with a temporary slot beside an
+  existing one; three tables written at random, killed at the fifth checkpoint and restarted, the
+  copy equal to the tables row for row; a job of seven chunks; against PostgreSQL 13 to 17 on the
+  benchmark host.
+- For a benchmark task (rule 30): snapshot rows and MB a second at `snapshot_parallel` 1, 4 and
+  16 with `chunk_rows` 10,000 and 100,000, against fit's and Debezium's initial snapshot on
+  PostgreSQL 16, with and without TLS; the time and memory of planning a very large table; a job's
+  chunks at `max_parallel` 1, 4 and 16.
+
 ### 2026-11-30: I182, the MySQL snapshot and its hand-over to the binlog
 
 - As fit's I175, in `akit_sync_mysql::source_snapshot`: `snapshot` `initial` (the default),

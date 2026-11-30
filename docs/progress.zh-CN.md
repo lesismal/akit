@@ -27,6 +27,25 @@
 
 ## 日志
 
+### 2026-11-30：I186，PostgreSQL 快照
+
+- 同 fit 的 I179，在 `akit_sync_postgres::source::snapshot` 中：`snapshot` 为 `initial`（默认）或 `never`（决定
+  258），`snapshot_parallel` 和 `chunk_rows`。用 `EXPORT_SNAPSHOT` 创建新槽（或在已有槽旁为新快照创建临时槽），按键把表
+  规划成分块（`row_number()` 划分），由各有自己连接的读取者在 `SET TRANSACTION SNAPSHOT` 到它的事务中以游标并行读取
+  `snapshot_parallel` 个；之后流从槽的一致点开始，因此交接精确；进度在检查点中，为 fit 的字节（含 Go 对 `<` 和 `&` 的
+  转义）。导出的快照已不存在的续读快照从头读取该表并说明；导出者保持五分钟以便续读，之后释放。作为 `Chunker`（I174），
+  作业的分块。读取发布的列列表和行过滤（PostgreSQL 15 起）作为快照的列和行。在第一条记录之前保存起点，没有可读内容的
+  快照也如此（决定 260）。
+- akit-config：接受快照的参数；直到 I186 的拒绝已移除，门禁现在接受 fit 的 `sync-postgres-to-kafka`、`-nats` 和
+  `-vectors`。
+- 测试：移植 fit 的 `source_snapshot_test.go` 以及源测试中的快照部分，针对模拟端（新槽、续读、保存的起点、每种错误、
+  消失的快照、保持的过期、作业、表和位置的字节、空快照）；`tests/interop_snapshot.rs`（fit 的
+  `postgres_snapshot_test.go`）：3,000 行在并发插入下各读一次，分别用运行创建的槽和已有槽旁的临时槽；三张表随机写入，
+  在第五个检查点被杀死后重启，副本与表逐行相等；七个分块的作业；在基准主机上针对 PostgreSQL 13 至 17。
+- 供基准任务（规则 30）：`snapshot_parallel` 为 1、4 和 16、`chunk_rows` 为 10,000 和 100,000 时快照每秒的行数和
+  MB 数，与 fit 和 Debezium 的初始快照在 PostgreSQL 16 上对比，带与不带 TLS；规划超大表的时间和内存；作业分块在
+  `max_parallel` 为 1、4 和 16 时的表现。
+
 ### 2026-11-30：I182，MySQL 快照及其向 binlog 的交接
 
 - 同 fit 的 I175，在 `akit_sync_mysql::source_snapshot` 中：`snapshot` 为 `initial`（默认）、`always` 或 `never`，

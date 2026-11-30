@@ -3546,7 +3546,7 @@ fit's do. fit's decisions pending review in each section bind as they stand.
 - **Touches**: `akit-sync-postgres`, `akit-config` (`sync/postgres.rs`), `akit`, `tests/compat`,
   `docs/reference`.
 - **fit**: `sync/postgres/source*.go`; I178.
-- **Status**: done (2026-11-30); see the progress log. `snapshot` takes `never` alone until I186.
+- **Status**: done (2026-11-30); see the progress log. `snapshot` took `never` alone until I186.
 
 ### I186 Sync VI i: the PostgreSQL snapshot
 
@@ -3557,6 +3557,7 @@ fit's do. fit's decisions pending review in each section bind as they stand.
   checksum; a resumed snapshot whose exported snapshot is gone starts its table again and says so.
 - **Touches**: `akit-sync-postgres`.
 - **fit**: `sync/postgres/source_snapshot.go`; I179.
+- **Status**: done (2026-11-30); see the progress log.
 
 ### I187 Sync VI j: PostgreSQL as a sink
 
