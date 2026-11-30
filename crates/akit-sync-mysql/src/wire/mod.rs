@@ -363,6 +363,8 @@ fn net_err(e: NetError) -> Error {
         NetError::Broken(why) => Error::Io(why),
         NetError::Timeout => Error::TimedOut,
         NetError::Stopped => Error::Stopped,
+        // An interrupter's, which this client never makes.
+        NetError::Interrupted => Error::Io("interrupted".to_owned()),
     }
 }
 
