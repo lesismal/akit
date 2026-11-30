@@ -423,8 +423,9 @@ done and where the work differs from the plan.
   refused only for its `mysql` source) follow.
 - Where it differs from fit: no lineage in the labels (akit's checkpoints have none yet, fit's
   I187), so fit's `TestLabelsAfterReset` is not ported and after a reset `label_prefix` must
-  change; the body goes with `Expect: 100-continue` at once, since akio's client does not wait for
-  `100 Continue` (A332), so a frontend that redirects is sent the body too; the sink's `Test` is
+  change; a Stream Load sends its head with `Expect: 100-continue` and waits up to 1 s for
+  `100 Continue` (A332, pinned since `6c62a356`), so a frontend's redirect comes before the body,
+  which goes once, to the backend; the sink's `Test` is
   its `test` (no `Tester` until I195b); the wire values' converter lives in this crate. No new
   dependency. Decision rows 209-214.
 - Left for a benchmark task (rule 30): the `doris` sink's rows a second into Doris and StarRocks

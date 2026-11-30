@@ -148,7 +148,7 @@
 | A329 | 用 OAEP（SHA-1 和 SHA-256，MGF1 用同一散列）以从 SPKI DER 或 PEM 读出的公钥做 RSA 加密 | 已在 akio 的 main（自 `476a6c28` 起），akio 的 ADR-203：`rsa::PublicKey::encrypt_oaep(hash, msg, label)` 和 `max_oaep_len`、`rsa::PublicKey::from_pem`（`PUBLIC KEY` 或 `RSA PUBLIC KEY`）和 `from_spki_der`、`rsa::PrivateKey::decrypt_oaep`；已固定（自 `476a6c28` 起），由 akit-sync-mysql 的 `caching_sha2_password` 和 `sha256_password` 在无 TLS 时的完整认证使用 | 15, 21 | I179 |
 | A330 | LZ4（帧格式和块格式、xxHash32）与 Snappy（原始格式和 xerial 的分帧）编解码：压缩，以及有界的解压 | 已在 akio 的 main 上并已固定（自 `0ef477b1` 起，固定在 `34b664c4`），akio 的 ADR-204：`akio_lz4::{compress_frame, decompress_frame, compress_block, decompress_block, compress_block_bound, xxh32}` 和 `akio_snappy::{compress, decompress, decompressed_len, compress_xerial, decompress_any}`，每个解码器在分配前按上限检查；Kafka 批次两者皆用（I191） | 7, 21 | I191, I204 |
 | A331 | akio-crypto 中的 MD4（RFC 1320），用于 NTLM 的 NT 散列 | 已在 akio 的 main（自 `b59aedfa` 起），akio 的 ADR-202；已固定（自 `476a6c28` 起，与 A329 一起）；由 I206b 使用 | 21 | I206b |
-| A332 | HTTP/1 客户端支持 `Expect: 100-continue`：带请求体和该请求头的请求先发请求头，在超时之内等待 `100 Continue`（或最终应答，此时请求结束、不发请求体），再发请求体，如同 Go 的 `Transport.ExpectContinueTimeout` 和 fib 的客户端 | 已在 akio 的 main（自 `915182c5` 起），akio 的 ADR-209：`ClientOptions::expect_continue_timeout` / `ClientRequest::expect_continue_timeout`；尚未固定；在此之前仍用临时方案（doris 目标随该请求头立即发送请求体） | 1、8、21 | I209 |
+| A332 | HTTP/1 客户端支持 `Expect: 100-continue`：带请求体和该请求头的请求先发请求头，在超时之内等待 `100 Continue`（或最终应答，此时请求结束、不发请求体），再发请求体，如同 Go 的 `Transport.ExpectContinueTimeout` 和 fib 的客户端 | 已在 akio 的 main（自 `915182c5` 起），akio 的 ADR-209：`ClientOptions::expect_continue_timeout` / `ClientRequest::expect_continue_timeout`；已固定（自 `6c62a356` 起，它也向分离的流式处理函数发送 `100`），由 doris 目标使用：Stream Load 至多等待 1 秒 `100 Continue`，请求体只发送一次，发往 BE；临时方案已移除 | 1、8、21 | I209 |
 | A314 | 设置和读取套接字的缓冲区大小（akio-sys）：安全地设置 `SO_SNDBUF` 和 `SO_RCVBUF`，让 akit 中对端停止读取的测试固定自己的套接字，而不依赖主机的 TCP 自动调整 | 已在 akio 主线并已固定（自 `a7ef6314` 起）：`akio_sys::set_buffer_sizes` 和 `akio_sys::buffer_sizes`；对端停滞的测试把自己的套接字固定为 64 KiB（`crates/akit-listener/tests/support/stall.rs`） | 14, 18 | — |
 
 ## A1 运行中引擎上的 TCP 监听器
@@ -2952,6 +2952,11 @@ akio 的 main，akio 的 ADR-202：`akio_crypto::hash::Md4`，形状与 `Md5` �
 **akit 将如何使用。** `akit-sync-mssql` 的 NTLMv2（`wire/ntlm.rs`）用它对密码求散列，并去掉自带的 MD4。
 
 ## A332 HTTP/1 客户端中的 `Expect: 100-continue`
+
+**已完成。** 自 `6c62a356` 起已固定（akio 对 ADR-209 服务端部分的修复：分离或挂起的处理函数，如 akit 反向代理在向上游
+流式发送请求体时那样，仍会收到 `100`，由 `h1_expect_100_continue` 检查）：`akit-sync-doris` 设置 1 秒的
+`expect_continue_timeout`，因此 FE 的 `307` 先于请求体到来，请求体只发送一次，发往 BE（替身 FE 的测试断言它收不到
+请求体）；下文的临时方案已移除。
 
 **状态。** 自 `915182c5` 起已在 akio 的 main（akio 的 ADR-209），尚未固定：`ClientOptions::expect_continue_timeout` 和 `ClientRequest::expect_continue_timeout(d)`；请求体整体给出且带 `Expect: 100-continue` 的请求先发请求头，暂扣请求体直到收到 `100 Continue` 或等待结束；若先收到最终应答（如 `307`），请求以它结束，请求体不发送，连接关闭，因此被重定向的导入只发送一次请求体。流式请求体和 `H2Client` 不等待。akio 的服务端现在对根据请求头直接作答的流式处理函数不发送 `100`。由 akit 为 I209（Doris 和 StarRocks 的 Stream Load）提出（2026-11-30）。固定之前的临时方案：`akit-sync-doris`
 发送 FE 要求的 `Expect: 100-continue`，并立即发送请求体；按这种方式，互通测试对 Doris 2.1.10 和 StarRocks 3.4.8

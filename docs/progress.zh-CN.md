@@ -295,8 +295,8 @@
 - 兼容性闸门：目标和源的字段改为支持（含死信的共 61 个路径）；配置参考中的表（`label_prefix` 加注：没有 lineage）、
   清单、v1 新增和闸门报告随之更新（fit 的 `sync-mysql-to-doris` 示例现在只因其 `mysql` 源被拒绝）。
 - 与 fit 的不同：标签中没有 lineage（akit 的检查点还没有，fit 的 I187），因此没有移植 fit 的
-  `TestLabelsAfterReset`，重置后须更改 `label_prefix`；请求体随 `Expect: 100-continue` 立即发送，因为 akio 的客户端
-  不等待 `100 Continue`（A332），所以重定向的 FE 也会收到请求体；目标的 `Test` 是其 `test`（I195b 之前没有
+  `TestLabelsAfterReset`，重置后须更改 `label_prefix`；Stream Load 带 `Expect: 100-continue` 先发请求头，至多等待 1 秒
+  `100 Continue`（A332，自 `6c62a356` 起已固定），因此 FE 的重定向先于请求体到来，请求体只发送一次，发往 BE；目标的 `Test` 是其 `test`（I195b 之前没有
   `Tester`）；线上值的转换放在本 crate。没有新依赖。决定行 209-214。
 - 留给基准任务（规则 30）：`doris` 目标写入 Doris 和 StarRocks 以及源读出的每秒行数，对照 fit，见开发计划基准表的
   同步一行。
