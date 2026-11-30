@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **2657** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 381 objects akit reads, each has its table below.
+akit reads **2679** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 382 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -4203,6 +4203,37 @@ sync {
 | `table` | string |  | The table read, as db.table or a table of database. Either table or query. |
 | `timeout` | duration | `"60s"` | How long connecting, and each query, may take. 60s when left out or 0. |
 | `tls` | boolean |  | Connect over TLS, required: a server that does not offer it is refused. The server's certificate is checked against the system's roots or ca_file's; the check cannot be turned off. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<postgres>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<postgres>.params -->
+<a id="cfg-sync-pipelines-source-postgres-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `database` | string | required | The database whose changes are read: a slot belongs to one database. |
+| `publication` | string | required | The publication read: the tables whose changes come, and which operations. With create, made FOR TABLE tables when it does not exist; it is never changed. |
+| `slot` | string | required | The logical replication slot read, of plugin pgoutput: lowercase letters, digits and underscores. With create, made when it does not exist; it is never dropped: drop it (pg_drop_replication_slot) when the pipeline is gone, or the server keeps its WAL for good. |
+| `user` | string | required | The user to connect as: one with the REPLICATION attribute (or a superuser), allowed to read the published tables, and, with create, to create the publication. |
+| `address` | string | `"127.0.0.1:5432"` | The server's host and port, the port 5432 when only a host is given. 127.0.0.1:5432 when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the server's is checked against, in place of the system's roots. |
+| `cert_file` | string |  | A PEM file of a client certificate, presented to a server that asks for one; needs key_file. |
+| `channel_binding` | string: `prefer`, `require`, `disable` | `"prefer"` | SCRAM-SHA-256's channel binding to the TLS connection: prefer, when TLS is used and the server offers it; require, fail without it; disable. prefer when left out. |
+| `chunk_rows` | integer, 0 or more | `100000` | **Not supported yet**: refused by name. The rows of a chunk of the snapshot: a table with a primary key, or a replica identity index, is split into ranges of that key of this many rows, each read in a transaction of its own and resumed after its last row; a table without one is read whole. 100000 when left out or 0. |
+| `connect_timeout` | duration | `"10s"` | How long connecting, TLS and authentication may take. 10s when left out or 0. |
+| `create` | boolean |  | Create the publication and the slot when they do not exist, rather than fail. With snapshot initial, the slot made exports the snapshot the tables are read from; with never, changes come from its creation on. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `lag_warning` | integer, 0 or more | `1073741824` | The slot's lag, in bytes of WAL between the server's end and the position confirmed, past which a warning is logged: the WAL the server keeps for the pipeline. 1 GiB when left out or 0. |
+| `password_env` | string |  | The environment variable holding the password, read when the pipeline loads; none when left out. |
+| `server_name` | string |  | The name the server's certificate must have, and the TLS server name sent; address's host when left out. |
+| `snapshot` | string: `initial`, `never` | `"initial"` | Where a pipeline without a checkpoint starts: initial, every row of the tables, read from a snapshot exported at the point the stream then starts from (the slot's own when create makes it, a temporary slot's otherwise), then the changes after it; never, the changes from the slot's position on. A job (mode once) reads the snapshot and stops, or, with never, the changes up to the server's end. initial when left out. **akit:** Only `never` until I186 brings the snapshot: `initial`, and leaving `snapshot` out (fit's default is `initial`), are refused as not supported yet, rather than a pipeline started without the rows the tables hold. |
+| `snapshot_parallel` | integer, 0 to 64 | `4` | **Not supported yet**: refused by name. How many chunks of the snapshot are read at once, each on a connection of its own, before the stream; a job reads job.max_parallel at a time instead. 4 when left out or 0. |
+| `spool_dir` | string |  | The directory streamed transactions are kept in until they commit or abort, a file each, removed then. The system's temporary directory when left out. |
+| `sslmode` | string: `disable`, `require`, `verify-ca`, `verify-full` | `"verify-full"` | TLS to the server: verify-full, the certificate and the host name checked against the system's roots or ca_file's; verify-ca, the certificate alone; require, TLS unchecked; disable, none. There is no prefer: a silent fall back to plain text is not offered. verify-full when left out. |
+| `status_interval` | duration | `"10s"` | How often the source tells the server the position the sinks have, also when it has not moved, which keeps the connection alive (below the server's wal_sender_timeout). 10s when left out or 0. **akit:** The status is also sent at once when the pipeline saves a checkpoint and when the server asks, and goes on while the records wait for room in the pipeline's queue; a status after a quiet stretch asks the server for a reply, so a server silent for `status_interval` plus a minute fails the run, which starts again. |
+| `streaming` | string: `auto`, `off` | `"auto"` | Large transactions streamed by the server while they run (PostgreSQL 14 and later), kept in files under spool_dir until they commit, rather than spilled by the server and sent at their commit: auto, on servers that have it; off. auto when left out. |
+| `tables` | list of string |  | The tables, schema.table or table (in public), the publication is made for with create; with a publication that exists, each must be in it. Required with create. |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].source<http>.params`

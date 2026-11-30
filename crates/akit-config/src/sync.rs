@@ -6,7 +6,7 @@
 //! `sync.transforms`. The ones akit has (the source `generate`, the sinks `memory` and `stdout`,
 //! the built-in transforms of [`Transform`], I171, the `wasm` transform, source and sink, I172,
 //! the `file` source and sink with their `codec`, I173, the `elasticsearch` sink, I175, and
-//! source, I176, and the `mongo` source and sink, I189-I190b) have their params read here,
+//! source, I176, the `mongo` source and sink, I189-I190b, and the `postgres` source, I185) have their params read here,
 //! as strictly as a handler's; fit's other connectors, transforms and codecs are refused as
 //! not supported yet; any other
 //! name is kept with its params for the sync runtime's registry to find (`akit-sync`), which
@@ -37,6 +37,7 @@ mod mongo;
 mod mssql;
 mod mysql;
 mod otlp;
+mod postgres;
 mod redis;
 mod s3;
 mod transform;
@@ -106,6 +107,10 @@ pub use mysql::{
 pub use otlp::{
     DEFAULT_OTLP_ATTRIBUTES, DEFAULT_OTLP_MAX_REQUEST_BYTES, DEFAULT_OTLP_SERVICE_NAME,
     OTLP_LOGS_PATH, OtlpBody, OtlpEncoding, OtlpLogsSink,
+};
+pub use postgres::{
+    DEFAULT_POSTGRES_ADDRESS, DEFAULT_POSTGRES_CONNECT_TIMEOUT, DEFAULT_POSTGRES_LAG_WARNING,
+    DEFAULT_POSTGRES_STATUS_INTERVAL, PostgresConn, PostgresSource, split_table,
 };
 pub use redis::{
     DEFAULT_REDIS_ADDRESS, DEFAULT_REDIS_BLOCK, DEFAULT_REDIS_COUNT, DEFAULT_REDIS_MAX_PIPELINE,
@@ -344,6 +349,8 @@ pub enum Source {
     S3(Box<S3Source>),
     /// `doris` (I209), with its params; the module is `akit-sync-doris`'s.
     Doris(DorisSource),
+    /// `postgres` (I185), with its params; the module is `akit-sync-postgres`'s.
+    Postgres(Box<PostgresSource>),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -372,6 +379,7 @@ impl Source {
             Source::Http(_) => "http",
             Source::S3(_) => "s3",
             Source::Doris(_) => "doris",
+            Source::Postgres(_) => "postgres",
             Source::Module(m) => &m.name,
         }
     }
@@ -539,7 +547,7 @@ const GENERATE_FIELDS: &[&str] = &[
 ];
 const MEMORY_SINK_FIELDS: &[&str] = &["store", "max_records"];
 /// fit's sources (`sync.sources`) akit does not have yet.
-const FIT_SYNC_SOURCES: &[&str] = &["mqtt", "nats", "postgres", "pulsar", "rabbitmq", "tidb"];
+const FIT_SYNC_SOURCES: &[&str] = &["mqtt", "nats", "pulsar", "rabbitmq", "tidb"];
 /// fit's sinks (`sync.sinks`) akit does not have yet.
 const FIT_SYNC_SINKS: &[&str] = &[
     "dead_letters",
@@ -868,6 +876,9 @@ fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
     }
     if name == "doris" {
         return Some(Source::Doris(doris::source(d, p, off, &pp)));
+    }
+    if name == "postgres" {
+        return Some(Source::Postgres(Box::new(postgres::source(d, p, off, &pp))));
     }
     if name != "generate" {
         return Some(Source::Module(Module {

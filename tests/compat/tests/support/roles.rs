@@ -3438,6 +3438,67 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
             f("poll_interval", q("1s"), q("2s")),
         ],
     );
+    // I185: the source postgres (snapshot never: initial is I186's).
+    let pg = |params: &str| {
+        sw(&format!(
+            r#"{{"module": "postgres", "params": {{"user": "u", "database": "d", "publication": "p", "slot": "s", "snapshot": "never"{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].source<postgres>".into(),
+        pg(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<postgres>.params".into(),
+        pg(""),
+        Read::Differs(pg(r#", "lag_warning": 7"#)),
+    ));
+    let pp = |m: &str| sw(&format!(r#"{{"module": "postgres", "params": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<postgres>.params",
+        &pp,
+        &[
+            ("user", q("u")),
+            ("database", q("d")),
+            ("publication", q("p")),
+            ("slot", q("s")),
+            ("snapshot", q("never")),
+        ],
+        vec![
+            f("address", q("a:1"), q("b:2")),
+            f("user", q("a"), q("b")),
+            f("password_env", q("A"), q("B")),
+            f("database", q("a"), q("b")),
+            f("sslmode", q("require"), q("verify-ca")),
+            f("ca_file", q("a.pem"), q("b.pem")),
+            fx(
+                "cert_file",
+                q("a.pem"),
+                q("b.pem"),
+                &[("key_file", r#""k""#)],
+            ),
+            fx(
+                "key_file",
+                q("a.key"),
+                q("b.key"),
+                &[("cert_file", r#""c""#)],
+            ),
+            f("server_name", q("a"), q("b")),
+            f("channel_binding", q("prefer"), q("require")),
+            f("connect_timeout", q("1s"), q("2s")),
+            f("publication", q("a"), q("b")),
+            f("slot", q("a"), q("b")),
+            f("tables", r#"["a"]"#, r#"["b"]"#),
+            fx("create", "false", "true", &[("tables", r#"["t"]"#)]),
+            refused("snapshot", q("initial"), "I186"),
+            f("streaming", q("auto"), q("off")),
+            f("spool_dir", q("a"), q("b")),
+            f("status_interval", q("1s"), q("2s")),
+            f("lag_warning", "1", "2"),
+        ],
+    );
     // I177: the source clickhouse.
     let ch = |params: &str| {
         sw(&format!(

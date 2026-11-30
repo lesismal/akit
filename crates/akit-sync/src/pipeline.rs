@@ -932,11 +932,17 @@ impl RunState {
             Ok(()) => {}
         }
         self.state().saved = true;
-        self.p.note_saved(pos);
+        self.p.note_saved(pos.clone());
         if let Some(prog) = prog {
             self.p.set_job(prog);
         }
-        let _ = self.crash(Point::CheckpointSaved);
+        if self.crash(Point::CheckpointSaved) {
+            return;
+        }
+        // The source is told what is saved (fit's `Confirmer`): a slot lets its WAL go.
+        if let Some(p) = pos.as_deref() {
+            self.p.modules.source.confirm(p);
+        }
     }
 
     /// `Run::save_start`: the source's start saved as the checkpoint, while the run has none and

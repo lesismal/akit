@@ -155,8 +155,35 @@ impl Source for Acked {
     }
 }
 
+/// The confirms the `confirming` source was told, in order.
+static CONFIRMED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// The test's source that keeps what it is told is saved (fit's `Confirmer`): `generate`'s
+/// records.
+struct Confirming(u64);
+
+impl Source for Confirming {
+    fn run(&self, ctx: &Ctx, run: &Run<'_>) -> Result<(), String> {
+        Flaky {
+            records: self.0,
+            fail_at: u64::MAX,
+        }
+        .run(ctx, run)
+    }
+
+    fn confirm(&self, position: &str) {
+        CONFIRMED.lock().unwrap().push(position.to_owned());
+    }
+}
+
 fn registry() -> Registry {
     Registry::standard()
+        .source("confirming", |p| {
+            Ok(
+                Arc::new(Confirming(u64::try_from(param_i64(p, "records")).unwrap()))
+                    as Arc<dyn Source>,
+            )
+        })
         .source("acked", |p| {
             Ok(Arc::new(Acked {
                 records: u64::try_from(param_i64(p, "records")).unwrap(),
@@ -585,6 +612,32 @@ fn once_and_restart() {
     let data = std::fs::read_to_string(dir.path().join("job.json")).unwrap();
     assert!(data.contains("\"version\": 1"), "{data}");
     assert!(data.starts_with("{\n  \"version\": 1,\n  \"pipeline\": \"job\",\n  \"position\": {\n    \"n\": 100\n  },\n  \"saved\": \""), "{data}");
+}
+
+/// A source is told each checkpoint once it is saved, never one not saved (fit's `Confirmer`).
+#[test]
+fn confirm_after_save() {
+    let dir = TempDir::new();
+    let (s, sn) = mem_store("confirm");
+    let pipeline = format!(
+        r#"{{"name": "c", "mode": "once", "checkpoint_interval": "1ms", "source": {{"module": "confirming", "params": {{"records": 50}}}},
+		"sinks": [{{"name": "m", "batch": {{"max_records": 3, "max_wait": "1ms"}}, "sink": {{"module": "memory", "params": {{"store": {sn:?}}}}}}}]}}"#
+    );
+    CONFIRMED.lock().unwrap().clear();
+    let rt = runtime();
+    rt.apply(Some(&sync_config(&dir.s(), &[pipeline]))).unwrap();
+    wait_state(&rt, "c", "finished");
+    rt.close(T);
+    check_exactly_once(&s.records(), 50);
+    let got = CONFIRMED.lock().unwrap().clone();
+    assert_eq!(
+        got.last().map(String::as_str),
+        Some(r#"{"n":50}"#),
+        "{got:?}"
+    );
+    let ns: Vec<u64> = got.iter().map(|p| pos_n(Some(p))).collect();
+    assert!(ns.windows(2).all(|w| w[0] <= w[1]), "{ns:?}");
+    assert_eq!(saved_n(dir.path(), "c"), 50);
 }
 
 fn failing(_: &Ctx, batch: &[Arc<Record>]) -> Result<(), WriteError> {

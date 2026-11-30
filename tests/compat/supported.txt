@@ -3002,3 +3002,27 @@ sync.pipelines[].sinks[].sink<otlp_logs>.params.timestamp_field
 sync.pipelines[].sinks[].sink<otlp_logs>.params.trace_id_field
 sync.pipelines[].sinks[].sink<otlp_logs>.params.urls
 sync.pipelines[].sinks[].sink<otlp_logs>.params.username
+# I185: the source postgres (fit's I178), logical replication with pgoutput; snapshot takes
+# "never" alone, initial and the snapshot's snapshot_parallel and chunk_rows being I186's.
+sync.pipelines[].source<postgres>
+sync.pipelines[].source<postgres>.params
+sync.pipelines[].source<postgres>.params.address
+sync.pipelines[].source<postgres>.params.ca_file
+sync.pipelines[].source<postgres>.params.cert_file
+sync.pipelines[].source<postgres>.params.channel_binding
+sync.pipelines[].source<postgres>.params.connect_timeout
+sync.pipelines[].source<postgres>.params.create
+sync.pipelines[].source<postgres>.params.database
+sync.pipelines[].source<postgres>.params.key_file
+sync.pipelines[].source<postgres>.params.lag_warning
+sync.pipelines[].source<postgres>.params.password_env
+sync.pipelines[].source<postgres>.params.publication
+sync.pipelines[].source<postgres>.params.server_name
+sync.pipelines[].source<postgres>.params.slot
+sync.pipelines[].source<postgres>.params.snapshot
+sync.pipelines[].source<postgres>.params.spool_dir
+sync.pipelines[].source<postgres>.params.sslmode
+sync.pipelines[].source<postgres>.params.status_interval
+sync.pipelines[].source<postgres>.params.streaming
+sync.pipelines[].source<postgres>.params.tables
+sync.pipelines[].source<postgres>.params.user

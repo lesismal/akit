@@ -657,3 +657,52 @@ fn an_untrusted_certificate_is_a_tls_error() {
         "{why}"
     );
 }
+
+/// `wait` returns at its deadline and at a wake without breaking the connection, at once when
+/// something has arrived or the connection closed, and a wake before it is kept for it.
+#[test]
+fn wait_and_wake() {
+    let net = Net::own().unwrap();
+    let (go, gone) = mpsc::channel::<()>();
+    let addr = server(move |mut s| {
+        gone.recv_timeout(Duration::from_secs(30)).unwrap();
+        s.write_all(b"hi\n").unwrap();
+        gone.recv_timeout(Duration::from_secs(30)).unwrap();
+    });
+    let st = dial(&net, addr, Limits::default());
+    let ctx = Ctx::new();
+    // Nothing there: the deadline.
+    let t = Instant::now();
+    assert!(!st.wait(&ctx, Instant::now() + Duration::from_millis(50)));
+    assert!(t.elapsed() >= Duration::from_millis(50));
+    assert!(st.broken().is_none());
+    // A wake from another thread, and one before the wait.
+    let w = st.waker();
+    let w2 = w.clone();
+    let h = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(20));
+        w2.wake();
+    });
+    assert!(!st.wait(&ctx, soon(10)));
+    h.join().unwrap();
+    w.wake();
+    let t = Instant::now();
+    assert!(!st.wait(&ctx, soon(10)));
+    assert!(t.elapsed() < Duration::from_secs(5));
+    assert!(st.broken().is_none());
+    // Data: at once, and the read has it.
+    go.send(()).unwrap();
+    assert!(st.wait(&ctx, soon(10)));
+    assert_eq!(st.read(&ctx, soon(10), line).unwrap(), "hi");
+    // The server closes: at once.
+    go.send(()).unwrap();
+    assert!(st.wait(&ctx, soon(10)));
+    assert!(st.read(&ctx, soon(10), line).is_err());
+    // A context done: at once.
+    let done = Ctx::new();
+    done.cancel();
+    assert!(st.wait(&done, soon(10)));
+    // A waker outliving its stream does nothing.
+    drop(st);
+    w.wake();
+}

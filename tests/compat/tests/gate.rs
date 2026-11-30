@@ -332,7 +332,7 @@ fn finding(e: &akit_config::Error) -> Finding {
             // I173: a connector's codec, `the "raw" codec`.
             .or_else(|| r.strip_suffix("\" codec"))
     });
-    // I181: a value of a source's field akit reads, not supported yet (`the "mysql" source's
+    // I181, I185: a value of a source's field akit reads, not supported yet (`the "mysql" source's
     // snapshot "initial" (I182)...` at `source.params.snapshot`): the value, at the field of
     // `source<mysql>.params`.
     if let Some((m, rest)) = quoted.and_then(|r| r.split_once("\" source's ")) {
@@ -3573,6 +3573,8 @@ fn akit_config_lists_match_the_inventory() {
         "sync/s3.rs",
         // I209: the doris sink and source.
         "sync/doris.rs",
+        // I185: the postgres source.
+        "sync/postgres.rs",
         // I210: the loki and otlp_logs sinks.
         "sync/loki.rs",
         "sync/otlp.rs",
@@ -3591,7 +3593,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 380] = [
+    let objects: [(&str, &str, Option<&str>); 381] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4541,6 +4543,12 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_RAW_CODEC_FIELDS",
             None,
         ),
+        // I185: the postgres source (crate::sync::postgres).
+        (
+            "sync.pipelines[].source<postgres>.params",
+            "SYNC_POSTGRES_SOURCE_FIELDS",
+            Some("SYNC_POSTGRES_SOURCE_FIT_ONLY"),
+        ),
         // I209: the doris sink and source (crate::sync::doris).
         (
             "sync.pipelines[].source<doris>.params",
@@ -5062,6 +5070,7 @@ fn akit_config_lists_match_the_inventory() {
                 "http",
                 "s3",
                 "doris",
+                "postgres",
             ][..],
         ),
         (

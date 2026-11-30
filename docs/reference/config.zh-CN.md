@@ -14,9 +14,8 @@ akit 配置的每个字段：配置的每一部分是做什么的、一个示例
 akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
-
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **2657** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 381 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **2679** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 382 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -4480,6 +4479,39 @@ sync {
 | `table` | 字符串 |  |  |
 | `timeout` | 时长 | `"60s"` |  |
 | `tls` | 布尔值 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<postgres>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<postgres>.params -->
+<a id="cfg-sync-pipelines-source-postgres-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-postgres-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `database` | 字符串 | 必填 |  |
+| `publication` | 字符串 | 必填 |  |
+| `slot` | 字符串 | 必填 |  |
+| `user` | 字符串 | 必填 |  |
+| `address` | 字符串 | `"127.0.0.1:5432"` |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `channel_binding` | 字符串：`prefer`、`require`、`disable` | `"prefer"` |  |
+| `chunk_rows` | 整数，≥ 0 | `100000` | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `connect_timeout` | 时长 | `"10s"` |  |
+| `create` | 布尔值 |  |  |
+| `key_file` | 字符串 |  |  |
+| `lag_warning` | 整数，≥ 0 | `1073741824` |  |
+| `password_env` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `snapshot` | 字符串：`initial`、`never` | `"initial"` | **akit：**在 I186 带来快照之前只接受 `never`：`initial`，以及不写 `snapshot`（fit 的默认值是 `initial`），都会以尚不支持被拒绝，而不是让流水线不读表中已有的行就开始。 |
+| `snapshot_parallel` | 整数，0 到 64 | `4` | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `spool_dir` | 字符串 |  |  |
+| `sslmode` | 字符串：`disable`、`require`、`verify-ca`、`verify-full` | `"verify-full"` |  |
+| `status_interval` | 时长 | `"10s"` | **akit：**流水线保存检查点时以及服务器请求时也会立即发送状态，记录在流水线队列中等待空间时也照常发送；一段静默之后的状态会请求服务器回复，因此服务器沉默超过 `status_interval` 加一分钟时，本次运行失败并重新开始。 |
+| `streaming` | 字符串：`auto`、`off` | `"auto"` |  |
+| `tables` | 字符串的列表 |  |  |
 <!-- END GENERATED -->
 
 ### `sync.pipelines[].source<http>.params`

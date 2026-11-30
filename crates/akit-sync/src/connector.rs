@@ -401,6 +401,14 @@ pub trait Source: Send + Sync {
     /// a job reading its snapshot in chunks. It must not block, and must not emit. The default
     /// does nothing.
     fn acknowledged(&self, _position: &str) {}
+
+    /// Takes a checkpoint once it is saved (fit's `Confirmer`): `position`, the position of a
+    /// record every sink has acknowledged, written to the checkpoint file. A source whose server
+    /// keeps its data until told it may let it go (a PostgreSQL slot, I185) tells it here, never
+    /// before: [`acknowledged`](Source::acknowledged) comes before the save. It is called on the
+    /// pipeline's checkpoint thread, while the source runs, and must not block. Nothing by
+    /// default.
+    fn confirm(&self, _position: &str) {}
 }
 
 /// The most chunks a snapshot may be split into (fit's `MaxChunks`).

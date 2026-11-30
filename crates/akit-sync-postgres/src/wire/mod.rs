@@ -449,6 +449,10 @@ pub struct Conn {
     rbuf: Vec<u8>,
     rpos: usize,
     rlen: usize,
+    /// The last read from the transport filled what it was given: more may be waiting in it
+    /// (TLS's records decrypted and not taken), which [`Conn::wait_replication`] must not wait
+    /// past.
+    more: bool,
     /// The body of the last message read.
     msg: Vec<u8>,
     wbuf: Vec<u8>,
@@ -554,6 +558,7 @@ impl Conn {
             rbuf: vec![0; READ_BUF],
             rpos: 0,
             rlen: 0,
+            more: false,
             msg: Vec::new(),
             wbuf: Vec::new(),
             pid: 0,
@@ -813,6 +818,7 @@ impl Conn {
                     Ok(n) => n,
                     Err(e) => return Err(self.failed(io_err(&e))),
                 };
+                self.more = n >= if big { dst.len() } else { self.rbuf.len() };
                 if big {
                     dst = dst.get_mut(n..).unwrap_or_default();
                 } else {

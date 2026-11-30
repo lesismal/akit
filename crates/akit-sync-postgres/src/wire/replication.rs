@@ -343,8 +343,38 @@ impl Conn {
         }))
     }
 
-    /// Sends a standby status update. It runs on the connection's thread, between receives:
-    /// the server's keepalives, which ask for one when it is due, pace it.
+    /// Waits for the stream's next message without reading it: until `until`, a wake of
+    /// [`waker`](Conn::waker)'s, or the connection's context. True when a
+    /// [`receive_replication`](Conn::receive_replication) would not wait for the server to begin
+    /// one (part of it is here, or the connection closed or stopping, which the receive
+    /// reports); false at `until` or a wake, the connection as it was. It is how the connection's
+    /// thread sends standby status on a timer of its own while the server is quiet.
+    ///
+    /// # Errors
+    ///
+    /// Not in a stream, or the connection broken.
+    pub fn wait_replication(&mut self, until: std::time::Instant) -> Result<bool, Error> {
+        if !self.streaming {
+            return Err(Error::Other("not in a replication stream".into()));
+        }
+        if let Some(e) = self.err() {
+            return Err(e);
+        }
+        if self.rpos < self.rlen || self.more {
+            return Ok(true);
+        }
+        Ok(self.tr.io().stream().wait(&self.ctx, until))
+    }
+
+    /// What wakes [`wait_replication`](Conn::wait_replication) from another thread: one that
+    /// has a standby status to send now (a checkpoint saved).
+    #[must_use]
+    pub fn waker(&self) -> akit_sync_net::Waker {
+        self.tr.io().stream().waker()
+    }
+
+    /// Sends a standby status update. It runs on the connection's thread, between receives
+    /// ([`wait_replication`](Conn::wait_replication) waits for the next one within a time).
     ///
     /// # Errors
     ///

@@ -1,0 +1,426 @@
+//! The `postgres` source's params (I185, fit's I178: `sync/postgres`'s `Source`), read with
+//! fit's fields, defaults, bounds and checks. The connector itself is `akit-sync-postgres`'s.
+//!
+//! What is left out is kept empty or zero; the methods give fit's defaults for it. What can only
+//! be checked where the pipeline runs is checked when the module loads (`akit validate` loads
+//! it): the password's variable set, the TLS files read, `spool_dir` a directory.
+//!
+//! The connection's params ([`PostgresConn`]) are the source's and, with I187, the sink's.
+//! `snapshot` `initial`, fit's default, is the snapshot I186 brings: until then it is refused as
+//! not supported yet, as are the snapshot's `snapshot_parallel` and `chunk_rows`, and a source
+//! reads with `snapshot` `never`.
+
+use std::time::Duration;
+
+use crate::decode::{Decoder, Obj};
+use crate::error::join_index;
+use crate::json::Node;
+use crate::roles::{boolean, bytes, duration, text_at};
+
+use super::wasm::{empty as empty_params, params_of as params_or_empty};
+
+/// fit's source `DefaultStatusInterval`.
+pub const DEFAULT_POSTGRES_STATUS_INTERVAL: Duration = Duration::from_secs(10);
+/// fit's source `DefaultLagWarning`: 1 GiB.
+pub const DEFAULT_POSTGRES_LAG_WARNING: u64 = 1 << 30;
+/// fit's source `connect_timeout` default.
+pub const DEFAULT_POSTGRES_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+/// The address when none is given (fit's).
+pub const DEFAULT_POSTGRES_ADDRESS: &str = "127.0.0.1:5432";
+
+pub(crate) const SYNC_POSTGRES_SOURCE_FIELDS: &[&str] = &[
+    "address",
+    "user",
+    "password_env",
+    "database",
+    "sslmode",
+    "ca_file",
+    "cert_file",
+    "key_file",
+    "server_name",
+    "channel_binding",
+    "connect_timeout",
+    "publication",
+    "slot",
+    "tables",
+    "create",
+    "snapshot",
+    "streaming",
+    "spool_dir",
+    "status_interval",
+    "lag_warning",
+];
+/// The snapshot's params (I186), refused as not supported yet.
+pub(crate) const SYNC_POSTGRES_SOURCE_FIT_ONLY: &[&str] = &["snapshot_parallel", "chunk_rows"];
+
+// Values, not fields: arrays, which the compatibility gate's scan of field lists leaves.
+const SSL_MODES: [&str; 4] = ["disable", "require", "verify-ca", "verify-full"];
+const CHANNEL_BINDINGS: [&str; 3] = ["prefer", "require", "disable"];
+const STREAMINGS: [&str; 2] = ["auto", "off"];
+
+fn or<T: PartialEq + Default>(v: T, def: T) -> T {
+    if v == T::default() { def } else { v }
+}
+
+/// How a connection to PostgreSQL is made: the params the source and the sink `postgres` share
+/// (fit's).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct PostgresConn {
+    /// `address`: `host:port`, or a host (port 5432); [`DEFAULT_POSTGRES_ADDRESS`] when empty.
+    pub address: String,
+    /// `user` (required).
+    pub user: String,
+    /// `password_env`: the variable holding the password, read when the module loads; none
+    /// when empty.
+    pub password_env: String,
+    /// `database`: required for the source.
+    pub database: String,
+    /// `sslmode`: `disable`, `require`, `verify-ca` or `verify-full` (when empty).
+    pub sslmode: String,
+    /// `ca_file`: the roots the server's certificate is checked against, the system's when
+    /// empty.
+    pub ca_file: String,
+    /// `cert_file`: a client certificate, with `key_file`.
+    pub cert_file: String,
+    /// `key_file`: `cert_file`'s key.
+    pub key_file: String,
+    /// `server_name`: the name the certificate must have, `address`'s host when empty.
+    pub server_name: String,
+    /// `channel_binding`: `prefer` (when empty), `require` or `disable`.
+    pub channel_binding: String,
+}
+
+impl PostgresConn {
+    /// `address`, or its default.
+    #[must_use]
+    pub fn address(&self) -> &str {
+        if self.address.is_empty() {
+            DEFAULT_POSTGRES_ADDRESS
+        } else {
+            &self.address
+        }
+    }
+
+    /// `sslmode`, or its default.
+    #[must_use]
+    pub fn sslmode(&self) -> &str {
+        if self.sslmode.is_empty() {
+            "verify-full"
+        } else {
+            &self.sslmode
+        }
+    }
+
+    /// `channel_binding`, or its default.
+    #[must_use]
+    pub fn channel_binding(&self) -> &str {
+        if self.channel_binding.is_empty() {
+            "prefer"
+        } else {
+            &self.channel_binding
+        }
+    }
+}
+
+/// The source `postgres`'s params (fit's `syncpostgres.Source`).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct PostgresSource {
+    /// The connection.
+    pub conn: PostgresConn,
+    /// `connect_timeout`: zero for [`DEFAULT_POSTGRES_CONNECT_TIMEOUT`].
+    pub connect_timeout: Duration,
+    /// `publication` (required): 1 to 63 bytes.
+    pub publication: String,
+    /// `slot` (required): 1 to 63 lowercase letters, digits and underscores.
+    pub slot: String,
+    /// `tables`, as written: `schema.table`, or `table` in `public`; required with `create`.
+    pub tables: Vec<String>,
+    /// `create`: the publication and the slot made when missing.
+    pub create: bool,
+    /// `snapshot`: `never` (`initial`, fit's default, waits for I186).
+    pub snapshot: String,
+    /// `streaming`: `auto` (when empty) or `off`.
+    pub streaming: String,
+    /// `spool_dir`: the system's temporary directory when empty.
+    pub spool_dir: String,
+    /// `status_interval`: zero for [`DEFAULT_POSTGRES_STATUS_INTERVAL`].
+    pub status_interval: Duration,
+    /// `lag_warning`, in bytes: 0 for [`DEFAULT_POSTGRES_LAG_WARNING`].
+    pub lag_warning: u64,
+}
+
+impl PostgresSource {
+    /// `connect_timeout`, or its default.
+    #[must_use]
+    pub fn connect_timeout(&self) -> Duration {
+        or(self.connect_timeout, DEFAULT_POSTGRES_CONNECT_TIMEOUT)
+    }
+
+    /// `status_interval`, or its default.
+    #[must_use]
+    pub fn status_interval(&self) -> Duration {
+        or(self.status_interval, DEFAULT_POSTGRES_STATUS_INTERVAL)
+    }
+
+    /// `lag_warning`, or its default.
+    #[must_use]
+    pub fn lag_warning(&self) -> u64 {
+        or(self.lag_warning, DEFAULT_POSTGRES_LAG_WARNING)
+    }
+
+    /// Whether `streaming` is `off`.
+    #[must_use]
+    pub fn streaming_off(&self) -> bool {
+        self.streaming == "off"
+    }
+
+    /// `tables`, each split into its schema and its name.
+    #[must_use]
+    pub fn table_names(&self) -> Vec<(String, String)> {
+        self.tables
+            .iter()
+            .map(|t| {
+                let (s, n) = split_table(t);
+                (s.to_owned(), n.to_owned())
+            })
+            .collect()
+    }
+}
+
+/// Splits `schema.table` at its first dot; a table alone is in `public` (fit's `splitTable`).
+#[must_use]
+pub fn split_table(t: &str) -> (&str, &str) {
+    t.split_once('.').unwrap_or(("public", t))
+}
+
+/// Whether `s` is a slot's name: 1 to 63 lowercase letters, digits and underscores.
+fn slot_name(s: &str) -> bool {
+    (1..=63).contains(&s.len())
+        && s.bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
+}
+
+/// Whether `a` is a host and port as Go's `net.SplitHostPort` reads one, its port a number: what
+/// fit's check lets through when `a` has a colon.
+fn host_port(a: &str) -> bool {
+    let (host, port) = match a.strip_prefix('[') {
+        Some(r) => match r.split_once("]:") {
+            Some((h, p)) => (h, p),
+            None => return false,
+        },
+        None => match a.rsplit_once(':') {
+            Some((h, p)) if !h.contains(':') => (h, p),
+            _ => return false,
+        },
+    };
+    !host.is_empty() && port.parse::<u16>().is_ok()
+}
+
+/// An enum member: one of `values`, or `None` when left out or not one of them (an error then).
+fn one_of(d: &mut Decoder<'_>, o: &mut Obj<'_>, key: &str, values: &[&str]) -> Option<String> {
+    let (s, off) = text_at(d, o, key)?;
+    if values.contains(&s.as_str()) {
+        return Some(s);
+    }
+    let list = values
+        .iter()
+        .map(|v| format!("{v:?}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    d.error(off, &o.at(key), format!("{s:?} is not one of {list}"));
+    None
+}
+
+/// The connection's params, `database` required when `need_database`.
+pub(super) fn conn(d: &mut Decoder<'_>, o: &mut Obj<'_>, need_database: bool) -> PostgresConn {
+    let mut c = PostgresConn::default();
+    if let Some((a, off)) = text_at(d, o, "address") {
+        if a.contains(':') && !host_port(&a) {
+            d.error(
+                off,
+                &o.at("address"),
+                format!("{a:?} is not a host and port"),
+            );
+        }
+        c.address = a;
+    }
+    if let Some(v) = o.require(d, "user") {
+        c.user = d.string(v, &o.at("user")).unwrap_or_default();
+    }
+    if let Some((e, off)) = text_at(d, o, "password_env") {
+        if !e.is_empty() && !crate::assistant::env_name(&e) {
+            d.error(
+                off,
+                &o.at("password_env"),
+                format!("{e:?} is not an environment variable's name"),
+            );
+        }
+        c.password_env = e;
+    }
+    if need_database {
+        if let Some(v) = o.require(d, "database") {
+            c.database = d.string(v, &o.at("database")).unwrap_or_default();
+        }
+    } else if let Some((s, _)) = text_at(d, o, "database") {
+        c.database = s;
+    }
+    c.sslmode = one_of(d, o, "sslmode", &SSL_MODES).unwrap_or_default();
+    let mut files: Vec<(&str, usize)> = Vec::new();
+    for (key, field) in [
+        ("ca_file", &mut c.ca_file),
+        ("cert_file", &mut c.cert_file),
+        ("key_file", &mut c.key_file),
+        ("server_name", &mut c.server_name),
+    ] {
+        if let Some((s, off)) = text_at(d, o, key) {
+            if !s.is_empty() {
+                files.push((key, off));
+            }
+            *field = s;
+        }
+    }
+    let cb = text_at(d, o, "channel_binding");
+    if let Some((s, off)) = &cb {
+        if CHANNEL_BINDINGS.contains(&s.as_str()) {
+            c.channel_binding.clone_from(s);
+        } else {
+            d.error(
+                *off,
+                &o.at("channel_binding"),
+                format!(
+                    "{s:?} is not one of {}",
+                    CHANNEL_BINDINGS
+                        .iter()
+                        .map(|v| format!("{v:?}"))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            );
+        }
+    }
+    if c.sslmode == "disable" {
+        for (key, off) in files {
+            d.error(
+                off,
+                &o.at(key),
+                format!("{key} needs TLS, which sslmode disable turns off"),
+            );
+        }
+        if let Some((s, off)) = &cb {
+            if s == "require" {
+                d.error(
+                    *off,
+                    &o.at("channel_binding"),
+                    "channel binding needs TLS, which sslmode disable turns off",
+                );
+            }
+        }
+    } else if c.cert_file.is_empty() != c.key_file.is_empty() {
+        let off = files
+            .iter()
+            .find(|(k, _)| *k == "cert_file" || *k == "key_file")
+            .map_or(o.off, |(_, off)| *off);
+        d.error(
+            off,
+            &o.at("cert_file"),
+            "cert_file and key_file go together",
+        );
+    }
+    c
+}
+
+/// The source `postgres`'s params.
+pub(super) fn source(
+    d: &mut Decoder<'_>,
+    params: Option<&Node>,
+    off: usize,
+    pp: &str,
+) -> PostgresSource {
+    let none = empty_params(off);
+    let Some(mut o) = d.object(params_or_empty(params, &none), pp) else {
+        return PostgresSource::default();
+    };
+    let mut s = PostgresSource {
+        conn: conn(d, &mut o, true),
+        ..PostgresSource::default()
+    };
+    s.connect_timeout = duration(d, &mut o, "connect_timeout");
+    if let Some(v) = o.require(d, "publication") {
+        let at = o.at("publication");
+        if let Some(p) = d.string(v, &at) {
+            if p.is_empty() || p.len() > 63 || p.contains('\0') {
+                d.error(
+                    v.off,
+                    &at,
+                    format!("{p:?} is not a publication's name: 1 to 63 bytes"),
+                );
+            }
+            s.publication = p;
+        }
+    }
+    if let Some(v) = o.require(d, "slot") {
+        let at = o.at("slot");
+        if let Some(p) = d.string(v, &at) {
+            if !slot_name(&p) {
+                d.error(
+                    v.off,
+                    &at,
+                    format!(
+                        "{p:?} is not a slot's name: 1 to 63 lowercase letters, digits and underscores"
+                    ),
+                );
+            }
+            s.slot = p;
+        }
+    }
+    let tables_off = o.off;
+    if let Some(v) = o.take("tables") {
+        let at = o.at("tables");
+        let mut seen: Vec<String> = Vec::new();
+        for (i, (toff, t)) in d.strings(v, &at).into_iter().enumerate() {
+            let (schema, name) = split_table(&t);
+            let full = format!("{schema}.{name}");
+            if schema.is_empty() || name.is_empty() || t.contains('\0') || seen.contains(&full) {
+                d.error(
+                    toff,
+                    &join_index(&at, i),
+                    format!("{t:?} is not schema.table or table, or is named twice"),
+                );
+            }
+            seen.push(full);
+            s.tables.push(t);
+        }
+    }
+    s.create = boolean(d, &mut o, "create");
+    if s.create && s.tables.is_empty() {
+        d.error(
+            tables_off,
+            &o.at("tables"),
+            "create needs the tables the publication is made for",
+        );
+    }
+    // `initial`, fit's default, is the snapshot I186 brings.
+    let initial = "the \"postgres\" source's snapshot \"initial\", the snapshot I186 brings (snapshot \"never\" reads the changes alone)";
+    match text_at(d, &mut o, "snapshot") {
+        Some((v, _)) if v == "never" => s.snapshot = v,
+        Some((v, off)) if v == "initial" => d.not_yet(off, &o.at("snapshot"), initial),
+        Some((v, off)) => d.error(
+            off,
+            &o.at("snapshot"),
+            format!("{v:?} is not one of \"initial\", \"never\""),
+        ),
+        None => d.not_yet(o.off, &o.at("snapshot"), initial),
+    }
+    s.streaming = one_of(d, &mut o, "streaming", &STREAMINGS).unwrap_or_default();
+    if let Some((dir, _)) = text_at(d, &mut o, "spool_dir") {
+        s.spool_dir = dir;
+    }
+    s.status_interval = duration(d, &mut o, "status_interval");
+    s.lag_warning = bytes(d, &mut o, "lag_warning");
+    o.finish(
+        d,
+        SYNC_POSTGRES_SOURCE_FIELDS,
+        SYNC_POSTGRES_SOURCE_FIT_ONLY,
+    );
+    s
+}

@@ -1,17 +1,23 @@
 #!/bin/sh
-# PostgreSQL 13 to 17 in Docker for akit-sync-postgres's interop tests (I184, fit's
+# PostgreSQL 13 to 17 in Docker for akit-sync-postgres's interop tests (I184 and I185, fit's
 # test/sync/postgres.sh): each server with TLS (a CA and a server certificate for localhost and
 # 127.0.0.1, made with openssl in a postgres image), SCRAM-SHA-256 for a user akit, and
 # wal_level=logical. Run alone, it starts the servers, runs
 #
 #   cargo test -p akit-sync-postgres --test interop -- --test-threads=4
+#   cargo test -p akit-sync-postgres --test interop_source -- --test-threads=1
 #
-# with the environment the tests read, and removes the servers (KEEP=1 keeps them):
+# (the source's tests one at a time, as one restarts the servers), with the environment the
+# tests read, and removes the servers (KEEP=1 keeps them):
 #
 #   AKIT_SYNC_POSTGRES           13=127.0.0.1:29333,14=127.0.0.1:29334,...
 #   AKIT_SYNC_POSTGRES_PASSWORD  the user akit's password
 #   AKIT_SYNC_POSTGRES_CA        the CA's PEM, which every server's certificate chains to
+#   AKIT_SYNC_POSTGRES_PREFIX    the containers' prefix, for the source's test that restarts a
+#                                server (docker restart <prefix><version>)
 #   AKIT_SYNC_INTEROP=required   a missing server is a failure, not a skip
+#
+# TESTS ("interop interop_source") picks the test targets.
 #
 # PG_SERVERS ("13 14 15 16 17") picks the versions; PG_PORT (29320; a version's port is PG_PORT
 # plus the version) and PG_PREFIX (akit-sync-pg-) choose the rest. Load tests and benchmarks are
@@ -89,7 +95,7 @@ if [ "${KEEP:-}" = 1 ]; then
 	CA=$ROOT/target/akit-sync-pg-ca.pem
 	mkdir -p "$ROOT/target"
 	cp "$TLS_DIR/ca.crt" "$CA"
-	echo "kept: export AKIT_SYNC_POSTGRES='$addrs' AKIT_SYNC_POSTGRES_PASSWORD='$PG_PASSWORD' AKIT_SYNC_POSTGRES_CA='$CA'" >&2
+	echo "kept: export AKIT_SYNC_POSTGRES='$addrs' AKIT_SYNC_POSTGRES_PASSWORD='$PG_PASSWORD' AKIT_SYNC_POSTGRES_CA='$CA' AKIT_SYNC_POSTGRES_PREFIX='$PG_PREFIX'" >&2
 	echo "remove with: docker rm -f $(names)" >&2
 fi
 
@@ -97,6 +103,12 @@ cd "$ROOT"
 # A hung test binary is reported and killed (rule 31).
 triple=$(rustc -vV | sed -n 's/^host: //p' | tr 'a-z-' 'A-Z_')
 export "CARGO_TARGET_${triple}_RUNNER=$ROOT/tools/test-timeout.sh"
-AKIT_SYNC_POSTGRES=$addrs AKIT_SYNC_POSTGRES_PASSWORD=$PG_PASSWORD AKIT_SYNC_POSTGRES_CA=$CA \
-	AKIT_SYNC_INTEROP=${AKIT_SYNC_INTEROP:-required} \
-	cargo test -p akit-sync-postgres --test interop -- --test-threads=4
+export AKIT_SYNC_POSTGRES=$addrs AKIT_SYNC_POSTGRES_PASSWORD=$PG_PASSWORD AKIT_SYNC_POSTGRES_CA=$CA \
+	AKIT_SYNC_POSTGRES_PREFIX=$PG_PREFIX AKIT_SYNC_INTEROP=${AKIT_SYNC_INTEROP:-required}
+for t in ${TESTS:-interop interop_source}; do
+	threads=4
+	if [ "$t" = interop_source ]; then
+		threads=1
+	fi
+	cargo test -p akit-sync-postgres --test "$t" -- --test-threads=$threads
+done

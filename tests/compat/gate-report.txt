@@ -62,13 +62,13 @@ examples/sync-mysql-to-doris: not supported yet: sync.pipelines[].source<mysql>.
 examples/sync-mysql-to-postgres: not supported yet: sync.pipelines[].sinks[].sink<postgres>
 examples/sync-mysql-to-postgres: not supported yet: sync.pipelines[].source<mysql>.params.snapshot: "initial" (I182); "never" reads the binlog alone
 examples/sync-postgres-to-kafka: not supported yet: sync.pipelines[].sinks[].sink<file>.params.codec<debezium>
-examples/sync-postgres-to-kafka: not supported yet: sync.pipelines[].source<postgres>
+examples/sync-postgres-to-kafka: not supported yet: sync.pipelines[].source<postgres>.params.snapshot: "initial", the snapshot I186 brings (snapshot "never" reads the changes alone)
 examples/sync-postgres-to-nats: not supported yet: sync.pipelines[].sinks[].sink<nats>
 examples/sync-postgres-to-nats: not supported yet: sync.pipelines[].source<nats>
-examples/sync-postgres-to-nats: not supported yet: sync.pipelines[].source<postgres>
+examples/sync-postgres-to-nats: not supported yet: sync.pipelines[].source<postgres>.params.snapshot: "initial", the snapshot I186 brings (snapshot "never" reads the changes alone)
 examples/sync-postgres-to-vectors: not supported yet: sync.pipelines[].sinks[].sink<milvus>
 examples/sync-postgres-to-vectors: not supported yet: sync.pipelines[].sinks[].sink<qdrant>
-examples/sync-postgres-to-vectors: not supported yet: sync.pipelines[].source<postgres>
+examples/sync-postgres-to-vectors: not supported yet: sync.pipelines[].source<postgres>.params.snapshot: "initial", the snapshot I186 brings (snapshot "never" reads the changes alone)
 examples/sync-postgres-to-vectors: not supported yet: sync.pipelines[].transforms[]<embed>
 examples/sync-pulsar-to-elasticsearch: not supported yet: sync.pipelines[].sinks[].sink<pulsar>
 examples/sync-pulsar-to-elasticsearch: not supported yet: sync.pipelines[].source<mysql>.params.snapshot: "initial" (I182); "never" reads the binlog alone

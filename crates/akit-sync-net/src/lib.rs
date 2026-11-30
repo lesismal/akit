@@ -270,6 +270,8 @@ struct Inbox {
     interrupted: bool,
     /// Bumped each time what was queued has been written, which a [`Stream::flush`] waits for.
     drained: u64,
+    /// A [`Waker`] woke the stream: a [`Stream::wait`] returns, and takes it.
+    woken: bool,
 }
 
 struct Wire {
@@ -675,6 +677,43 @@ impl Stream {
         }
     }
 
+    /// Waits, reading nothing, until something has arrived, the connection has closed, `ctx` is
+    /// done, `until` passes or a [`Waker`] of the stream wakes it: true when a read would not
+    /// wait (bytes are there, or the read would report the close or the stop), false at `until`
+    /// or a wake, which it takes. Neither breaks the connection: it is how a connector waits for
+    /// its server and for something of its own at once (a PostgreSQL source's standby status,
+    /// due on a timer or when the pipeline saves its checkpoint, I185).
+    #[must_use]
+    pub fn wait(&self, ctx: &Ctx, until: Instant) -> bool {
+        self.hook(ctx);
+        let mut ib = self.wire.inbox();
+        loop {
+            if !ib.data.is_empty() || ib.closed.is_some() || ctx.is_done() {
+                return true;
+            }
+            if ib.woken {
+                ib.woken = false;
+                return false;
+            }
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return false;
+            }
+            ib = self
+                .wire
+                .cv
+                .wait_timeout(ib, left)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
+        }
+    }
+
+    /// What wakes this stream's [`wait`](Stream::wait) from another thread.
+    #[must_use]
+    pub fn waker(&self) -> Waker {
+        Waker(Arc::downgrade(&self.wire))
+    }
+
     /// Whether a reply has arrived in part or whole, without waiting.
     #[must_use]
     pub fn pending(&self) -> usize {
@@ -705,6 +744,27 @@ impl Stream {
             stream: self,
             ctx: ctx.clone(),
             timeout,
+        }
+    }
+}
+
+/// Wakes a [`Stream::wait`] from another thread; nothing once the stream is gone. A wake before
+/// the wait is kept for it.
+#[derive(Clone)]
+pub struct Waker(Weak<Wire>);
+
+impl fmt::Debug for Waker {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Waker").finish_non_exhaustive()
+    }
+}
+
+impl Waker {
+    /// Wakes the stream's wait.
+    pub fn wake(&self) {
+        if let Some(w) = self.0.upgrade() {
+            w.inbox().woken = true;
+            w.cv.notify_all();
         }
     }
 }

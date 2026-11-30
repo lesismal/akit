@@ -330,3 +330,46 @@ fn replication_malformed() {
     conn.kill();
     assert!(conn.end_replication().is_err(), "no error");
 }
+
+/// `wait_replication`: false at its deadline and at a wake, the stream as it was; true once a
+/// message is there, which the receive reads; an error out of a stream and on a broken one.
+#[test]
+fn replication_wait() {
+    use std::time::Instant;
+    let (mut c, _srv) = repl_session("16.4", |f| {
+        f.read();
+        f.send(b'W', &[&[0], &u16b(0)]);
+        // The data once the client has sent a status.
+        f.read();
+        f.send(b'd', &[b"w", &u64b(1), &u64b(2), &u64b(3), b"I"]);
+        f.send(b'd', &[b"k", &u64b(4), &u64b(5), &[0]]);
+        f.until(b'X');
+    });
+    let soon = |ms: u64| Instant::now() + Duration::from_millis(ms);
+    assert!(c.wait_replication(soon(10)).is_err(), "out of a stream");
+    c.start_replication("s", Lsn(0), &[]).unwrap();
+    let t = Instant::now();
+    assert!(!c.wait_replication(soon(50)).unwrap());
+    assert!(t.elapsed() >= Duration::from_millis(50));
+    let w = c.waker();
+    w.wake();
+    assert!(!c.wait_replication(soon(10_000)).unwrap(), "a wake");
+    assert_eq!(c.err(), None);
+    c.send_standby_status(StandbyStatus::default()).unwrap();
+    assert!(c.wait_replication(soon(10_000)).unwrap());
+    match c.receive_replication().unwrap() {
+        ReplicationMessage::XLogData(x) => assert_eq!(x.data, b"I"),
+        m => panic!("{m:?}"),
+    }
+    // The keepalive came with it: there at once.
+    let t = Instant::now();
+    assert!(c.wait_replication(soon(10_000)).unwrap());
+    assert!(t.elapsed() < Duration::from_secs(5));
+    assert!(matches!(
+        c.receive_replication().unwrap(),
+        ReplicationMessage::Keepalive(_)
+    ));
+    c.kill();
+    let _ = c.receive_replication();
+    assert!(c.wait_replication(soon(10)).is_err(), "a broken stream");
+}

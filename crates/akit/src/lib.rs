@@ -123,7 +123,9 @@ pub fn sync_registry() -> akit_sync::Registry {
     // I210: the sink `loki`.
     let r = akit_sync_loki::register(r);
     // I210: the sink `otlp_logs`.
-    akit_sync_otlp::register(r)
+    let r = akit_sync_otlp::register(r);
+    // I185: the source `postgres`.
+    akit_sync_postgres::register(r)
 }
 
 /// The role `sync` (I170) with [`sync_registry`]'s modules.

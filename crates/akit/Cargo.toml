@@ -73,6 +73,8 @@ akit-sync-doris = { workspace = true }
 # The sync role's Grafana Loki and OpenTelemetry logs (I210): the sinks `loki` and `otlp_logs`.
 akit-sync-loki = { workspace = true }
 akit-sync-otlp = { workspace = true }
+# The sync role's PostgreSQL (I185): the source `postgres`.
+akit-sync-postgres = { workspace = true }
 akit-tls = { workspace = true }
 
 [dev-dependencies]
