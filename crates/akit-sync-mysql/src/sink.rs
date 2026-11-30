@@ -11,8 +11,9 @@
 //!
 //! Each source transaction is written as one of the server's (`transactions: source`), or
 //! several together (`transactions: batch`); either way a source transaction is never committed
-//! in part, unless it holds more than `max_transaction_bytes` (16 MiB against TiDB when left
-//! out), when it is committed in parts with a warning. A batch that ends inside a source
+//! in part, unless it holds more than `max_transaction_bytes` (when left out, 16 MiB against
+//! TiDB and 256 MiB against MySQL and MariaDB, where fit has no bound: what is held open is kept
+//! in memory, which akit bounds), when it is committed in parts with a warning. A batch that ends inside a source
 //! transaction leaves the server's open and acknowledges its records: a new connection, should
 //! the old one break, writes them again before the next batch. A statement the server refuses
 //! for good (a value, a constraint, a table missing) is written again a row at a time to find
@@ -134,6 +135,8 @@ struct Shared {
     batch: bool,
     stop: bool,
     conf: Conf,
+    /// `max_transaction_bytes` against MySQL and MariaDB when left out (smaller in the tests).
+    mysql_tx: u64,
     /// `checkpoint_table`, quoted, with `checkpoint: sink`.
     ck_table: Option<String>,
 }
@@ -220,6 +223,7 @@ impl MysqlSink {
                 batch: p.batch_transactions(),
                 stop: p.ddl_stops(),
                 conf: p.clone(),
+                mysql_tx: p.max_transaction_bytes(false),
                 ck_table,
             },
             idle: Mutex::new(Vec::new()),
@@ -289,6 +293,15 @@ impl MysqlSink {
             [lin, pos, ..] => Some((pos.clone(), lin.clone())),
             _ => None,
         }))
+    }
+
+    /// The sink, `max_transaction_bytes` against MySQL and MariaDB `n` when left out.
+    #[cfg(test)]
+    pub(crate) fn with_mysql_default_tx(mut self, n: u64) -> MysqlSink {
+        if self.s.conf.max_transaction_bytes == 0 {
+            self.s.mysql_tx = n;
+        }
+        self
     }
 
     #[cfg(test)]
@@ -540,7 +553,7 @@ pub(crate) struct Writer {
     conn: Option<Box<dyn SinkConn>>,
     /// What the connection's calls end with: it is dialled again once this is done.
     ctx: Option<Ctx>,
-    /// `max_transaction_bytes` against this server; 0 for none.
+    /// `max_transaction_bytes` against this server.
     max_tx: u64,
     /// The server's transaction as the writer writes it, and the rows it holds, in order.
     tx: TxState,
@@ -801,7 +814,11 @@ impl Writer {
         }
         self.conn = Some(c);
         self.ctx = Some(ctx.clone());
-        self.max_tx = s.conf.max_transaction_bytes(tidb);
+        self.max_tx = if tidb {
+            s.conf.max_transaction_bytes(true)
+        } else {
+            s.mysql_tx
+        };
         self.tx = self.acked.clone();
         self.tx.open = false;
         self.tx_rows.clear();

@@ -1228,7 +1228,7 @@ fn mysql_sink() {
         ),
         (
             DEFAULT_MYSQL_CHECKPOINT_TABLE,
-            0,
+            DEFAULT_MYSQL_TRANSACTION_BYTES,
             DEFAULT_TIDB_TRANSACTION_BYTES
         )
     );

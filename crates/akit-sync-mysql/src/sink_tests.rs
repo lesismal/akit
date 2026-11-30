@@ -15,7 +15,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
-use akit_config::sync::{DEFAULT_TIDB_TRANSACTION_BYTES, MysqlConn, MysqlSink as Conf};
+use akit_config::sync::{
+    DEFAULT_MYSQL_TRANSACTION_BYTES, DEFAULT_TIDB_TRANSACTION_BYTES, MysqlConn, MysqlSink as Conf,
+};
 use akit_sync::{Ctx, Date, Field, Op, Record, Sink, Time, Tx, Value as RValue, WriteError};
 use akit_sync_net::Net;
 
@@ -518,12 +520,65 @@ fn tidb() {
     ));
     write(&s, &recs[..2]).unwrap();
     assert_eq!(f.rows("t").len(), 5);
-    // Against MySQL, no bound when left out.
+    // Against MySQL, its own bound when left out.
     let m = Fake::new(&[("t", &["id"])]);
     let s = sink(&m, |_| {});
     write(&s, &[rec("t", Op::Insert, 1, "a")]).unwrap();
-    assert_eq!(s.writers()[0].max_tx(), 0);
+    assert_eq!(s.writers()[0].max_tx(), DEFAULT_MYSQL_TRANSACTION_BYTES);
     assert!(!m.statements().contains("auto_random"));
+}
+
+/// Against MySQL and MariaDB, a source transaction held open is bounded by default too (akit's,
+/// rule 11; fit's is unbounded): past the default it is committed in parts, with a warning, and
+/// a transaction within it is committed whole. The default is made small here.
+#[test]
+fn mysql_default_bound() {
+    let f = Fake::new(&[("t", &["id"])]);
+    let warned = Arc::new(AtomicUsize::new(0));
+    let w = Arc::clone(&warned);
+    let s = sink(&f, |_| {})
+        .with_mysql_default_tx(30)
+        .with_log(Arc::new(move |_, m: &str| {
+            assert!(m.contains("committed in parts"), "{m}");
+            w.fetch_add(1, Ordering::SeqCst);
+        }));
+    let small = in_tx(
+        "s",
+        vec![rec("t", Op::Insert, 1, "a"), rec("t", Op::Insert, 2, "b")],
+    );
+    write(&s, &small[..1]).unwrap();
+    // 1 is held open, within the bound.
+    want(&f, "t", &[]);
+    write(&s, &small[1..]).unwrap();
+    want(&f, "t", &["id=1,v=a", "id=2,v=b"]);
+    assert_eq!(warned.load(Ordering::SeqCst), 0);
+    let big = in_tx(
+        "big",
+        vec![
+            rec("t", Op::Insert, 3, "cccccccccccccccccccccccccccccc"),
+            rec("t", Op::Insert, 4, "d"),
+            rec("t", Op::Insert, 5, "e"),
+        ],
+    );
+    write(&s, &big[..2]).unwrap();
+    // 3 alone passed the bound: committed in part, and 4 held open.
+    want(
+        &f,
+        "t",
+        &[
+            "id=1,v=a",
+            "id=2,v=b",
+            "id=3,v=cccccccccccccccccccccccccccccc",
+        ],
+    );
+    assert_eq!(warned.load(Ordering::SeqCst), 1);
+    assert_eq!(s.writers()[0].acked_rows(), 1);
+    write(&s, &big[2..]).unwrap();
+    assert_eq!(f.rows("t").len(), 5);
+    // A bound set wins over the default.
+    let s = sink(&f, |c| c.max_transaction_bytes = 1000).with_mysql_default_tx(30);
+    write(&s, &[rec("t", Op::Insert, 6, "f")]).unwrap();
+    assert_eq!(s.writers()[0].max_tx(), 1000);
 }
 
 /// fit's `TestFailures`: errors of the connection, its setup and the transaction's statements

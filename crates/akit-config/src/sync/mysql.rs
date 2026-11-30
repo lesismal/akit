@@ -40,6 +40,10 @@ pub const DEFAULT_MYSQL_CHECKPOINT_TABLE: &str = "_akit_sync_checkpoints";
 /// The sink's `max_transaction_bytes` against TiDB when left out: well below its
 /// `txn-total-size-limit` of 100 MiB, which counts a row's indexes too.
 pub const DEFAULT_TIDB_TRANSACTION_BYTES: u64 = 16 << 20;
+/// The sink's `max_transaction_bytes` against MySQL and MariaDB when left out: fit has none, but
+/// the rows of a source transaction held open across batches are kept to be written again on a
+/// new connection, and akit bounds every buffer (rule 11).
+pub const DEFAULT_MYSQL_TRANSACTION_BYTES: u64 = 256 << 20;
 
 /// The source's params: the connection's ([`MysqlConn`]), then its own.
 const SYNC_MYSQL_SOURCE_FIELDS: &[&str] = &[
@@ -204,8 +208,8 @@ pub struct MysqlSink {
     pub checkpoint: String,
     /// `checkpoint_table`: [`DEFAULT_MYSQL_CHECKPOINT_TABLE`] when empty.
     pub checkpoint_table: String,
-    /// `max_transaction_bytes`: 0 for none against MySQL and MariaDB, and
-    /// [`DEFAULT_TIDB_TRANSACTION_BYTES`] against TiDB.
+    /// `max_transaction_bytes`: 0 for [`DEFAULT_MYSQL_TRANSACTION_BYTES`] against MySQL and
+    /// MariaDB, and [`DEFAULT_TIDB_TRANSACTION_BYTES`] against TiDB.
     pub max_transaction_bytes: u64,
 }
 
@@ -249,13 +253,13 @@ impl MysqlSink {
     }
 
     /// The most bytes of values one of the server's transactions holds, against TiDB (`tidb`)
-    /// or another server; 0 for no bound.
+    /// or another server: its default when left out or 0.
     #[must_use]
     pub fn max_transaction_bytes(&self, tidb: bool) -> u64 {
-        if tidb && self.max_transaction_bytes == 0 {
-            DEFAULT_TIDB_TRANSACTION_BYTES
-        } else {
-            self.max_transaction_bytes
+        match (self.max_transaction_bytes, tidb) {
+            (0, true) => DEFAULT_TIDB_TRANSACTION_BYTES,
+            (0, false) => DEFAULT_MYSQL_TRANSACTION_BYTES,
+            (n, _) => n,
         }
     }
 }

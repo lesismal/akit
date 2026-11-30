@@ -5078,7 +5078,7 @@ sync {
 | `database` | 字符串 |  |  |
 | `ddl` | 字符串：`report`、`stop` | `"report"` |  |
 | `key_file` | 字符串 |  |  |
-| `max_transaction_bytes` | 整数，≥ 0 |  |  |
+| `max_transaction_bytes` | 整数，≥ 0 |  | **akit：**对 MySQL 和 MariaDB，akit 也限制事务大小，省略或为 0 时为 256 MiB，而 fit 不设上限：跨批次保持打开的源事务的行保存在内存中，以便在新连接上重写，而 akit 的每个缓冲区都有上限（规则 11）。超过它的源事务会分段提交并给出警告，与对 TiDB 相同；要让更大的事务整体提交，请设更大的值。 |
 | `password_env` | 字符串 |  |  |
 | `server_name` | 字符串 |  |  |
 | `server_public_key_file` | 字符串 |  |  |
@@ -6147,7 +6147,7 @@ sync {
 | `database` | 字符串 |  |  |
 | `ddl` | 字符串：`report`、`stop` | `"report"` |  |
 | `key_file` | 字符串 |  |  |
-| `max_transaction_bytes` | 整数，≥ 0 |  |  |
+| `max_transaction_bytes` | 整数，≥ 0 |  | **akit：**对 MySQL 和 MariaDB，akit 也限制事务大小，省略或为 0 时为 256 MiB，而 fit 不设上限：跨批次保持打开的源事务的行保存在内存中，以便在新连接上重写，而 akit 的每个缓冲区都有上限（规则 11）。超过它的源事务会分段提交并给出警告，与对 TiDB 相同；要让更大的事务整体提交，请设更大的值。 |
 | `password_env` | 字符串 |  |  |
 | `server_name` | 字符串 |  |  |
 | `server_public_key_file` | 字符串 |  |  |
