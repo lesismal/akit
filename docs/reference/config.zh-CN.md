@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **2913** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 394 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3047** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 415 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -4514,6 +4514,123 @@ sync {
 | `tables` | 字符串的列表 |  |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<nats>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params -->
+<a id="cfg-sync-pipelines-source-nats-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-nats-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `servers` | 字符串的列表 | 必填 |  |
+| `ack_wait` | 时长 | `"1m"` |  |
+| `batch` | 整数，0 到 10000 | `256` |  |
+| `buffer` | 整数，0 到 1000000 | `10000` | **akit：**mode 为 core 时，消息随管道取走而读取：管道队列满时连接暂停读取，放不下的消息由 nats-server 的慢消费者限制丢弃，而不是 akit；`buffer` 限制源等待自己的应答时暂存的消息数。 |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `codec` | [对象](#cfg-sync-pipelines-source-nats-params-codec) |  |  |
+| `consumer` | 字符串 |  |  |
+| `create_consumer` | 布尔值 |  |  |
+| `creds_file` | 字符串 |  |  |
+| `key_file` | 字符串 |  |  |
+| `max_ack_pending` | 整数，≥ 0 | `10000` |  |
+| `max_wait` | 时长 | `"5s"` |  |
+| `metadata_field` | 字符串 |  |  |
+| `mode` | 字符串：`jetstream`、`core` | `"jetstream"` |  |
+| `name` | 字符串 | `"fit-sync"` | **akit：**省略时 akit 的连接名为 `akit-sync`，即 fit 的 `fit-sync` 改名（决定 037）。 |
+| `namespace` | 字符串 |  |  |
+| `nkey_file` | 字符串 |  |  |
+| `password_env` | 字符串 |  |  |
+| `queue` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `start` | 字符串：`all`、`new` | `"all"` |  |
+| `stream` | 字符串 |  |  |
+| `subjects` | 字符串的列表 |  |  |
+| `timeout` | 时长 | `"10s"` |  |
+| `tls` | 布尔值 |  |  |
+| `token_env` | 字符串 |  |  |
+| `username` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<nats>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec -->
+<a id="cfg-sync-pipelines-source-nats-params-codec"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-nats-params-codec)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`canal_json`、`csv`、`debezium`、`json`、`line`、`raw`、`ticdc_simple`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<nats>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-source-nats-params-codec-line-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-nats-params-codec-line-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"line"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<nats>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-source-nats-params-codec-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-nats-params-codec-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<nats>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-source-nats-params-codec-csv-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-nats-params-codec-csv-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | 字符串的列表 |  |  |
+| `comma` | 字符串 | `","` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<nats>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-source-nats-params-codec-raw-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-nats-params-codec-raw-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<nats>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-source-nats-params-codec-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-nats-params-codec-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
+| `timeout` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<http>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<http>.params -->
@@ -5761,6 +5878,112 @@ sync {
 | `timeout` | 时长 | `"1s"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<nats>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-nats-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `servers` | 字符串的列表 | 必填 |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `codec` | [对象](#cfg-sync-pipelines-sinks-sink-nats-params-codec) |  |  |
+| `creds_file` | 字符串 |  |  |
+| `key_file` | 字符串 |  |  |
+| `max_in_flight` | 整数，0 到 100000 | `256` |  |
+| `mode` | 字符串：`jetstream`、`core` | `"jetstream"` |  |
+| `name` | 字符串 | `"fit-sync"` | **akit：**省略时 akit 的连接名为 `akit-sync`，即 fit 的 `fit-sync` 改名（决定 037）。 |
+| `nkey_file` | 字符串 |  |  |
+| `password_env` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `subject` | 字符串 | `"{namespace}"` |  |
+| `timeout` | 时长 | `"10s"` |  |
+| `tls` | 布尔值 |  |  |
+| `token_env` | 字符串 |  |  |
+| `username` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<nats>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params-codec"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-nats-params-codec)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`canal_json`、`csv`、`debezium`、`json`、`line`、`raw`、`ticdc_simple`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<nats>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params-codec-line-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-nats-params-codec-line-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"line"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<nats>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params-codec-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-nats-params-codec-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params-codec-csv-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-nats-params-codec-csv-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | 字符串的列表 |  |  |
+| `comma` | 字符串 | `","` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params-codec-raw-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-nats-params-codec-raw-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params-codec-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-nats-params-codec-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
+| `timeout` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<http>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params -->
@@ -6850,6 +7073,112 @@ sync {
 <a id="cfg-sync-pipelines-dead-letter-sink-otlp-logs-params-codec-wasm-params"></a>
 
 各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-otlp-logs-params-codec-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
+| `timeout` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<nats>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-nats-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `servers` | 字符串的列表 | 必填 |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `codec` | [对象](#cfg-sync-pipelines-dead-letter-sink-nats-params-codec) |  |  |
+| `creds_file` | 字符串 |  |  |
+| `key_file` | 字符串 |  |  |
+| `max_in_flight` | 整数，0 到 100000 | `256` |  |
+| `mode` | 字符串：`jetstream`、`core` | `"jetstream"` |  |
+| `name` | 字符串 | `"fit-sync"` | **akit：**省略时 akit 的连接名为 `akit-sync`，即 fit 的 `fit-sync` 改名（决定 037）。 |
+| `nkey_file` | 字符串 |  |  |
+| `password_env` | 字符串 |  |  |
+| `server_name` | 字符串 |  |  |
+| `subject` | 字符串 | `"{namespace}"` |  |
+| `timeout` | 时长 | `"10s"` |  |
+| `tls` | 布尔值 |  |  |
+| `token_env` | 字符串 |  |  |
+| `username` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<nats>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params-codec"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-nats-params-codec)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`canal_json`、`csv`、`debezium`、`json`、`line`、`raw`、`ticdc_simple`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params-codec-line-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-nats-params-codec-line-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"line"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params-codec-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-nats-params-codec-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params-codec-csv-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-nats-params-codec-csv-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | 字符串的列表 |  |  |
+| `comma` | 字符串 | `","` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params-codec-raw-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-nats-params-codec-raw-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params-codec-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-nats-params-codec-wasm-params)。
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

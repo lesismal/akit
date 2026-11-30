@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 2913 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 3047 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -389,13 +389,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`streaming`](#fields-streaming) | 76 | 74 | 2 |
 | [`sync`](#fields-sync) | 42 | 42 | 0 |
 | [`sync.codecs/canal_json`](#fields-sync-codecs-canal-json) | 87 | 0 | 87 |
-| [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 64 | 52 |
+| [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 76 | 40 |
 | [`sync.codecs/debezium`](#fields-sync-codecs-debezium) | 58 | 0 | 58 |
-| [`sync.codecs/json`](#fields-sync-codecs-json) | 87 | 48 | 39 |
-| [`sync.codecs/line`](#fields-sync-codecs-line) | 87 | 48 | 39 |
-| [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 48 | 39 |
+| [`sync.codecs/json`](#fields-sync-codecs-json) | 87 | 57 | 30 |
+| [`sync.codecs/line`](#fields-sync-codecs-line) | 87 | 57 | 30 |
+| [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 57 | 30 |
 | [`sync.codecs/ticdc_simple`](#fields-sync-codecs-ticdc-simple) | 87 | 0 | 87 |
-| [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 112 | 91 |
+| [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 133 | 70 |
 | [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 38 | 0 |
 | [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 0 | 12 |
 | [`sync.sinks/doris`](#fields-sync-sinks-doris) | 40 | 40 | 0 |
@@ -411,7 +411,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/mqtt`](#fields-sync-sinks-mqtt) | 70 | 0 | 70 |
 | [`sync.sinks/mssql`](#fields-sync-sinks-mssql) | 66 | 66 | 0 |
 | [`sync.sinks/mysql`](#fields-sync-sinks-mysql) | 40 | 40 | 0 |
-| [`sync.sinks/nats`](#fields-sync-sinks-nats) | 42 | 0 | 42 |
+| [`sync.sinks/nats`](#fields-sync-sinks-nats) | 42 | 42 | 0 |
 | [`sync.sinks/otlp_logs`](#fields-sync-sinks-otlp-logs) | 52 | 52 | 0 |
 | [`sync.sinks/postgres`](#fields-sync-sinks-postgres) | 42 | 42 | 0 |
 | [`sync.sinks/pulsar`](#fields-sync-sinks-pulsar) | 38 | 0 | 38 |
@@ -433,7 +433,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sources/mqtt`](#fields-sync-sources-mqtt) | 34 | 0 | 34 |
 | [`sync.sources/mssql`](#fields-sync-sources-mssql) | 34 | 34 | 0 |
 | [`sync.sources/mysql`](#fields-sync-sources-mysql) | 21 | 21 | 0 |
-| [`sync.sources/nats`](#fields-sync-sources-nats) | 32 | 0 | 32 |
+| [`sync.sources/nats`](#fields-sync-sources-nats) | 32 | 32 | 0 |
 | [`sync.sources/postgres`](#fields-sync-sources-postgres) | 24 | 24 | 0 |
 | [`sync.sources/pulsar`](#fields-sync-sources-pulsar) | 21 | 0 | 21 |
 | [`sync.sources/rabbitmq`](#fields-sync-sources-rabbitmq) | 26 | 0 | 26 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 2913 | 908 |
+| **合计** | 3821 | 3047 | 774 |
 
 <a id="fields-access"></a>
 
@@ -2187,10 +2187,10 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params.comma` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<csv>` | `module` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<csv>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
@@ -2227,10 +2227,10 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params.comma` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<csv>` | `module` | 已支持 |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<csv>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
@@ -2263,10 +2263,10 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].source<mqtt>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<nats>.params.codec<csv>` | `module` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<csv>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<csv>.params.comma` | `string` | 已支持 |
 | `sync.pipelines[].source<pulsar>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<pulsar>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<pulsar>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
@@ -2370,9 +2370,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<json>` | `module` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<json>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
@@ -2400,9 +2400,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<json>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<json>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<json>` | `module` | 已支持 |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<json>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
@@ -2427,9 +2427,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].source<mqtt>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<nats>.params.codec<json>` | `module` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<json>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
 | `sync.pipelines[].source<pulsar>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<pulsar>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<pulsar>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
@@ -2464,9 +2464,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<line>` | `module` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<line>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<line>.params.field` | `string` | 已支持 |
@@ -2494,9 +2494,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<line>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<line>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<line>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<line>` | `module` | 已支持 |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<line>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<line>.params.field` | `string` | 已支持 |
@@ -2521,9 +2521,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].source<mqtt>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<nats>.params.codec<line>` | `module` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<line>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<line>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].source<pulsar>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<pulsar>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<pulsar>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
@@ -2558,9 +2558,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<raw>` | `module` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<raw>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<raw>.params.field` | `string` | 已支持 |
@@ -2588,9 +2588,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<raw>` | `module` | 已支持 |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<raw>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<raw>.params.field` | `string` | 已支持 |
@@ -2615,9 +2615,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].source<mqtt>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<nats>.params.codec<raw>` | `module` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<raw>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<raw>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].source<pulsar>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<pulsar>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<pulsar>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
@@ -2766,13 +2766,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.config` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>` | `module` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params.config` | `string` | 已支持 |
@@ -2836,13 +2836,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.config` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>` | `module` | 已支持 |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params.config` | `string` | 已支持 |
@@ -2899,13 +2899,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].source<mqtt>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<mqtt>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<nats>.params.codec<wasm>` | `module` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<wasm>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<wasm>.params.config` | `string` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
 | `sync.pipelines[].source<pulsar>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<pulsar>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
 | `sync.pipelines[].source<pulsar>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
@@ -3644,48 +3644,48 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<nats>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.creds_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.max_in_flight` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.mode` | `enum(jetstream\|core)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.nkey_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.servers` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.subject` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.token_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<nats>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.creds_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.max_in_flight` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.mode` | `enum(jetstream\|core)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.nkey_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.servers` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.subject` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.token_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<nats>.params.username` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<nats>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.creds_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.max_in_flight` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.mode` | `enum(jetstream\|core)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.nkey_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.servers` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.subject` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.token_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<nats>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.creds_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.max_in_flight` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.mode` | `enum(jetstream\|core)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.nkey_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.servers` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.subject` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.token_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<nats>.params.username` | `string` | 已支持 |
 
 <a id="fields-sync-sinks-otlp-logs"></a>
 
@@ -4426,38 +4426,38 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].source<nats>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.ack_wait` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.batch` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.buffer` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.codec.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.consumer` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.create_consumer` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.creds_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.max_ack_pending` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.max_wait` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.metadata_field` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.mode` | `enum(jetstream\|core)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.namespace` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.nkey_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.queue` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.servers` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.start` | `enum(all\|new)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.stream` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.subjects` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.token_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<nats>.params.username` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<nats>` | `module` | 已支持 |
+| `sync.pipelines[].source<nats>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<nats>.params.ack_wait` | `duration` | 已支持 |
+| `sync.pipelines[].source<nats>.params.batch` | `integer` | 已支持 |
+| `sync.pipelines[].source<nats>.params.buffer` | `integer` | 已支持 |
+| `sync.pipelines[].source<nats>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].source<nats>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec` | `object` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 已支持 |
+| `sync.pipelines[].source<nats>.params.codec.params` | `object` | 已支持 |
+| `sync.pipelines[].source<nats>.params.consumer` | `string` | 已支持 |
+| `sync.pipelines[].source<nats>.params.create_consumer` | `boolean` | 已支持 |
+| `sync.pipelines[].source<nats>.params.creds_file` | `string` | 已支持 |
+| `sync.pipelines[].source<nats>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].source<nats>.params.max_ack_pending` | `integer` | 已支持 |
+| `sync.pipelines[].source<nats>.params.max_wait` | `duration` | 已支持 |
+| `sync.pipelines[].source<nats>.params.metadata_field` | `string` | 已支持 |
+| `sync.pipelines[].source<nats>.params.mode` | `enum(jetstream\|core)` | 已支持 |
+| `sync.pipelines[].source<nats>.params.name` | `string` | 已支持 |
+| `sync.pipelines[].source<nats>.params.namespace` | `string` | 已支持 |
+| `sync.pipelines[].source<nats>.params.nkey_file` | `string` | 已支持 |
+| `sync.pipelines[].source<nats>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].source<nats>.params.queue` | `string` | 已支持 |
+| `sync.pipelines[].source<nats>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].source<nats>.params.servers` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].source<nats>.params.start` | `enum(all\|new)` | 已支持 |
+| `sync.pipelines[].source<nats>.params.stream` | `string` | 已支持 |
+| `sync.pipelines[].source<nats>.params.subjects` | `array<string>` | 已支持 |
+| `sync.pipelines[].source<nats>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].source<nats>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].source<nats>.params.token_env` | `string` | 已支持 |
+| `sync.pipelines[].source<nats>.params.username` | `string` | 已支持 |
 
 <a id="fields-sync-sources-postgres"></a>
 

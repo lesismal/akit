@@ -485,6 +485,22 @@
     "sync.pipelines[].dead_letter.sink<postgres>.params.timeout": {
       "en": "Each wait for the server (connecting included) is bounded by it, and a batch sends no statement once it has passed since the write began; the batch is then rolled back and tried again, its connection kept when it can be.",
       "zh": "每次等待服务器（包括连接）都受它限制，写入开始后超过它，批次便不再发送语句；该批次随即回滚并重试，连接能保留时保留。"
+    },
+    "sync.pipelines[].source<nats>.params.buffer": {
+      "en": "With mode core, messages are read as the pipeline takes them: while its queue is full the connection's reads are held, and nats-server's slow-consumer limit, not akit, drops what does not fit; `buffer` bounds the messages held while the source waits for an answer of its own.",
+      "zh": "mode 为 core 时，消息随管道取走而读取：管道队列满时连接暂停读取，放不下的消息由 nats-server 的慢消费者限制丢弃，而不是 akit；`buffer` 限制源等待自己的应答时暂存的消息数。"
+    },
+    "sync.pipelines[].dead_letter.sink<nats>.params.name": {
+      "en": "akit's connections are named `akit-sync` when it is left out, fit's `fit-sync` renamed (decision 037).",
+      "zh": "省略时 akit 的连接名为 `akit-sync`，即 fit 的 `fit-sync` 改名（决定 037）。"
+    },
+    "sync.pipelines[].sinks[].sink<nats>.params.name": {
+      "en": "akit's connections are named `akit-sync` when it is left out, fit's `fit-sync` renamed (decision 037).",
+      "zh": "省略时 akit 的连接名为 `akit-sync`，即 fit 的 `fit-sync` 改名（决定 037）。"
+    },
+    "sync.pipelines[].source<nats>.params.name": {
+      "en": "akit's connections are named `akit-sync` when it is left out, fit's `fit-sync` renamed (decision 037).",
+      "zh": "省略时 akit 的连接名为 `akit-sync`，即 fit 的 `fit-sync` 改名（决定 037）。"
     }
   }
 }

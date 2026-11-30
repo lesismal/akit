@@ -38,6 +38,7 @@ mod milvus;
 mod mongo;
 mod mssql;
 mod mysql;
+mod nats;
 mod otlp;
 mod postgres;
 mod qdrant;
@@ -114,6 +115,11 @@ pub use mysql::{
     DEFAULT_MYSQL_CHUNK_ROWS, DEFAULT_MYSQL_HEARTBEAT, DEFAULT_MYSQL_TABLE, DEFAULT_MYSQL_TIMEOUT,
     DEFAULT_MYSQL_TRANSACTION_BYTES, DEFAULT_TIDB_TRANSACTION_BYTES, MAX_MYSQL_BATCH_SIZE,
     MysqlConn, MysqlSink, MysqlSource,
+};
+pub use nats::{
+    DEFAULT_NATS_ACK_WAIT, DEFAULT_NATS_BATCH, DEFAULT_NATS_BUFFER, DEFAULT_NATS_MAX_ACK_PENDING,
+    DEFAULT_NATS_MAX_IN_FLIGHT, DEFAULT_NATS_MAX_WAIT, DEFAULT_NATS_TIMEOUT, NATS_CONNECTION_NAME,
+    NatsConn, NatsSink, NatsSource, nats_filter, nats_name, nats_subject,
 };
 pub use otlp::{
     DEFAULT_OTLP_ATTRIBUTES, DEFAULT_OTLP_MAX_REQUEST_BYTES, DEFAULT_OTLP_SERVICE_NAME,
@@ -378,6 +384,8 @@ pub enum Source {
     Doris(DorisSource),
     /// `postgres` (I185), with its params; the module is `akit-sync-postgres`'s.
     Postgres(Box<PostgresSource>),
+    /// `nats` (I203), with its params; the module is `akit-sync-nats`'s.
+    Nats(Box<NatsSource>),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -407,6 +415,7 @@ impl Source {
             Source::S3(_) => "s3",
             Source::Doris(_) => "doris",
             Source::Postgres(_) => "postgres",
+            Source::Nats(_) => "nats",
             Source::Module(m) => &m.name,
         }
     }
@@ -519,6 +528,8 @@ pub enum SinkModule {
     Milvus(Box<MilvusSink>),
     /// `postgres` (I187), with its params; the module is `akit-sync-postgres`'s.
     Postgres(Box<PostgresSink>),
+    /// `nats` (I203), with its params; the module is `akit-sync-nats`'s.
+    Nats(Box<NatsSink>),
     /// Another module, for the sync runtime's registry to find.
     Module(Module),
 }
@@ -549,6 +560,7 @@ impl SinkModule {
             SinkModule::Qdrant(_) => "qdrant",
             SinkModule::Milvus(_) => "milvus",
             SinkModule::Postgres(_) => "postgres",
+            SinkModule::Nats(_) => "nats",
             SinkModule::Module(m) => &m.name,
         }
     }
@@ -592,9 +604,9 @@ const GENERATE_FIELDS: &[&str] = &[
 ];
 const MEMORY_SINK_FIELDS: &[&str] = &["store", "max_records"];
 /// fit's sources (`sync.sources`) akit does not have yet.
-const FIT_SYNC_SOURCES: &[&str] = &["mqtt", "nats", "pulsar", "rabbitmq", "tidb"];
+const FIT_SYNC_SOURCES: &[&str] = &["mqtt", "pulsar", "rabbitmq", "tidb"];
 /// fit's sinks (`sync.sinks`) akit does not have yet.
-const FIT_SYNC_SINKS: &[&str] = &["dead_letters", "mqtt", "nats", "pulsar", "rabbitmq"];
+const FIT_SYNC_SINKS: &[&str] = &["dead_letters", "mqtt", "pulsar", "rabbitmq"];
 /// fit's transforms (`sync.transforms`) akit does not have yet (I165 and I168 bring them).
 const FIT_SYNC_TRANSFORMS: &[&str] = &["embed"];
 
@@ -913,6 +925,9 @@ fn source(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Source> {
     if name == "postgres" {
         return Some(Source::Postgres(Box::new(postgres::source(d, p, off, &pp))));
     }
+    if name == "nats" {
+        return Some(Source::Nats(Box::new(nats::source(d, p, off, &pp))));
+    }
     if name != "generate" {
         return Some(Source::Module(Module {
             name,
@@ -998,6 +1013,7 @@ fn sink_module(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SinkModule> 
         "postgres" => Some(SinkModule::Postgres(Box::new(postgres::sink(
             d, p, off, &pp,
         )))),
+        "nats" => Some(SinkModule::Nats(Box::new(nats::sink(d, p, off, &pp)))),
         "memory" => {
             let mut m = Memory::default();
             if let Some(mut o) = params(d, p, &pp) {

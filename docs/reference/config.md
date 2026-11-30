@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **2913** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 394 objects akit reads, each has its table below.
+akit reads **3047** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 415 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -4236,6 +4236,109 @@ sync {
 | `tables` | list of string |  | The tables, schema.table or table (in public), the publication is made for with create; with a publication that exists, each must be in it. Required with create. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<nats>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params -->
+<a id="cfg-sync-pipelines-source-nats-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `servers` | list of string | required | The servers, host:port each; the others of the cluster are learnt from them, and the client connects to another when one fails. |
+| `ack_wait` | duration | `"1m"` | A consumer made's ack_wait: how long the server waits for a message's acknowledgement before it delivers it again. Keep it above the time the sinks take. 1m when left out or 0. |
+| `batch` | integer, 0 to 10000 | `256` | The most messages one pull asks for. 256 when left out or 0. |
+| `buffer` | integer, 0 to 1000000 | `10000` | With mode core, the most messages held between the connection and the pipeline; more are dropped. 10000 when left out or 0. **akit:** With mode core, messages are read as the pipeline takes them: while its queue is full the connection's reads are held, and nats-server's slow-consumer limit, not akit, drops what does not fit; `buffer` bounds the messages held while the source waits for an answer of its own. |
+| `ca_file` | string |  | A PEM file of the certificates the servers' are checked against, in place of the system's roots; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, for servers that verify clients; needs tls and key_file. |
+| `codec` | [object](#cfg-sync-pipelines-source-nats-params-codec) |  | What makes records of a message's data: raw when left out, a message record holding it as after's value. |
+| `consumer` | string |  | The durable pull consumer the stream is read through; needed with mode jetstream. One pipeline a consumer. A consumer akit does not make is read from its acknowledgement floor, and needs ack policy explicit (none reads at most once). |
+| `create_consumer` | boolean |  | Make the consumer when it does not exist, and make it again when it is lost or a run finds it holding messages delivered and not acknowledged: from after the checkpoint's sequence (or its acknowledgement floor, when later), its ack policy all, its filter subjects, start, ack_wait and max_ack_pending these params'. A consumer that does not exist is an error when left out. |
+| `creds_file` | string |  | A creds file, as nsc writes it, holding a user's JWT and NKey seed, for servers in operator mode. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_ack_pending` | integer, 0 or more | `10000` | A consumer made's max_ack_pending: the most messages delivered and not acknowledged. 10000 when left out or 0. |
+| `max_wait` | duration | `"5s"` | How long a pull waits for messages. 5s when left out or 0. |
+| `metadata_field` | string |  | A field of after that the message's subject, headers, stream, sequence and time go in, as a map, in records a codec makes rows of; a message record holds them beside its value without it. |
+| `mode` | string: `jetstream`, `core` | `"jetstream"` | jetstream, a stream read through a durable consumer, at least once; core, subjects subscribed to, at most once. jetstream when left out. |
+| `name` | string | `"fit-sync"` | The connection's name, in the servers' monitoring. fit-sync when left out. **akit:** akit's connections are named `akit-sync` when it is left out, fit's `fit-sync` renamed (decision 037). |
+| `namespace` | string |  | The records' namespace. The codec's, or the message's subject, when left out. |
+| `nkey_file` | string |  | A file holding a user's NKey seed (SU...), whose key signs the server's nonce. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |
+| `queue` | string |  | With mode core, the queue group the subscriptions join, so that several fits share the messages. |
+| `server_name` | string |  | The name the servers' certificates must have; each server's host when left out. |
+| `start` | string: `all`, `new` | `"all"` | Where a consumer made without a checkpoint starts: all, the stream's first message; new, after its last, reading only what comes after. all when left out. |
+| `stream` | string |  | The stream read; needed with mode jetstream. |
+| `subjects` | list of string |  | With mode jetstream, the filter subjects of a consumer made (the whole stream when left out); with mode core, the subjects subscribed to, which are needed; * and > are wildcards. |
+| `timeout` | duration | `"10s"` | How long connecting, and each answer of JetStream's API beyond a pull's wait, may take. 10s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the servers' certificates checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `token_env` | string |  | The environment variable holding a token to authenticate with, read when the pipeline loads. |
+| `username` | string |  | The user to authenticate as, with password_env. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<nats>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec -->
+<a id="cfg-sync-pipelines-source-nats-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<nats>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-source-nats-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<nats>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-source-nats-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<nats>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-source-nats-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<nats>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-source-nats-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<nats>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<nats>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-source-nats-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<http>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<http>.params -->
@@ -5337,6 +5440,98 @@ sync {
 | `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].sinks[].sink<nats>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `servers` | list of string | required | The servers, host:port each; the others of the cluster are learnt from them, and the client connects to another when one fails. |
+| `ca_file` | string |  | A PEM file of the certificates the servers' are checked against, in place of the system's roots; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, for servers that verify clients; needs tls and key_file. |
+| `codec` | [object](#cfg-sync-pipelines-sinks-sink-nats-params-codec) |  | What makes a message's data of a record: raw when left out, after's value field as it is, or the record's canonical JSON when it has none; json for the row as plain JSON (form plain) or the whole record (form record). |
+| `creds_file` | string |  | A creds file, as nsc writes it, holding a user's JWT and NKey seed, for servers in operator mode. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_in_flight` | integer, 0 to 100000 | `256` | With mode jetstream, the most publishes waiting for the stream's acknowledgement at once. 256 when left out or 0. |
+| `mode` | string: `jetstream`, `core` | `"jetstream"` | jetstream, each message acknowledged by the stream that takes its subject, deduplicated by its Nats-Msg-Id; core, published to core NATS, at most once. jetstream when left out. |
+| `name` | string | `"fit-sync"` | The connection's name, in the servers' monitoring. fit-sync when left out. **akit:** akit's connections are named `akit-sync` when it is left out, fit's `fit-sync` renamed (decision 037). |
+| `nkey_file` | string |  | A file holding a user's NKey seed (SU...), whose key signs the server's nonce. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |
+| `server_name` | string |  | The name the servers' certificates must have; each server's host when left out. |
+| `subject` | string | `"{namespace}"` | The subject a record goes to: text with {namespace}, the record's namespace (a route transform can map namespaces to subjects first). A record whose subject is empty or holds a wildcard fails. {namespace} when left out. |
+| `timeout` | duration | `"10s"` | How long connecting, and each publish's acknowledgement, may take. 10s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the servers' certificates checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `token_env` | string |  | The environment variable holding a token to authenticate with, read when the pipeline loads. |
+| `username` | string |  | The user to authenticate as, with password_env. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<nats>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<nats>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<nats>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-nats-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].sinks[].sink<http>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<http>.params -->
@@ -6302,6 +6497,98 @@ sync {
 
 <!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params -->
 <a id="cfg-sync-pipelines-dead-letter-sink-otlp-logs-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<nats>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `servers` | list of string | required | The servers, host:port each; the others of the cluster are learnt from them, and the client connects to another when one fails. |
+| `ca_file` | string |  | A PEM file of the certificates the servers' are checked against, in place of the system's roots; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, for servers that verify clients; needs tls and key_file. |
+| `codec` | [object](#cfg-sync-pipelines-dead-letter-sink-nats-params-codec) |  | What makes a message's data of a record: raw when left out, after's value field as it is, or the record's canonical JSON when it has none; json for the row as plain JSON (form plain) or the whole record (form record). |
+| `creds_file` | string |  | A creds file, as nsc writes it, holding a user's JWT and NKey seed, for servers in operator mode. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_in_flight` | integer, 0 to 100000 | `256` | With mode jetstream, the most publishes waiting for the stream's acknowledgement at once. 256 when left out or 0. |
+| `mode` | string: `jetstream`, `core` | `"jetstream"` | jetstream, each message acknowledged by the stream that takes its subject, deduplicated by its Nats-Msg-Id; core, published to core NATS, at most once. jetstream when left out. |
+| `name` | string | `"fit-sync"` | The connection's name, in the servers' monitoring. fit-sync when left out. **akit:** akit's connections are named `akit-sync` when it is left out, fit's `fit-sync` renamed (decision 037). |
+| `nkey_file` | string |  | A file holding a user's NKey seed (SU...), whose key signs the server's nonce. |
+| `password_env` | string |  | The environment variable holding username's password, read when the pipeline loads. |
+| `server_name` | string |  | The name the servers' certificates must have; each server's host when left out. |
+| `subject` | string | `"{namespace}"` | The subject a record goes to: text with {namespace}, the record's namespace (a route transform can map namespaces to subjects first). A record whose subject is empty or holds a wildcard fails. {namespace} when left out. |
+| `timeout` | duration | `"10s"` | How long connecting, and each publish's acknowledgement, may take. 10s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the servers' certificates checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `token_env` | string |  | The environment variable holding a token to authenticate with, read when the pipeline loads. |
+| `username` | string |  | The user to authenticate as, with password_env. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<nats>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-nats-params-codec-wasm-params"></a>
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |

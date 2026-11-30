@@ -408,6 +408,7 @@ dependencies = [
  "akit-sync-mongo",
  "akit-sync-mssql",
  "akit-sync-mysql",
+ "akit-sync-nats",
  "akit-sync-otlp",
  "akit-sync-postgres",
  "akit-sync-qdrant",
@@ -916,6 +917,17 @@ dependencies = [
  "akio-zstd",
  "akit-config",
  "akit-observe",
+ "akit-sync",
+ "akit-sync-net",
+]
+
+[[package]]
+name = "akit-sync-nats"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-crypto",
+ "akit-config",
  "akit-sync",
  "akit-sync-net",
 ]

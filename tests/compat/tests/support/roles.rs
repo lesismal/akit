@@ -2495,6 +2495,60 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
         );
         let kc = |m: &str| kafka(&format!(r#", "codec": {m}"#));
         codecs(out, &format!("{path}.sink<kafka>.params"), &kc);
+        // I203: the sink nats.
+        let nats = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "nats", "params": {{"servers": ["a:1"]{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<nats>"),
+            nats(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<nats>.params"),
+            nats(""),
+            Read::Differs(nats(r#", "mode": "core""#)),
+        ));
+        let np = |m: &str| in_sink(&format!(r#"{{"module": "nats", "params": {m}}}"#));
+        emit(
+            out,
+            &format!("{path}.sink<nats>.params"),
+            &np,
+            &[("servers", r#"["a:1"]"#.to_owned())],
+            vec![
+                f("servers", r#"["a:1"]"#, r#"["b:1"]"#),
+                f("name", q("a"), q("b")),
+                f("tls", "false", "true"),
+                fx("ca_file", q("a"), q("b"), &[("tls", "true")]),
+                fx(
+                    "cert_file",
+                    q("a"),
+                    q("b"),
+                    &[("tls", "true"), ("key_file", "\"k\"")],
+                ),
+                fx(
+                    "key_file",
+                    q("a"),
+                    q("b"),
+                    &[("tls", "true"), ("cert_file", "\"c\"")],
+                ),
+                fx("server_name", q("a"), q("b"), &[("tls", "true")]),
+                f("token_env", q("A"), q("B")),
+                fx("username", q("a"), q("b"), &[("password_env", "\"P\"")]),
+                fx("password_env", q("A"), q("B"), &[("username", "\"u\"")]),
+                f("nkey_file", q("a"), q("b")),
+                f("creds_file", q("a"), q("b")),
+                f("timeout", q("1s"), q("2s")),
+                f("mode", q("jetstream"), q("core")),
+                f("subject", q("a"), q("b")),
+                f("codec", r#"{"module": "line"}"#, r#"{"module": "json"}"#),
+                f("max_in_flight", "1", "2"),
+            ],
+        );
+        let nc = |m: &str| nats(&format!(r#", "codec": {m}"#));
+        codecs(out, &format!("{path}.sink<nats>.params"), &nc);
         // I193: the sink redis.
         let redis =
             |params: &str| in_sink(&format!(r#"{{"module": "redis", "params": {{{params}}}}}"#));
@@ -3500,6 +3554,85 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
     );
     let kc = |m: &str| kafka(&format!(r#", "codec": {m}"#));
     codecs(out, "sync.pipelines[].source<kafka>.params", &kc);
+    // I203: the source nats.
+    let nats = |params: &str| {
+        sw(&format!(
+            r#"{{"module": "nats", "params": {{"servers": ["a:1"], "stream": "S", "consumer": "C"{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].source<nats>".into(),
+        nats(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<nats>.params".into(),
+        nats(""),
+        Read::Differs(nats(r#", "batch": 5"#)),
+    ));
+    let np = |m: &str| sw(&format!(r#"{{"module": "nats", "params": {m}}}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<nats>.params",
+        &np,
+        &[
+            ("servers", r#"["a:1"]"#.to_owned()),
+            ("stream", q("S")),
+            ("consumer", q("C")),
+        ],
+        vec![
+            f("servers", r#"["a:1"]"#, r#"["b:1"]"#),
+            f("name", q("a"), q("b")),
+            f("tls", "false", "true"),
+            fx("ca_file", q("a"), q("b"), &[("tls", "true")]),
+            fx(
+                "cert_file",
+                q("a"),
+                q("b"),
+                &[("tls", "true"), ("key_file", "\"k\"")],
+            ),
+            fx(
+                "key_file",
+                q("a"),
+                q("b"),
+                &[("tls", "true"), ("cert_file", "\"c\"")],
+            ),
+            fx("server_name", q("a"), q("b"), &[("tls", "true")]),
+            f("token_env", q("A"), q("B")),
+            fx("username", q("a"), q("b"), &[("password_env", "\"P\"")]),
+            fx("password_env", q("A"), q("B"), &[("username", "\"u\"")]),
+            f("nkey_file", q("a"), q("b")),
+            f("creds_file", q("a"), q("b")),
+            f("timeout", q("1s"), q("2s")),
+            fx(
+                "mode",
+                q("jetstream"),
+                q("core"),
+                &[("subjects", r#"["a"]"#)],
+            ),
+            f("stream", q("a"), q("b")),
+            f("consumer", q("a"), q("b")),
+            f("create_consumer", "false", "true"),
+            f("subjects", r#"["a"]"#, r#"["b"]"#),
+            fx(
+                "queue",
+                q("a"),
+                q("b"),
+                &[("mode", "\"core\""), ("subjects", r#"["a"]"#)],
+            ),
+            f("start", q("all"), q("new")),
+            f("ack_wait", q("1s"), q("2s")),
+            f("max_ack_pending", "1", "2"),
+            f("batch", "1", "2"),
+            f("max_wait", q("1s"), q("2s")),
+            f("buffer", "1", "2"),
+            f("codec", r#"{"module": "line"}"#, r#"{"module": "json"}"#),
+            f("namespace", q("a"), q("b")),
+            f("metadata_field", q("a"), q("b")),
+        ],
+    );
+    let nc = |m: &str| nats(&format!(r#", "codec": {m}"#));
+    codecs(out, "sync.pipelines[].source<nats>.params", &nc);
     // I193: the source redis.
     let redis = |params: &str| {
         sw(&format!(

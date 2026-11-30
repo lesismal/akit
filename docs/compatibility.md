@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3821 fields in 121 sections, at fit `7daee573`; 2913 supported.
+3821 fields in 121 sections, at fit `7daee573`; 3047 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -459,13 +459,13 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`streaming`](#fields-streaming) | 76 | 74 | 2 |
 | [`sync`](#fields-sync) | 42 | 42 | 0 |
 | [`sync.codecs/canal_json`](#fields-sync-codecs-canal-json) | 87 | 0 | 87 |
-| [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 64 | 52 |
+| [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 76 | 40 |
 | [`sync.codecs/debezium`](#fields-sync-codecs-debezium) | 58 | 0 | 58 |
-| [`sync.codecs/json`](#fields-sync-codecs-json) | 87 | 48 | 39 |
-| [`sync.codecs/line`](#fields-sync-codecs-line) | 87 | 48 | 39 |
-| [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 48 | 39 |
+| [`sync.codecs/json`](#fields-sync-codecs-json) | 87 | 57 | 30 |
+| [`sync.codecs/line`](#fields-sync-codecs-line) | 87 | 57 | 30 |
+| [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 57 | 30 |
 | [`sync.codecs/ticdc_simple`](#fields-sync-codecs-ticdc-simple) | 87 | 0 | 87 |
-| [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 112 | 91 |
+| [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 133 | 70 |
 | [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 38 | 0 |
 | [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 0 | 12 |
 | [`sync.sinks/doris`](#fields-sync-sinks-doris) | 40 | 40 | 0 |
@@ -481,7 +481,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sinks/mqtt`](#fields-sync-sinks-mqtt) | 70 | 0 | 70 |
 | [`sync.sinks/mssql`](#fields-sync-sinks-mssql) | 66 | 66 | 0 |
 | [`sync.sinks/mysql`](#fields-sync-sinks-mysql) | 40 | 40 | 0 |
-| [`sync.sinks/nats`](#fields-sync-sinks-nats) | 42 | 0 | 42 |
+| [`sync.sinks/nats`](#fields-sync-sinks-nats) | 42 | 42 | 0 |
 | [`sync.sinks/otlp_logs`](#fields-sync-sinks-otlp-logs) | 52 | 52 | 0 |
 | [`sync.sinks/postgres`](#fields-sync-sinks-postgres) | 42 | 42 | 0 |
 | [`sync.sinks/pulsar`](#fields-sync-sinks-pulsar) | 38 | 0 | 38 |
@@ -503,7 +503,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.sources/mqtt`](#fields-sync-sources-mqtt) | 34 | 0 | 34 |
 | [`sync.sources/mssql`](#fields-sync-sources-mssql) | 34 | 34 | 0 |
 | [`sync.sources/mysql`](#fields-sync-sources-mysql) | 21 | 21 | 0 |
-| [`sync.sources/nats`](#fields-sync-sources-nats) | 32 | 0 | 32 |
+| [`sync.sources/nats`](#fields-sync-sources-nats) | 32 | 32 | 0 |
 | [`sync.sources/postgres`](#fields-sync-sources-postgres) | 24 | 24 | 0 |
 | [`sync.sources/pulsar`](#fields-sync-sources-pulsar) | 21 | 0 | 21 |
 | [`sync.sources/rabbitmq`](#fields-sync-sources-rabbitmq) | 26 | 0 | 26 |
@@ -524,7 +524,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3821 | 2913 | 908 |
+| **Total** | 3821 | 3047 | 774 |
 
 <a id="fields-access"></a>
 
@@ -2257,10 +2257,10 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params` | `object` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params.columns` | `array<string>` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params.comma` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params.columns` | `array<string>` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params.comma` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params.columns` | `array<string>` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params.comma` | `string` | supported |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<csv>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<csv>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<csv>.params.columns` | `array<string>` | supported |
@@ -2297,10 +2297,10 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params` | `object` | not supported yet |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params.columns` | `array<string>` | not supported yet |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params.comma` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params.columns` | `array<string>` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params.comma` | `string` | not supported yet |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params.columns` | `array<string>` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params.comma` | `string` | supported |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<csv>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<csv>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<csv>.params.columns` | `array<string>` | supported |
@@ -2333,10 +2333,10 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].source<mqtt>.params.codec<csv>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<mqtt>.params.codec<csv>.params.columns` | `array<string>` | not supported yet |
 | `sync.pipelines[].source<mqtt>.params.codec<csv>.params.comma` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<csv>` | `module` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<csv>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<csv>.params.columns` | `array<string>` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<csv>.params.comma` | `string` | not supported yet |
+| `sync.pipelines[].source<nats>.params.codec<csv>` | `module` | supported |
+| `sync.pipelines[].source<nats>.params.codec<csv>.params` | `object` | supported |
+| `sync.pipelines[].source<nats>.params.codec<csv>.params.columns` | `array<string>` | supported |
+| `sync.pipelines[].source<nats>.params.codec<csv>.params.comma` | `string` | supported |
 | `sync.pipelines[].source<pulsar>.params.codec<csv>` | `module` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<csv>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<csv>.params.columns` | `array<string>` | not supported yet |
@@ -2440,9 +2440,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>` | `module` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>.params` | `object` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>.params.form` | `enum(plain\|record)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>.params.form` | `enum(plain\|record)` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<json>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<json>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
@@ -2470,9 +2470,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>` | `module` | not supported yet |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>.params` | `object` | not supported yet |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>.params.form` | `enum(plain\|record)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<json>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<json>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<json>.params.form` | `enum(plain\|record)` | not supported yet |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<json>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<json>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<json>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<json>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
@@ -2497,9 +2497,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].source<mqtt>.params.codec<json>` | `module` | not supported yet |
 | `sync.pipelines[].source<mqtt>.params.codec<json>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<mqtt>.params.codec<json>.params.form` | `enum(plain\|record)` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<json>` | `module` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<json>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<json>.params.form` | `enum(plain\|record)` | not supported yet |
+| `sync.pipelines[].source<nats>.params.codec<json>` | `module` | supported |
+| `sync.pipelines[].source<nats>.params.codec<json>.params` | `object` | supported |
+| `sync.pipelines[].source<nats>.params.codec<json>.params.form` | `enum(plain\|record)` | supported |
 | `sync.pipelines[].source<pulsar>.params.codec<json>` | `module` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<json>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<json>.params.form` | `enum(plain\|record)` | not supported yet |
@@ -2534,9 +2534,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>` | `module` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>.params` | `object` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>.params.field` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>.params.field` | `string` | supported |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<line>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<line>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<line>.params.field` | `string` | supported |
@@ -2564,9 +2564,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>` | `module` | not supported yet |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>.params` | `object` | not supported yet |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>.params.field` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<line>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<line>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<line>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<line>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<line>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<line>.params.field` | `string` | supported |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<line>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<line>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<line>.params.field` | `string` | supported |
@@ -2591,9 +2591,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].source<mqtt>.params.codec<line>` | `module` | not supported yet |
 | `sync.pipelines[].source<mqtt>.params.codec<line>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<mqtt>.params.codec<line>.params.field` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<line>` | `module` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<line>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<line>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].source<nats>.params.codec<line>` | `module` | supported |
+| `sync.pipelines[].source<nats>.params.codec<line>.params` | `object` | supported |
+| `sync.pipelines[].source<nats>.params.codec<line>.params.field` | `string` | supported |
 | `sync.pipelines[].source<pulsar>.params.codec<line>` | `module` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<line>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<line>.params.field` | `string` | not supported yet |
@@ -2628,9 +2628,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>` | `module` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>.params` | `object` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>.params.field` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params.field` | `string` | supported |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<raw>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<raw>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<raw>.params.field` | `string` | supported |
@@ -2658,9 +2658,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>` | `module` | not supported yet |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>.params` | `object` | not supported yet |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>.params.field` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params.field` | `string` | supported |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<raw>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<raw>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<raw>.params.field` | `string` | supported |
@@ -2685,9 +2685,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].source<mqtt>.params.codec<raw>` | `module` | not supported yet |
 | `sync.pipelines[].source<mqtt>.params.codec<raw>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<mqtt>.params.codec<raw>.params.field` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<raw>` | `module` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<raw>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<raw>.params.field` | `string` | not supported yet |
+| `sync.pipelines[].source<nats>.params.codec<raw>` | `module` | supported |
+| `sync.pipelines[].source<nats>.params.codec<raw>.params` | `object` | supported |
+| `sync.pipelines[].source<nats>.params.codec<raw>.params.field` | `string` | supported |
 | `sync.pipelines[].source<pulsar>.params.codec<raw>` | `module` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<raw>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<raw>.params.field` | `string` | not supported yet |
@@ -2836,13 +2836,13 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params.max_output_bytes` | `integer` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params.path` | `string, required` | not supported yet |
 | `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.config` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.max_memory_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.max_output_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.path` | `string, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.timeout` | `duration` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.config` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.max_memory_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.max_output_bytes` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.path` | `string, required` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.timeout` | `duration` | supported |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>` | `module` | supported |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params` | `object` | supported |
 | `sync.pipelines[].dead_letter.sink<otlp_logs>.params.codec<wasm>.params.config` | `string` | supported |
@@ -2906,13 +2906,13 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params.max_output_bytes` | `integer` | not supported yet |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params.path` | `string, required` | not supported yet |
 | `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.config` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.max_memory_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.max_output_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.path` | `string, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.timeout` | `duration` | not supported yet |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.config` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.max_memory_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.max_output_bytes` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.path` | `string, required` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.timeout` | `duration` | supported |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>` | `module` | supported |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params` | `object` | supported |
 | `sync.pipelines[].sinks[].sink<otlp_logs>.params.codec<wasm>.params.config` | `string` | supported |
@@ -2969,13 +2969,13 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `sync.pipelines[].source<mqtt>.params.codec<wasm>.params.max_output_bytes` | `integer` | not supported yet |
 | `sync.pipelines[].source<mqtt>.params.codec<wasm>.params.path` | `string, required` | not supported yet |
 | `sync.pipelines[].source<mqtt>.params.codec<wasm>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<wasm>` | `module` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<wasm>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<wasm>.params.config` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<wasm>.params.max_memory_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<wasm>.params.max_output_bytes` | `integer` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<wasm>.params.path` | `string, required` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec<wasm>.params.timeout` | `duration` | not supported yet |
+| `sync.pipelines[].source<nats>.params.codec<wasm>` | `module` | supported |
+| `sync.pipelines[].source<nats>.params.codec<wasm>.params` | `object` | supported |
+| `sync.pipelines[].source<nats>.params.codec<wasm>.params.config` | `string` | supported |
+| `sync.pipelines[].source<nats>.params.codec<wasm>.params.max_memory_bytes` | `integer` | supported |
+| `sync.pipelines[].source<nats>.params.codec<wasm>.params.max_output_bytes` | `integer` | supported |
+| `sync.pipelines[].source<nats>.params.codec<wasm>.params.path` | `string, required` | supported |
+| `sync.pipelines[].source<nats>.params.codec<wasm>.params.timeout` | `duration` | supported |
 | `sync.pipelines[].source<pulsar>.params.codec<wasm>` | `module` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<wasm>.params` | `object` | not supported yet |
 | `sync.pipelines[].source<pulsar>.params.codec<wasm>.params.config` | `string` | not supported yet |
@@ -3714,48 +3714,48 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<nats>` | `module` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.codec.params` | `object` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.creds_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.max_in_flight` | `integer` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.mode` | `enum(jetstream\|core)` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.name` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.nkey_file` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.servers` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.subject` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.token_env` | `string` | not supported yet |
-| `sync.pipelines[].dead_letter.sink<nats>.params.username` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>` | `module` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.codec.params` | `object` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.creds_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.max_in_flight` | `integer` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.mode` | `enum(jetstream\|core)` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.name` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.nkey_file` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.servers` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.subject` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.token_env` | `string` | not supported yet |
-| `sync.pipelines[].sinks[].sink<nats>.params.username` | `string` | not supported yet |
+| `sync.pipelines[].dead_letter.sink<nats>` | `module` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.codec.params` | `object` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.creds_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.key_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.max_in_flight` | `integer` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.mode` | `enum(jetstream\|core)` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.name` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.nkey_file` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.password_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.server_name` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.servers` | `array<string>, required` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.subject` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.tls` | `boolean` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.token_env` | `string` | supported |
+| `sync.pipelines[].dead_letter.sink<nats>.params.username` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<nats>` | `module` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.codec.params` | `object` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.creds_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.key_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.max_in_flight` | `integer` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.mode` | `enum(jetstream\|core)` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.name` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.nkey_file` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.password_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.server_name` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.servers` | `array<string>, required` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.subject` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.tls` | `boolean` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.token_env` | `string` | supported |
+| `sync.pipelines[].sinks[].sink<nats>.params.username` | `string` | supported |
 
 <a id="fields-sync-sinks-otlp-logs"></a>
 
@@ -4496,38 +4496,38 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `sync.pipelines[].source<nats>` | `module` | not supported yet |
-| `sync.pipelines[].source<nats>.params` | `object` | not supported yet |
-| `sync.pipelines[].source<nats>.params.ack_wait` | `duration` | not supported yet |
-| `sync.pipelines[].source<nats>.params.batch` | `integer` | not supported yet |
-| `sync.pipelines[].source<nats>.params.buffer` | `integer` | not supported yet |
-| `sync.pipelines[].source<nats>.params.ca_file` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.cert_file` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec` | `object` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | not supported yet |
-| `sync.pipelines[].source<nats>.params.codec.params` | `object` | not supported yet |
-| `sync.pipelines[].source<nats>.params.consumer` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.create_consumer` | `boolean` | not supported yet |
-| `sync.pipelines[].source<nats>.params.creds_file` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.key_file` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.max_ack_pending` | `integer` | not supported yet |
-| `sync.pipelines[].source<nats>.params.max_wait` | `duration` | not supported yet |
-| `sync.pipelines[].source<nats>.params.metadata_field` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.mode` | `enum(jetstream\|core)` | not supported yet |
-| `sync.pipelines[].source<nats>.params.name` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.namespace` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.nkey_file` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.password_env` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.queue` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.server_name` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.servers` | `array<string>, required` | not supported yet |
-| `sync.pipelines[].source<nats>.params.start` | `enum(all\|new)` | not supported yet |
-| `sync.pipelines[].source<nats>.params.stream` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.subjects` | `array<string>` | not supported yet |
-| `sync.pipelines[].source<nats>.params.timeout` | `duration` | not supported yet |
-| `sync.pipelines[].source<nats>.params.tls` | `boolean` | not supported yet |
-| `sync.pipelines[].source<nats>.params.token_env` | `string` | not supported yet |
-| `sync.pipelines[].source<nats>.params.username` | `string` | not supported yet |
+| `sync.pipelines[].source<nats>` | `module` | supported |
+| `sync.pipelines[].source<nats>.params` | `object` | supported |
+| `sync.pipelines[].source<nats>.params.ack_wait` | `duration` | supported |
+| `sync.pipelines[].source<nats>.params.batch` | `integer` | supported |
+| `sync.pipelines[].source<nats>.params.buffer` | `integer` | supported |
+| `sync.pipelines[].source<nats>.params.ca_file` | `string` | supported |
+| `sync.pipelines[].source<nats>.params.cert_file` | `string` | supported |
+| `sync.pipelines[].source<nats>.params.codec` | `object` | supported |
+| `sync.pipelines[].source<nats>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | supported |
+| `sync.pipelines[].source<nats>.params.codec.params` | `object` | supported |
+| `sync.pipelines[].source<nats>.params.consumer` | `string` | supported |
+| `sync.pipelines[].source<nats>.params.create_consumer` | `boolean` | supported |
+| `sync.pipelines[].source<nats>.params.creds_file` | `string` | supported |
+| `sync.pipelines[].source<nats>.params.key_file` | `string` | supported |
+| `sync.pipelines[].source<nats>.params.max_ack_pending` | `integer` | supported |
+| `sync.pipelines[].source<nats>.params.max_wait` | `duration` | supported |
+| `sync.pipelines[].source<nats>.params.metadata_field` | `string` | supported |
+| `sync.pipelines[].source<nats>.params.mode` | `enum(jetstream\|core)` | supported |
+| `sync.pipelines[].source<nats>.params.name` | `string` | supported |
+| `sync.pipelines[].source<nats>.params.namespace` | `string` | supported |
+| `sync.pipelines[].source<nats>.params.nkey_file` | `string` | supported |
+| `sync.pipelines[].source<nats>.params.password_env` | `string` | supported |
+| `sync.pipelines[].source<nats>.params.queue` | `string` | supported |
+| `sync.pipelines[].source<nats>.params.server_name` | `string` | supported |
+| `sync.pipelines[].source<nats>.params.servers` | `array<string>, required` | supported |
+| `sync.pipelines[].source<nats>.params.start` | `enum(all\|new)` | supported |
+| `sync.pipelines[].source<nats>.params.stream` | `string` | supported |
+| `sync.pipelines[].source<nats>.params.subjects` | `array<string>` | supported |
+| `sync.pipelines[].source<nats>.params.timeout` | `duration` | supported |
+| `sync.pipelines[].source<nats>.params.tls` | `boolean` | supported |
+| `sync.pipelines[].source<nats>.params.token_env` | `string` | supported |
+| `sync.pipelines[].source<nats>.params.username` | `string` | supported |
 
 <a id="fields-sync-sources-postgres"></a>
 

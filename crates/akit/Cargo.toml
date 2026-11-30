@@ -61,6 +61,8 @@ akit-sync-mysql = { workspace = true }
 # The sync role's Elasticsearch and OpenSearch (I175): the sink `elasticsearch`.
 akit-sync-elasticsearch = { workspace = true }
 akit-sync-kafka = { workspace = true }
+# The sync role's NATS (I203): the source and the sink `nats`.
+akit-sync-nats = { workspace = true }
 akit-sync-redis = { workspace = true }
 # The sync role's ClickHouse (I177): the source and the sink `clickhouse`.
 akit-sync-clickhouse = { workspace = true }

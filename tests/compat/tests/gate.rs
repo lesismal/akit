@@ -3584,6 +3584,8 @@ fn akit_config_lists_match_the_inventory() {
         // I212: the qdrant and milvus sinks.
         "sync/qdrant.rs",
         "sync/milvus.rs",
+        // I203: the nats source and sink.
+        "sync/nats.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3599,7 +3601,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 393] = [
+    let objects: [(&str, &str, Option<&str>); 414] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4188,6 +4190,112 @@ fn akit_config_lists_match_the_inventory() {
         (
             "sync.pipelines[].dead_letter.sink<wasm>.params",
             "SYNC_WASM_SINK_FIELDS",
+            None,
+        ),
+        // I203: the nats source and sink (crate::sync::nats).
+        (
+            "sync.pipelines[].source<nats>.params",
+            "SYNC_NATS_SOURCE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<nats>.params",
+            "SYNC_NATS_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<nats>.params",
+            "SYNC_NATS_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<nats>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<nats>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<nats>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<nats>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<nats>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<nats>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<nats>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<nats>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<nats>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<nats>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<nats>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<nats>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
             None,
         ),
         // I191, I192: the kafka source and sink (crate::sync::kafka), and the codec raw.
@@ -5141,6 +5249,7 @@ fn akit_config_lists_match_the_inventory() {
                 "s3",
                 "doris",
                 "postgres",
+                "nats",
             ][..],
         ),
         (
@@ -5168,6 +5277,7 @@ fn akit_config_lists_match_the_inventory() {
                 "qdrant",
                 "milvus",
                 "postgres",
+                "nats",
             ][..],
         ),
         (
@@ -5205,6 +5315,22 @@ fn akit_config_lists_match_the_inventory() {
         ),
         (
             "sync.pipelines[].dead_letter.sink<kafka>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        // I203: a nats source's or sink's codec.
+        (
+            "sync.pipelines[].source<nats>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<nats>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<nats>.params.codec",
             "FIT_SYNC_CODECS",
             &["line", "json", "csv", "wasm", "raw"][..],
         ),

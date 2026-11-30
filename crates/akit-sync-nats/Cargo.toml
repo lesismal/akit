@@ -1,0 +1,22 @@
+[package]
+name = "akit-sync-nats"
+description = "The sync role's NATS: the source nats, which reads a JetStream stream through a durable pull consumer, acknowledging each message once every sink has it, or core subjects at most once, and the sink nats, which publishes records to JetStream with a Nats-Msg-Id from their positions, or to core NATS."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# TLS client configurations.
+akio = { workspace = true }
+# Ed25519 for NKeys, base64url, random inbox names.
+akio-crypto = { workspace = true }
+akit-config = { workspace = true }
+akit-sync = { workspace = true }
+# The connections: akio's, on the role's engine, over TCP or TLS.
+akit-sync-net = { workspace = true }
+
+[lints]
+workspace = true

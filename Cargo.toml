@@ -38,6 +38,7 @@ members = [
     "crates/akit-sync-postgres",
     "crates/akit-sync-elasticsearch",
     "crates/akit-sync-redis",
+    "crates/akit-sync-nats",
     "crates/akit-sync-clickhouse",
     "crates/akit-sync-http",
     "crates/akit-sync-s3",
@@ -144,6 +145,7 @@ akit-sync-net = { path = "crates/akit-sync-net" }
 akit-sync-postgres = { path = "crates/akit-sync-postgres" }
 akit-sync-elasticsearch = { path = "crates/akit-sync-elasticsearch" }
 akit-sync-redis = { path = "crates/akit-sync-redis" }
+akit-sync-nats = { path = "crates/akit-sync-nats" }
 akit-sync-clickhouse = { path = "crates/akit-sync-clickhouse" }
 akit-sync-http = { path = "crates/akit-sync-http" }
 akit-sync-s3 = { path = "crates/akit-sync-s3" }
