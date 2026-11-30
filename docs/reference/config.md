@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **3423** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 486 objects akit reads, each has its table below.
+akit reads **3587** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 510 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -4248,6 +4248,120 @@ sync {
 | `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<mqtt>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params -->
+<a id="cfg-sync-pipelines-source-mqtt-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `client_id` | string | required | The client ID, which names the session the broker keeps: one pipeline's, and no other client's, since a second connection of it takes the session over. |
+| `servers` | list of string | required | The brokers, host:port each (1883, or 8883 with tls), tried in turn until one takes the connection: the nodes of one cluster, which share the session. |
+| `topics` | list of string | required | The topic filters subscribed to, + standing for a level and # for the levels under one, as sensors/+/temperature or devices/#; a shared subscription, $share/group/filter, splits the messages among the clients of the group. |
+| `auth_method` | string: `SCRAM-SHA-1`, `SCRAM-SHA-256`, `SCRAM-SHA-512` |  | In version 5, authenticate by enhanced authentication (AUTH) with this SCRAM method, of username and password_env's password, rather than with the password in CONNECT: the password does not cross the wire, and akit checks the broker knows it. EMQX 5's SCRAM authenticator takes SCRAM-SHA-256 and SCRAM-SHA-512. The password in CONNECT when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the brokers' are checked against, in place of the system's roots; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, for brokers that ask for one; needs tls and key_file. |
+| `codec` | [object](#cfg-sync-pipelines-source-mqtt-params-codec) |  | What makes records of a message's payload, as json for a JSON object. When left out, a message record whose after holds topic, payload (bytes), qos, retain, and those of the MQTT 5 properties the message has: content_type, response_topic, correlation_data and user_properties (a map, a name sent more than once an array of its values). |
+| `idle` | duration | `"5s"` | In a job (mode once), how long without a message ends the reading: the source ends once the sinks have every message it read. 5s when left out or 0. |
+| `keep_alive` | duration | `"60s"` | The keep-alive told to the broker: akit pings it every half of it, and takes a ping not answered within it as the connection lost. At most 65535s; a broker of version 5 may set its own. 60s when left out or 0. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_packet_size` | integer, 0 to 268435455 | `1048576` | The most bytes of a packet akit takes, told to a broker of version 5, which then drops a message larger for akit; a larger packet ends the connection. 1048576 when left out or 0. |
+| `namespace` | string |  | The records' namespace. The codec's, or the topic, when left out. |
+| `password_env` | string |  | The environment variable holding the password sent in CONNECT, read when the pipeline loads. |
+| `qos` | integer, 0 to 2 | `1` | The most QoS the broker sends the topics' messages at: 0, at most once, lost when akit is away; 1, at least once, kept in the session and sent again until acknowledged; 2, as 1, and taken once in a connection. 1 when left out. |
+| `receive_maximum` | integer, 0 to 65535 | `128` | The most messages of QoS 1 and 2 a broker of version 5 sends before akit acknowledges them, and the most messages read and not yet handed to the pipeline. Since a message is acknowledged once the sinks have it, keep it above the sinks' batch.max_records; brokers bound it too (EMQX's max_inflight, Mosquitto's max_inflight_messages). 128 when left out or 0. |
+| `server_name` | string |  | The name the brokers' certificates must have; each broker's host when left out. |
+| `session_expiry` | duration | `"24h"` | How long a broker of version 5 keeps the session, and the messages for it, while akit is not connected; a broker may hold it shorter (EMQX's session_expiry_interval). In 3.1.1 the broker's own setting (Mosquitto's persistent_client_expiration). 24h when left out or 0. |
+| `timeout` | duration | `"30s"` | How long connecting, the broker's answers to CONNECT and SUBSCRIBE, and each write may take. 30s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the brokers' certificates checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `username` | string |  | The user name sent in CONNECT. |
+| `version` | string: `3.1.1`, `5` | `"5"` | The MQTT version spoken: 3.1.1 or 5. 5 when left out. |
+| `will` | [object](#cfg-sync-pipelines-source-mqtt-params-will) |  | A will message the broker publishes once the source's connection ends other than by akit closing it: lost, or kept alive in vain. None when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mqtt>.params.will`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.will -->
+<a id="cfg-sync-pipelines-source-mqtt-params-will"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `topic` | string | required | The will's topic: a topic name, without + or #. |
+| `content_type` | string |  | In version 5, the will's content type, as text/plain. |
+| `delay` | duration |  | In version 5, how long the broker waits, once the connection is lost, before it publishes the will, rounded up to seconds: nothing is published if akit is back within it. The broker publishes it sooner when the session ends first: at once for the sink, whose session ends with its connection. At once when left out. |
+| `message_expiry` | duration |  | In version 5, how long the broker keeps the will for a subscriber not connected, rounded up to seconds. None when left out. |
+| `payload` | string |  | The will's payload, as text. Empty when left out. |
+| `qos` | integer, 0 to 2 |  | The will's QoS: 0, 1 or 2. 0 when left out. |
+| `retain` | boolean |  | Publish the will retained: the broker keeps it for clients that subscribe later, until a message to the topic replaces it. |
+| `user_properties` | map of string |  | In version 5, user properties the will carries, in the order of their names. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mqtt>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec -->
+<a id="cfg-sync-pipelines-source-mqtt-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mqtt>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-source-mqtt-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mqtt>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-source-mqtt-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mqtt>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-source-mqtt-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mqtt>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-source-mqtt-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mqtt>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-source-mqtt-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<elasticsearch>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<elasticsearch>.params -->
@@ -5441,6 +5555,121 @@ sync {
 
 <!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<kafka>.params.codec<wasm>.params -->
 <a id="cfg-sync-pipelines-sinks-sink-kafka-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `servers` | list of string | required | The brokers, host:port each (1883, or 8883 with tls), tried in turn until one takes the connection. |
+| `auth_method` | string: `SCRAM-SHA-1`, `SCRAM-SHA-256`, `SCRAM-SHA-512` |  | In version 5, authenticate by enhanced authentication (AUTH) with this SCRAM method, of username and password_env's password, rather than with the password in CONNECT: the password does not cross the wire, and akit checks the broker knows it. EMQX 5's SCRAM authenticator takes SCRAM-SHA-256 and SCRAM-SHA-512. The password in CONNECT when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the brokers' are checked against, in place of the system's roots; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, for brokers that ask for one; needs tls and key_file. |
+| `client_id` | string |  | The client ID, in a clean session of its own; fit-sync- and random letters when left out. |
+| `codec` | [object](#cfg-sync-pipelines-sinks-sink-mqtt-params-codec) |  | What makes a message's payload of a record, as json for a JSON object. When left out, after's (or before's) payload field, its bytes or text as they are, or the record's canonical JSON when it has none; and, in version 5, the field content_type, and the map user_properties, become the message's properties, so that the source mqtt's records are published as they were read. |
+| `content_type` | string |  | In version 5, the messages' content type, as application/json. |
+| `keep_alive` | duration | `"60s"` | The keep-alive told to the broker: akit pings it every half of it, and takes a ping not answered within it as the connection lost. At most 65535s; a broker of version 5 may set its own. 60s when left out or 0. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_inflight` | integer, 0 to 65535 | `64` | The most messages of QoS 1 and 2 published and not yet acknowledged; lowered to the broker's receive maximum in version 5. 64 when left out or 0. |
+| `max_packet_size` | integer, 0 to 268435455 | `1048576` | The most bytes of a packet akit takes from the broker. A message larger than the broker takes (its Maximum Packet Size, in version 5) fails, at once. 1048576 when left out or 0. |
+| `message_expiry` | duration |  | In version 5, how long the broker keeps a message for a subscriber not connected, rounded up to seconds. None when left out. |
+| `password_env` | string |  | The environment variable holding the password sent in CONNECT, read when the pipeline loads. |
+| `qos` | integer, 0 to 2 | `1` | The QoS messages are published at: 0, sent and not acknowledged, so a message the connection loses is lost; 1, acknowledged (PUBACK); 2, acknowledged once handed on (PUBCOMP). 1 when left out. |
+| `retain` | boolean |  | Publish retained messages: the broker keeps each topic's last, for clients that subscribe later, and a delete clears it. |
+| `server_name` | string |  | The name the brokers' certificates must have; each broker's host when left out. |
+| `timeout` | duration | `"30s"` | How long connecting, the broker's answer to CONNECT, and each write may take. 30s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the brokers' certificates checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `topic` | string | `"{namespace}"` | The topic a record goes to: text with {namespace}, the record's namespace, and {key}, its key's text (a route transform can map namespaces first). A record whose topic is empty or holds + or # fails. {namespace} when left out. |
+| `user_properties` | map of string |  | In version 5, user properties every message carries, in the order of their names. |
+| `username` | string |  | The user name sent in CONNECT. |
+| `version` | string: `3.1.1`, `5` | `"5"` | The MQTT version spoken: 3.1.1 or 5. 5 when left out. |
+| `will` | [object](#cfg-sync-pipelines-sinks-sink-mqtt-params-will) |  | A will message the broker publishes once the sink's connection ends other than by akit closing it: lost, or kept alive in vain. None when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params.will`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.will -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-will"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `topic` | string | required | The will's topic: a topic name, without + or #. |
+| `content_type` | string |  | In version 5, the will's content type, as text/plain. |
+| `delay` | duration |  | In version 5, how long the broker waits, once the connection is lost, before it publishes the will, rounded up to seconds: nothing is published if akit is back within it. The broker publishes it sooner when the session ends first: at once for the sink, whose session ends with its connection. At once when left out. |
+| `message_expiry` | duration |  | In version 5, how long the broker keeps the will for a subscriber not connected, rounded up to seconds. None when left out. |
+| `payload` | string |  | The will's payload, as text. Empty when left out. |
+| `qos` | integer, 0 to 2 |  | The will's QoS: 0, 1 or 2. 0 when left out. |
+| `retain` | boolean |  | Publish the will retained: the broker keeps it for clients that subscribe later, until a message to the topic replaces it. |
+| `user_properties` | map of string |  | In version 5, user properties the will carries, in the order of their names. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec-wasm-params"></a>
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -6776,6 +7005,121 @@ sync {
 
 <!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<kafka>.params.codec<wasm>.params -->
 <a id="cfg-sync-pipelines-dead-letter-sink-kafka-params-codec-wasm-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | required | The plugin: a WebAssembly module, a WASI reactor, that exports akit_sync_decode, akit_sync_encode, or both; fit's package plugin/wasm/guest, its names renamed, builds one from Go with GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared. |
+| `config` | string |  | A string the plugin reads, for settings of its own. |
+| `max_memory_bytes` | integer, 0 or more | `134217728` | The most memory the plugin's instance may have. 128 MiB when left out or 0. |
+| `max_output_bytes` | integer, 0 or more | `16777216` | The most bytes, of records or of encoded data, a call may hand back. 16 MiB when left out or 0. |
+| `timeout` | duration | `"1s"` | How long a call may run; past it the call is stopped and fails. 1s when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `servers` | list of string | required | The brokers, host:port each (1883, or 8883 with tls), tried in turn until one takes the connection. |
+| `auth_method` | string: `SCRAM-SHA-1`, `SCRAM-SHA-256`, `SCRAM-SHA-512` |  | In version 5, authenticate by enhanced authentication (AUTH) with this SCRAM method, of username and password_env's password, rather than with the password in CONNECT: the password does not cross the wire, and akit checks the broker knows it. EMQX 5's SCRAM authenticator takes SCRAM-SHA-256 and SCRAM-SHA-512. The password in CONNECT when left out. |
+| `ca_file` | string |  | A PEM file of the certificates the brokers' are checked against, in place of the system's roots; needs tls. |
+| `cert_file` | string |  | A PEM file of a client certificate, and the chain after it, for brokers that ask for one; needs tls and key_file. |
+| `client_id` | string |  | The client ID, in a clean session of its own; fit-sync- and random letters when left out. |
+| `codec` | [object](#cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec) |  | What makes a message's payload of a record, as json for a JSON object. When left out, after's (or before's) payload field, its bytes or text as they are, or the record's canonical JSON when it has none; and, in version 5, the field content_type, and the map user_properties, become the message's properties, so that the source mqtt's records are published as they were read. |
+| `content_type` | string |  | In version 5, the messages' content type, as application/json. |
+| `keep_alive` | duration | `"60s"` | The keep-alive told to the broker: akit pings it every half of it, and takes a ping not answered within it as the connection lost. At most 65535s; a broker of version 5 may set its own. 60s when left out or 0. |
+| `key_file` | string |  | The PEM file of cert_file's private key. |
+| `max_inflight` | integer, 0 to 65535 | `64` | The most messages of QoS 1 and 2 published and not yet acknowledged; lowered to the broker's receive maximum in version 5. 64 when left out or 0. |
+| `max_packet_size` | integer, 0 to 268435455 | `1048576` | The most bytes of a packet akit takes from the broker. A message larger than the broker takes (its Maximum Packet Size, in version 5) fails, at once. 1048576 when left out or 0. |
+| `message_expiry` | duration |  | In version 5, how long the broker keeps a message for a subscriber not connected, rounded up to seconds. None when left out. |
+| `password_env` | string |  | The environment variable holding the password sent in CONNECT, read when the pipeline loads. |
+| `qos` | integer, 0 to 2 | `1` | The QoS messages are published at: 0, sent and not acknowledged, so a message the connection loses is lost; 1, acknowledged (PUBACK); 2, acknowledged once handed on (PUBCOMP). 1 when left out. |
+| `retain` | boolean |  | Publish retained messages: the broker keeps each topic's last, for clients that subscribe later, and a delete clears it. |
+| `server_name` | string |  | The name the brokers' certificates must have; each broker's host when left out. |
+| `timeout` | duration | `"30s"` | How long connecting, the broker's answer to CONNECT, and each write may take. 30s when left out or 0. |
+| `tls` | boolean |  | Connect over TLS, the brokers' certificates checked against the system's roots or ca_file's; the check cannot be turned off. |
+| `topic` | string | `"{namespace}"` | The topic a record goes to: text with {namespace}, the record's namespace, and {key}, its key's text (a route transform can map namespaces first). A record whose topic is empty or holds + or # fails. {namespace} when left out. |
+| `user_properties` | map of string |  | In version 5, user properties every message carries, in the order of their names. |
+| `username` | string |  | The user name sent in CONNECT. |
+| `version` | string: `3.1.1`, `5` | `"5"` | The MQTT version spoken: 3.1.1 or 5. 5 when left out. |
+| `will` | [object](#cfg-sync-pipelines-dead-letter-sink-mqtt-params-will) |  | A will message the broker publishes once the sink's connection ends other than by akit closing it: lost, or kept alive in vain. None when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.will`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.will -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-will"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `topic` | string | required | The will's topic: a topic name, without + or #. |
+| `content_type` | string |  | In version 5, the will's content type, as text/plain. |
+| `delay` | duration |  | In version 5, how long the broker waits, once the connection is lost, before it publishes the will, rounded up to seconds: nothing is published if akit is back within it. The broker publishes it sooner when the session ends first: at once for the sink, whose session ends with its connection. At once when left out. |
+| `message_expiry` | duration |  | In version 5, how long the broker keeps the will for a subscriber not connected, rounded up to seconds. None when left out. |
+| `payload` | string |  | The will's payload, as text. Empty when left out. |
+| `qos` | integer, 0 to 2 |  | The will's QoS: 0, 1 or 2. 0 when left out. |
+| `retain` | boolean |  | Publish the will retained: the broker keeps it for clients that subscribe later, until a message to the topic replaces it. |
+| `user_properties` | map of string |  | In version 5, user properties the will carries, in the order of their names. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `module` | string: `canal_json`, `csv`, `debezium`, `json`, `line`, `raw`, `ticdc_simple`, `wasm` | required | The module's name within its namespace. |
+| `params` | object |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-line-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"line"` | The field of after that holds the line. line when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-json-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `form` | string: `plain`, `record` | `"plain"` | plain reads and writes a row as a plain JSON object; record reads and writes whole records in their canonical JSON, which keeps every type, the operation, key and namespace. plain when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-csv-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | list of string |  | The columns' names, in order. Read, a row's values are named by them, and those past them c<n>, counting from 1; written, a record's fields of these names are written, a missing one empty. Left out, they are c1, c2 and so on read, and every field of the row written. |
+| `comma` | string | `","` | The separator, one character other than a quote or a line break. A comma when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-raw-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `field` | string | `"value"` | The field of after that holds the value. value when left out. |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-wasm-params"></a>
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |

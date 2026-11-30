@@ -110,6 +110,8 @@ pub fn sync_registry() -> akit_sync::Registry {
     let r = akit_sync_kafka::register(r);
     // I192b: the source `tidb` (TiCDC's changefeed to Kafka, after a snapshot at a TS).
     let r = akit_sync_tidb::register(r);
+    // I205: the source and the sink `mqtt`.
+    let r = akit_sync_mqtt::register(r);
     // I207, I208: the source and the sink `mssql`.
     let r = akit_sync_mssql::register(r);
     // I181: the source `mysql`.

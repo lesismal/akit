@@ -19,7 +19,7 @@ done and where the work differs from the plan.
 | akio requests | A1–A24, A29, A30, A32, A33, A35–A38, A45, A48, A49, A51–A54, A57, A58, A63–A66, A75, A78, A79, A90–A94, A105, A108, A109, A111–A113, A117, A132–A135, A148, A165–A172, A180, A200, A214, A215, A220, A230–A238, A245 and A247–A249 on akio's main and pinned; A225 (an external review, L15) requested ([akio API requests](akio-api-requests.md)) |
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
-| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`), I176 (Elasticsearch and OpenSearch as a source) and I177 (ClickHouse as a sink and a source, `akit-sync-clickhouse`) done; the connectors come by fit's order, on `akit-sync-net`: I179–I187 (MySQL, MariaDB and PostgreSQL, `akit-sync-mysql` and `akit-sync-postgres`), I191 and I192 (Kafka and Redpanda, `akit-sync-kafka`), I192b (its change-event codecs and TiDB, `akit-sync-tidb`), I203 (NATS, `akit-sync-nats`), I193 (Redis, `akit-sync-redis`), I188-I190b (MongoDB, `akit-sync-mongo`), I202 (RabbitMQ, `akit-sync-rabbitmq`) and I206-I208 with I206b (SQL Server, `akit-sync-mssql`, its Windows and Entra ID logins too) done, and I198 (exactly once into the MySQL, PostgreSQL and SQL Server sinks, `checkpoint: sink`) and I196 (metrics, logs and dead letters) done; I200 (the benchmarks' harness, `bench/sync`; the runs the maintainer's) done; I195 and I195b (the Admin API's `/sync/...`, `akit sync`, the connectors' connection tests) and I197 (the console's Sync pages, the assistant's sync tools) done |
+| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`), I176 (Elasticsearch and OpenSearch as a source) and I177 (ClickHouse as a sink and a source, `akit-sync-clickhouse`) done; the connectors come by fit's order, on `akit-sync-net`: I179–I187 (MySQL, MariaDB and PostgreSQL, `akit-sync-mysql` and `akit-sync-postgres`), I191 and I192 (Kafka and Redpanda, `akit-sync-kafka`), I192b (its change-event codecs and TiDB, `akit-sync-tidb`), I203 (NATS, `akit-sync-nats`), I193 (Redis, `akit-sync-redis`), I188-I190b (MongoDB, `akit-sync-mongo`), I205 (MQTT 3.1.1 and 5, `akit-sync-mqtt`), I202 (RabbitMQ, `akit-sync-rabbitmq`) and I206-I208 with I206b (SQL Server, `akit-sync-mssql`, its Windows and Entra ID logins too) done, and I198 (exactly once into the MySQL, PostgreSQL and SQL Server sinks, `checkpoint: sink`) and I196 (metrics, logs and dead letters) done; I200 (the benchmarks' harness, `bench/sync`; the runs the maintainer's) done; I195 and I195b (the Admin API's `/sync/...`, `akit sync`, the connectors' connection tests) and I197 (the console's Sync pages, the assistant's sync tools) done |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
 | BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing), I157 (the Admin API, events, `akit bt`, metrics) and I159 (passkeys, RSS auto-download, the tracker's shared store in Redis) and I158 (the pages: their endpoints behind the console, the assistant's BitTorrent tools) done, on akio's A283–A288 since `575ab8fe` |
 
@@ -360,6 +360,53 @@ done and where the work differs from the plan.
   sent; `expect_continue` asserts it gets none and the backend the body once, held behind the head,
   with a backend that answers `100 Continue` and one that never does (the body after the 1 s
   wait). A332's row and section in the akio API requests updated.
+
+### 2026-11-30: I205, Sync XX: MQTT as a source and a sink
+
+- `akit-sync-mqtt`'s `wire` (fit's `sync/mqtt/wire`, I214): an MQTT 3.1.1 and 5 client on
+  `akit-sync-net`: TLS, user and password, keep-alive, clean start or a session with its expiry,
+  QoS 0, 1 and 2 both ways (a QoS 2 message handed out once a connection, its PUBREC held until it
+  is acknowledged), topic filters and `$share`, version 5's properties both ways (user properties,
+  message expiry, content type, response topic, correlation data, subscription identifiers),
+  topic aliases both ways, receive maximum, packet-size and in-flight bounds, will, `UNSUBSCRIBE`,
+  and enhanced authentication (AUTH, re-authentication too) with SCRAM-SHA-1, -256 and -512 on
+  akio-crypto. A client is owned by one thread at a time, which reads the server's packets as it
+  waits (`Client::poll`); a thread of the connection's own only pings every half of the
+  keep-alive and ends a connection whose ping goes unanswered while nothing unread waits
+  (decision 323). A DISCONNECT goes out by akit-sync-net's `Stream::close_after_send`, so that it
+  reaches the broker.
+- The source `mqtt` (params in akit-config's `sync/mqtt.rs`): subscriptions in a persistent
+  session of `client_id`; a message of QoS 1 or 2 acknowledged (PUBACK, PUBREC) only once every
+  sink has its records, in the order the messages came: `Source::acknowledged` raises what the
+  sinks have and wakes the run's thread with the stream's `Waker`, which sends the
+  acknowledgements (decision 324); the I/O past the start under a `Ctx` of its own, the run's end
+  waking it, so the connection outlives the run and, parked, takes the acknowledgements that come
+  late until the next run or the source goes (decision 325). The topic as the namespace and key,
+  the message's own form (topic, payload, QoS, retain, version 5's properties) or a codec's
+  records; the filters subscribed and their subscription identifiers in the position, saved at
+  once (`save_start`), a set the checkpoint lacks offered as a position-only record; filters
+  dropped from `topics` unsubscribed, their queued messages acknowledged and not emitted (told by
+  subscription identifiers, or their topics). A job reads until `idle`, then ends once the sinks
+  have what it read. No lag and no record IDs: MQTT has neither a backlog to count nor a message
+  ID a redelivery repeats (decision 326).
+- The sink `mqtt`: a topic template of `{namespace}` and `{key}`, a QoS, retain (a delete
+  retained an empty message), version 5's expiry, content type and user properties, in flight
+  bounded by `max_inflight`; a clean session of `akit-sync-<hex>`; every wait bounded by
+  `timeout`, a connection the broker closed dialled again before the next batch (decision 327).
+- The source and the sink answer `connection_test` (I195) as fit's `Test`: a connection of a
+  clean session and client ID of its own, the source's filters subscribed there.
+- Tests: fit's wire tests (`client_test.go`, `more_test.go`) and connector tests
+  (`source_test.go`, `sink_test.go`, `more_test.go`, `subid_test.go`) ported against an
+  in-process fake broker over loopback TCP, 54 tests (decision 328); fit's interop tests
+  (`mqtt_test.go`, `mqtt_session_test.go`) ported as `tests/interop.rs`, with
+  `tests/mqtt.sh` starting Mosquitto 2 and EMQX 5 (and EMQX's SCRAM node) on the benchmark host.
+  Interop: 9 of 9 passed twice on the benchmark host against Mosquitto 2 and EMQX 5.8.6, in 3.1.1
+  and 5: QoS 1 messages published while the pipeline was down all arriving after its restart (the
+  first run killed at a random point, or stopped when it read everything before reaching it, a
+  case fit's test does not have), QoS 2 once each, a sink and a job, UNSUBSCRIBE of a filter
+  dropped, EMQX's rewrite, the will, TLS and passwords, subscription identifiers, and SCRAM on
+  EMQX (a wrong password and a mechanism the node does not take refused, as fit's decision 23).
+- For a benchmark task (rule 30): the dev plan's Sync row names it.
 
 ### 2026-11-30: I183, MySQL and TiDB as a sink
 

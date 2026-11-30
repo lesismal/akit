@@ -407,6 +407,7 @@ dependencies = [
  "akit-sync-loki",
  "akit-sync-milvus",
  "akit-sync-mongo",
+ "akit-sync-mqtt",
  "akit-sync-mssql",
  "akit-sync-mysql",
  "akit-sync-nats",
@@ -902,6 +903,18 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-mongo"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-crypto",
+ "akio-x509",
+ "akit-config",
+ "akit-sync",
+ "akit-sync-net",
+]
+
+[[package]]
+name = "akit-sync-mqtt"
 version = "0.0.1"
 dependencies = [
  "akio",

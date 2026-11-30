@@ -3563,6 +3563,8 @@ fn akit_config_lists_match_the_inventory() {
         "sync/kafka.rs",
         // I202: the rabbitmq source and sink.
         "sync/rabbitmq.rs",
+        // I205: the mqtt source and sink.
+        "sync/mqtt.rs",
         // I206-I208: the mssql source and sink.
         "sync/mssql.rs",
         // I181, I183: the mysql source and sink.
@@ -3607,7 +3609,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 506] = [
+    let objects: [(&str, &str, Option<&str>); 530] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -4648,6 +4650,127 @@ fn akit_config_lists_match_the_inventory() {
             "SYNC_RAW_CODEC_FIELDS",
             None,
         ),
+        // I205: the mqtt source and sink (crate::sync::mqtt), their will and codec.
+        (
+            "sync.pipelines[].source<mqtt>.params",
+            "SYNC_MQTT_SOURCE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<mqtt>.params",
+            "SYNC_MQTT_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<mqtt>.params",
+            "SYNC_MQTT_SINK_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<mqtt>.params.will",
+            "SYNC_MQTT_WILL_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<mqtt>.params.will",
+            "SYNC_MQTT_WILL_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<mqtt>.params.will",
+            "SYNC_MQTT_WILL_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<mqtt>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<mqtt>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<mqtt>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<mqtt>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<mqtt>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].source<mqtt>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<mqtt>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<mqtt>.params.codec",
+            "SYNC_MODULE_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>.params",
+            "SYNC_LINE_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>.params",
+            "SYNC_JSON_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params",
+            "SYNC_CSV_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params",
+            "SYNC_WASM_CODEC_FIELDS",
+            None,
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>.params",
+            "SYNC_RAW_CODEC_FIELDS",
+            None,
+        ),
         // I178: the http source and sink (crate::sync::http).
         (
             "sync.pipelines[].source<http>.params",
@@ -5570,6 +5693,8 @@ fn akit_config_lists_match_the_inventory() {
             "FIT_SYNC_TRANSFORMS",
             // I173: fit's codecs akit has not yet, module names.
             "FIT_SYNC_CODECS",
+            // I205: the SCRAM methods an mqtt source's or sink's auth_method takes, values.
+            "MQTT_AUTH_METHODS",
         ])
         .chain(AKIT_ONLY.iter().map(|(_, l)| *l))
         .collect();
@@ -5713,6 +5838,7 @@ fn akit_config_lists_match_the_inventory() {
                 "elasticsearch",
                 "mongo",
                 "kafka",
+                "mqtt",
                 "mssql",
                 "mysql",
                 "clickhouse",
@@ -5737,6 +5863,7 @@ fn akit_config_lists_match_the_inventory() {
                 "redis",
                 "mongo",
                 "kafka",
+                "mqtt",
                 "mssql",
                 "mysql",
                 "clickhouse",
@@ -5835,6 +5962,22 @@ fn akit_config_lists_match_the_inventory() {
         ),
         (
             "sync.pipelines[].dead_letter.sink<kafka>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        // I205: an mqtt source's or sink's codec.
+        (
+            "sync.pipelines[].source<mqtt>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        (
+            "sync.pipelines[].sinks[].sink<mqtt>.params.codec",
+            "FIT_SYNC_CODECS",
+            &["line", "json", "csv", "wasm", "raw"][..],
+        ),
+        (
+            "sync.pipelines[].dead_letter.sink<mqtt>.params.codec",
             "FIT_SYNC_CODECS",
             &[
                 "line",

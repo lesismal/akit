@@ -297,3 +297,9 @@
 | 320 | 2026-12-01 | akit，I200，两个构建 | `-base REF` 在同一次运行中把 REF 处的 akit 作为 mover `akit-base` 运行，其各轮与 `akit` 的交替、每轮用新的服务器，用于在基准机上做同一次运行中的比较；I196 的每 sink 计数器就这样测量，在 `files` 和 `mysql-kafka` 上比较 `-base 80f0225a` 与 `307b2d7a` | 跨时间比较两次运行 |
 | 321 | 2026-12-01 | akit，I200，MQTT | 在 I205 带来 `mqtt` 源之前，`mqtt-kafka` 和 `mqtt-influxdb` 只运行 fit 和对手，没有 akit：`overlay.sh` 不把 akit 加入它们的 mover，akit 的 mover 拒绝没有配置的场景；`tests/bench_sync.rs` 保证列出的场景与那里的配置一致 | 在那里放 `akit validate` 会拒绝的 akit 配置 |
 | 322 | 2026-12-01 | akit，I200，检查它 | `bench/sync/run.sh -dry` 在基准机上准备和构建一切（fit 的树、`syncbench`、叠加、akit 的镜像），打印运行的脚本并删除准备的内容，这样不运行基准也能检查测试框架（规则 30）；`tests/bench_sync.rs` 在每次测试运行中校验配置 | 一次冒烟运行（`SIZE=smoke`） |
+| 323 | 2026-11-30 | akit，I205，客户端的线程 | 客户端同一时间只属于一个线程（源的运行、目标的写入者），它在等待时读取 broker 的包（`Client::poll`）；连接自己的一个线程只负责每半个保活周期发一次 ping，并在 ping 无应答且没有未读数据时（所有者忙，而非 broker 消失）结束连接，与 RabbitMQ 连接器的心跳线程一样 | fit 每个连接一个读 goroutine，消息经通道交出 |
+| 324 | 2026-11-30 | akit，I205，确认 | `Source::acknowledged` 提高每个目标都已拿到的消息序号，并用流的 `Waker` 唤醒运行线程，由它按消息到达顺序发送 PUBACK 和 PUBREC，每条一次；不用 `Interrupter`，它不能结束 `Stream::wait`（运行在此等待），还会让进行中的 flush 失败 | fit 每个连接一个确认 goroutine |
+| 325 | 2026-11-30 | akit，I205，迟到的确认 | 运行结束时（流水线停止、emit 失败）停放其连接：此后到来的确认由流水线线程立即排入该连接，从不等待，期间保活线程照常 ping；下一次运行或源被释放时发送已确认的部分和 DISCONNECT | 随运行关闭连接，迟到的消息在下一个连接上重发 |
+| 326 | 2026-11-30 | akit，I205，滞后和记录 ID | 不调用 `report_lag`（broker 不告诉客户端为它保存了多少）也不设 `Record::origin`（包标识符会复用，重发的消息没有自己的 ID），与 fit 相同 | 仅通过 EMQX 的 API 统计保存的消息数 |
+| 327 | 2026-11-30 | akit，I205，目标 | 客户端 ID 为 `akit-sync-<hex>`（fit 为 `fit-sync-`），测试连接为 `<client_id>-test-<hex>`（无则 `akit`）；等待在途空位或确认都以 `timeout` 为界（fit 只受上下文约束），发布仍在进行；批次之间 broker 关闭的连接不读即可发现并重新连接；broker 发给目标连接的消息被确认后丢弃 | fit 只以上下文为界的等待 |
+| 328 | 2026-11-30 | akit，I205，测试 | fit 的连接器测试移植后针对 wire 的经回环 TCP 的假 broker，而不是接口后的假客户端；写入失败的连接的用例（fit 的 `net.Pipe`、`failConn`）略去，因为 akit 的客户端没有拨号钩子；互通测试逐个运行，针对 `tests/mqtt.sh` 在 29850 起端口上的 broker，QoS 2 每条一次的检查跨越正常停止，与 fit 一致 | 在连接器测试中伪造客户端 trait |

@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3423** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 486 个对象，下文各有一张表。
+fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3587** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 510 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -4536,6 +4536,136 @@ sync {
 | `timeout` | 时长 | `"1s"` |  |
 <!-- END GENERATED -->
 
+### `sync.pipelines[].source<mqtt>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params -->
+<a id="cfg-sync-pipelines-source-mqtt-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-mqtt-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `client_id` | 字符串 | 必填 |  |
+| `servers` | 字符串的列表 | 必填 |  |
+| `topics` | 字符串的列表 | 必填 |  |
+| `auth_method` | 字符串：`SCRAM-SHA-1`、`SCRAM-SHA-256`、`SCRAM-SHA-512` |  |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `codec` | [对象](#cfg-sync-pipelines-source-mqtt-params-codec) |  |  |
+| `idle` | 时长 | `"5s"` |  |
+| `keep_alive` | 时长 | `"60s"` |  |
+| `key_file` | 字符串 |  |  |
+| `max_packet_size` | 整数，0 到 268435455 | `1048576` |  |
+| `namespace` | 字符串 |  |  |
+| `password_env` | 字符串 |  |  |
+| `qos` | 整数，0 到 2 | `1` |  |
+| `receive_maximum` | 整数，0 到 65535 | `128` |  |
+| `server_name` | 字符串 |  |  |
+| `session_expiry` | 时长 | `"24h"` |  |
+| `timeout` | 时长 | `"30s"` |  |
+| `tls` | 布尔值 |  |  |
+| `username` | 字符串 |  |  |
+| `version` | 字符串：`3.1.1`、`5` | `"5"` |  |
+| `will` | [对象](#cfg-sync-pipelines-source-mqtt-params-will) |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mqtt>.params.will`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.will -->
+<a id="cfg-sync-pipelines-source-mqtt-params-will"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-mqtt-params-will)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `topic` | 字符串 | 必填 |  |
+| `content_type` | 字符串 |  |  |
+| `delay` | 时长 |  |  |
+| `message_expiry` | 时长 |  |  |
+| `payload` | 字符串 |  |  |
+| `qos` | 整数，0 到 2 |  |  |
+| `retain` | 布尔值 |  |  |
+| `user_properties` | 值为字符串的映射 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mqtt>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec -->
+<a id="cfg-sync-pipelines-source-mqtt-params-codec"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-mqtt-params-codec)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`canal_json`、`csv`、`debezium`、`json`、`line`、`raw`、`ticdc_simple`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mqtt>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-source-mqtt-params-codec-line-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-mqtt-params-codec-line-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"line"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mqtt>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-source-mqtt-params-codec-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-mqtt-params-codec-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mqtt>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-source-mqtt-params-codec-csv-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-mqtt-params-codec-csv-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | 字符串的列表 |  |  |
+| `comma` | 字符串 | `","` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mqtt>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-source-mqtt-params-codec-raw-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-mqtt-params-codec-raw-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].source<mqtt>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].source<mqtt>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-source-mqtt-params-codec-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-source-mqtt-params-codec-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
+| `timeout` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
 ### `sync.pipelines[].source<elasticsearch>.params`
 
 <!-- BEGIN GENERATED: sync.pipelines[].source<elasticsearch>.params -->
@@ -5897,6 +6027,137 @@ sync {
 <a id="cfg-sync-pipelines-sinks-sink-kafka-params-codec-wasm-params"></a>
 
 各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-kafka-params-codec-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
+| `timeout` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-mqtt-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `servers` | 字符串的列表 | 必填 |  |
+| `auth_method` | 字符串：`SCRAM-SHA-1`、`SCRAM-SHA-256`、`SCRAM-SHA-512` |  |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `client_id` | 字符串 |  |  |
+| `codec` | [对象](#cfg-sync-pipelines-sinks-sink-mqtt-params-codec) |  |  |
+| `content_type` | 字符串 |  |  |
+| `keep_alive` | 时长 | `"60s"` |  |
+| `key_file` | 字符串 |  |  |
+| `max_inflight` | 整数，0 到 65535 | `64` |  |
+| `max_packet_size` | 整数，0 到 268435455 | `1048576` |  |
+| `message_expiry` | 时长 |  |  |
+| `password_env` | 字符串 |  |  |
+| `qos` | 整数，0 到 2 | `1` |  |
+| `retain` | 布尔值 |  |  |
+| `server_name` | 字符串 |  |  |
+| `timeout` | 时长 | `"30s"` |  |
+| `tls` | 布尔值 |  |  |
+| `topic` | 字符串 | `"{namespace}"` |  |
+| `user_properties` | 值为字符串的映射 |  |  |
+| `username` | 字符串 |  |  |
+| `version` | 字符串：`3.1.1`、`5` | `"5"` |  |
+| `will` | [对象](#cfg-sync-pipelines-sinks-sink-mqtt-params-will) |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params.will`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.will -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-will"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-mqtt-params-will)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `topic` | 字符串 | 必填 |  |
+| `content_type` | 字符串 |  |  |
+| `delay` | 时长 |  |  |
+| `message_expiry` | 时长 |  |  |
+| `payload` | 字符串 |  |  |
+| `qos` | 整数，0 到 2 |  |  |
+| `retain` | 布尔值 |  |  |
+| `user_properties` | 值为字符串的映射 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-mqtt-params-codec)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`canal_json`、`csv`、`debezium`、`json`、`line`、`raw`、`ticdc_simple`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec-line-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-mqtt-params-codec-line-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"line"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-mqtt-params-codec-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec-csv-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-mqtt-params-codec-csv-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | 字符串的列表 |  |  |
+| `comma` | 字符串 | `","` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec-raw-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-mqtt-params-codec-raw-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-sinks-sink-mqtt-params-codec-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-sinks-sink-mqtt-params-codec-wasm-params)。
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -7418,6 +7679,137 @@ sync {
 <a id="cfg-sync-pipelines-dead-letter-sink-kafka-params-codec-wasm-params"></a>
 
 各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-kafka-params-codec-wasm-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `path` | 字符串 | 必填 |  |
+| `config` | 字符串 |  |  |
+| `max_memory_bytes` | 整数，≥ 0 | `134217728` |  |
+| `max_output_bytes` | 整数，≥ 0 | `16777216` |  |
+| `timeout` | 时长 | `"1s"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-mqtt-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `servers` | 字符串的列表 | 必填 |  |
+| `auth_method` | 字符串：`SCRAM-SHA-1`、`SCRAM-SHA-256`、`SCRAM-SHA-512` |  |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `client_id` | 字符串 |  |  |
+| `codec` | [对象](#cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec) |  |  |
+| `content_type` | 字符串 |  |  |
+| `keep_alive` | 时长 | `"60s"` |  |
+| `key_file` | 字符串 |  |  |
+| `max_inflight` | 整数，0 到 65535 | `64` |  |
+| `max_packet_size` | 整数，0 到 268435455 | `1048576` |  |
+| `message_expiry` | 时长 |  |  |
+| `password_env` | 字符串 |  |  |
+| `qos` | 整数，0 到 2 | `1` |  |
+| `retain` | 布尔值 |  |  |
+| `server_name` | 字符串 |  |  |
+| `timeout` | 时长 | `"30s"` |  |
+| `tls` | 布尔值 |  |  |
+| `topic` | 字符串 | `"{namespace}"` |  |
+| `user_properties` | 值为字符串的映射 |  |  |
+| `username` | 字符串 |  |  |
+| `version` | 字符串：`3.1.1`、`5` | `"5"` |  |
+| `will` | [对象](#cfg-sync-pipelines-dead-letter-sink-mqtt-params-will) |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.will`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.will -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-will"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-mqtt-params-will)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `topic` | 字符串 | 必填 |  |
+| `content_type` | 字符串 |  |  |
+| `delay` | 时长 |  |  |
+| `message_expiry` | 时长 |  |  |
+| `payload` | 字符串 |  |  |
+| `qos` | 整数，0 到 2 |  |  |
+| `retain` | 布尔值 |  |  |
+| `user_properties` | 值为字符串的映射 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `module` | 字符串：`canal_json`、`csv`、`debezium`、`json`、`line`、`raw`、`ticdc_simple`、`wasm` | 必填 |  |
+| `params` | 对象 |  |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-line-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-line-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"line"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-json-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-json-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `form` | 字符串：`plain`、`record` | `"plain"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-csv-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-csv-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | 字符串的列表 |  |  |
+| `comma` | 字符串 | `","` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-raw-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-raw-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `field` | 字符串 | `"value"` |  |
+<!-- END GENERATED -->
+
+### `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params`
+
+<!-- BEGIN GENERATED: sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params -->
+<a id="cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-wasm-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-sync-pipelines-dead-letter-sink-mqtt-params-codec-wasm-params)。
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

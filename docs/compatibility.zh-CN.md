@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 3423 个。
+共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 3587 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -389,13 +389,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`streaming`](#fields-streaming) | 76 | 74 | 2 |
 | [`sync`](#fields-sync) | 42 | 42 | 0 |
 | [`sync.codecs/canal_json`](#fields-sync-codecs-canal-json) | 87 | 66 | 21 |
-| [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 88 | 28 |
+| [`sync.codecs/csv`](#fields-sync-codecs-csv) | 116 | 100 | 16 |
 | [`sync.codecs/debezium`](#fields-sync-codecs-debezium) | 58 | 44 | 14 |
-| [`sync.codecs/json`](#fields-sync-codecs-json) | 87 | 66 | 21 |
-| [`sync.codecs/line`](#fields-sync-codecs-line) | 87 | 66 | 21 |
-| [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 66 | 21 |
+| [`sync.codecs/json`](#fields-sync-codecs-json) | 87 | 75 | 12 |
+| [`sync.codecs/line`](#fields-sync-codecs-line) | 87 | 75 | 12 |
+| [`sync.codecs/raw`](#fields-sync-codecs-raw) | 87 | 75 | 12 |
 | [`sync.codecs/ticdc_simple`](#fields-sync-codecs-ticdc-simple) | 87 | 66 | 21 |
-| [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 154 | 49 |
+| [`sync.codecs/wasm`](#fields-sync-codecs-wasm) | 203 | 175 | 28 |
 | [`sync.sinks/clickhouse`](#fields-sync-sinks-clickhouse) | 38 | 38 | 0 |
 | [`sync.sinks/dead_letters`](#fields-sync-sinks-dead-letters) | 12 | 12 | 0 |
 | [`sync.sinks/doris`](#fields-sync-sinks-doris) | 40 | 40 | 0 |
@@ -408,7 +408,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sinks/memory`](#fields-sync-sinks-memory) | 8 | 8 | 0 |
 | [`sync.sinks/milvus`](#fields-sync-sinks-milvus) | 32 | 32 | 0 |
 | [`sync.sinks/mongo`](#fields-sync-sinks-mongo) | 44 | 44 | 0 |
-| [`sync.sinks/mqtt`](#fields-sync-sinks-mqtt) | 70 | 0 | 70 |
+| [`sync.sinks/mqtt`](#fields-sync-sinks-mqtt) | 70 | 70 | 0 |
 | [`sync.sinks/mssql`](#fields-sync-sinks-mssql) | 66 | 66 | 0 |
 | [`sync.sinks/mysql`](#fields-sync-sinks-mysql) | 40 | 40 | 0 |
 | [`sync.sinks/nats`](#fields-sync-sinks-nats) | 42 | 42 | 0 |
@@ -430,7 +430,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.sources/http`](#fields-sync-sources-http) | 10 | 10 | 0 |
 | [`sync.sources/kafka`](#fields-sync-sources-kafka) | 24 | 24 | 0 |
 | [`sync.sources/mongo`](#fields-sync-sources-mongo) | 24 | 24 | 0 |
-| [`sync.sources/mqtt`](#fields-sync-sources-mqtt) | 34 | 0 | 34 |
+| [`sync.sources/mqtt`](#fields-sync-sources-mqtt) | 34 | 34 | 0 |
 | [`sync.sources/mssql`](#fields-sync-sources-mssql) | 34 | 34 | 0 |
 | [`sync.sources/mysql`](#fields-sync-sources-mysql) | 21 | 21 | 0 |
 | [`sync.sources/nats`](#fields-sync-sources-nats) | 32 | 32 | 0 |
@@ -454,7 +454,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 3423 | 398 |
+| **合计** | 3821 | 3587 | 234 |
 
 <a id="fields-access"></a>
 
@@ -2183,10 +2183,10 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<csv>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<csv>.params.comma` | `string` | 已支持 |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<csv>.params.comma` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>` | `module` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
@@ -2223,10 +2223,10 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<csv>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<csv>.params.comma` | `string` | 已支持 |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<csv>.params.comma` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>` | `module` | 已支持 |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
@@ -2259,10 +2259,10 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].source<kafka>.params.codec<csv>.params` | `object` | 已支持 |
 | `sync.pipelines[].source<kafka>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
 | `sync.pipelines[].source<kafka>.params.codec<csv>.params.comma` | `string` | 已支持 |
-| `sync.pipelines[].source<mqtt>.params.codec<csv>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec<csv>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec<csv>.params.columns` | `array<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec<csv>.params.comma` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<mqtt>.params.codec<csv>` | `module` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec<csv>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec<csv>.params.comma` | `string` | 已支持 |
 | `sync.pipelines[].source<nats>.params.codec<csv>` | `module` | 已支持 |
 | `sync.pipelines[].source<nats>.params.codec<csv>.params` | `object` | 已支持 |
 | `sync.pipelines[].source<nats>.params.codec<csv>.params.columns` | `array<string>` | 已支持 |
@@ -2367,9 +2367,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<json>` | `module` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<json>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>` | `module` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
@@ -2397,9 +2397,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<json>` | `module` | 已支持 |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<json>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<json>` | `module` | 已支持 |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<json>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
@@ -2424,9 +2424,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].source<kafka>.params.codec<json>` | `module` | 已支持 |
 | `sync.pipelines[].source<kafka>.params.codec<json>.params` | `object` | 已支持 |
 | `sync.pipelines[].source<kafka>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
-| `sync.pipelines[].source<mqtt>.params.codec<json>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec<json>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec<json>.params.form` | `enum(plain\|record)` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<mqtt>.params.codec<json>` | `module` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec<json>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
 | `sync.pipelines[].source<nats>.params.codec<json>` | `module` | 已支持 |
 | `sync.pipelines[].source<nats>.params.codec<json>.params` | `object` | 已支持 |
 | `sync.pipelines[].source<nats>.params.codec<json>.params.form` | `enum(plain\|record)` | 已支持 |
@@ -2461,9 +2461,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<line>` | `module` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<line>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<line>.params.field` | `string` | 已支持 |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<line>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>` | `module` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<line>.params.field` | `string` | 已支持 |
@@ -2491,9 +2491,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<line>` | `module` | 已支持 |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<line>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<line>.params.field` | `string` | 已支持 |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<line>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<line>` | `module` | 已支持 |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<line>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<line>.params.field` | `string` | 已支持 |
@@ -2518,9 +2518,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].source<kafka>.params.codec<line>` | `module` | 已支持 |
 | `sync.pipelines[].source<kafka>.params.codec<line>.params` | `object` | 已支持 |
 | `sync.pipelines[].source<kafka>.params.codec<line>.params.field` | `string` | 已支持 |
-| `sync.pipelines[].source<mqtt>.params.codec<line>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec<line>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec<line>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<mqtt>.params.codec<line>` | `module` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec<line>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec<line>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].source<nats>.params.codec<line>` | `module` | 已支持 |
 | `sync.pipelines[].source<nats>.params.codec<line>.params` | `object` | 已支持 |
 | `sync.pipelines[].source<nats>.params.codec<line>.params.field` | `string` | 已支持 |
@@ -2555,9 +2555,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<raw>` | `module` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<raw>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<raw>.params.field` | `string` | 已支持 |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<raw>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>` | `module` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<raw>.params.field` | `string` | 已支持 |
@@ -2585,9 +2585,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<raw>` | `module` | 已支持 |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<raw>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<raw>.params.field` | `string` | 已支持 |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<raw>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>` | `module` | 已支持 |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<raw>.params.field` | `string` | 已支持 |
@@ -2612,9 +2612,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].source<kafka>.params.codec<raw>` | `module` | 已支持 |
 | `sync.pipelines[].source<kafka>.params.codec<raw>.params` | `object` | 已支持 |
 | `sync.pipelines[].source<kafka>.params.codec<raw>.params.field` | `string` | 已支持 |
-| `sync.pipelines[].source<mqtt>.params.codec<raw>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec<raw>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec<raw>.params.field` | `string` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<mqtt>.params.codec<raw>` | `module` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec<raw>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec<raw>.params.field` | `string` | 已支持 |
 | `sync.pipelines[].source<nats>.params.codec<raw>` | `module` | 已支持 |
 | `sync.pipelines[].source<nats>.params.codec<raw>.params` | `object` | 已支持 |
 | `sync.pipelines[].source<nats>.params.codec<raw>.params.field` | `string` | 已支持 |
@@ -2759,13 +2759,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<loki>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params.config` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>` | `module` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params` | `object` | 已支持 |
 | `sync.pipelines[].dead_letter.sink<nats>.params.codec<wasm>.params.config` | `string` | 已支持 |
@@ -2829,13 +2829,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
 | `sync.pipelines[].sinks[].sink<loki>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params.config` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>` | `module` | 已支持 |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params` | `object` | 已支持 |
 | `sync.pipelines[].sinks[].sink<nats>.params.codec<wasm>.params.config` | `string` | 已支持 |
@@ -2892,13 +2892,13 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `sync.pipelines[].source<kafka>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
 | `sync.pipelines[].source<kafka>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
 | `sync.pipelines[].source<kafka>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
-| `sync.pipelines[].source<mqtt>.params.codec<wasm>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec<wasm>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec<wasm>.params.config` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec<wasm>.params.max_output_bytes` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec<wasm>.params.path` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec<wasm>.params.timeout` | `duration` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<mqtt>.params.codec<wasm>` | `module` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec<wasm>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec<wasm>.params.config` | `string` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec<wasm>.params.max_memory_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec<wasm>.params.max_output_bytes` | `integer` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec<wasm>.params.path` | `string, required` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec<wasm>.params.timeout` | `duration` | 已支持 |
 | `sync.pipelines[].source<nats>.params.codec<wasm>` | `module` | 已支持 |
 | `sync.pipelines[].source<nats>.params.codec<wasm>.params` | `object` | 已支持 |
 | `sync.pipelines[].source<nats>.params.codec<wasm>.params.config` | `string` | 已支持 |
@@ -3447,76 +3447,76 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].dead_letter.sink<mqtt>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.auth_method` | `enum(SCRAM-SHA-1\|SCRAM-SHA-256\|SCRAM-SHA-512)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.client_id` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.content_type` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.keep_alive` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.max_inflight` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.max_packet_size` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.message_expiry` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.qos` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.retain` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.servers` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.topic` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.user_properties` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.version` | `enum(3.1.1\|5)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.will` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.will.content_type` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.will.delay` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.will.message_expiry` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.will.payload` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.will.qos` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.will.retain` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.will.topic` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].dead_letter.sink<mqtt>.params.will.user_properties` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.auth_method` | `enum(SCRAM-SHA-1\|SCRAM-SHA-256\|SCRAM-SHA-512)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.client_id` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.codec.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.content_type` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.keep_alive` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.max_inflight` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.max_packet_size` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.message_expiry` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.qos` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.retain` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.servers` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.topic` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.user_properties` | `map<string>` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.version` | `enum(3.1.1\|5)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.will` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.will.content_type` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.will.delay` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.will.message_expiry` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.will.payload` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.will.qos` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.will.retain` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.will.topic` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].sinks[].sink<mqtt>.params.will.user_properties` | `map<string>` | 尚不支持（not supported yet） |
+| `sync.pipelines[].dead_letter.sink<mqtt>` | `module` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.auth_method` | `enum(SCRAM-SHA-1\|SCRAM-SHA-256\|SCRAM-SHA-512)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.client_id` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.codec.params` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.content_type` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.keep_alive` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.max_inflight` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.max_packet_size` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.message_expiry` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.qos` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.retain` | `boolean` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.servers` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.topic` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.user_properties` | `map<string>` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.version` | `enum(3.1.1\|5)` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.will` | `object` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.will.content_type` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.will.delay` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.will.message_expiry` | `duration` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.will.payload` | `string` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.will.qos` | `integer` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.will.retain` | `boolean` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.will.topic` | `string, required` | 已支持 |
+| `sync.pipelines[].dead_letter.sink<mqtt>.params.will.user_properties` | `map<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>` | `module` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.auth_method` | `enum(SCRAM-SHA-1\|SCRAM-SHA-256\|SCRAM-SHA-512)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.client_id` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.codec.params` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.content_type` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.keep_alive` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.max_inflight` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.max_packet_size` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.message_expiry` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.qos` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.retain` | `boolean` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.servers` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.topic` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.user_properties` | `map<string>` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.version` | `enum(3.1.1\|5)` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.will` | `object` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.will.content_type` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.will.delay` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.will.message_expiry` | `duration` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.will.payload` | `string` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.will.qos` | `integer` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.will.retain` | `boolean` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.will.topic` | `string, required` | 已支持 |
+| `sync.pipelines[].sinks[].sink<mqtt>.params.will.user_properties` | `map<string>` | 已支持 |
 
 <a id="fields-sync-sinks-mssql"></a>
 
@@ -4316,40 +4316,40 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `sync.pipelines[].source<mqtt>` | `module` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.auth_method` | `enum(SCRAM-SHA-1\|SCRAM-SHA-256\|SCRAM-SHA-512)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.ca_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.cert_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.client_id` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.codec.params` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.idle` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.keep_alive` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.key_file` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.max_packet_size` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.namespace` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.password_env` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.qos` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.receive_maximum` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.server_name` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.servers` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.session_expiry` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.timeout` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.tls` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.topics` | `array<string>, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.username` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.version` | `enum(3.1.1\|5)` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.will` | `object` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.will.content_type` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.will.delay` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.will.message_expiry` | `duration` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.will.payload` | `string` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.will.qos` | `integer` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.will.retain` | `boolean` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.will.topic` | `string, required` | 尚不支持（not supported yet） |
-| `sync.pipelines[].source<mqtt>.params.will.user_properties` | `map<string>` | 尚不支持（not supported yet） |
+| `sync.pipelines[].source<mqtt>` | `module` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params` | `object` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.auth_method` | `enum(SCRAM-SHA-1\|SCRAM-SHA-256\|SCRAM-SHA-512)` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.ca_file` | `string` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.cert_file` | `string` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.client_id` | `string, required` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec` | `object` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec.module` | `enum(canal_json\|csv\|debezium\|json\|line\|raw\|ticdc_simple\|wasm), required` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.codec.params` | `object` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.idle` | `duration` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.keep_alive` | `duration` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.key_file` | `string` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.max_packet_size` | `integer` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.namespace` | `string` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.password_env` | `string` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.qos` | `integer` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.receive_maximum` | `integer` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.server_name` | `string` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.servers` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.session_expiry` | `duration` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.timeout` | `duration` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.tls` | `boolean` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.topics` | `array<string>, required` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.username` | `string` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.version` | `enum(3.1.1\|5)` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.will` | `object` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.will.content_type` | `string` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.will.delay` | `duration` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.will.message_expiry` | `duration` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.will.payload` | `string` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.will.qos` | `integer` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.will.retain` | `boolean` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.will.topic` | `string, required` | 已支持 |
+| `sync.pipelines[].source<mqtt>.params.will.user_properties` | `map<string>` | 已支持 |
 
 <a id="fields-sync-sources-mssql"></a>
 

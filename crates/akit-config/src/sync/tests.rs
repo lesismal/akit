@@ -1525,6 +1525,269 @@ fn postgres_sink() {
     }
 }
 
+/// The source and the sink `mqtt` (I205): their params as fit's `TestProvision`,
+/// `TestSinkProvision` and `TestWillAndAuthParams` read them, the defaults, and the checks fit
+/// makes without the environment or the TLS files.
+#[test]
+fn mqtt_modules() {
+    let c = load(
+        r#"[{"name": "a",
+		"source": {"module": "mqtt", "params": {"servers": ["b:1883"], "client_id": "c", "topics": ["a/#", "$share/g/x/+"],
+		  "version": "3.1.1", "username": "u", "password_env": "MQTT_PW", "tls": true, "ca_file": "/ca.pem",
+		  "cert_file": "/c.pem", "key_file": "/k.pem", "server_name": "k", "timeout": "5s", "keep_alive": "10s", "qos": 0,
+		  "session_expiry": "1h", "receive_maximum": 10, "max_packet_size": 1000, "codec": {"module": "json"},
+		  "namespace": "ns", "idle": "2s"}},
+		"sinks": [{"name": "m", "sink": {"module": "mqtt", "params": {"servers": ["b:1"], "topic": "x/{namespace}/{key}",
+		  "qos": 2, "retain": true, "message_expiry": "90s", "content_type": "c", "user_properties": {"b": "2", "a": "1"},
+		  "max_inflight": 5, "auth_method": "SCRAM-SHA-512", "username": "u", "password_env": "MQTT_PW",
+		  "will": {"topic": "fit/gone", "payload": "bye", "qos": 1, "retain": true, "delay": "1500ms",
+		    "message_expiry": "1m", "content_type": "text/plain", "user_properties": {"k": "v"}}}}}]}]"#,
+    )
+    .unwrap();
+    let p = &c.sync.as_ref().unwrap().pipelines[0];
+    let Source::Mqtt(s) = &p.source else {
+        panic!("{:?}", p.source)
+    };
+    assert_eq!(p.source.name(), "mqtt");
+    assert_eq!(s.topics, ["a/#", "$share/g/x/+"]);
+    assert!(s.conn.v311 && s.conn.tls);
+    assert_eq!(
+        (
+            s.conn.timeout(),
+            s.conn.keep_alive(),
+            s.conn.max_packet_size()
+        ),
+        (Duration::from_secs(5), Duration::from_secs(10), 1000)
+    );
+    assert_eq!(
+        (s.qos(), s.session_expiry(), s.receive_maximum(), s.idle()),
+        (0, Duration::from_secs(3600), 10, Duration::from_secs(2))
+    );
+    assert!(s.codec.is_some());
+    let SinkModule::Mqtt(k) = &p.sinks[0].sink else {
+        panic!("{:?}", p.sinks[0].sink)
+    };
+    assert_eq!(p.sinks[0].sink.name(), "mqtt");
+    assert_eq!(
+        (k.topic(), k.qos(), k.max_inflight()),
+        ("x/{namespace}/{key}", 2, 5)
+    );
+    assert!(k.retain && k.codec.is_none());
+    assert_eq!(k.user_properties.keys().collect::<Vec<_>>(), ["a", "b"]);
+    let w = k.conn.will.as_ref().unwrap();
+    assert_eq!(
+        (
+            w.topic.as_str(),
+            w.payload.as_str(),
+            w.qos,
+            w.retain,
+            w.delay
+        ),
+        ("fit/gone", "bye", 1, true, Duration::from_millis(1500))
+    );
+    assert_eq!(k.conn.auth_method, "SCRAM-SHA-512");
+
+    // The defaults.
+    let c = load(
+        r#"[{"name": "a", "source": {"module": "mqtt", "params": {"servers": ["b:1883"], "client_id": "c", "topics": ["a"]}},
+		"sinks": [{"name": "m", "sink": {"module": "mqtt", "params": {"servers": ["b:1"]}}}]}]"#,
+    )
+    .unwrap();
+    let p = &c.sync.as_ref().unwrap().pipelines[0];
+    let Source::Mqtt(s) = &p.source else { panic!() };
+    assert!(!s.conn.v311 && !s.conn.tls);
+    assert_eq!(
+        (
+            s.conn.timeout(),
+            s.conn.keep_alive(),
+            s.conn.max_packet_size()
+        ),
+        (
+            DEFAULT_MQTT_TIMEOUT,
+            DEFAULT_MQTT_KEEP_ALIVE,
+            DEFAULT_MQTT_MAX_PACKET_SIZE
+        )
+    );
+    assert_eq!(
+        (s.qos(), s.session_expiry(), s.receive_maximum(), s.idle()),
+        (
+            1,
+            DEFAULT_MQTT_SESSION_EXPIRY,
+            DEFAULT_MQTT_RECEIVE_MAXIMUM,
+            DEFAULT_MQTT_IDLE
+        )
+    );
+    let SinkModule::Mqtt(k) = &p.sinks[0].sink else {
+        panic!()
+    };
+    assert_eq!(
+        (
+            k.topic(),
+            k.qos(),
+            k.max_inflight(),
+            k.conn.client_id.as_str()
+        ),
+        (DEFAULT_MQTT_TOPIC, 1, DEFAULT_MQTT_MAX_INFLIGHT, "")
+    );
+    // A version 5 password without a user name.
+    load(
+        r#"[{"name": "a", "source": {"module": "mqtt", "params": {"servers": ["b:1883"], "client_id": "c", "topics": ["a"], "password_env": "P"}},
+		"sinks": [{"name": "m", "sink": {"module": "memory"}}]}]"#,
+    )
+    .unwrap();
+
+    let base0 = r#""servers": ["b:1883"], "client_id": "c""#;
+    let base = r#""servers": ["b:1883"], "client_id": "c", "topics": ["a/#"]"#;
+    for (params, want) in [
+        (
+            r#""servers": ["nohost"], "client_id": "c", "topics": ["a"]"#,
+            "not a host and port",
+        ),
+        (
+            r#""servers": [], "client_id": "c", "topics": ["a"]"#,
+            "no servers",
+        ),
+        (
+            r#""servers": ["b:1"], "client_id": "", "topics": ["a"]"#,
+            "no client ID",
+        ),
+        (r#""servers": ["b:1"], "topics": ["a"]"#, "client_id"),
+        (
+            r#""servers": ["b:1"], "client_id": "c", "topics": []"#,
+            "no topics",
+        ),
+        (&format!(r#"{base0}, "topics": ["a", "a"]"#), "named twice"),
+        (
+            &format!(r#"{base0}, "topics": ["a/#/b"]"#),
+            "not a topic filter",
+        ),
+        (&format!(r#"{base}, "keep_alive": "70000s""#), "past 65535s"),
+        (
+            &format!(r#"{base}, "password_env": "1bad""#),
+            "environment variable",
+        ),
+        (
+            &format!(r#"{base}, "password_env": "P", "version": "3.1.1""#),
+            "only with a username",
+        ),
+        (
+            &format!(r#"{base}, "version": "4""#),
+            "is not one of 3.1.1, 5",
+        ),
+        (&format!(r#"{base}, "ca_file": "/c""#), "ca_file needs tls"),
+        (
+            &format!(r#"{base}, "tls": true, "cert_file": "/c""#),
+            "go together",
+        ),
+        (&format!(r#"{base}, "qos": 3"#), "qos"),
+        (
+            &format!(r#"{base}, "receive_maximum": 65536"#),
+            "receive_maximum",
+        ),
+        (
+            &format!(r#"{base}, "max_packet_size": 268435456"#),
+            "max_packet_size",
+        ),
+        (
+            &format!(r#"{base}, "will": {{"topic": "a/+"}}"#),
+            "wildcard",
+        ),
+        (&format!(r#"{base}, "will": {{}}"#), "topic"),
+        (
+            &format!(
+                r#"{base}, "will": {{"topic": "a", "payload": "{}"}}"#,
+                "x".repeat(70000)
+            ),
+            "past 65535",
+        ),
+        (
+            &format!(r#"{base}, "will": {{"topic": "a", "qos": 3}}"#),
+            "qos",
+        ),
+        (
+            &format!(r#"{base}, "version": "3.1.1", "will": {{"topic": "a", "delay": "1s"}}"#),
+            "delay needs version 5",
+        ),
+        (
+            &format!(
+                r#"{base}, "version": "3.1.1", "will": {{"topic": "a", "message_expiry": "1s"}}"#
+            ),
+            "message_expiry needs version 5",
+        ),
+        (
+            &format!(
+                r#"{base}, "version": "3.1.1", "will": {{"topic": "a", "content_type": "c"}}"#
+            ),
+            "content_type needs version 5",
+        ),
+        (
+            &format!(
+                r#"{base}, "version": "3.1.1", "will": {{"topic": "a", "user_properties": {{"k": "v"}}}}"#
+            ),
+            "user_properties needs version 5",
+        ),
+        (
+            &format!(r#"{base}, "auth_method": "SCRAM-MD5", "username": "u", "password_env": "P""#),
+            "is not one of SCRAM-SHA-1",
+        ),
+        (
+            &format!(r#"{base}, "auth_method": "SCRAM-SHA-256", "username": "u""#),
+            "needs a username and password_env",
+        ),
+        (
+            &format!(r#"{base}, "auth_method": "SCRAM-SHA-256", "password_env": "P""#),
+            "needs a username and password_env",
+        ),
+        (
+            &format!(
+                r#"{base}, "auth_method": "SCRAM-SHA-256", "username": "u", "password_env": "P", "version": "3.1.1""#
+            ),
+            "needs version 5",
+        ),
+        (&format!(r#"{base}, "nope": 1"#), "nope"),
+    ] {
+        let e = load(&format!(
+            r#"[{{"name": "a", "source": {{"module": "mqtt", "params": {{{params}}}}}, "sinks": [{SINK}]}}]"#
+        ))
+        .unwrap_err();
+        assert!(e.contains(want), "{params}: {e}");
+    }
+    for (params, want) in [
+        (r#""topic": "{other}""#, "not a topic name"),
+        (r#""topic": "a/+""#, "not a topic name"),
+        (r#""topic": "{namespace}/#""#, "not a topic name"),
+        (
+            r#""version": "3.1.1", "message_expiry": "1m""#,
+            "message_expiry needs version 5",
+        ),
+        (
+            r#""version": "3.1.1", "content_type": "x""#,
+            "content_type needs version 5",
+        ),
+        (
+            r#""version": "3.1.1", "user_properties": {"a": "b"}"#,
+            "user_properties needs version 5",
+        ),
+        (r#""max_inflight": 65536"#, "max_inflight"),
+        (r#""qos": -1"#, "qos"),
+        (
+            r#""auth_method": "SCRAM-SHA-1""#,
+            "needs a username and password_env",
+        ),
+    ] {
+        let e = load(&format!(
+            r#"[{{"name": "a", "source": {{"module": "generate"}}, "sinks": [{{"name": "q", "sink": {{"module": "mqtt", "params": {{"servers": ["b:1"], {params}}}}}}}]}}]"#
+        ))
+        .unwrap_err();
+        assert!(e.contains(want), "{params}: {e}");
+    }
+    // An empty topic is the default's.
+    load(
+        r#"[{"name": "a", "source": {"module": "generate"}, "sinks": [{"name": "q", "sink": {"module": "mqtt", "params": {"servers": ["b:1"], "topic": ""}}}]}]"#,
+    )
+    .unwrap();
+}
+
 /// The source `tidb`'s params (I192b, fit's `sync/tidb` `TestErrors`' config cases) and the
 /// change codecs' (fit's `canal_json` and `ticdc_simple` `time_zone`).
 #[test]

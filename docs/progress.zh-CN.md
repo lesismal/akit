@@ -18,7 +18,7 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
-| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）、I176（Elasticsearch 和 OpenSearch 作为源）和 I177（ClickHouse 作为目标和源，`akit-sync-clickhouse`）已完成；连接器按 fit 的顺序随后到来；I179–I187（MySQL、MariaDB 和 PostgreSQL，`akit-sync-mysql` 和 `akit-sync-postgres`）、I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`）、I192b（其变更事件编解码器和 TiDB，`akit-sync-tidb`）、I203（NATS，`akit-sync-nats`）、I193（Redis，`akit-sync-redis`）、I188-I190b（MongoDB，`akit-sync-mongo`）、I202（RabbitMQ，`akit-sync-rabbitmq`）和 I206-I208 以及 I206b（SQL Server，`akit-sync-mssql`，含其 Windows 与 Entra ID 登录）已完成，I198（写入 MySQL、PostgreSQL 和 SQL Server 目标的恰好一次，`checkpoint: sink`）和 I196（指标、日志和死信）已完成；I200（基准的测试框架，`bench/sync`；运行属于维护者）已完成；I195 和 I195b（Admin API 的 `/sync/...`、`akit sync`、各连接器的连接测试）以及 I197（控制台的同步页面、助手的同步工具）已完成 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）、I176（Elasticsearch 和 OpenSearch 作为源）和 I177（ClickHouse 作为目标和源，`akit-sync-clickhouse`）已完成；连接器按 fit 的顺序随后到来；I179–I187（MySQL、MariaDB 和 PostgreSQL，`akit-sync-mysql` 和 `akit-sync-postgres`）、I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`）、I192b（其变更事件编解码器和 TiDB，`akit-sync-tidb`）、I203（NATS，`akit-sync-nats`）、I193（Redis，`akit-sync-redis`）、I188-I190b（MongoDB，`akit-sync-mongo`）、I205（MQTT 3.1.1 和 5，`akit-sync-mqtt`）、I202（RabbitMQ，`akit-sync-rabbitmq`）和 I206-I208 以及 I206b（SQL Server，`akit-sync-mssql`，含其 Windows 与 Entra ID 登录）已完成，I198（写入 MySQL、PostgreSQL 和 SQL Server 目标的恰好一次，`checkpoint: sink`）和 I196（指标、日志和死信）已完成；I200（基准的测试框架，`bench/sync`；运行属于维护者）已完成；I195 和 I195b（Admin API 的 `/sync/...`、`akit sync`、各连接器的连接测试）以及 I197（控制台的同步页面、助手的同步工具）已完成 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
 
@@ -263,6 +263,36 @@
 - 测试：替身 FE 只凭请求头应答 `307`，并统计收到的请求体字节；`expect_continue` 断言它一个字节也收不到，BE 只收到一次
   请求体，且在请求头之后暂扣发送，分别对应答 `100 Continue` 的 BE 和从不应答的 BE（1 秒等待之后发送请求体）。akio API
   请求中 A332 的表格行和章节已更新。
+
+### 2026-11-30：I205，数据同步 XX：MQTT 作为源和目标
+
+- `akit-sync-mqtt` 的 `wire`（fit 的 `sync/mqtt/wire`，I214）：基于 `akit-sync-net` 的 MQTT 3.1.1 和 5 客户端：
+  TLS、用户名和密码、保活、clean start 或带过期时间的会话、双向的 QoS 0、1 和 2（QoS 2 消息在一个连接中只交出一次，
+  其 PUBREC 推迟到被确认时）、主题过滤器和 `$share`、版本 5 的双向属性（用户属性、消息过期、内容类型、响应主题、
+  关联数据、订阅标识符）、双向主题别名、receive maximum、包大小和在途消息上限、遗嘱、`UNSUBSCRIBE`，以及基于
+  akio-crypto 的 SCRAM-SHA-1、-256 和 -512 增强认证（AUTH，含重新认证）。客户端同一时间只属于一个线程，它在等待时
+  读取服务器的包（`Client::poll`）；连接自己的一个线程只负责每半个保活周期发一次 ping，并在 ping 无应答且没有未读
+  数据时结束连接（决定 323）。DISCONNECT 经 akit-sync-net 的 `Stream::close_after_send` 发出，以便送达 broker。
+- 源 `mqtt`（参数在 akit-config 的 `sync/mqtt.rs`）：在 `client_id` 的持久会话中订阅；QoS 1 或 2 的消息只在每个目标
+  都拿到其记录后，按到达顺序确认（PUBACK、PUBREC）：`Source::acknowledged` 提高目标已拿到的位置，并用流的 `Waker`
+  唤醒运行线程，由它发送确认（决定 324）；启动之后的 I/O 在自己的 `Ctx` 下进行，运行结束只唤醒它，因此连接比运行
+  活得久，停放期间接收迟到的确认，直到下一次运行或源被释放（决定 325）。主题作为命名空间和键，记录为消息本身的形式
+  （主题、负载、QoS、retain、版本 5 的属性）或编解码器的记录；已订阅的过滤器及其订阅标识符放在位置中，立即保存
+  （`save_start`），检查点中没有的集合以仅位置记录提交；从 `topics` 中去掉的过滤器被取消订阅，其排队的消息被确认
+  而不发出（按订阅标识符或主题判断）。作业读到 `idle` 为止，目标拿到读到的全部后结束。不报告滞后，也不设记录 ID：
+  MQTT 既没有可计数的积压，也没有重投时不变的消息 ID（决定 326）。
+- 目标 `mqtt`：由 `{namespace}` 和 `{key}` 组成的主题模板、QoS、retain（保留的删除为空消息）、版本 5 的过期、
+  内容类型和用户属性，在途消息以 `max_inflight` 为界；`akit-sync-<hex>` 的 clean 会话；每次等待都以 `timeout`
+  为界，broker 已关闭的连接在下一批之前重新连接（决定 327）。
+- 源和目标按 fit 的 `Test` 回答 `connection_test`（I195）：用自己的干净会话和客户端 ID 建立连接，源在其中订阅自己的过滤器。
+- 测试：fit 的 wire 测试（`client_test.go`、`more_test.go`）和连接器测试（`source_test.go`、`sink_test.go`、
+  `more_test.go`、`subid_test.go`）移植后针对经回环 TCP 的进程内假 broker 运行，共 54 个（决定 328）；fit 的互通测试
+  （`mqtt_test.go`、`mqtt_session_test.go`）移植为 `tests/interop.rs`，由 `tests/mqtt.sh` 在基准主机上启动
+  Mosquitto 2 和 EMQX 5（以及 EMQX 的 SCRAM 节点）。互通：在基准主机上对着 Mosquitto 2 和 EMQX 5.8.6，以 3.1.1 和 5 两次运行 9 个全部
+  通过：流水线停机期间发布的 QoS 1 消息在重启后全部到达（第一次运行在随机点被杀，或在到达该点之前读完一切而停止，fit 的测试
+  没有这种情况），QoS 2 各一次，目标与作业，取消已删除过滤器的订阅，EMQX 的重写，遗嘱，TLS 与密码，订阅标识，以及 EMQX
+  上的 SCRAM（错误密码与节点不接受的机制都被拒绝，与 fit 的决定 23 相同）。
+- 基准任务（规则 30）：见开发计划的数据同步一行。
 
 ### 2026-11-30：I183，MySQL 和 TiDB 作为目标
 

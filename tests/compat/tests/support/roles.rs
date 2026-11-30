@@ -2664,6 +2664,51 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
         ));
         let rc = |m: &str| rabbitmq(&format!(r#", "codec": {m}"#));
         codecs(out, &format!("{path}.sink<rabbitmq>.params"), &rc);
+        // I205: the sink mqtt.
+        let mqtt = |params: &str| {
+            in_sink(&format!(
+                r#"{{"module": "mqtt", "params": {{"servers": ["a:1"]{params}}}}}"#
+            ))
+        };
+        out.push((
+            format!("{path}.sink<mqtt>"),
+            mqtt(""),
+            Read::Differs(in_sink(STDOUT)),
+        ));
+        out.push((
+            format!("{path}.sink<mqtt>.params"),
+            mqtt(""),
+            Read::Differs(mqtt(r#", "retain": true"#)),
+        ));
+        let mp = |m: &str| in_sink(&format!(r#"{{"module": "mqtt", "params": {m}}}"#));
+        let mut fields = mqtt_conn_fields();
+        fields.extend([
+            f("topic", q("a"), q("b")),
+            f("qos", "1", "2"),
+            f("retain", "false", "true"),
+            f("codec", r#"{"module": "line"}"#, r#"{"module": "json"}"#),
+            f("message_expiry", q("1s"), q("2s")),
+            f("content_type", q("a"), q("b")),
+            f("user_properties", r#"{"a": "1"}"#, r#"{"a": "2"}"#),
+            f("max_inflight", "1", "2"),
+        ]);
+        emit(
+            out,
+            &format!("{path}.sink<mqtt>.params"),
+            &mp,
+            &[("servers", r#"["a:1"]"#.to_owned())],
+            fields,
+        );
+        let mw = |m: &str| mqtt(&format!(r#", "will": {m}"#));
+        emit(
+            out,
+            &format!("{path}.sink<mqtt>.params.will"),
+            &mw,
+            &[("topic", q("t"))],
+            mqtt_will_fields(),
+        );
+        let mc = |m: &str| mqtt(&format!(r#", "codec": {m}"#));
+        codecs(out, &format!("{path}.sink<mqtt>.params"), &mc);
         // I193: the sink redis.
         let redis =
             |params: &str| in_sink(&format!(r#"{{"module": "redis", "params": {{{params}}}}}"#));
@@ -3933,6 +3978,54 @@ fn sync(out: &mut Vec<(String, String, Read)>) {
     ));
     let rc = |m: &str| rabbitmq(&format!(r#", "codec": {m}"#));
     codecs(out, "sync.pipelines[].source<rabbitmq>.params", &rc);
+    // I205: the source mqtt.
+    let mqtt = |params: &str| {
+        sw(&format!(
+            r#"{{"module": "mqtt", "params": {{"servers": ["a:1"], "client_id": "c", "topics": ["t"]{params}}}}}"#
+        ))
+    };
+    out.push((
+        "sync.pipelines[].source<mqtt>".into(),
+        mqtt(""),
+        Read::Differs(generate("")),
+    ));
+    out.push((
+        "sync.pipelines[].source<mqtt>.params".into(),
+        mqtt(""),
+        Read::Differs(mqtt(r#", "namespace": "n""#)),
+    ));
+    let mp = |m: &str| sw(&format!(r#"{{"module": "mqtt", "params": {m}}}"#));
+    let mut fields = mqtt_conn_fields();
+    fields.extend([
+        f("topics", r#"["a"]"#, r#"["b"]"#),
+        f("qos", "1", "2"),
+        f("session_expiry", q("1s"), q("2s")),
+        f("receive_maximum", "1", "2"),
+        f("codec", r#"{"module": "line"}"#, r#"{"module": "json"}"#),
+        f("namespace", q("a"), q("b")),
+        f("idle", q("1s"), q("2s")),
+    ]);
+    emit(
+        out,
+        "sync.pipelines[].source<mqtt>.params",
+        &mp,
+        &[
+            ("servers", r#"["a:1"]"#.to_owned()),
+            ("client_id", q("c")),
+            ("topics", r#"["t"]"#.to_owned()),
+        ],
+        fields,
+    );
+    let mw = |m: &str| mqtt(&format!(r#", "will": {m}"#));
+    emit(
+        out,
+        "sync.pipelines[].source<mqtt>.params.will",
+        &mw,
+        &[("topic", q("t"))],
+        mqtt_will_fields(),
+    );
+    let mc = |m: &str| mqtt(&format!(r#", "codec": {m}"#));
+    codecs(out, "sync.pipelines[].source<mqtt>.params", &mc);
     // I193: the source redis.
     let redis = |params: &str| {
         sw(&format!(
@@ -4884,4 +4977,54 @@ fn transforms(out: &mut Vec<(String, String, Read)>, tw: Wrap<'_>) {
             f("server_name", q("a"), q("b")),
         ],
     );
+}
+
+/// The params the mqtt source and sink share (I205), with the members each needs beside it.
+fn mqtt_conn_fields() -> Vec<F> {
+    vec![
+        f("servers", r#"["a:1"]"#, r#"["b:1"]"#),
+        f("client_id", q("a"), q("b")),
+        f("version", q("3.1.1"), q("5")),
+        f("username", q("a"), q("b")),
+        f("password_env", q("A"), q("B")),
+        f("tls", "false", "true"),
+        fx("ca_file", q("a"), q("b"), &[("tls", "true")]),
+        fx(
+            "cert_file",
+            q("a"),
+            q("b"),
+            &[("tls", "true"), ("key_file", "\"k\"")],
+        ),
+        fx(
+            "key_file",
+            q("a"),
+            q("b"),
+            &[("tls", "true"), ("cert_file", "\"c\"")],
+        ),
+        fx("server_name", q("a"), q("b"), &[("tls", "true")]),
+        f("timeout", q("1s"), q("2s")),
+        f("keep_alive", q("1s"), q("2s")),
+        f("max_packet_size", "1", "2"),
+        f("will", r#"{"topic": "a"}"#, r#"{"topic": "b"}"#),
+        fx(
+            "auth_method",
+            q("SCRAM-SHA-256"),
+            q("SCRAM-SHA-512"),
+            &[("username", "\"u\""), ("password_env", "\"P\"")],
+        ),
+    ]
+}
+
+/// The fields of an mqtt connection's `will` (I205).
+fn mqtt_will_fields() -> Vec<F> {
+    vec![
+        f("topic", q("a"), q("b")),
+        f("payload", q("a"), q("b")),
+        f("qos", "1", "2"),
+        f("retain", "false", "true"),
+        f("delay", q("1s"), q("2s")),
+        f("message_expiry", q("1s"), q("2s")),
+        f("content_type", q("a"), q("b")),
+        f("user_properties", r#"{"a": "1"}"#, r#"{"a": "2"}"#),
+    ]
 }

@@ -1,0 +1,26 @@
+[package]
+name = "akit-sync-mqtt"
+description = "The sync role's MQTT: an MQTT 3.1.1 and 5 client of akit's own on akio (QoS 0, 1 and 2, persistent sessions, version 5's properties, topic aliases, will, enhanced authentication by SCRAM, TLS), and the source and sink mqtt."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# The client TLS configuration's type.
+akio = { workspace = true }
+# SCRAM's HMAC, PBKDF2 and SHA-1/2; the nonces and the sink's client ID.
+akio-crypto = { workspace = true }
+akit-config = { workspace = true }
+akit-sync = { workspace = true }
+# The connections: akio's, on the role's engine, over TCP or TLS.
+akit-sync-net = { workspace = true }
+
+[dev-dependencies]
+# The fake broker's TLS certificate.
+akio-x509 = { workspace = true }
+
+[lints]
+workspace = true
