@@ -55,7 +55,7 @@
   "CDC keeps changes from … a new snapshot is needed"：该检查与 `cdc.lsn_time_mapping` 的 `MIN(start_lsn)` 比较，
   与 fit 的 `sync/mssql/cdc.go` 相同，而 CDC 的捕获作业会自行移动它（它会替换空闲扫描写的行）。现在源比较每张表的
   `sys.fn_cdc_get_min_lsn`，即清理真正到达之处，除非实例仍从其建立之处开始；并且只在每个捕获实例都已开始捕获后才读运行的 head（akit-flakes 修复的第二处竞争：此前 head 是 SQL Server 会删除的占位行）（决策 348；fit 仍有此缺陷，由维护者移植）。`mssql_exactly_once` 测试在快照隔离下计数：被杀的目标留下的未结事务曾阻塞其加锁计数，直到读超时：
-  见加入决策 348 的提交。
+  74b6ebad。
 - 基准：无（规则 30）。
 
 ### 2026-12-01：I199，互操作和恢复矩阵

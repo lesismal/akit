@@ -66,7 +66,7 @@ done and where the work differs from the plan.
   row SQL Server deletes) (decision 348; fit keeps the bug, for the maintainer to port). The
   `mssql_exactly_once` test counts under snapshot isolation: a killed sink's open transaction
   blocked its locking count until the read timeout:
-  see the commit that adds decision 348.
+  74b6ebad.
 - Benchmarks: none (rule 30).
 
 ### 2026-12-01: I199, the interoperability and recovery matrix
