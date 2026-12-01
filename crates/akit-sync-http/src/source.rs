@@ -683,13 +683,15 @@ impl Source for HttpSource {
         if let Some(k) = hook {
             ctx.forget(k);
         }
-        slot.clear(it);
         let left: Vec<Request> = {
             let mut st = it.st();
             st.running = false;
             st.bytes = 0;
             st.inbox.drain(..).collect()
         };
+        // Cleared after `running` is false: the clear wakes whoever waits on the slot for this
+        // run's end (`Slot::wait_until`), and a waiter woken before it changed would sleep on.
+        slot.clear(it);
         for q in left {
             it.finish(q.answer, Outcome::of(503, "the pipeline is stopping"));
         }
