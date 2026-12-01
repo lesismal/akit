@@ -16,6 +16,7 @@ akit 用 fit 的测试框架测量，而不是它的副本：相同的场景、�
 | [`configs/akit/akit.json`](configs/akit/akit.json) | akit 在框架中的配置，复制到 fit 的 `bench/configs/akit`：fit 的 `bench/configs/fit/fit.conf` 提供的路由中 akit 已能提供的部分 |
 | [`configs/akit/wasm.json`](configs/akit/wasm.json)、[`configs/akit/fit-wasm.conf`](configs/akit/fit-wasm.conf) | `wasm` 场景的路由，分别给 akit 和 fit，都是服务器自己的配置之外的第二个配置文件 |
 | [`stampede.sh`](stampede.sh)、[`stampede`](stampede) | 击穿检查：许多客户端、一个冷键、一个计数自己被取了几次的慢源站，测 nginx、fit 和 akit |
+| [`sync-transform.sh`](sync-transform.sh) | WASM 同步转换对照内置转换，按每条记录，akit 的基准和 fit 的（I172b） |
 | [`lib.sh`](lib.sh) | 各脚本共用的部署代码 |
 | [`run.sh`](run.sh) | 一次框架运行 |
 | [`ab.sh`](ab.sh)、[`abreport.py`](abreport.py) | 两个 akit 构建在同一次运行中的对比 |
@@ -63,6 +64,25 @@ bench/run.sh -servers akit-wasm,fit-wasm -scenarios fixed,wasm -protocols http/1
 `fixed` 是基线。服务器 `akit-wasm` 和 `fit-wasm` 是带框架配置的 akit 和 fit，各自另加一个添加路由 `/wasm` 的配置文件
 （[`configs/akit/wasm.json`](configs/akit/wasm.json)、[`configs/akit/fit-wasm.conf`](configs/akit/fit-wasm.conf)），这样
 fit 自己的配置保持原样，没有点名它们的运行也不加载插件。
+
+## WASM 转换的开销
+
+```bash
+bench/sync-transform.sh work
+```
+
+测量用 WebAssembly 写的同步转换每条记录的开销，对照做同样事的内置转换（I172b，fit 的 I165b 的基准）：先运行 akit 的
+[`crates/akit-sync/benches/sync_transform.rs`](../crates/akit-sync/benches/sync_transform.rs)，再运行 fit 的
+`BenchmarkSyncTransform`（`FIT_REV` 处的 `plugin/wasm/sync_test.go`），每个都在主机的锁下单独运行，各运行
+`-count` 次（默认 3）。两者都运行 fit 自己的测试插件，模式 `route`，把 `shop.orders` 改名为 `orders`，对照做同样
+改名的内置 `route`，每次操作 256 条记录：akit 的用例是 `builtin` 和 `wasm-<form>-b<batch>-<instances>`，即二进制
+形式和只用 JSON（如二进制形式之前构建的插件），批（`batch_records`）64 和 256，一个和四个实例，每个给出每条记录的
+时间和分配次数（整个进程的，由 `stats_alloc` 统计，如 fit 统计 Go 的 `Mallocs`）；然后是插件的启动及其每个实例的
+常驻内存（`start-1`、`start-4`），以及不带转换、经过一个和四个实例上的插件的 `generate` 管道写入 `stdout`（写到空
+写入器）每秒的记录数。输出保存在 `results/sync-transform-<time>`（`akit.txt`、`fit.txt`）。选项：`-secs`（akit 的
+每个用例，默认 2 秒）、`-records`（管道的记录数，200,000）、`-count`。不经主机单独运行：
+`cargo bench -p akit-sync --features bench --bench sync_transform [-- FILTER]`，`BENCH_SECS` 和 `BENCH_RECORDS`
+对应上述选项。
 
 ## 击穿检查
 

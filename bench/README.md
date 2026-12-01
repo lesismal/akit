@@ -17,6 +17,7 @@ the harness does). The results come only from the benchmark host
 | [`configs/akit/akit.json`](configs/akit/akit.json) | akit's config for the harness, copied into fit's `bench/configs/akit`: the routes fit's `bench/configs/fit/fit.conf` serves, as far as akit serves them |
 | [`configs/akit/wasm.json`](configs/akit/wasm.json), [`configs/akit/fit-wasm.conf`](configs/akit/fit-wasm.conf) | the `wasm` scenario's route, for akit and for fit, each a second config file beside the server's own |
 | [`stampede.sh`](stampede.sh), [`stampede`](stampede) | the stampede check: many clients, one cold key, a slow origin counting its fetches, for nginx, fit and akit |
+| [`sync-transform.sh`](sync-transform.sh) | the WASM sync transform against the built-in, per record, akit's benchmark and fit's (I172b) |
 | [`lib.sh`](lib.sh) | staging, shared by the scripts |
 | [`run.sh`](run.sh) | a run of the harness |
 | [`ab.sh`](ab.sh), [`abreport.py`](abreport.py) | a same-run comparison of two akit builds |
@@ -78,6 +79,29 @@ servers `akit-wasm` and `fit-wasm` are akit and fit with their harness configs a
 file each that adds the route `/wasm` ([`configs/akit/wasm.json`](configs/akit/wasm.json),
 [`configs/akit/fit-wasm.conf`](configs/akit/fit-wasm.conf)), so that fit's own config stays as it
 is and a run that does not name them loads no plugin.
+
+## The WASM transform's cost
+
+```bash
+bench/sync-transform.sh work
+```
+
+measures what a sync transform in WebAssembly costs a record against the built-in doing the same
+(I172b, fit's I165b's benchmark): akit's
+[`crates/akit-sync/benches/sync_transform.rs`](../crates/akit-sync/benches/sync_transform.rs), then
+fit's `BenchmarkSyncTransform` (`plugin/wasm/sync_test.go` at `FIT_REV`), each alone on the host
+under its lock, `-count` runs of each (3 by default). Both run fit's own test plugin in mode
+`route`, renaming `shop.orders` to `orders`, against the built-in `route` with the same rename,
+over 256 records an op: akit's cases are `builtin` and `wasm-<form>-b<batch>-<instances>`, the
+binary form and JSON alone (as a plugin built before the binary form), batches (`batch_records`)
+of 64 and 256, one instance and four, each the time and the allocations a record (the process's,
+counted by `stats_alloc`, as fit counts Go's `Mallocs`); then the plugin's start and its resident
+memory per instance (`start-1`, `start-4`), and a `generate` pipeline into `stdout` (to a null
+writer) without a transform and through the plugin on one and four instances, records a second.
+The output stays in `results/sync-transform-<time>` (`akit.txt`, `fit.txt`). Options: `-secs`
+(each of akit's cases, 2 by default), `-records` (the pipelines', 200,000), `-count`. Alone,
+without the host: `cargo bench -p akit-sync --features bench --bench sync_transform [-- FILTER]`,
+`BENCH_SECS` and `BENCH_RECORDS` as the options.
 
 ## The stampede check
 

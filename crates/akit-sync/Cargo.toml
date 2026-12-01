@@ -23,11 +23,26 @@ akit-observe = { workspace = true }
 # The role's host (I100), which akit run starts the role with.
 akit-roles = { workspace = true }
 
+[features]
+# The WASM transform's benchmark (I172b, benches/sync_transform.rs): a built-in transform made
+# of its config, and the form a plugin is offered (`akit_sync::bench`). Nothing else turns it on.
+bench = []
+
 [dev-dependencies]
+# Itself with `bench`, so that the benchmark builds with the tests and clippy's `--all-targets`.
+akit-sync = { path = ".", features = ["bench"] }
 # The test plugin's gzip (tests/guests).
 akio-deflate = { workspace = true }
 # The tests' own small WebAssembly modules (akit_plugin::encode).
 akit-plugin = { workspace = true }
+
+# The benchmark's own allocation count (I172b), so that akit has no `unsafe` of its own.
+stats_alloc = "0.1"
+
+[[bench]]
+name = "sync_transform"
+harness = false
+required-features = ["bench"]
 
 [lints]
 workspace = true

@@ -26,19 +26,20 @@ pub(crate) const INIT_TIMEOUT: Duration = Duration::from_secs(10);
 /// How often a caller waiting with a [`Ctx`] looks whether it is done.
 const WAKE: Duration = Duration::from_millis(50);
 
-/// The form a pool offers its plugin: the binary form; the tests offer JSON too.
-#[cfg(not(test))]
+/// The form a pool offers its plugin: the binary form; the tests and the benchmark (feature
+/// `bench`, I172b) offer JSON too.
+#[cfg(not(any(test, feature = "bench")))]
 fn offer_form() -> u32 {
     FORM_BINARY
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "bench"))]
 thread_local! {
-    /// The form the pools a test makes offer.
+    /// The form the pools a test (or the benchmark) makes on this thread offer.
     pub(crate) static OFFER: std::cell::Cell<u32> = const { std::cell::Cell::new(FORM_BINARY) };
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "bench"))]
 fn offer_form() -> u32 {
     OFFER.with(std::cell::Cell::get)
 }

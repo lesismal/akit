@@ -760,6 +760,8 @@ dependencies = [
  "akit-observe",
  "akit-plugin",
  "akit-roles",
+ "akit-sync",
+ "stats_alloc",
 ]
 
 [[package]]

@@ -58,6 +58,23 @@ stage_akit() {
 	tag=$2
 	env=${3:+ENV $3}
 	src="$BENCH_DIR/src-$tag"
+	upload_akit "$ref" "$src"
+	echo "bench: building akit $desc on the host" >&2
+	# One target directory for every build, so a build reuses what the last compiled.
+	$BENCH_SSH "$host_path; cd $src && flock -s /root/bench.lock \
+		cargo build -q --release -p akit --target-dir $BENCH_DIR/target &&
+		mkdir -p image && cp $BENCH_DIR/target/release/akit image/akit &&
+		printf 'FROM ubuntu:24.04\nCOPY akit /usr/local/bin/akit\n$env\n' > image/Dockerfile &&
+		docker build -q -t akit-bench:$tag image >/dev/null" >&2 ||
+		die "building akit $desc on the host failed"
+	echo "$desc"
+}
+
+# upload_akit REF DIR puts akit's tree at REF (a git ref, or "work" for the working tree) in DIR
+# on the host, emptied first, and sets desc to what REF was.
+upload_akit() {
+	ref=$1
+	src=$2
 	$BENCH_SSH "rm -rf $src && mkdir -p $src"
 	if [ "$ref" = work ]; then
 		desc="work (uncommitted changes of $(git -C "$root" rev-parse --short HEAD))"
@@ -71,15 +88,6 @@ stage_akit() {
 		# would let cargo reuse what another ref compiled.
 		git -C "$root" archive --format=tar "$ref" | $BENCH_SSH "tar xmf - -C $src"
 	fi
-	echo "bench: building akit $desc on the host" >&2
-	# One target directory for every build, so a build reuses what the last compiled.
-	$BENCH_SSH "$host_path; cd $src && flock -s /root/bench.lock \
-		cargo build -q --release -p akit --target-dir $BENCH_DIR/target &&
-		mkdir -p image && cp $BENCH_DIR/target/release/akit image/akit &&
-		printf 'FROM ubuntu:24.04\nCOPY akit /usr/local/bin/akit\n$env\n' > image/Dockerfile &&
-		docker build -q -t akit-bench:$tag image >/dev/null" >&2 ||
-		die "building akit $desc on the host failed"
-	echo "$desc"
 }
 
 # image_akit FROM TAG [ENV] makes the image akit-bench:TAG from the binary stage_akit built for

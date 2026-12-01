@@ -93,5 +93,8 @@ pub fn read_checkpoint(path: &std::path::Path) -> Result<Loaded, String> {
     checkpoint::read(&String::from_utf8_lossy(&data))
 }
 
+#[cfg(feature = "bench")]
+#[doc(hidden)]
+pub mod bench;
 #[cfg(test)]
 mod tests;

@@ -42,7 +42,7 @@
 
 mod host;
 mod modules;
-mod pool;
+pub(crate) mod pool;
 
 pub use modules::{WasmCodec, WasmSink, WasmSource, WasmTransform};
 
