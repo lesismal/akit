@@ -8,6 +8,8 @@
 | 测试 | 出现 | 单独运行 | 状态 |
 | --- | --- | --- | --- |
 | `akit-media` `pages::watcher_cut_and_slow` | 一次，macOS `make check` 与另一套工作区运行并行时（2026-11-30） | 25 次中 25 次 | 只在负载下；继续观察 |
+| `akit-assistant` `mcp::tests::legacy` | 一次，I196 树的 macOS `make check`（2026-12-01）：预期 404，得到 200 | 5 次中 5 次 | 只在负载下；继续观察 |
+| `akit-llm` `e2e::an_expired_token_closes_its_links` | 一次，I200 树的 Linux io_uring 全量测试（2026-12-01）：预期 mesh 调用成功，得到 `Closed`（`tests/support/mod.rs:404`） | 5 次中 5 次 | 只在负载下；继续观察 |
 | `akit-sync-s3` 库测试：所有与替身服务器通信的测试同时 | 在一次 macOS `make check` 中卡住 4 小时（2026-11-30，akio `6c62a356`） | 见下 | 未复现；`make test` 现在会留下调用栈 |
 
 ## akit-sync-s3：没有再出现的卡死

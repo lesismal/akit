@@ -20,6 +20,7 @@ akit 用 fit 的测试框架测量，而不是它的副本：相同的场景、�
 | [`run.sh`](run.sh) | 一次框架运行 |
 | [`ab.sh`](ab.sh)、[`abreport.py`](abreport.py) | 两个 akit 构建在同一次运行中的对比 |
 | [`modules.sh`](modules.sh)、[`modulesreport.py`](modulesreport.py)、[`configs/modules`](configs/modules) | 每个中间件与 fit 的对比，akit 在 epoll 和 io_uring 上（I56） |
+| [`sync`](sync/README.zh-CN.md) | fit 的 sync 基准，akit 作为其中一个 mover（I200）：文件、MySQL、PostgreSQL、SQL Server 和 RabbitMQ，对比 Filebeat、Promtail、Alloy、Canal、Debezium、Kafka Connect 和 DataX，以及在一次运行中比较两个 akit 构建 |
 | [`results`](results) | 入库的运行，每个都带结果、报告、参数和 akit 提交；运行取回到 `results/run-<time>`（不入库），要保留时改名，如 `baseline-2026-11-24` |
 
 fit 自己的文件不做改动。脚本把 `FIT_REV` 处的 fit 源码树（取自 akit 旁边的 fit 仓库，或 `FIT_REPO`；在 akit 的

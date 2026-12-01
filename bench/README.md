@@ -21,6 +21,7 @@ the harness does). The results come only from the benchmark host
 | [`run.sh`](run.sh) | a run of the harness |
 | [`ab.sh`](ab.sh), [`abreport.py`](abreport.py) | a same-run comparison of two akit builds |
 | [`modules.sh`](modules.sh), [`modulesreport.py`](modulesreport.py), [`configs/modules`](configs/modules) | each middleware against fit's, akit on epoll and io_uring (I56) |
+| [`sync`](sync/README.md) | fit's sync benchmark with akit among the movers (I200): files, MySQL, PostgreSQL, SQL Server and RabbitMQ against Filebeat, Promtail, Alloy, Canal, Debezium, Kafka Connect and DataX, and two akit builds in one run |
 | [`results`](results) | the runs checked in, each with its results, report, parameters and the akit commit; a run is fetched into `results/run-<time>` (not checked in) and renamed to keep it, as `baseline-2026-11-24` |
 
 fit's own files are not changed. The scripts upload fit's tree at `FIT_REV` (from the fit

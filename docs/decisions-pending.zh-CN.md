@@ -292,3 +292,8 @@
 | 315 | 2026-12-01 | akit，I196，错误日志 | 目标的尝试、变换的失败、跳过的记录、写入或未写入的死信，每个流水线每 10 秒至多一条警告，下一条说明压下了多少条（它们以前是错误，每条都记录）；检查点未保存和流水线的状态照旧记录 | 按消息限速 |
 | 316 | 2026-12-01 | akit，I196，重放 | 重放在 I195 的停止并重启（`restart`）中进行，持有运行时的锁，与 fit 相同；记录获得流水线名和检查点的 lineage，与分发线程给它们的一样，使其 ID 和目标所起的名字属于该流水线；Admin API 的重放在逻辑池上以自己的 context 运行，客户端离开时不结束（fit 用请求的 context） | 在运行中的流水线队列里重放 |
 | 317 | 2026-12-01 | akit，I196，控制的错误 | `DeadLetterError` 保持为独立的类型，没有流水线和没有 `dead_letters` 回答 404，文件未写入回答 500，与 I195 的 `CtlError` 并列；路由和 `akit sync dead-letters` 与 fit 相同：路径、请求体、标志和输出 | 并入 `CtlError` |
+| 318 | 2026-12-01 | akit，I200，测试框架 | fit 的 sync 基准就是 akit 的，通过叠加：`bench/sync/overlay.sh` 把 mover `akit` 和 `akit-base` 以及 akit 的配置加到 fit 在 `FIT_REV` 处的 `bench/sync` 副本中（akit 排在每个场景的 fit 之后，其提交和镜像写入结果），遇到不认识的 `run.sh` 会拒绝；fit 的文件不改动，fit 的场景、服务器、对手、负载、计数和评分对每个 mover 都相同 | 在 akit 中保留一份 fit 测试框架的副本 |
+| 319 | 2026-12-01 | akit，I200，akit 的配置 | 每个场景的配置就是 fit 自己的，akit 原样读取，去掉 Admin API 和 `pprof`（只有 fit 的剖析用到它们），这样 akit 不绑定任何端口；akit 在测试框架中不取剖析数据（没有 `pprof`），由基准任务用 `perf` 剖析其容器 | 像 fit 那样在运行的卷中放一个 Admin API 套接字 |
+| 320 | 2026-12-01 | akit，I200，两个构建 | `-base REF` 在同一次运行中把 REF 处的 akit 作为 mover `akit-base` 运行，其各轮与 `akit` 的交替、每轮用新的服务器，用于在基准机上做同一次运行中的比较；I196 的每 sink 计数器就这样测量，在 `files` 和 `mysql-kafka` 上比较 `-base 80f0225a` 与 `307b2d7a` | 跨时间比较两次运行 |
+| 321 | 2026-12-01 | akit，I200，MQTT | 在 I205 带来 `mqtt` 源之前，`mqtt-kafka` 和 `mqtt-influxdb` 只运行 fit 和对手，没有 akit：`overlay.sh` 不把 akit 加入它们的 mover，akit 的 mover 拒绝没有配置的场景；`tests/bench_sync.rs` 保证列出的场景与那里的配置一致 | 在那里放 `akit validate` 会拒绝的 akit 配置 |
+| 322 | 2026-12-01 | akit，I200，检查它 | `bench/sync/run.sh -dry` 在基准机上准备和构建一切（fit 的树、`syncbench`、叠加、akit 的镜像），打印运行的脚本并删除准备的内容，这样不运行基准也能检查测试框架（规则 30）；`tests/bench_sync.rs` 在每次测试运行中校验配置 | 一次冒烟运行（`SIZE=smoke`） |

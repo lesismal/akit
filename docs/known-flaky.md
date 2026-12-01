@@ -9,6 +9,8 @@ are the ones that failed under load, passed every time alone, and what was done 
 | Test | Seen | Alone | Status |
 | --- | --- | --- | --- |
 | `akit-media` `pages::watcher_cut_and_slow` | once, macOS `make check` beside another workspace run (2026-11-30) | 25 of 25 | load only; watched |
+| `akit-assistant` `mcp::tests::legacy` | once, macOS `make check` of I196's tree (2026-12-01): 200 where 404 was expected | 5 of 5 | load only; watched |
+| `akit-llm` `e2e::an_expired_token_closes_its_links` | once, the Linux io_uring suite of I200's tree (2026-12-01): `Closed` where the mesh's call was expected (`tests/support/mod.rs:404`) | 5 of 5 | load only; watched |
 | `akit-sync-s3` lib tests: every one that talks to the stand-in server at once | hung 4 h in one macOS `make check` (2026-11-30, akio `6c62a356`) | see below | not reproduced; `make test` now leaves stacks |
 
 ## akit-sync-s3: the hang that did not come back

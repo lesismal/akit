@@ -18,11 +18,36 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
-| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）、I176（Elasticsearch 和 OpenSearch 作为源）和 I177（ClickHouse 作为目标和源，`akit-sync-clickhouse`）已完成；连接器按 fit 的顺序随后到来；I179–I187（MySQL、MariaDB 和 PostgreSQL，`akit-sync-mysql` 和 `akit-sync-postgres`）、I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`）、I192b（其变更事件编解码器和 TiDB，`akit-sync-tidb`）、I203（NATS，`akit-sync-nats`）、I193（Redis，`akit-sync-redis`）、I188-I190b（MongoDB，`akit-sync-mongo`）、I202（RabbitMQ，`akit-sync-rabbitmq`）和 I206-I208 以及 I206b（SQL Server，`akit-sync-mssql`，含其 Windows 与 Entra ID 登录）已完成，I198（写入 MySQL、PostgreSQL 和 SQL Server 目标的恰好一次，`checkpoint: sink`）和 I196（指标、日志和死信）已完成；I195 和 I195b（Admin API 的 `/sync/...`、`akit sync`、各连接器的连接测试）以及 I197（控制台的同步页面、助手的同步工具）已完成 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）、I176（Elasticsearch 和 OpenSearch 作为源）和 I177（ClickHouse 作为目标和源，`akit-sync-clickhouse`）已完成；连接器按 fit 的顺序随后到来；I179–I187（MySQL、MariaDB 和 PostgreSQL，`akit-sync-mysql` 和 `akit-sync-postgres`）、I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`）、I192b（其变更事件编解码器和 TiDB，`akit-sync-tidb`）、I203（NATS，`akit-sync-nats`）、I193（Redis，`akit-sync-redis`）、I188-I190b（MongoDB，`akit-sync-mongo`）、I202（RabbitMQ，`akit-sync-rabbitmq`）和 I206-I208 以及 I206b（SQL Server，`akit-sync-mssql`，含其 Windows 与 Entra ID 登录）已完成，I198（写入 MySQL、PostgreSQL 和 SQL Server 目标的恰好一次，`checkpoint: sink`）和 I196（指标、日志和死信）已完成；I200（基准的测试框架，`bench/sync`；运行属于维护者）已完成；I195 和 I195b（Admin API 的 `/sync/...`、`akit sync`、各连接器的连接测试）以及 I197（控制台的同步页面、助手的同步工具）已完成 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
 
 ## 日志
+
+### 2026-12-01：I200，sync 基准的测试框架
+
+- fit 的 sync 基准（fit 的 I193），akit 作为其中一个 mover，像 HTTP 基准加入 fit 的那样（决策 318）：
+  `bench/sync/overlay.sh` 把 mover `akit` 和 `akit-base`（`bench/sync/mover.sh`）以及 akit 的配置加到 fit 在
+  `FIT_REV` 处的 `bench/sync` 副本中，akit 排在每个场景的 fit 之后，这样 fit 的 `plan.sh` 及其评分报告会把它与 fit、
+  Filebeat、Promtail、Alloy、Canal、Debezium、Kafka Connect 和 DataX 一起排名（规则 28）；遇到不认识的 `run.sh` 会
+  拒绝，运行两次不做多余改动。
+- `bench/sync/configs/akit`：每个场景的配置就是 fit 的，akit 原样读取，去掉 Admin API 和 `pprof`（决策 319）。
+  `files`、`files-loki`、`mysql-es`、`mysql-kafka`、`pg-kafka`、`mysql-batch`、`rabbitmq-kafka` 和 `mssql-kafka`；
+  MQTT 的两个场景在 I205 之前没有 akit（决策 321）。
+- `bench/sync/run.sh [-scenarios plan|LIST] [-n] [-movers] [-base REF] [-env] [-dry] [REF]` 在基准机上准备 fit 的树、
+  `syncbench`、`benchreport` 和叠加，把 akit 构建进 `akit-bench:<id>`（`-base` 的构建进 `akit-bench:<id>-base`），
+  通过 `quiet.sh` 启动运行后返回；`-report` 和 `-wait` 取回结果、`tables.md` 和 `scores.md`；运行结束时删除它创建
+  的内容。`-base` 在一次运行中运行两个 akit 构建（决策 320）；`-dry` 只准备、打印运行脚本并删除，不测量任何东西
+  （决策 322）。
+- 测试：`crates/akit/tests/bench_sync.rs`（每个配置在 mover 的密码下都能通过校验；`overlay.sh` 列出的场景就是这些
+  配置的场景）；叠加应用于 fit 在 `FIT_REV` 处的 `run.sh`：`mover_up` 中有这两个 mover 的分支，akit 在八个场景的
+  mover 中而不在 MQTT 的中，`sh -n` 无误，第二次运行不变；以及在基准机上的 `bench/sync/run.sh -dry -scenarios files,mysql-kafka -movers akit,akit-base -base 307b2d7a
+  HEAD`：准备了 fit 的树，构建了 fit、`syncbench` 和 `benchreport`，在那里应用了叠加，构建了两个 akit 镜像，打印了
+  运行脚本并删除了一切。
+- `docs/known-flaky`：`akit-assistant` 的 `mcp::tests::legacy`（在 I196 的 `make check` 中一次，单独运行 5 次中 5 次）。
+- 基准：未运行（规则 30）。留给基准任务：带 akit 的 fit 计划（`bench/sync/run.sh main`），以及 I196 的每 sink
+  计数器（`bench/sync/run.sh -scenarios files,mysql-kafka -movers akit,akit-base -n 6 -base 80f0225a 307b2d7a`），
+  两者都是开发计划基准状态中的行。
 
 ### 2026-12-01：I196，指标、日志和死信（第二部分；I196 完成）
 
