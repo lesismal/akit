@@ -8,7 +8,11 @@
 //! `AKIO_TEST_BACKEND` names (epoll by default, `uring`).
 //!
 //! fit samples Go's live heap; here the process's resident memory is sampled (Linux, where the
-//! bound is checked; akit has no `unsafe` for a counting allocator, rule 14). The clients and the
+//! bound is checked; akit has no `unsafe` for a counting allocator, rule 14), from after a first
+//! download through akit ([`warm`]): what the process pays once, on the first body it moves
+//! (malloc's arenas for the threads that first allocate, the loops' and the pools' buffers, an
+//! io_uring loop's receive area), is not what a body held would show, and could reach the bound
+//! alone; a body held shows on every download after it. The clients and the
 //! upstream are plain threads on std sockets whose buffers are small; the h2c client is a minimal
 //! one of its own, so that it can read as slowly as a test wants and give its window back only
 //! as it does.
@@ -809,6 +813,26 @@ impl H2 {
     }
 }
 
+/// One download through `akit`, unmeasured, before the measured ones: the process's first body
+/// pays what is paid once (malloc's arenas for the threads that first allocate, akio's buffers
+/// and pooled upstream connections), which alone came near [`MAX_RISE`] on epoll (up to 13.8 MiB
+/// against 2.3 MiB after it, gpu51, 2026-12-01). What it rose is reported, not bounded.
+fn warm(akit: &Akit) {
+    let watch = Watch::new();
+    let start = Instant::now();
+    let (head, n) = h1_download(akit.addr, true);
+    assert!(head.starts_with("HTTP/1.1 200"), "warm-up: {head}");
+    assert_eq!(n, SIZE, "warm-up");
+    let took = start.elapsed();
+    if let Some(rise) = watch.rise() {
+        eprintln!(
+            "warm-up: {} MiB in {took:?}, resident memory rose {:.1} MiB (not bounded)",
+            SIZE >> 20,
+            rise as f64 / f64::from(1 << 20)
+        );
+    }
+}
+
 /// Reports how long a body took and how far the memory rose, and checks that it stayed below
 /// [`max_rise`] where it was sampled.
 fn bounded(name: &str, watch: Watch, start: Instant) {
@@ -835,6 +859,7 @@ fn stream_download() {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let akit = Akit::start(upstream());
+    warm(&akit);
     for (h2c, length) in [(false, true), (false, false), (true, true), (true, false)] {
         let name = format!("h2c={h2c} length={length}");
         let watch = Watch::new();
@@ -878,6 +903,7 @@ fn stream_upload() {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let akit = Akit::start(upstream());
+    warm(&akit);
     for (h2c, length) in [(false, true), (false, false), (true, true), (true, false)] {
         let name = format!("h2c={h2c} length={length}");
         let watch = Watch::new();
@@ -918,6 +944,7 @@ fn stream_download_from_h2c() {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let akit = Akit::start_with(h2_upstream(), "h2c");
+    warm(&akit);
     for (h2c, length) in [(false, true), (false, false), (true, true), (true, false)] {
         let name = format!("to h2c, h2c={h2c} length={length}");
         let watch = Watch::new();
@@ -949,6 +976,7 @@ fn stream_upload_to_h2c() {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let akit = Akit::start_with(h2_upstream(), "h2c");
+    warm(&akit);
     for (h2c, length) in [(false, true), (false, false), (true, true), (true, false)] {
         let name = format!("to h2c, h2c={h2c} length={length}");
         let watch = Watch::new();

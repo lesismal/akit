@@ -41,6 +41,19 @@ done and where the work differs from the plan.
   refusal returned whether the server waits or closes; fails on the old code). On gpu51 the two
   Kerberos interop tests failed 4 of 20 runs before the change and none of 20 after it.
 
+### 2026-12-01: akit-proxy's stream tests measure from after a first download
+
+- `stream_download_from_h2c` failed alone 1 time in 10 on gpu51 (epoll), its resident memory
+  rising past the 16 MiB bound. Measured with the bytes in flight beside it (what the upstream
+  sent less what the client read), the body did not pile up in akit: akit holds the upstream's
+  reads past 64 KiB queued for the client, the h2c stream's window is 1 MiB, and what more is in
+  flight (up to 21 MiB) sits in the kernel's socket buffers, not in the process. The rise was the
+  process's first body: only the first download a process made rose that far (up to 13.8 MiB on
+  epoll, 21 MiB on io_uring within its allowance), the next three moving as much rose 0.5-7 MiB;
+  with one malloc arena it halved (6.8 MiB), and after one download before it, 2.3 MiB.
+- The four stream tests now take their baseline after one download through akit, unmeasured
+  (`warm`), whose rise is reported; a body held would show on every download after it.
+
 ### 2026-12-01: the wasm sync connector's calls stopped alone (akio's A327)
 
 - akio pinned at `fabefd7a` (A327, ADR-218). `SyncPool::run_many` keeps the `JobHandle` of each
@@ -208,7 +221,6 @@ done and where the work differs from the plan.
   a broken file, a file that cannot be written), the lines as fit's, letters read; a pipeline whose
   sink fails a record keeps it, listed with where and why, and dropped; the controls' errors.
 - Benchmarks: none (rule 30).
-
 
 ### 2026-12-01: I197, the console's Sync pages; the assistant's sync tools
 
