@@ -27,6 +27,10 @@ AKIO_TEST_BACKEND=uring AKIO_DEFAULT_BACKEND=uring sh tests/sync/matrix.sh   # i
 the larger load (1,000 rows, 2,500 transactions, 10 kills; 200, 500 and 4 by default). Each source
 prints its seed, so that a failure can be told apart.
 
+The crate's `obs` target (I213) holds fit's `TestEmbedPostgresAcrossKills` (the PostgreSQL source
+through `embed` into Qdrant and Milvus) and `TestInfluxDBFromMQTT` (MQTT into InfluxDB), both
+across kills; `tests/sync/run.sh`'s `obs` family runs it.
+
 Without the servers, `cargo test -p akit-sync-matrix` checks every source's and sink's config
 against akit's registry (`matrix_configs_check`) and the load model, and skips the matrix.
 

@@ -10,7 +10,8 @@ publish = false
 
 # The matrix (tests/matrix.rs) runs against servers tests/sync/matrix.sh starts; without them it
 # says why and passes, unless AKIT_SYNC_INTEROP=required. Its pipelines' configs are checked
-# against akit's registry in every test run (tests/matrix/configs.rs).
+# against akit's registry in every test run (tests/matrix/configs.rs). tests/obs.rs (fit's
+# TestEmbedPostgresAcrossKills and TestInfluxDBFromMQTT) runs in tests/sync/run.sh's obs family.
 [dev-dependencies]
 akio = { workspace = true }
 akio-http = { workspace = true }
@@ -32,6 +33,8 @@ akit-sync-mssql = { workspace = true }
 akit-sync-doris = { workspace = true }
 akit-sync-pulsar = { workspace = true }
 akit-sync-mqtt = { workspace = true }
+akit-sync-influxdb = { workspace = true }
+akio-crypto = { workspace = true }
 
 [lints]
 workspace = true

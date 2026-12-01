@@ -333,7 +333,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | I204 | 数据同步：Apache Pulsar 作为源和目标（fit 的 I213） | I174、I191 | done |
 | I205 | 数据同步：MQTT 作为源和目标（fit 的 I214） | I170、I174 | done |
 | I212 | 数据同步：向量数据库作为目标：Milvus 和 Qdrant（fit 的 I221） | I174、I178 | done |
-| I213 | 数据同步：矩阵的第二轮和文档（fit 的 I222） | I199、I202-I212 | todo |
+| I213 | 数据同步：矩阵的第二轮和文档（fit 的 I222） | I199、I202-I212 | done |
 
 状态：`todo`、`doing` 或 `done`。下一个可用的迭代编号是 I127（为日志路线和访问控制列表路线预留的 I84 和 I88 未使用；I95 和 I96 为控制台路线预留；I97 改名了 fit 的对外名字；I98–I109、I102b、I102c、I102d、I103b、I109b、I109c 和 I109d 是隧道与 LLM 路线；I110–I114 是 WebRTC 路线，I115–I119 为它预留；I120–I126 是流媒体与媒体认证路线）。
 ## 基准与优化状态
@@ -3391,3 +3391,18 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
   （`generate`、`embed`、memory，API 的前几次应答为 503）；以及一条经 akit 自己的 `llm.proxy`、hub 和 node 到替身模型的
   流水线（`tests/llm_proxy.rs`）。fit 的示例 `sync-postgres-to-vectors` 现在有效。
 - **状态**：已完成（2026-11-30），`embed` 也已完成；见进展日志。
+
+### I213 同步：第二轮的家族、CI 和文档
+
+- **做什么**：fit 的 I222 的其余部分（矩阵的第二轮属于 I199，决策 343）：fit 的 `test/sync/run.sh` 即 akit 的
+  `tests/sync/run.sh`，按家族（`search`、`mysql`、`postgres`、`mongo`、`kafka`、`tidb`、`mq`、`mssql`、`olap`、`obs`、
+  `matrix`）经各家族自己的脚本运行互操作测试；akit 的测试此前交给 fit 脚本的 search 和 obs 家族的服务器，放在
+  `tests/sync/search.sh` 和 `tests/sync/obs.sh` 中；fit 的 `TestEmbedPostgresAcrossKills` 和 `TestInfluxDBFromMQTT` 放在
+  `tests/sync-matrix` 中；一个 CI 工作流，每个家族一个作业，矩阵三个作业；指南的互操作一节。fit 在 I222 中的测试框架场景
+  （`rabbitmq-kafka`、`mqtt-kafka`、`mssql-kafka`、S6-S10）已属于 I200，其运行属于维护者（规则 30）。
+- **完成标准**：每个家族经 `tests/sync/run.sh` 在基准机上通过；工作流属于 CI；指南说明互操作如何运行。
+- **涉及**：`tests/sync/run.sh`、`tests/sync/search.sh`、`tests/sync/obs.sh`、`tests/sync/otelcol`、`tests/sync-matrix`、
+  `.github/workflows/sync-interop.yml`、`docs/guides/sync.zh-CN.md`。
+- **fit**：`test/sync/run.sh`、`test/sync/obs.sh`、`test/sync/vector_matrix_test.go`、`test/sync/iot_test.go`、
+  `.github/workflows/ci.yml` 的 `sync-interop`、`sync-matrix.yml`；I222。
+- **状态**：已完成（2026-12-01；决策 344-347）；见进度日志。

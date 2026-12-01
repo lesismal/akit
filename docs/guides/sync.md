@@ -1935,18 +1935,31 @@ sync {
 ## Interop
 
 Each connector crate has interop tests against real servers, `#[ignore]`d or skipped unless the
-variables naming the servers are set, run on the benchmark host with the servers in Docker; the
-scripts that start them print those variables (`tests/sync/*.sh`, and `tests/*.sh` beside some
-crates). Most copy data through pipelines killed at random points and check the sink against the
-source at the end; `tests/sync/exactly_once.rs` counts every row written, to check `checkpoint sink`.
+variables naming the servers are set, run with the servers in Docker; the scripts that start them
+print those variables (`tests/sync/*.sh`, and `tests/*.sh` beside some crates). Most copy data
+through pipelines killed at random points and check the sink against the source at the end;
+`tests/sync/exactly_once.rs` counts every row written, to check `checkpoint sink`.
+
+`tests/sync/run.sh` runs them by family, as fit's `test/sync/run.sh` does: each family's servers
+started, its tests required to run (`AKIT_SYNC_INTEROP=required`), its servers removed.
+`SYNC_FAMILIES` picks the families (`search`, `mysql`, `postgres`, `mongo`, `kafka`, `tidb`, `mq`,
+`mssql`, `olap`, `obs`, and `matrix` when named); the script's header says what each starts and runs.
+It runs on the benchmark host and in CI's `Sync interop` workflow
+(`.github/workflows/sync-interop.yml`, a job a family, weekly, on release tags and by hand):
+
+```sh
+tests/sync/run.sh                          # every family but the matrix
+SYNC_FAMILIES="mq obs" tests/sync/run.sh   # those two
+```
+
 The servers:
 
 | Crate | Servers |
 | --- | --- |
-| `akit-sync-elasticsearch` | Elasticsearch 8.19, OpenSearch 2.19 |
-| `akit-sync-clickhouse` | ClickHouse 25.8 |
+| `akit-sync-elasticsearch` | Elasticsearch 8.19, OpenSearch 2.19 (`tests/sync/search.sh`) |
+| `akit-sync-clickhouse` | ClickHouse 25.8 (`tests/sync/search.sh`) |
 | `akit-sync-doris` | Doris 2.1, StarRocks 3.4 (`tests/sync/olap.sh`) |
-| `akit-sync-loki`, `akit-sync-otlp` | Loki 3.5, the OpenTelemetry Collector |
+| `akit-sync-loki`, `akit-sync-otlp` | Loki 3.5, the OpenTelemetry Collector (`tests/sync/obs.sh`) |
 | `akit-sync-mysql`, `akit-sync-tidb` | MySQL 5.7, 8.0 and 8.4, MariaDB 10.11 and 11, TiDB 8.5; PD, TiKV, TiDB and TiCDC on Kafka (`tests/sync/mysql.sh`, `tidb.sh`) |
 | `akit-sync-postgres` | PostgreSQL 13 to 17 (`tests/sync/postgres.sh`) |
 | `akit-sync-mssql` | SQL Server 2019 and 2022, 2025 for `encrypt strict`; an MIT KDC (`tests/mssql.sh`) |
@@ -1956,14 +1969,18 @@ The servers:
 | `akit-sync-rabbitmq` | RabbitMQ 3.13 and 4.1 (`tests/rabbitmq.sh`) |
 | `akit-sync-nats` | nats-server 2.10 and 2.11, three JetStream nodes each (`tests/sync/nats.sh`) |
 | `akit-sync-pulsar` | Pulsar 3.0 and 4.0 (`tests/pulsar.sh`) |
-| `akit-sync-redis` | Redis 7.4, Valkey 8.1 |
-| `akit-sync-s3` | MinIO, SeaweedFS |
-| `akit-sync-influxdb`, `akit-sync-tdengine` | InfluxDB 2.7 and 3 Core, TDengine 3.3 |
-| `akit-sync-qdrant`, `akit-sync-milvus` | Qdrant 1.15, Milvus 2.5 |
+| `akit-sync-redis` | Redis 7.4, Valkey 8.1 (`tests/sync/search.sh`) |
+| `akit-sync-s3` | MinIO, SeaweedFS (`tests/sync/search.sh`) |
+| `akit-sync-influxdb`, `akit-sync-tdengine` | InfluxDB 2.7 and 3 Core, TDengine 3.3 (`tests/sync/obs.sh`) |
+| `akit-sync-qdrant`, `akit-sync-milvus` | Qdrant 1.15, Milvus 2.5 (`tests/sync/obs.sh`) |
 
-fit's interoperability matrix (every source into one set of sinks at once, `TestMatrix`) has no
-port in akit: each crate's tests copy through its own connectors, MySQL and TiDB into PostgreSQL
-too.
+fit's interoperability and recovery matrix is `tests/sync-matrix` (`tests/sync/matrix.sh`, the
+family `matrix`): every source (PostgreSQL, MySQL, MongoDB, TiDB through TiCDC, Kafka, RabbitMQ,
+NATS, Pulsar, MQTT on Mosquitto and EMQX, SQL Server, Doris) into PostgreSQL, MySQL, MongoDB,
+Elasticsearch, ClickHouse and Redis at once, the pipeline killed at the crash points under a mixed
+load, every sink then equal to the source row for row; its [README](../../tests/sync-matrix/README.md)
+holds the matrix. Its `obs` test runs the PostgreSQL source through `embed` into Qdrant and Milvus,
+and MQTT into InfluxDB, across kills (the family `obs`).
 
 ## Where akit differs from fit
 
@@ -1984,4 +2001,4 @@ too.
   `password_env` without a `username` is refused; gzipped S3 objects are other bytes than fit's (the
   same lines); MySQL text that is not UTF-8 reaches the sinks as bytes; Doris loads send their body
   once, after the frontend's redirect.
-- **Interop**: per crate, without fit's matrix ([above](#interop)).
+- **Interop**: per crate and in the matrix, as fit's, by `tests/sync/run.sh` ([above](#interop)).

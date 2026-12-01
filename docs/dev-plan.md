@@ -345,7 +345,7 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | I204 | Sync: Apache Pulsar as a source and a sink (fit's I213) | I174, I191 | done |
 | I205 | Sync: MQTT as a source and a sink (fit's I214) | I170, I174 | done |
 | I212 | Sync: vector databases as sinks: Milvus and Qdrant (fit's I221) | I174, I178 | done |
-| I213 | Sync: the second round in the matrix and the docs (fit's I222) | I199, I202-I212 | todo |
+| I213 | Sync: the second round in the matrix and the docs (fit's I222) | I199, I202-I212 | done |
 
 Status: `todo`, `doing` or `done`. The next free iteration number is I127 (I84 and I88, reserved for the
 ## Benchmark and optimization status
@@ -4202,3 +4202,23 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
   node to a stand-in model (`tests/llm_proxy.rs`). fit's example `sync-postgres-to-vectors` is
   valid now.
 - **Status**: done (2026-11-30), `embed` too; see the progress log.
+
+### I213 Sync: the second round's families, CI and docs
+
+- **Do**: the rest of fit's I222 (the matrix's second round is I199's, decision 343): fit's
+  `test/sync/run.sh` as akit's `tests/sync/run.sh`, which runs the interop tests by family
+  (`search`, `mysql`, `postgres`, `mongo`, `kafka`, `tidb`, `mq`, `mssql`, `olap`, `obs`,
+  `matrix`) through each family's own script, with the servers of the search and obs families,
+  which akit's tests left to fit's scripts, in `tests/sync/search.sh` and `tests/sync/obs.sh`;
+  fit's `TestEmbedPostgresAcrossKills` and `TestInfluxDBFromMQTT` in `tests/sync-matrix`; a CI
+  workflow of a job a family and the matrix's three; the guide's interop section. fit's harness
+  scenarios of I222 (`rabbitmq-kafka`, `mqtt-kafka`, `mssql-kafka`, S6-S10) are I200's already,
+  their runs the maintainer's (rule 30).
+- **Done when**: every family passes on the benchmark host through `tests/sync/run.sh`; the
+  workflow is CI's; the guide says how the interop runs.
+- **Touches**: `tests/sync/run.sh`, `tests/sync/search.sh`, `tests/sync/obs.sh`,
+  `tests/sync/otelcol`, `tests/sync-matrix`, `.github/workflows/sync-interop.yml`,
+  `docs/guides/sync.md`.
+- **fit**: `test/sync/run.sh`, `test/sync/obs.sh`, `test/sync/vector_matrix_test.go`,
+  `test/sync/iot_test.go`, `.github/workflows/ci.yml`'s `sync-interop`, `sync-matrix.yml`; I222.
+- **Status**: done (2026-12-01; decisions 344-347); see the progress log.

@@ -21,6 +21,9 @@ AKIO_TEST_BACKEND=uring AKIO_DEFAULT_BACKEND=uring sh tests/sync/matrix.sh   # i
 最后删除一切（`KEEP=1` 保留服务器）。`AKIT_SYNC_MATRIX_SOURCES=postgres,kafka` 选择源的家族，`AKIT_SYNC_MATRIX=full`
 运行更大的负载（1,000 行、2,500 个事务、10 次杀进程；默认 200、500 和 4）。每个源打印自己的种子，以便区分失败。
 
+本 crate 的 `obs` 目标（I213）包含 fit 的 `TestEmbedPostgresAcrossKills`（PostgreSQL 源经 `embed` 写入 Qdrant 和
+Milvus）和 `TestInfluxDBFromMQTT`（MQTT 写入 InfluxDB），都经历杀进程；`tests/sync/run.sh` 的 `obs` 家族运行它。
+
 没有服务器时，`cargo test -p akit-sync-matrix` 对照 akit 的注册表检查每个源和目标的配置（`matrix_configs_check`）以及
 负载模型，并跳过矩阵。
 

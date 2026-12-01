@@ -122,6 +122,19 @@ until scram_user SCRAM-SHA-256 && scram_user SCRAM-SHA-512; do
 	fi
 	sleep 2
 done
+# Every broker registered: a topic of three replicas made while one is still joining is refused
+# ("only 2 broker(s) are registered").
+i=0
+until [ "$(docker exec "${PREFIX}kafka1" /opt/kafka/bin/kafka-broker-api-versions.sh \
+	--bootstrap-server "${PREFIX}kafka1:19092" 2>/dev/null | grep -c '(id: ')" -ge 3 ]; do
+	i=$((i + 1))
+	if [ $i -gt 90 ]; then
+		echo "Kafka's brokers did not all register:" >&2
+		docker logs --tail 50 "${PREFIX}kafka3" >&2
+		exit 1
+	fi
+	sleep 2
+done
 echo "export AKIT_SYNC_KAFKA_BROKERS='$BROKERS' AKIT_SYNC_KAFKA_SASL_BROKERS='$SASL_BROKERS' AKIT_SYNC_KAFKA_TLS_BROKERS='$TLS_BROKERS'"
 echo "export AKIT_SYNC_KAFKA_CA='$STATE/ca.pem' AKIT_SYNC_KAFKA_USER=akit AKIT_SYNC_KAFKA_PASSWORD='$PASSWORD' AKIT_SYNC_KAFKA_CONTAINERS='$CONTAINERS'"
 [ "$REDPANDA" = 1 ] || exit 0

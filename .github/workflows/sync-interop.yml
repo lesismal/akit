@@ -1,0 +1,79 @@
+# Sync's interop tests against real servers (I213, fit's ci.yml sync-interop and sync-matrix.yml):
+# one job per family of tests/sync/run.sh, each starting only its own servers in Docker on its
+# runner, its connectors' interop tests required to run rather than skip; and the
+# interoperability and recovery matrix (I199) as three jobs: the first round's sources, the
+# queues', and SQL Server's and Doris'. Weekly (Sunday), on each release tag and by hand, not on
+# every push: each job builds the workspace's sync crates and starts servers that take minutes
+# (SQL Server, Doris, Pulsar, TiDB). The benchmark host runs the same script (rules 23 and 25).
+name: Sync interop
+
+on:
+  schedule:
+    - cron: "17 3 * * 0"
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      families:
+        description: "Families to run (space separated; empty for all)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  interop:
+    name: Sync interop (${{ matrix.label || matrix.family }})
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.minutes }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {family: search, minutes: 45}
+          - {family: mysql, minutes: 60}
+          - {family: postgres, minutes: 45}
+          - {family: mongo, minutes: 45}
+          - {family: kafka, minutes: 45}
+          - {family: tidb, minutes: 60}
+          - {family: mq, minutes: 60}
+          - {family: mssql, minutes: 60}
+          - {family: olap, minutes: 60}
+          - {family: obs, minutes: 60}
+          - {family: matrix, label: matrix, minutes: 60, sources: "postgres,mysql,mongo,tidb,kafka"}
+          - {family: matrix, label: matrix-mq, minutes: 60, sources: "rabbitmq,nats,pulsar,mqtt"}
+          - {family: matrix, label: matrix-db, minutes: 60, sources: "mssql,doris"}
+    steps:
+      # By hand, the families named (by family or label); otherwise every job.
+      - id: pick
+        env:
+          FAMILIES: ${{ inputs.families }}
+          NAMES: ${{ matrix.family }} ${{ matrix.label }}
+        run: |
+          run=true
+          if [ -n "$FAMILIES" ]; then
+            run=false
+            for n in $NAMES; do
+              case " $FAMILIES " in *" $n "*) run=true ;; esac
+            done
+          fi
+          echo "run=$run" >>"$GITHUB_OUTPUT"
+      - if: steps.pick.outputs.run == 'true'
+        uses: actions/checkout@v4
+      - if: steps.pick.outputs.run == 'true'
+        uses: dtolnay/rust-toolchain@stable
+      - if: steps.pick.outputs.run == 'true'
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: sync-interop-${{ matrix.label || matrix.family }}
+      - name: tests/sync/run.sh
+        if: steps.pick.outputs.run == 'true'
+        env:
+          SYNC_FAMILIES: ${{ matrix.family }}
+          AKIT_SYNC_MATRIX_SOURCES: ${{ matrix.sources }}
+        run: tests/sync/run.sh

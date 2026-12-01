@@ -192,7 +192,7 @@ pub(crate) fn pg_source(pg: &Pg, run: &str) -> String {
     )
 }
 
-fn postgres(pg: &Pg, run: &str, m: &Model) -> SourceRun {
+pub(crate) fn postgres(pg: &Pg, run: &str, m: &Model) -> SourceRun {
     use akit_sync::Value;
     let mut c = pg.connect();
     pg_exec(&mut c, &format!("DROP SCHEMA IF EXISTS {run} CASCADE"));

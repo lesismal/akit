@@ -1676,17 +1676,29 @@ sync {
 
 ## 互操作
 
-每个连接器 crate 都有针对真实服务器的互操作测试，在没有设置指明服务器的变量时为 `#[ignore]` 或被跳过，在基准测试主机上
-对 Docker 中的服务器运行；启动这些服务器的脚本会打印这些变量（`tests/sync/*.sh`，以及一些 crate 旁的 `tests/*.sh`）。大多数
-测试经在随机时刻被杀掉的流水线复制数据，最后把目标与源对照；`tests/sync/exactly_once.rs` 统计写入的每一行，以检查
-`checkpoint sink`。服务器：
+每个连接器 crate 都有针对真实服务器的互操作测试，在没有设置指明服务器的变量时为 `#[ignore]` 或被跳过，对 Docker 中的
+服务器运行；启动这些服务器的脚本会打印这些变量（`tests/sync/*.sh`，以及一些 crate 旁的 `tests/*.sh`）。大多数测试经在随机
+时刻被杀掉的流水线复制数据，最后把目标与源对照；`tests/sync/exactly_once.rs` 统计写入的每一行，以检查 `checkpoint sink`。
+
+`tests/sync/run.sh` 按家族运行它们，与 fit 的 `test/sync/run.sh` 相同：启动每个家族的服务器，要求其测试运行
+（`AKIT_SYNC_INTEROP=required`），再删除其服务器。`SYNC_FAMILIES` 选择家族（`search`、`mysql`、`postgres`、`mongo`、
+`kafka`、`tidb`、`mq`、`mssql`、`olap`、`obs`，以及点名时的 `matrix`）；脚本的头部说明每个家族启动和运行什么。它在基准测试
+主机上运行，也在 CI 的 `Sync interop` 工作流中运行（`.github/workflows/sync-interop.yml`，每个家族一个作业，每周、发布标签
+时和手动触发）：
+
+```sh
+tests/sync/run.sh                          # 除矩阵外的每个家族
+SYNC_FAMILIES="mq obs" tests/sync/run.sh   # 这两个
+```
+
+服务器：
 
 | Crate | 服务器 |
 | --- | --- |
-| `akit-sync-elasticsearch` | Elasticsearch 8.19、OpenSearch 2.19 |
-| `akit-sync-clickhouse` | ClickHouse 25.8 |
+| `akit-sync-elasticsearch` | Elasticsearch 8.19、OpenSearch 2.19（`tests/sync/search.sh`） |
+| `akit-sync-clickhouse` | ClickHouse 25.8（`tests/sync/search.sh`） |
 | `akit-sync-doris` | Doris 2.1、StarRocks 3.4（`tests/sync/olap.sh`） |
-| `akit-sync-loki`、`akit-sync-otlp` | Loki 3.5、OpenTelemetry Collector |
+| `akit-sync-loki`、`akit-sync-otlp` | Loki 3.5、OpenTelemetry Collector（`tests/sync/obs.sh`） |
 | `akit-sync-mysql`、`akit-sync-tidb` | MySQL 5.7、8.0 和 8.4，MariaDB 10.11 和 11，TiDB 8.5；基于 Kafka 的 PD、TiKV、TiDB 和 TiCDC（`tests/sync/mysql.sh`、`tidb.sh`） |
 | `akit-sync-postgres` | PostgreSQL 13 到 17（`tests/sync/postgres.sh`） |
 | `akit-sync-mssql` | SQL Server 2019 和 2022，`encrypt strict` 用 2025；MIT KDC（`tests/mssql.sh`） |
@@ -1696,13 +1708,16 @@ sync {
 | `akit-sync-rabbitmq` | RabbitMQ 3.13 和 4.1（`tests/rabbitmq.sh`） |
 | `akit-sync-nats` | nats-server 2.10 和 2.11，各三个 JetStream 节点（`tests/sync/nats.sh`） |
 | `akit-sync-pulsar` | Pulsar 3.0 和 4.0（`tests/pulsar.sh`） |
-| `akit-sync-redis` | Redis 7.4、Valkey 8.1 |
-| `akit-sync-s3` | MinIO、SeaweedFS |
-| `akit-sync-influxdb`、`akit-sync-tdengine` | InfluxDB 2.7 和 3 Core、TDengine 3.3 |
-| `akit-sync-qdrant`、`akit-sync-milvus` | Qdrant 1.15、Milvus 2.5 |
+| `akit-sync-redis` | Redis 7.4、Valkey 8.1（`tests/sync/search.sh`） |
+| `akit-sync-s3` | MinIO、SeaweedFS（`tests/sync/search.sh`） |
+| `akit-sync-influxdb`、`akit-sync-tdengine` | InfluxDB 2.7 和 3 Core、TDengine 3.3（`tests/sync/obs.sh`） |
+| `akit-sync-qdrant`、`akit-sync-milvus` | Qdrant 1.15、Milvus 2.5（`tests/sync/obs.sh`） |
 
-fit 的互操作矩阵（每个源同时写入同一组目标，`TestMatrix`）在 akit 中没有移植：每个 crate 的测试经它自己的连接器复制，
-MySQL 和 TiDB 的还会写入 PostgreSQL。
+fit 的互操作和恢复矩阵即 `tests/sync-matrix`（`tests/sync/matrix.sh`，家族 `matrix`）：每个源（PostgreSQL、MySQL、
+MongoDB、经 TiCDC 的 TiDB、Kafka、RabbitMQ、NATS、Pulsar、Mosquitto 和 EMQX 上的 MQTT、SQL Server、Doris）同时写入
+PostgreSQL、MySQL、MongoDB、Elasticsearch、ClickHouse 和 Redis，在混合负载下于崩溃点杀掉流水线，之后每个目标都逐行等于源；
+矩阵见其 [README](../../tests/sync-matrix/README.zh-CN.md)。它的 `obs` 测试让 PostgreSQL 源经 `embed` 写入 Qdrant 和
+Milvus，以及 MQTT 写入 InfluxDB，经历杀进程（家族 `obs`）。
 
 ## akit 与 fit 的不同之处
 
@@ -1717,4 +1732,4 @@ MySQL 和 TiDB 的还会写入 PostgreSQL。
 - **更多的并行写入器。** `mssql` 目标经 `job.max_parallel` 个写入器写入作业，fit 的只有一个。
 - **流水线可能遇到的小差别**：`file` 连接器只支持 Unix；ClickHouse 只有 `password_env` 而没有 `username` 会被拒绝；gzip 压缩的
   S3 对象与 fit 的字节不同（行相同）；MySQL 中不是 UTF-8 的文本以 bytes 到达目标；Doris 的加载在前端重定向之后只发送一次请求体。
-- **互操作**：按 crate 测试，没有 fit 的矩阵（[见上](#互操作)）。
+- **互操作**：按 crate 测试，也在矩阵中测试，与 fit 相同，由 `tests/sync/run.sh` 运行（[见上](#互操作)）。

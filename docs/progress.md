@@ -19,7 +19,7 @@ done and where the work differs from the plan.
 | akio requests | A1–A24, A29, A30, A32, A33, A35–A38, A45, A48, A49, A51–A54, A57, A58, A63–A66, A75, A78, A79, A90–A94, A105, A108, A109, A111–A113, A117, A132–A135, A148, A165–A172, A180, A200, A214, A215, A220, A230–A238, A245 and A247–A249 on akio's main and pinned; A225 (an external review, L15) requested ([akio API requests](akio-api-requests.md)) |
 | Streaming and media auth | [I120–I126](dev-plan.md#streaming-and-media-auth), fit's I115–I117 (decision 040): I120 (`media_auth` and `streaming` in the config), I121 (the policies, the checks, `akit media-token`), I122 (the role's hub, RTMP, RTSP and SRT), I123 (`httpflv`, `hls`), I124 (the WebRTC port, `stream_whip`, `stream_whep`), I125 (`media_pages`) and I126 (`auth` on `whip`, `whep` and `webrtc_proxy`) done; the media library's `libraries`, `vod` and `channels` wait for its track; akio requests A263–A268 |
 | Media library and channels | [I140–I149](dev-plan.md#media-library-and-channels), fit's I131–I139 and I119 (decision 043): I140 (`media_library` in the config) I141 (the catalog, the role `media_library`, `/media/library`) I142 (`vod`), I143 (`keys`, `media_tokens`), I144 (`url_signing`), I145 (channels), I146 (push targets), I147 (encrypted segments), I148 (the video site) and I149 (the console's media pages, the files managed) done: the track is done; akio requests A295–A298 |
-| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`), I176 (Elasticsearch and OpenSearch as a source) and I177 (ClickHouse as a sink and a source, `akit-sync-clickhouse`) done; the connectors come by fit's order, on `akit-sync-net`: I179–I187 (MySQL, MariaDB and PostgreSQL, `akit-sync-mysql` and `akit-sync-postgres`), I191 and I192 (Kafka and Redpanda, `akit-sync-kafka`), I192b (its change-event codecs and TiDB, `akit-sync-tidb`), I203 (NATS, `akit-sync-nats`), I193 (Redis, `akit-sync-redis`), I188-I190b (MongoDB, `akit-sync-mongo`), I205 (MQTT 3.1.1 and 5, `akit-sync-mqtt`), I202 (RabbitMQ, `akit-sync-rabbitmq`), I206-I208 with I206b (SQL Server, `akit-sync-mssql`, its Windows and Entra ID logins too) and I204 (Apache Pulsar, `akit-sync-pulsar`) done, and I198 (exactly once into the MySQL, PostgreSQL and SQL Server sinks, `checkpoint: sink`) and I196 (metrics, logs and dead letters) done; I199 (the interoperability and recovery matrix, `tests/sync-matrix`), I200 (the benchmarks' harness, `bench/sync`; the runs the maintainer's) and I201 (the [Sync guide](guides/sync.md)) done; I195 and I195b (the Admin API's `/sync/...`, `akit sync`, the connectors' connection tests) and I197 (the console's Sync pages, the assistant's sync tools) done |
+| Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark, I172b, the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`), I176 (Elasticsearch and OpenSearch as a source) and I177 (ClickHouse as a sink and a source, `akit-sync-clickhouse`) done; the connectors come by fit's order, on `akit-sync-net`: I179–I187 (MySQL, MariaDB and PostgreSQL, `akit-sync-mysql` and `akit-sync-postgres`), I191 and I192 (Kafka and Redpanda, `akit-sync-kafka`), I192b (its change-event codecs and TiDB, `akit-sync-tidb`), I203 (NATS, `akit-sync-nats`), I193 (Redis, `akit-sync-redis`), I188-I190b (MongoDB, `akit-sync-mongo`), I205 (MQTT 3.1.1 and 5, `akit-sync-mqtt`), I202 (RabbitMQ, `akit-sync-rabbitmq`), I206-I208 with I206b (SQL Server, `akit-sync-mssql`, its Windows and Entra ID logins too) and I204 (Apache Pulsar, `akit-sync-pulsar`) done, and I198 (exactly once into the MySQL, PostgreSQL and SQL Server sinks, `checkpoint: sink`) and I196 (metrics, logs and dead letters) done; I199 (the interoperability and recovery matrix, `tests/sync-matrix`), I213 (the interop's families, `tests/sync/run.sh`, and CI's `Sync interop`), I200 (the benchmarks' harness, `bench/sync`; the runs the maintainer's) and I201 (the [Sync guide](guides/sync.md)) done; I195 and I195b (the Admin API's `/sync/...`, `akit sync`, the connectors' connection tests) and I197 (the console's Sync pages, the assistant's sync tools) done |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
 | BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing), I157 (the Admin API, events, `akit bt`, metrics) and I159 (passkeys, RSS auto-download, the tracker's shared store in Redis) and I158 (the pages: their endpoints behind the console, the assistant's BitTorrent tools) done, on akio's A283–A288 since `575ab8fe` |
 
@@ -35,6 +35,34 @@ done and where the work differs from the plan.
 - Tests: `sync_abi_cancel` also waits until the pool has no call running or queued, both calls
   ended by an interrupt or taken out and none by the deadline. A327's row and section in the akio
   API requests updated.
+
+### 2026-12-01: I213, the second round's families, CI and docs
+
+- fit's `test/sync/run.sh` as `tests/sync/run.sh` (decision 344): the interop tests by family,
+  `search`, `mysql`, `postgres`, `mongo`, `kafka`, `tidb`, `mq`, `mssql`, `olap`, `obs` and
+  `matrix`, each started through its own script, its tests required to run, its servers removed
+  after it. `tests/sync/search.sh` (Elasticsearch, OpenSearch, ClickHouse, Redis, Valkey, MinIO,
+  SeaweedFS) and `tests/sync/obs.sh` (Loki, the OpenTelemetry Collector, InfluxDB 2 and 3,
+  TDengine, Qdrant, Milvus) start the servers whose tests had read fit's scripts' (decision 345).
+- fit's `TestEmbedPostgresAcrossKills` (the matrix's PostgreSQL source through `embed` into
+  Qdrant and Milvus across kills) and `TestInfluxDBFromMQTT` (devices' readings at QoS 1 through
+  the `mqtt` source into InfluxDB across kills) in `tests/sync-matrix`'s `obs` (decision 347).
+- CI's `Sync interop` workflow (`.github/workflows/sync-interop.yml`): a job a family and the
+  matrix's three, weekly, on release tags and by hand (decision 346).
+- The guide's [interop](guides/sync.md#interop) says how they run, the matrix with them. fit's
+  harness scenarios of I222 were I200's; their runs are the maintainer's.
+- Tests: on the benchmark host, `tests/sync/run.sh` family by family on epoll, and `obs` on
+  io_uring too; the `obs` configs checked against akit's registry in every test run. Two of the
+  `kafka` family's races fixed on the way: `kafka.sh` waits for all three brokers to register,
+  and `leader_change`, which stops brokers, holds them exclusively while the crate's other
+  interop tests, which make topics of three replicas, hold them shared.
+- Open: the `mssql` family fails on fresh servers (three runs of three). After a kill, a pipeline
+  whose checkpoint is older than its new database's first captured transaction is refused with
+  "CDC keeps changes from … a new snapshot is needed": the check compares with
+  `MIN(start_lsn)` of `cdc.lsn_time_mapping`, as fit's `sync/mssql/cdc.go` does, which is the
+  first capture rather than how far cleanup went. A fix of the source (fit's and akit's), not of
+  the runner; left to its own task.
+- Benchmarks: none (rule 30).
 
 ### 2026-12-01: I199, the interoperability and recovery matrix
 

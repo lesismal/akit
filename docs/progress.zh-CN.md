@@ -18,7 +18,7 @@
 | akio 需求 | A1–A24、A29、A30、A32、A33、A35–A38、A45、A48、A49、A51–A54、A57、A58、A63–A66、A75、A78、A79、A90–A94、A105、A108、A109、A111–A113、A117、A132–A135、A148、A165–A172、A180、A200、A214、A215、A220、A230–A238、A245 和 A247–A249 已进入 akio 的 main 并锁定；A225（外部审查，L15）已提出（[akio API 请求](akio-api-requests.zh-CN.md)） |
 | 流媒体与媒体认证 | [I120–I126](dev-plan.zh-CN.md#流媒体与媒体认证)，fit 的 I115–I117（决定 040）：I120（配置中的 `media_auth` 和 `streaming`）、I121（策略、检查、`akit media-token`）I122（角色的媒体中心、RTMP、RTSP 和 SRT）、I123（`httpflv`、`hls`）、I124（WebRTC 端口、`stream_whip`、`stream_whep`）、I125（`media_pages`）和 I126（`whip`、`whep` 和 `webrtc_proxy` 上的 `auth`）已完成；媒体库的 `libraries`、`vod` 和 `channels` 等待其那条线；akio 请求 A263–A268 |
 | 媒体库与频道 | [I140–I149](dev-plan.zh-CN.md#媒体库与频道)，fit 的 I131–I139 和 I119（决定 043）：I140（配置中的 `media_library`）、I141（目录、角色 `media_library`、`/media/library`）、I142（`vod`）、I143（`keys`、`media_tokens`）、I144（`url_signing`）、I145（频道）、I146（推送目标）、I147（加密分片）、I148（视频网站）和 I149（控制台的媒体页面、文件管理）已完成：这条线已完成；akio 需求 A295–A298 |
-| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）、I176（Elasticsearch 和 OpenSearch 作为源）和 I177（ClickHouse 作为目标和源，`akit-sync-clickhouse`）已完成；连接器按 fit 的顺序随后到来；I179–I187（MySQL、MariaDB 和 PostgreSQL，`akit-sync-mysql` 和 `akit-sync-postgres`）、I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`）、I192b（其变更事件编解码器和 TiDB，`akit-sync-tidb`）、I203（NATS，`akit-sync-nats`）、I193（Redis，`akit-sync-redis`）、I188-I190b（MongoDB，`akit-sync-mongo`）、I205（MQTT 3.1.1 和 5，`akit-sync-mqtt`）、I202（RabbitMQ，`akit-sync-rabbitmq`）、I206-I208 以及 I206b（SQL Server，`akit-sync-mssql`，含其 Windows 与 Entra ID 登录）和 I204（Apache Pulsar，`akit-sync-pulsar`）已完成，I198（写入 MySQL、PostgreSQL 和 SQL Server 目标的恰好一次，`checkpoint: sink`）和 I196（指标、日志和死信）已完成；I199（互操作和恢复矩阵，`tests/sync-matrix`）、I200（基准的测试框架，`bench/sync`；运行属于维护者）和 I201（[Sync 指南](guides/sync.zh-CN.md)）已完成；I195 和 I195b（Admin API 的 `/sync/...`、`akit sync`、各连接器的连接测试）以及 I197（控制台的同步页面、助手的同步工具）已完成 |
+| 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准 I172b 属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）、I176（Elasticsearch 和 OpenSearch 作为源）和 I177（ClickHouse 作为目标和源，`akit-sync-clickhouse`）已完成；连接器按 fit 的顺序随后到来；I179–I187（MySQL、MariaDB 和 PostgreSQL，`akit-sync-mysql` 和 `akit-sync-postgres`）、I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`）、I192b（其变更事件编解码器和 TiDB，`akit-sync-tidb`）、I203（NATS，`akit-sync-nats`）、I193（Redis，`akit-sync-redis`）、I188-I190b（MongoDB，`akit-sync-mongo`）、I205（MQTT 3.1.1 和 5，`akit-sync-mqtt`）、I202（RabbitMQ，`akit-sync-rabbitmq`）、I206-I208 以及 I206b（SQL Server，`akit-sync-mssql`，含其 Windows 与 Entra ID 登录）和 I204（Apache Pulsar，`akit-sync-pulsar`）已完成，I198（写入 MySQL、PostgreSQL 和 SQL Server 目标的恰好一次，`checkpoint: sink`）和 I196（指标、日志和死信）已完成；I199（互操作和恢复矩阵，`tests/sync-matrix`）、I213（互操作的家族 `tests/sync/run.sh` 和 CI 的 `Sync interop`）、I200（基准的测试框架，`bench/sync`；运行属于维护者）和 I201（[Sync 指南](guides/sync.zh-CN.md)）已完成；I195 和 I195b（Admin API 的 `/sync/...`、`akit sync`、各连接器的连接测试）以及 I197（控制台的同步页面、助手的同步工具）已完成 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
 
@@ -32,6 +32,30 @@
   宿主函数只检查调用的中断。
 - 测试：`sync_abi_cancel` 还会等到池中没有运行或排队的调用，两次调用都以中断或取出结束，没有一次因截止时间结束。
   akio API 请求中 A327 的表格行和章节已更新。
+
+### 2026-12-01：I213，第二轮的家族、CI 和文档
+
+- fit 的 `test/sync/run.sh` 即 `tests/sync/run.sh`（决策 344）：按家族运行互操作测试，`search`、`mysql`、`postgres`、
+  `mongo`、`kafka`、`tidb`、`mq`、`mssql`、`olap`、`obs` 和 `matrix`，每个经自己的脚本启动，要求其测试运行，之后删除其
+  服务器。`tests/sync/search.sh`（Elasticsearch、OpenSearch、ClickHouse、Redis、Valkey、MinIO、SeaweedFS）和
+  `tests/sync/obs.sh`（Loki、OpenTelemetry Collector、InfluxDB 2 和 3、TDengine、Qdrant、Milvus）启动此前测试依赖 fit
+  脚本的服务器（决策 345）。
+- fit 的 `TestEmbedPostgresAcrossKills`（矩阵的 PostgreSQL 源经 `embed` 写入 Qdrant 和 Milvus，经历杀进程）和
+  `TestInfluxDBFromMQTT`（设备以 QoS 1 发布的读数经 `mqtt` 源写入 InfluxDB，经历杀进程）放在 `tests/sync-matrix` 的
+  `obs` 中（决策 347）。
+- CI 的 `Sync interop` 工作流（`.github/workflows/sync-interop.yml`）：每个家族一个作业，矩阵三个，每周、发布标签时和手动
+  运行（决策 346）。
+- 指南的[互操作](guides/sync.zh-CN.md#互操作)一节说明它们如何运行，矩阵也在其中。fit 在 I222 中的测试框架场景已属于
+  I200；其运行属于维护者。
+- 测试：在基准机上，`tests/sync/run.sh` 在 epoll 下逐个家族运行，`obs` 也在 io_uring 下运行；`obs` 的配置在每次测试运行中
+  对照 akit 的注册表检查。
+- 途中修复了 `kafka` 家族的两处竞争：`kafka.sh` 等三个 broker 全部注册，`leader_change`（会停止 broker）独占
+  broker，该 crate 其他创建三副本主题的互操作测试则共享持有。
+- 未决：`mssql` 家族在全新服务器上失败（三次运行三次失败）。被杀后，检查点早于其新数据库首个被捕获事务的管道被拒绝，
+  报 "CDC keeps changes from … a new snapshot is needed"：该检查与 `cdc.lsn_time_mapping` 的 `MIN(start_lsn)`
+  比较，与 fit 的 `sync/mssql/cdc.go` 相同，而那是首次捕获，不是清理进行到的位置。这需要修复源（fit 和 akit 的），
+  而非运行器；留给单独的任务。
+- 基准：无（规则 30）。
 
 ### 2026-12-01：I199，互操作和恢复矩阵
 

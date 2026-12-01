@@ -16,7 +16,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use std::time::{Duration, Instant};
 
 use akit_sync::{Ctx, Options, Point, Registry, Runtime, run_pipeline};
@@ -26,6 +26,19 @@ use akit_sync_kafka::wire::{
     SASL_SCRAM_SHA512, Sasl, TopicSpec, partition_for,
 };
 use akit_sync_net::{Net, TlsFiles, tls_config};
+
+/// The cluster's brokers: `leader_change` stops them one at a time, holding this exclusively, while
+/// the other tests, which create topics of three replicas, hold it shared (a topic made while a
+/// broker is down is refused: "only 2 broker(s) are registered").
+static BROKERS: RwLock<()> = RwLock::new(());
+
+fn brokers_shared() -> RwLockReadGuard<'static, ()> {
+    BROKERS.read().unwrap_or_else(|e| e.into_inner())
+}
+
+fn brokers_exclusive() -> RwLockWriteGuard<'static, ()> {
+    BROKERS.write().unwrap_or_else(|e| e.into_inner())
+}
 
 /// Nanoseconds since 1970, for names and seeds.
 fn now_nanos() -> u128 {
@@ -181,6 +194,7 @@ fn codec_name(c: Compression) -> &'static str {
 /// what the broker wrote (fit's `TestKafkaProduceFetch`).
 #[test]
 fn produce_fetch() {
+    let _brokers = brokers_shared();
     for srv in servers() {
         let c = client(config(&srv.brokers));
         let ctx = Ctx::new();
@@ -320,6 +334,7 @@ fn produce_fetch() {
 /// TLS without the CA refused (fit's `TestKafkaSASLAndTLS`).
 #[test]
 fn sasl_and_tls() {
+    let _brokers = brokers_shared();
     let (Some(sasl), Some(tls), Some(user), Some(password), Some(ca)) = (
         env("AKIT_SYNC_KAFKA_SASL_BROKERS"),
         env("AKIT_SYNC_KAFKA_TLS_BROKERS"),
@@ -421,6 +436,7 @@ fn sasl_and_tls() {
 /// may write its records twice).
 #[test]
 fn leader_change() {
+    let _brokers = brokers_exclusive();
     let (Some(brokers), Some(containers)) = (
         env("AKIT_SYNC_KAFKA_BROKERS"),
         env("AKIT_SYNC_KAFKA_CONTAINERS"),
@@ -662,6 +678,7 @@ impl Rnd {
 /// (fit's `TestKafkaToKafkaAcrossKills`).
 #[test]
 fn copy_across_kills() {
+    let _brokers = brokers_shared();
     for srv in servers() {
         let seed = (now_nanos() as u64) | 1;
         eprintln!("{}: seed {seed}", srv.name);
@@ -814,6 +831,7 @@ fn copy_across_kills() {
 /// namespaces and keys, on Kafka and Redpanda (fit's `TestKafkaSourceSinkCodecs`).
 #[test]
 fn source_sink_codecs() {
+    let _brokers = brokers_shared();
     for srv in servers() {
         let c = client(config(&srv.brokers));
         for codec in [

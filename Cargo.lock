@@ -894,6 +894,7 @@ name = "akit-sync-matrix"
 version = "0.0.1"
 dependencies = [
  "akio",
+ "akio-crypto",
  "akio-http",
  "akio-x509",
  "akit",
@@ -902,6 +903,7 @@ dependencies = [
  "akit-sync-clickhouse",
  "akit-sync-doris",
  "akit-sync-elasticsearch",
+ "akit-sync-influxdb",
  "akit-sync-kafka",
  "akit-sync-mongo",
  "akit-sync-mqtt",
