@@ -25,6 +25,22 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-12-02: SQL Server's SSPI exchange sends no empty message
+
+- `mssql_kerberos_server` and `mssql_kerberos_connector` failed about one run in five with "writing
+  to the server: the server closed the connection", by password and by keytab alike. A packet
+  capture showed the cause in the client, not in the KDC or the keytabs: SQL Server answers the
+  AP-REQ with its AP-REP, then, without waiting for the client, its refusal (18452) and the
+  connection's close, while the login answered every server token with an SSPI message, empty
+  when the mechanism had nothing to send (Kerberos once the AP-REP is checked). When the client
+  wrote it after the server's close had arrived, the write failed and the 18452 already received
+  went unread. A mechanism with nothing to send now sends nothing and the login reads the
+  server's next answer, as MS-TDS has it (fit writes the empty message too; its port has the
+  same race).
+- Tests: `wire::tests::auth::sspi_nothing_to_send` (no message after the server's last token, the
+  refusal returned whether the server waits or closes; fails on the old code). On gpu51 the two
+  Kerberos interop tests failed 4 of 20 runs before the change and none of 20 after it.
+
 ### 2026-12-01: the wasm sync connector's calls stopped alone (akio's A327)
 
 - akio pinned at `fabefd7a` (A327, ADR-218). `SyncPool::run_many` keeps the `JobHandle` of each

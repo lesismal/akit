@@ -323,6 +323,49 @@ fn sspi_failures() {
     assert!(Conn::dial(&net(), &cfg, &Ctx::new()).is_err());
 }
 
+/// A mechanism with nothing to answer the server's token with (Kerberos's AP-REP checked) sends
+/// no SSPI message: SQL Server goes on by itself to its answer, a refusal here, which the login
+/// returns, whether the server waits for the client to leave or closes the connection after
+/// its answer (sending an empty message then failed the login with a write error).
+#[test]
+fn sspi_nothing_to_send() {
+    for close in [false, true] {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let tx = Mutex::new(tx);
+        let f = Fake::new();
+        f.login(move |p, _| {
+            p.reply(&[t_sspi(b"ap-rep")]);
+            p.reply(&[
+                t_message(
+                    TOK_ERROR,
+                    18452,
+                    14,
+                    "Login failed. The login is from an untrusted domain.",
+                ),
+                t_done(TOK_DONE, DONE_ERROR, 0),
+            ]);
+            if close {
+                p.close();
+            } else {
+                // What the client sent after the answer: nothing, its end.
+                let next = p.read_msg().ok().map(|(ty, _)| ty);
+                let _ = tx.lock().unwrap().send(next);
+            }
+        });
+        let f = f.start();
+        let mut cfg = f.config();
+        let (s, seen) = scripted(Some(b"ap-req"), &[], 0);
+        cfg.sspi = Some(s);
+        let e = Conn::dial(&net(), &cfg, &Ctx::new()).unwrap_err();
+        assert!(e.to_string().contains("18452"), "close {close}: {e}");
+        assert_eq!(seen.lock().unwrap().1, vec![b"ap-rep".to_vec()]);
+        if !close {
+            let next = rx.recv_timeout(std::time::Duration::from_secs(10)).unwrap();
+            assert_eq!(next, None, "a message after the server's last token");
+        }
+    }
+}
+
 /// NTLM's login through the SSPI exchange: NEGOTIATE in LOGIN7, AUTHENTICATE in the SSPI
 /// message answering the CHALLENGE.
 #[test]

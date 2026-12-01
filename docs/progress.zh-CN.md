@@ -24,6 +24,17 @@
 
 ## 日志
 
+### 2026-12-02：SQL Server 的 SSPI 交换不再发送空消息
+
+- `mssql_kerberos_server` 和 `mssql_kerberos_connector` 约每五次运行失败一次，报错 "writing to the server: the server
+  closed the connection"，密码登录和 keytab 登录都会出现。抓包表明原因在客户端，而不在 KDC 或 keytab：SQL Server 用
+  AP-REP 回应 AP-REQ 后，不等客户端，接着发送拒绝（18452）并关闭连接；而登录过程对服务器的每个令牌都回一条 SSPI
+  消息，机制无内容可发时（Kerberos 校验完 AP-REP 之后）发的是空消息。客户端在服务器的关闭到达之后才写这条消息时，
+  写入失败，已收到的 18452 未被读取。现在机制无内容可发时不发送任何消息，登录继续读取服务器的下一个应答，与 MS-TDS
+  的描述一致（fit 同样会写这条空消息，其实现也有同样的竞态）。
+- 测试：`wire::tests::auth::sspi_nothing_to_send`（服务器最后一个令牌之后客户端不再发送消息，无论服务器等待还是关闭，
+  都返回拒绝；旧代码下失败）。在 gpu51 上，两个 Kerberos 互操作测试修改前 20 次运行失败 4 次，修改后 20 次全部通过。
+
 ### 2026-12-01：wasm 同步连接器的调用可被单独停止（akio 的 A327）
 
 - akio 固定在 `fabefd7a`（A327，ADR-218）。`SyncPool::run_many` 保留其提交的每个调用的 `JobHandle`，在管道的

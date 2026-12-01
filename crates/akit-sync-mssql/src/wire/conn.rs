@@ -711,7 +711,13 @@ impl Conn {
                     .next(ctx, &input)
                     .map_err(|e| self.fail(refused(format!("SSPI: {e}"))))?;
                 if !a.last {
-                    self.write_message(PKT_SSPI, &out.unwrap_or_default(), None)?;
+                    // A mechanism done with its side (Kerberos once it has checked the AP-REP)
+                    // has nothing to send: the server goes on by itself to its LOGINACK or its
+                    // refusal, and may close the connection after it, so a message sent for
+                    // nothing could fail the login in place of the server's answer.
+                    if let Some(out) = out.filter(|o| !o.is_empty()) {
+                        self.write_message(PKT_SSPI, &out, None)?;
+                    }
                     continue;
                 }
             }
