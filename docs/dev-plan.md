@@ -337,7 +337,7 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | I196 | Sync: metrics, logs and dead letters (fit's I189) | I195 | done |
 | I197 | Sync: the console's Sync pages (fit's I190) | I195, I196 | done |
 | I198 | Sync: exactly once into transactional sinks (fit's I191) | I183, I187, I208 | done |
-| I199 | Sync: the interoperability and recovery matrix (fit's I192) | the connectors | todo |
+| I199 | Sync: the interoperability and recovery matrix (fit's I192) | the connectors | done |
 | I200 | Sync: the benchmarks' harness, the runs the maintainer's (fit's I193) | I199 | done (the harness) |
 | I201 | Sync: Sync's documentation and examples (fit's I194) | I199 | done |
 | I202 | Sync: RabbitMQ as a source and a sink (fit's I211) | I170 | done |
@@ -3723,6 +3723,24 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
 - **fit**: `sync/sinkcheckpoint.go`, `sync/checkpoint.go`, `test/sync/exactly_once_test.go`; I191.
 - **Status**: the core and the sinks done (2026-12-01); see the progress log. fit's reset and
   position set by hand, which start a lineage, come with the Admin API (I195).
+### I199 Sync XIV: the interoperability and recovery matrix
+
+- **Do**: fit's I192 matrix, with I222's second round, for every source akit has: each source against one fixed set of sinks
+  (PostgreSQL, MySQL, MongoDB, Elasticsearch, ClickHouse, Redis), a pipeline into all of them at
+  once killed at random crash points under a mixed load, every sink then equal to the source row
+  for row (fit's `mxModel`). The sources: PostgreSQL, MySQL, MongoDB, TiDB through TiCDC, Debezium's
+  events in Kafka, RabbitMQ, NATS JetStream, Pulsar, MQTT (Mosquitto and EMQX), SQL Server's CDC
+  and Doris; Pulsar and MQTT, landed meanwhile, are in it (decision 343), so I213 keeps the second
+  round's docs.
+- **Done when**: the matrix passes on the benchmark host on epoll and io_uring, every cell; its
+  configs are checked without servers in every test run.
+- **Touches**: `tests/sync-matrix`, `tests/sync/matrix.sh`, `tests/sync/mysql.sh`,
+  `tests/sync/nats.sh`.
+- **fit**: `test/sync/matrix_test.go`, `test/sync/matrix2_test.go`, `test/sync/run.sh`; I192,
+  I222.
+- **Status**: done (2026-12-01; decisions 340-343); see the progress log and the
+  [matrix](../tests/sync-matrix/README.md#the-matrix).
+
 ### I200 Sync XV: the benchmarks' harness
 
 - **Do**: fit's I193 harness with akit among the movers, as the HTTP harness joins fit's: fit's
@@ -3737,8 +3755,7 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
 - **fit**: `bench/sync`, `bench/cmd/benchreport`; I193.
 - **Status**: the harness done (2026-12-01; decisions 318-322); see the progress log. Its runs,
   fit's plan and the per-sink counters' cost of I196, are rows of the
-  [benchmark status](#benchmark-and-optimization-status). Ahead of I199 (its matrix), whose
-  connectors it measures as they stand.
+  [benchmark status](#benchmark-and-optimization-status). Landed ahead of I199 (its matrix).
 
 ### I201 Sync XVI: Sync's documentation and examples
 
@@ -3751,7 +3768,7 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
   same configs, links checked.
 - **Touches**: `docs/guides`, `docs/reference` (the `sync` intro), `crates/akit/tests/docs_examples.rs`.
 - **fit**: `docs/sync.md`; I194.
-- **Status**: done (2026-12-01; decisions 336-339); see the progress log.
+- **Status**: done (2026-12-01; decisions 340-343); see the progress log.
 
 ### I195, I195b Sync IX b: the Admin API and `akit sync`; connection tests
 

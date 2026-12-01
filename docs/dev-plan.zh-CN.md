@@ -325,7 +325,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | I196 | 数据同步：指标、日志和死信（fit 的 I189） | I195 | done |
 | I197 | 数据同步：控制台的 Sync 页面（fit 的 I190） | I195、I196 | done |
 | I198 | 数据同步：写入事务型目标的恰好一次（fit 的 I191） | I183、I187、I208 | done |
-| I199 | 数据同步：互操作和恢复矩阵（fit 的 I192） | 各连接器 | todo |
+| I199 | 数据同步：互操作和恢复矩阵（fit 的 I192） | 各连接器 | done |
 | I200 | 数据同步：基准的测试框架，运行由维护者进行（fit 的 I193） | I199 | done（测试框架） |
 | I201 | 数据同步：Sync 的文档和示例（fit 的 I194） | I199 | done |
 | I202 | 数据同步：RabbitMQ 作为源和目标（fit 的 I211） | I170 | done |
@@ -3045,6 +3045,18 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
 - **fit**：`sync/sinkcheckpoint.go`、`sync/checkpoint.go`、`test/sync/exactly_once_test.go`；I191。
 - **状态**：核心和目标已完成（2026-12-01）；见进度日志。fit 的重置和手动设置位置（会开始新的 lineage）随
   Admin API（I195）提供。
+### I199 同步 XIV：互操作和恢复矩阵
+
+- **做什么**：对 akit 的每个源实现 fit 的 I192 矩阵及 I222 的第二轮：每个源对一组固定的目标（PostgreSQL、MySQL、MongoDB、
+  Elasticsearch、ClickHouse、Redis），一条同时写入全部目标的流水线在混合负载下于随机崩溃点被杀，之后每个目标都逐行
+  等于源（fit 的 `mxModel`）。源：PostgreSQL、MySQL、MongoDB、经 TiCDC 的 TiDB、Kafka 中 Debezium 的事件、RabbitMQ、
+  NATS JetStream、Pulsar、MQTT（Mosquitto 和 EMQX）、SQL Server 的 CDC 和 Doris；Pulsar 和 MQTT 在此期间落地，
+  已在矩阵中（决策 343），因此 I213 保留第二轮的文档。
+- **完成标准**：矩阵在基准机上的 epoll 和 io_uring 下通过，每一格都通过；其配置在每次测试运行中无需服务器即被检查。
+- **涉及**：`tests/sync-matrix`、`tests/sync/matrix.sh`、`tests/sync/mysql.sh`、`tests/sync/nats.sh`。
+- **fit**：`test/sync/matrix_test.go`、`test/sync/matrix2_test.go`、`test/sync/run.sh`；I192、I222。
+- **状态**：已完成（2026-12-01；决策 340-343）；见进度日志和[矩阵](../tests/sync-matrix/README.zh-CN.md#矩阵)。
+
 ### I200 同步 XV：基准的测试框架
 
 - **做什么**：fit 的 I193 测试框架，akit 作为其中一个 mover，像 HTTP 基准加入 fit 的那样：在 fit 位于
@@ -3056,7 +3068,7 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
 - **涉及**：`bench/sync`、`bench/README.md`、`crates/akit/tests/bench_sync.rs`。
 - **fit**：`bench/sync`、`bench/cmd/benchreport`；I193。
 - **状态**：测试框架完成（2026-12-01；决策 318-322）；见进度日志。它的运行，即 fit 的计划和 I196 每 sink 计数器的
-  开销，是[基准状态](#基准与优化状态)中的行。先于 I199（其矩阵）完成，测量的是各连接器当前的样子。
+  开销，是[基准状态](#基准与优化状态)中的行。先于 I199（其矩阵）落地。
 
 ### I201 同步 XVI：Sync 的文档和示例
 
@@ -3066,7 +3078,7 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
 - **完成标准**：指南中的每个配置都能通过校验（`tests/docs_examples.rs`），中英文显示相同的配置，链接已检查。
 - **涉及**：`docs/guides`、`docs/reference`（`sync` 引言）、`crates/akit/tests/docs_examples.rs`。
 - **fit**：`docs/sync.md`；I194。
-- **状态**：已完成（2026-12-01；决策 336-339）；见进度日志。
+- **状态**：已完成（2026-12-01；决策 340-343）；见进度日志。
 
 ### I195、I195b 同步 IX b：Admin API 和 `akit sync`；连接测试
 

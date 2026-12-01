@@ -1,0 +1,37 @@
+[package]
+name = "akit-sync-matrix"
+description = "Sync's interoperability and recovery matrix (I199, fit's I192): each source against one set of sinks, killed at random points under a mixed load, every sink compared with the source."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+# The matrix (tests/matrix.rs) runs against servers tests/sync/matrix.sh starts; without them it
+# says why and passes, unless AKIT_SYNC_INTEROP=required. Its pipelines' configs are checked
+# against akit's registry in every test run (tests/matrix/configs.rs).
+[dev-dependencies]
+akio = { workspace = true }
+akio-http = { workspace = true }
+akio-x509 = { workspace = true }
+akit = { path = "../../crates/akit" }
+akit-config = { workspace = true }
+akit-sync = { workspace = true }
+akit-sync-net = { workspace = true }
+akit-sync-postgres = { workspace = true }
+akit-sync-mysql = { workspace = true }
+akit-sync-mongo = { workspace = true }
+akit-sync-kafka = { workspace = true }
+akit-sync-redis = { workspace = true }
+akit-sync-elasticsearch = { workspace = true }
+akit-sync-clickhouse = { workspace = true }
+akit-sync-rabbitmq = { workspace = true }
+akit-sync-nats = { workspace = true }
+akit-sync-mssql = { workspace = true }
+akit-sync-doris = { workspace = true }
+akit-sync-pulsar = { workspace = true }
+akit-sync-mqtt = { workspace = true }
+
+[lints]
+workspace = true

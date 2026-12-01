@@ -890,6 +890,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "akit-sync-matrix"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-http",
+ "akio-x509",
+ "akit",
+ "akit-config",
+ "akit-sync",
+ "akit-sync-clickhouse",
+ "akit-sync-doris",
+ "akit-sync-elasticsearch",
+ "akit-sync-kafka",
+ "akit-sync-mongo",
+ "akit-sync-mqtt",
+ "akit-sync-mssql",
+ "akit-sync-mysql",
+ "akit-sync-nats",
+ "akit-sync-net",
+ "akit-sync-postgres",
+ "akit-sync-pulsar",
+ "akit-sync-rabbitmq",
+ "akit-sync-redis",
+]
+
+[[package]]
 name = "akit-sync-milvus"
 version = "0.0.1"
 dependencies = [

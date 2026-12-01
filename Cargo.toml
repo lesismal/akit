@@ -55,6 +55,7 @@ members = [
     "crates/akit-sync-milvus",
     "crates/akit-sync-embed",
     "tests/compat",
+    "tests/sync-matrix",
 ]
 
 [workspace.package]

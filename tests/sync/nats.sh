@@ -169,6 +169,9 @@ if [ "${KEEP:-}" = 1 ]; then
 	echo "remove with: docker rm -f $(names); docker network rm $(networks); rm -rf $STATE" >&2
 fi
 
+# START_ONLY=1, with KEEP=1, starts the servers and runs no test (tests/sync/matrix.sh).
+[ "${START_ONLY:-}" != 1 ] || exit 0
+
 cd "$ROOT"
 # A hung test binary is reported and killed (rule 31).
 triple=$(rustc -vV | sed -n 's/^host: //p' | tr 'a-z-' 'A-Z_')
