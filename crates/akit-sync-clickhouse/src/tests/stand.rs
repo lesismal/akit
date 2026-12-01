@@ -130,7 +130,11 @@ fn serve(c: TcpStream, h: &Handler, release: &(Mutex<bool>, Condvar)) {
                     "HTTP/1.1 {status} X\r\nContent-Type: text/plain\r\n{code}Content-Length: {}\r\n\r\n",
                     body.len()
                 );
-                if w.write_all(head.as_bytes()).is_err() || w.write_all(body.as_bytes()).is_err() {
+                // Head and body in one write: written apart, Nagle holds the body until
+                // the client's delayed ACK of the head, 40 ms a request on Linux.
+                let mut out = head.into_bytes();
+                out.extend_from_slice(body.as_bytes());
+                if w.write_all(&out).is_err() {
                     return;
                 }
             }

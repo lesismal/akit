@@ -234,8 +234,11 @@ fn answer(
         head.push_str(&format!("Content-Length: {}\r\n", body.len()));
     }
     head.push_str("\r\n");
-    w.write_all(head.as_bytes())?;
-    w.write_all(body)
+    // Head and body in one write: written apart, Nagle holds the body until
+    // the client's delayed ACK of the head, 40 ms a request on Linux.
+    let mut out = head.into_bytes();
+    out.extend_from_slice(body);
+    w.write_all(&out)
 }
 
 fn serve_auth(s: TcpStream, cancelled: &AtomicUsize) {

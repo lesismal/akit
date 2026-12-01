@@ -1127,8 +1127,11 @@ pub(crate) fn http_req(
         head.push_str(&format!("{k}: {v}\r\n"));
     }
     head.push_str("\r\n");
-    s.write_all(head.as_bytes()).unwrap();
-    s.write_all(body).unwrap();
+    // Head and body in one write: written apart, Nagle holds the body until
+    // the server's delayed ACK of the head, 40 ms on Linux.
+    let mut out = head.into_bytes();
+    out.extend_from_slice(body);
+    s.write_all(&out).unwrap();
     let mut out = Vec::new();
     s.read_to_end(&mut out).unwrap();
     let status = String::from_utf8_lossy(&out[9..12]).parse().unwrap();

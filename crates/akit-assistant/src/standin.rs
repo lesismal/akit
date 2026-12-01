@@ -109,8 +109,11 @@ impl Conn {
             "HTTP/1.1 {status} X\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
             body.len()
         );
-        let _ = self.s.write_all(h.as_bytes());
-        let _ = self.s.write_all(body);
+        // Head and body in one write: written apart, Nagle holds the body until
+        // the client's delayed ACK of the head, 40 ms a request on Linux.
+        let mut out = h.into_bytes();
+        out.extend_from_slice(body);
+        let _ = self.s.write_all(&out);
     }
 
     /// Bytes as they are.

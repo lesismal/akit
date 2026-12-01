@@ -91,7 +91,9 @@ impl Resp {
         self.headers.push((k.to_owned(), v.to_owned()));
     }
 
-    fn head(&mut self, status: u16, extra: &str) -> io::Result<()> {
+    /// The head, then `body` in the same write: written apart, Nagle holds the body until the
+    /// client's delayed ACK of the head, 40 ms a request on Linux.
+    fn head(&mut self, status: u16, extra: &str, body: &[u8]) -> io::Result<()> {
         let reason = crate::api::status_line(status, "");
         let mut h = format!("HTTP/1.1 {reason}\r\n");
         for (k, v) in &self.headers {
@@ -99,21 +101,21 @@ impl Resp {
         }
         h.push_str(extra);
         h.push_str("\r\n");
-        self.stream.write_all(h.as_bytes())
+        let mut out = h.into_bytes();
+        out.extend_from_slice(body);
+        self.stream.write_all(&out)
     }
 
     /// The whole answer.
     pub(crate) fn send(mut self, status: u16, body: &[u8]) {
         let extra = format!("Content-Length: {}\r\n", body.len());
-        if self.head(status, &extra).is_ok() {
-            let _ = self.stream.write_all(body);
-        }
+        let _ = self.head(status, &extra, body);
     }
 
     /// Starts a chunked answer; [`chunk`](Self::chunk) writes its pieces, dropping it ends it.
     pub(crate) fn stream(&mut self, status: u16) -> io::Result<()> {
         self.streaming = true;
-        self.head(status, "Transfer-Encoding: chunked\r\n")
+        self.head(status, "Transfer-Encoding: chunked\r\n", &[])
     }
 
     pub(crate) fn chunk(&mut self, data: &[u8]) -> io::Result<()> {

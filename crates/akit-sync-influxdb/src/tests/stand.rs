@@ -174,9 +174,13 @@ fn serve(c: TcpStream, sh: &Shared) {
                     head_line.push_str(&format!("{k}: {v}\r\n"));
                 }
                 head_line.push_str(&format!("Content-Length: {}\r\n\r\n", body.len()));
-                if w.write_all(head_line.as_bytes()).is_err()
-                    || (!head && w.write_all(body.as_bytes()).is_err())
-                {
+                // Head and body in one write: written apart, Nagle holds the body until
+                // the client's delayed ACK of the head, 40 ms a request on Linux.
+                let mut out = head_line.into_bytes();
+                if !head {
+                    out.extend_from_slice(body.as_bytes());
+                }
+                if w.write_all(&out).is_err() {
                     return;
                 }
             }

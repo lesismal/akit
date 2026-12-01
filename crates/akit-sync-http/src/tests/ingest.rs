@@ -177,8 +177,11 @@ fn request(
         req.push_str(&format!("{n}: {v}\r\n"));
     }
     req.push_str("\r\n");
-    (&s).write_all(req.as_bytes())?;
-    (&s).write_all(body)?;
+    // Head and body in one write: written apart, Nagle holds the body until
+    // the server's delayed ACK of the head, 40 ms on Linux.
+    let mut out = req.into_bytes();
+    out.extend_from_slice(body);
+    (&s).write_all(&out)?;
     read_reply(s)
 }
 

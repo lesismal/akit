@@ -214,8 +214,11 @@ fn serve(c: TcpStream, h: &Handler) {
         head.push_str(&format!("{k}: {v}\r\n"));
     }
     head.push_str("\r\n");
-    let _ = w.write_all(head.as_bytes());
-    let _ = w.write_all(&out);
+    // Head and body in one write: written apart, Nagle holds the body until
+    // the client's delayed ACK of the head, 40 ms a request on Linux.
+    let mut all = head.into_bytes();
+    all.extend_from_slice(&out);
+    let _ = w.write_all(&all);
 }
 
 /// fit's `pagedAPI`: a paged HTTP API of items, `GET ?after=N` two at a time, and a sink of

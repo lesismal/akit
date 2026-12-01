@@ -205,7 +205,11 @@ fn write(w: &mut TcpStream, reply: Reply) -> bool {
                 head.push_str(&format!("{k}: {v}\r\n"));
             }
             head.push_str(&format!("Content-Length: {}\r\n\r\n", body.len()));
-            w.write_all(head.as_bytes()).is_ok() && w.write_all(body.as_bytes()).is_ok()
+            // Head and body in one write: written apart, Nagle holds the body until
+            // the client's delayed ACK of the head, 40 ms a request on Linux.
+            let mut out = head.into_bytes();
+            out.extend_from_slice(body.as_bytes());
+            w.write_all(&out).is_ok()
         }
         Reply::Drop => false,
     }

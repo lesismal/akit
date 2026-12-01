@@ -216,6 +216,9 @@ fn serve(
         "HTTP/1.1 {status}\r\ncontent-type: application/ocsp-response\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
         out.len()
     );
-    let _ = c.write_all(head.as_bytes());
-    let _ = c.write_all(&out);
+    // Head and body in one write: written apart, Nagle holds the body until
+    // the client's delayed ACK of the head, 40 ms a request on Linux.
+    let mut all = head.into_bytes();
+    all.extend_from_slice(&out);
+    let _ = c.write_all(&all);
 }
