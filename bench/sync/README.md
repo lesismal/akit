@@ -29,10 +29,9 @@ through the host's `quiet.sh`; fit's `run.sh` names its containers, volumes and 
 prefix `asb` and removes them as each round ends, and the run's images and sources are removed
 when it ends ([rule 29](../../docs/rules.md#13-cleaning-up)).
 
-The scenarios akit runs: `files`, `files-loki`, `mysql-es`, `mysql-kafka`, `pg-kafka`,
-`mysql-batch`, `rabbitmq-kafka` and `mssql-kafka`. MQTT's (`mqtt-kafka`, `mqtt-influxdb`) wait for
-akit's `mqtt` source (I205): fit and their rivals run them, akit's mover refuses them, and
-`overlay.sh` leaves akit out of their movers. akit has no `pprof`, so its rounds have no CPU or
+The scenarios akit runs: all of fit's, `files`, `files-loki`, `mysql-es`, `mysql-kafka`,
+`pg-kafka`, `mysql-batch`, `rabbitmq-kafka`, `mqtt-kafka`, `mssql-kafka` and `mqtt-influxdb` (MQTT's
+two since akit's `mqtt` source, I205, with the client ID `akit-bench` for fit's `fit-bench`). akit has no `pprof`, so its rounds have no CPU or
 heap profiles; a benchmark task that needs one profiles the container with `perf` on the host.
 
 ## Running it

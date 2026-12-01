@@ -37,6 +37,9 @@ done and where the work differs from the plan.
   Admin API and `pprof` (decision 319). `files`, `files-loki`, `mysql-es`, `mysql-kafka`,
   `pg-kafka`, `mysql-batch`, `rabbitmq-kafka` and `mssql-kafka`; MQTT's two scenarios without
   akit until I205 (decision 321).
+- Since I205 (2026-12-01): `mqtt-kafka` and `mqtt-influxdb` too, fit's configs with the client ID
+  `akit-bench`, akit among their movers in `overlay.sh` (decision 321); checked by
+  `tests/bench_sync.rs` and a `-dry` run of both on the benchmark host.
 - `bench/sync/run.sh [-scenarios plan|LIST] [-n] [-movers] [-base REF] [-env] [-dry] [REF]`
   stages fit's tree, `syncbench`, `benchreport` and the overlay on the benchmark host, builds akit
   into `akit-bench:<id>` (and `-base`'s into `akit-bench:<id>-base`), starts the run through

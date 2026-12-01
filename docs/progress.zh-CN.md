@@ -34,6 +34,8 @@
 - `bench/sync/configs/akit`：每个场景的配置就是 fit 的，akit 原样读取，去掉 Admin API 和 `pprof`（决策 319）。
   `files`、`files-loki`、`mysql-es`、`mysql-kafka`、`pg-kafka`、`mysql-batch`、`rabbitmq-kafka` 和 `mssql-kafka`；
   MQTT 的两个场景在 I205 之前没有 akit（决策 321）。
+- 自 I205 起（2026-12-01）：`mqtt-kafka` 和 `mqtt-influxdb` 也有 akit，配置就是 fit 的，客户端 ID 为 `akit-bench`，
+  `overlay.sh` 把 akit 加入它们的 mover（决策 321）；由 `tests/bench_sync.rs` 和基准机上对两者的 `-dry` 运行检查。
 - `bench/sync/run.sh [-scenarios plan|LIST] [-n] [-movers] [-base REF] [-env] [-dry] [REF]` 在基准机上准备 fit 的树、
   `syncbench`、`benchreport` 和叠加，把 akit 构建进 `akit-bench:<id>`（`-base` 的构建进 `akit-bench:<id>-base`），
   通过 `quiet.sh` 启动运行后返回；`-report` 和 `-wait` 取回结果、`tables.md` 和 `scores.md`；运行结束时删除它创建

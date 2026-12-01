@@ -12,8 +12,8 @@
 #
 #   -scenarios LIST   plan (default: fit's plan.sh, every item and the scored report), or
 #                     scenarios of fit's run.sh, comma-separated: files, files-loki, mysql-es,
-#                     mysql-kafka, pg-kafka, mysql-batch, rabbitmq-kafka, mssql-kafka (and
-#                     mqtt-kafka, mqtt-influxdb, which akit does not run yet)
+#                     mysql-kafka, pg-kafka, mysql-batch, rabbitmq-kafka, mqtt-kafka,
+#                     mssql-kafka, mqtt-influxdb
 #   -n ROUNDS         rounds of each item, the movers' order alternating        (default: 3)
 #   -movers LIST      the movers, comma-separated, for -scenarios other than plan (default:
 #                     each scenario's: fit, akit, akit-base with -base, and fit's rivals)

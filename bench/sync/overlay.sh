@@ -17,9 +17,9 @@
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
-# The scenarios akit runs: every one but MQTT's (mqtt-kafka, mqtt-influxdb), whose source comes
-# with I205.
-SCENARIOS="files files-loki mysql-es mysql-kafka pg-kafka mysql-batch rabbitmq-kafka mssql-kafka"
+# The scenarios akit runs: every one of fit's run.sh (MQTT's, mqtt-kafka and mqtt-influxdb, since
+# I205 brought the mqtt source).
+SCENARIOS="files files-loki mysql-es mysql-kafka pg-kafka mysql-batch rabbitmq-kafka mqtt-kafka mssql-kafka mqtt-influxdb"
 
 [ $# -eq 1 ] || {
 	sed -n '2,/^set -eu/p' "$0" | sed '$d; s/^# \{0,1\}//' >&2

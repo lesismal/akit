@@ -25,9 +25,9 @@ fit 自己的文件不做改动。`run.sh` 像 HTTP 基准一样在基准机上�
 `/root/bench.lock`；fit 的 `run.sh` 用前缀 `asb` 命名其容器、卷和网络，每一轮结束时删除它们，运行结束时删除
 本次运行的镜像和源码（[规则 29](../../docs/rules.zh-CN.md#13-清理)）。
 
-akit 运行的场景：`files`、`files-loki`、`mysql-es`、`mysql-kafka`、`pg-kafka`、`mysql-batch`、`rabbitmq-kafka` 和
-`mssql-kafka`。MQTT 的场景（`mqtt-kafka`、`mqtt-influxdb`）等待 akit 的 `mqtt` 源（I205）：fit 和对手照常运行，
-akit 的 mover 拒绝它们，`overlay.sh` 不把 akit 加入它们的 mover。akit 没有 `pprof`，所以它的各轮没有 CPU 和堆
+akit 运行的场景：fit 的全部场景，`files`、`files-loki`、`mysql-es`、`mysql-kafka`、`pg-kafka`、`mysql-batch`、
+`rabbitmq-kafka`、`mqtt-kafka`、`mssql-kafka` 和 `mqtt-influxdb`（MQTT 的两个自 akit 的 `mqtt` 源 I205 起，客户端 ID
+用 `akit-bench`，对应 fit 的 `fit-bench`）。akit 没有 `pprof`，所以它的各轮没有 CPU 和堆
 剖析数据；需要剖析的基准任务在基准机上用 `perf` 剖析容器。
 
 ## 运行
