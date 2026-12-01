@@ -330,12 +330,10 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | I201 | 数据同步：Sync 的文档和示例（fit 的 I194） | I199 | done |
 | I202 | 数据同步：RabbitMQ 作为源和目标（fit 的 I211） | I170 | done |
 | I203 | 数据同步：NATS JetStream 作为源和目标（fit 的 I212） | I170 | done |
-| I204 | 数据同步：Apache Pulsar 作为源和目标（fit 的 I213） | I170 | doing |
-| I205 | 数据同步：MQTT 作为源和目标（fit 的 I214） | I170 | doing |
+| I204 | 数据同步：Apache Pulsar 作为源和目标（fit 的 I213） | I174、I191 | done |
+| I205 | 数据同步：MQTT 作为源和目标（fit 的 I214） | I170、I174 | done |
 | I212 | 数据同步：向量数据库作为目标：Milvus 和 Qdrant（fit 的 I221） | I174、I178 | done |
 | I213 | 数据同步：矩阵的第二轮和文档（fit 的 I222） | I199、I202-I212 | todo |
-| I205 | 数据同步：MQTT 作为源和目标（fit 的 I214） | I170、I174 | done |
-| I204 | 数据同步：Apache Pulsar 作为源和目标（fit 的 I213） | I174、I191 | done |
 
 状态：`todo`、`doing` 或 `done`。下一个可用的迭代编号是 I127（为日志路线和访问控制列表路线预留的 I84 和 I88 未使用；I95 和 I96 为控制台路线预留；I97 改名了 fit 的对外名字；I98–I109、I102b、I102c、I102d、I103b、I109b、I109c 和 I109d 是隧道与 LLM 路线；I110–I114 是 WebRTC 路线，I115–I119 为它预留；I120–I126 是流媒体与媒体认证路线）。
 ## 基准与优化状态
@@ -3132,7 +3130,7 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
   standalone 互通：经多次杀进程复制的分区主题包含每条消息，每个键的顺序不变；开启去重时发送两次的一批只存一次。
 - **涉及**：`akit-sync-pulsar`（新）、`akit-config`（`sync/pulsar.rs`）、`akit`、`tests/compat`、`docs/reference`。
 - **fit**：`sync/pulsar`；I213。
-- **状态**：已完成（2026-11-30）；见进展日志。
+- **状态**：已完成（2026-11-30，8aed4fa0）；见进展日志。
 
 ### I205 同步 XX：MQTT 作为源和目标
 
@@ -3145,7 +3143,7 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
   和 EMQX 5 互通：流水线被杀期间发布的 QoS 1 消息在重启后全部到达，QoS 2 每条一次。
 - **涉及**：`akit-sync-mqtt`（新）、`akit-config`（`sync/mqtt.rs`）、`akit`、`tests/compat`、`docs/reference`。
 - **fit**：`sync/mqtt`；I214。
-- **状态**：已完成（2026-11-30）；见进展日志。
+- **状态**：已完成（2026-11-30，40cd9765）；见进展日志。
 
 ### I206 同步：SQL Server 客户端，TDS、认证与查询
 

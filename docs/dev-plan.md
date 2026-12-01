@@ -342,12 +342,10 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | I201 | Sync: Sync's documentation and examples (fit's I194) | I199 | done |
 | I202 | Sync: RabbitMQ as a source and a sink (fit's I211) | I170 | done |
 | I203 | Sync: NATS JetStream as a source and a sink (fit's I212) | I170 | done |
-| I204 | Sync: Apache Pulsar as a source and a sink (fit's I213) | I170 | doing |
-| I205 | Sync: MQTT as a source and a sink (fit's I214) | I170 | doing |
+| I204 | Sync: Apache Pulsar as a source and a sink (fit's I213) | I174, I191 | done |
+| I205 | Sync: MQTT as a source and a sink (fit's I214) | I170, I174 | done |
 | I212 | Sync: vector databases as sinks: Milvus and Qdrant (fit's I221) | I174, I178 | done |
 | I213 | Sync: the second round in the matrix and the docs (fit's I222) | I199, I202-I212 | todo |
-| I205 | Sync: MQTT as a source and a sink (fit's I214) | I170, I174 | done |
-| I204 | Sync: Apache Pulsar as a source and a sink (fit's I213) | I174, I191 | done |
 
 Status: `todo`, `doing` or `done`. The next free iteration number is I127 (I84 and I88, reserved for the
 ## Benchmark and optimization status
@@ -3840,7 +3838,7 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
 - **Touches**: `akit-sync-pulsar` (new), `akit-config` (`sync/pulsar.rs`), `akit`, `tests/compat`,
   `docs/reference`.
 - **fit**: `sync/pulsar`; I213.
-- **Status**: done (2026-11-30); see the progress log.
+- **Status**: done (2026-11-30, 8aed4fa0); see the progress log.
 
 ### I205 Sync XX: MQTT as a source and a sink
 
@@ -3858,7 +3856,7 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
 - **Touches**: `akit-sync-mqtt` (new), `akit-config` (`sync/mqtt.rs`), `akit`, `tests/compat`,
   `docs/reference`.
 - **fit**: `sync/mqtt`; I214.
-- **Status**: done (2026-11-30); see the progress log.
+- **Status**: done (2026-11-30, 40cd9765); see the progress log.
 
 ### I206 Sync: a SQL Server client, TDS, authentication and queries
 
