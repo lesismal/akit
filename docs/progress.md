@@ -25,6 +25,17 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-12-01: the wasm sync connector's calls stopped alone (akio's A327)
+
+- akio pinned at `fabefd7a` (A327, ADR-218). `SyncPool::run_many` keeps the `JobHandle` of each
+  call it submits and interrupts them when the pipeline's `Ctx` is done: a call under way stops at
+  once, whatever the guest does (fit's context cancelling wazero), and a call still waiting for an
+  instance is taken out unrun. The stopgap, `Call::stop` looked at by `http_request`, `sleep` and
+  the sends, is gone; the host functions look at the call's interrupt alone.
+- Tests: `sync_abi_cancel` also waits until the pool has no call running or queued, both calls
+  ended by an interrupt or taken out and none by the deadline. A327's row and section in the akio
+  API requests updated.
+
 ### 2026-12-01: I199, the interoperability and recovery matrix
 
 - fit's I192 matrix, with I222's second round, for every source akit has (decision 340): `tests/sync-matrix`, a crate of the
@@ -388,7 +399,7 @@ done and where the work differs from the plan.
 
 ### 2026-11-30: the doris sink on akio's A332
 
-- With akio pinned past A332 (`915182c5`, ADR-209; pinned since `6c62a356`, now `472d0f67`),
+- With akio pinned past A332 (`915182c5`, ADR-209; pinned since `6c62a356`, then `472d0f67`),
   `akit-sync-doris`'s client sets a 1 s `expect_continue_timeout` (fit's and fib's): a Stream
   Load sends its head with `Expect: 100-continue` and holds the body, so a frontend's `307` comes
   first and the body goes once, to the backend. The stopgap (the body sent with the head, twice

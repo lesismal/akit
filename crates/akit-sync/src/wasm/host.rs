@@ -7,7 +7,7 @@
 //! request that is not one, or to a host `allow_hosts` does not name, HTTP or `sleep` from a
 //! transform's or a codec's plugin, and any of them called outside a call.
 
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::AtomicU32;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -143,8 +143,6 @@ pub(crate) struct Call {
     headers: Headers,
     body: Vec<u8>,
     pub(crate) http_err: Option<String>,
-    /// Raised when whoever waits for the call stops waiting: a host function that waits returns.
-    pub(crate) stop: Arc<AtomicBool>,
 }
 
 impl Call {
@@ -381,9 +379,8 @@ pub(crate) fn link(l: &mut Linker<Host>) -> Result<(), LinkError> {
                 call.http_err = Some("no HTTP client: the pipeline runs without an engine".into());
                 return Ok(-1);
             };
-            let stop = Arc::clone(&call.stop);
             let deadline = c.deadline();
-            match send(c, client, req, deadline, &stop)? {
+            match send(c, client, req, deadline)? {
                 Ok(resp) => {
                     let call = call_of(c)?;
                     call.status = resp.status;
@@ -435,10 +432,10 @@ pub(crate) fn link(l: &mut Linker<Host>) -> Result<(), LinkError> {
         },
     )?;
     l.func_wrap(SYNC_MODULE, "sleep", |c: C<'_, '_>, (ms,): (u32,)| {
-        let stop = Arc::clone(&connector(c, "sleep")?.stop);
+        connector(c, "sleep")?;
         let until = Instant::now().checked_add(Duration::from_millis(u64::from(ms)));
         loop {
-            if c.is_interrupted() || stop.load(Ordering::Acquire) {
+            if c.is_interrupted() {
                 return Ok(());
             }
             let now = Instant::now();
@@ -665,7 +662,6 @@ fn send(
     client: &Client,
     req: HttpReq,
     deadline: Option<Instant>,
-    stop: &AtomicBool,
 ) -> Result<Result<Resp, String>, Trap> {
     let left = deadline.map_or(Duration::from_secs(30), |d| {
         d.saturating_duration_since(Instant::now())
@@ -706,7 +702,7 @@ fn send(
             }
             Err(mpsc::RecvTimeoutError::Timeout) => {}
         }
-        if c.is_interrupted() || stop.load(Ordering::Acquire) {
+        if c.is_interrupted() {
             token.cancel();
             return Err(Trap::Interrupted);
         }

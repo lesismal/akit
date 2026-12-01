@@ -9,7 +9,9 @@ use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
 use akio_http::client::{Client, ClientOptions, RedirectPolicy};
-use akio_wasm::{InstancePool, JobError, Linker, Module, ModuleLimits, PoolConfig, Pooled, Trap};
+use akio_wasm::{
+    InstancePool, JobError, JobHandle, Linker, Module, ModuleLimits, PoolConfig, Pooled, Trap,
+};
 
 use super::host::{self, Call, FORM_UNSET, Host, Shared, abi};
 use super::{EXPORT_FORM, FORM_BINARY, FORM_JSON};
@@ -204,6 +206,12 @@ impl SyncPool {
         })
     }
 
+    /// The instance pool's queues and counters.
+    #[cfg(test)]
+    pub(crate) fn stats(&self) -> akio_wasm::PoolStats {
+        self.pool.stats()
+    }
+
     /// Makes `call`'s input of `recs`, in the form the plugin took.
     pub(crate) fn set_batch(&self, call: &mut Call, recs: &[Arc<Record>]) -> Result<(), String> {
         call.n = recs.len();
@@ -238,15 +246,17 @@ impl SyncPool {
         let (tx, rx) = mpsc::channel::<(usize, Outcome)>();
         let mut pending = calls.into_iter().enumerate();
         let mut running = 0usize;
-        let mut stops = Vec::new();
+        let mut jobs = Vec::new();
         loop {
             while running < self.instances {
                 let Some((i, call)) = pending.next() else {
                     break;
                 };
-                stops.push(Arc::clone(&call.stop));
                 match self.submit(i, call, tx.clone()) {
-                    Ok(()) => running = running.saturating_add(1),
+                    Ok(job) => {
+                        jobs.push(job);
+                        running = running.saturating_add(1);
+                    }
                     Err(o) => {
                         if let Some(slot) = out.get_mut(i) {
                             *slot = Some((Err(o), Call::default()));
@@ -265,10 +275,11 @@ impl SyncPool {
                     }
                 }
                 Err(why) => {
-                    // Stopped waiting: the calls under way are told to stop, and every call
-                    // not answered fails.
-                    for s in &stops {
-                        s.store(true, Ordering::Release);
+                    // Stopped waiting: the calls under way are interrupted (akio's A327), their
+                    // instances freed at once whatever the plugin does, and every call not
+                    // answered fails.
+                    for job in &jobs {
+                        job.interrupt();
                     }
                     for slot in &mut out {
                         if slot.is_none() {
@@ -313,13 +324,14 @@ impl SyncPool {
         }
     }
 
-    /// Submits `call`, its outcome to go to `tx` as `i`'s; or why it was refused.
+    /// Submits `call`, its outcome to go to `tx` as `i`'s, and returns its job's handle; or why
+    /// it was refused.
     fn submit(
         &self,
         i: usize,
         call: Call,
         tx: mpsc::Sender<(usize, Outcome)>,
-    ) -> Result<(), String> {
+    ) -> Result<JobHandle, String> {
         let timeout = self.shared.timeout;
         let job = move |p: &mut Pooled<Host>| run(p, call, timeout);
         let done = move |r: Result<Outcome, JobError>| {
@@ -334,12 +346,9 @@ impl SyncPool {
     }
 }
 
-/// On a pool thread: runs the export over `call` under the job's budget (its deadline and the
-/// pool's interrupt), and hands the call back.
+/// On a pool thread: runs the export over `call` under the job's budget (its deadline and its
+/// interrupt, raised by its handle or the pool's closing), and hands the call back.
 fn run(p: &mut Pooled<Host>, call: Call, timeout: Duration) -> Outcome {
-    if call.stop.load(Ordering::Acquire) {
-        return (Err(crate::connector::Stopped.to_string()), call);
-    }
     let Some(f) = p.state().export else {
         return (Err("the plugin's export is not looked up".into()), call);
     };

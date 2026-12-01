@@ -144,7 +144,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A320 | A torrent's sequential download, and the bytes of each file it has (fib's `SetSequential`, `File.BytesCompleted`) | on akio's main and pinned (since `9b58364a`), akio's ADR-199; used by the client role: `sequential` on an add and a PATCH, kept in `torrents.json`, its 501 gone; each file's `completed` from `Torrent::file_progress` | 1 | I157 |
 | A313 | The hub tells when a stream's slot is free: a hook called once a stream leaves the hub's table, so that a publish the full hub refused can go ahead when players that waited on a path no publisher came to give up | on akio's main and pinned (since `575ab8fe`, akio's ADR-198): `HubConfig::on_stream_removed` | 1, 4 | I145 |
 | A326 | akio-regex reads what Go's RE2 syntax has beyond it: Unicode classes (`\p{Han}`, `\pL`, `\P{...}`), POSIX classes in brackets (`[[:alpha:]]`), `\Q...\E` and octal escapes | on akio's main and pinned (since `2c175238`), akio's ADR-200: Go's Unicode classes (Unicode 16.0), POSIX classes, `\Q...\E` and octal escapes; an RSS rule's `re:` pattern with them loads | 19 | I159 |
-| A327 | One job of an `InstancePool` stopped while it runs: a handle `submit` returns (or an interrupt the job's budget takes besides the pool's) that interrupts that call alone, as closing the pool interrupts them all | requested (2026-11-29) | 1, 10 | I172 |
+| A327 | One job of an `InstancePool` stopped while it runs: a handle `submit` returns (or an interrupt the job's budget takes besides the pool's) that interrupts that call alone, as closing the pool interrupts them all | done: on akio's main and pinned since `fabefd7a` (code `bf36e27d`), akio's ADR-218: `InstancePool::submit`/`submit_to` return a `JobHandle` whose `interrupt()` stops that job alone, running (its budget's interrupt) or waiting (taken out unrun, `JobError::Interrupted`); `SyncPool::run_many` interrupts its calls when the pipeline stops, and the stopgap is gone | 1, 10 | I172 |
 | A328 | A TLS handshake begun on an established connection (STARTTLS), client side, and server side if it falls out: the bytes exchanged in clear before it stay the caller's, and after it the connection's handler sends and receives plaintext as under `Tls::client` | on akio's main and pinned (since `1174dbf2`, akio's ADR-201): `akio_tls::BlockingTls`, a TLS client over the caller's blocking transport, answers it as its alternative; `akit-sync-net`'s `Io` is that transport | 1, 15, 21 | I179, I184, I190, I191, I203, I206 |
 | A329 | RSA encryption with OAEP (SHA-1 and SHA-256, MGF1 of the same hash) of a public key read from SPKI DER or PEM | on akio's main (since `476a6c28`), akio's ADR-203: `rsa::PublicKey::encrypt_oaep(hash, msg, label)` and `max_oaep_len`, `rsa::PublicKey::from_pem` (`PUBLIC KEY` or `RSA PUBLIC KEY`) and `from_spki_der`, `rsa::PrivateKey::decrypt_oaep`; pinned (since `476a6c28`), used by akit-sync-mysql's `caching_sha2_password` and `sha256_password` full authentication without TLS | 15, 21 | I179 |
 | A330 | LZ4 (frame and block formats, xxHash32) and Snappy (raw and xerial's framing) codecs, compression and bounded decompression | on akio's main and pinned (since `0ef477b1`, pinned at `34b664c4`), akio's ADR-204: `akio_lz4::{compress_frame, decompress_frame, compress_block, decompress_block, compress_block_bound, xxh32}` and `akio_snappy::{compress, decompress, decompressed_len, compress_xerial, decompress_any}`, every decoder bounded by its limit before it allocates; Kafka's batches in both (I191) | 7, 21 | I191, I204 |
@@ -3535,6 +3535,14 @@ case folding), POSIX classes in a bracket class with their ASCII meaning as Go's
 as it does now: every pattern fit takes would load, and the refusal named in the reference goes.
 
 ## A327 One job of an instance pool stopped while it runs
+
+**Done.** On akio's main and pinned since `fabefd7a` (code `bf36e27d`, akio's ADR-218): `submit`
+and `submit_to` return a `JobHandle` (`interrupt`, `is_interrupted`); `interrupt()` raises the
+interrupt the job's budget takes besides the pool's, so a running call stops alone, and a job still
+waiting is taken out unrun and failed with `JobError::Interrupted` (`PoolStats::withdrawn`).
+`SyncPool::run_many` keeps its calls' handles and interrupts them when the pipeline's `Ctx` is done;
+the stopgap (`Call::stop`, looked at by the waiting host functions) is gone, and
+`sync_abi_cancel` asserts that the pool is idle at once, with no call run to its deadline.
 
 **Status.** Requested by akit (2026-11-29) for I172. Until then a sync pipeline that stops while
 its `wasm` connector's call runs stops waiting for it at once, and the call's host functions that

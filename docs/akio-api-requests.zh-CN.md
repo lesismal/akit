@@ -143,7 +143,7 @@
 | A320 | 种子的顺序下载，以及它已有的每个文件的字节数（fib 的 `SetSequential`、`File.BytesCompleted`） | 已在 akio 的 main 并已固定（自 `9b58364a` 起），akio 的 ADR-199；客户端角色使用它：添加和 PATCH 时的 `sequential`，保存在 `torrents.json` 中，501 已移除；每个文件的 `completed` 来自 `Torrent::file_progress` | 1 | I157 |
 | A313 | 媒体中心告知流的名额已空出：流离开流表后调用的钩子，这样在没有发布者的路径上等待的播放者放弃时，被已满的媒体中心拒绝的发布可以再试 | 已在 akio 主线并已固定（自 `575ab8fe` 起，akio 的 ADR-198）：`HubConfig::on_stream_removed` | 1, 4 | I145 |
 | A326 | akio-regex 读取 Go 的 RE2 语法中它尚不支持的部分：Unicode 类（`\p{Han}`、`\pL`、`\P{...}`）、方括号中的 POSIX 类（`[[:alpha:]]`）、`\Q...\E` 和八进制转义 | 已在 akio 的 main 并已固定（自 `2c175238` 起），akio 的 ADR-200：Go 的 Unicode 类（Unicode 16.0）、POSIX 类、`\Q...\E` 和八进制转义；含这些语法的 RSS 规则 `re:` 模式能够加载 | 19 | I159 |
-| A327 | 在 `InstancePool` 的单个任务运行时停止它：`submit` 返回的句柄（或任务的预算在池的中断之外再接受一个中断），只中断这一次调用，就像关闭池会中断所有调用一样 | 已请求（2026-11-29） | 1, 10 | I172 |
+| A327 | 在 `InstancePool` 的单个任务运行时停止它：`submit` 返回的句柄（或任务的预算在池的中断之外再接受一个中断），只中断这一次调用，就像关闭池会中断所有调用一样 | 已完成：已在 akio 的 main 并自 `fabefd7a` 起固定（代码 `bf36e27d`），akio 的 ADR-218：`InstancePool::submit`/`submit_to` 返回 `JobHandle`，其 `interrupt()` 只停止这一个任务，无论它正在运行（中断其预算）还是在等待（不运行即取出，`JobError::Interrupted`）；`SyncPool::run_many` 在管道停止时中断其调用，临时方案已移除 | 1, 10 | I172 |
 | A328 | 在已建立的连接上开始 TLS 握手（STARTTLS），客户端一侧，服务端一侧若顺带可得也要：握手前明文交换的字节仍归调用方，握手后连接的处理器像在 `Tls::client` 下一样收发明文 | 已在 akio 的 main 上并已固定（自 `1174dbf2` 起，akio 的 ADR-201）：`akio_tls::BlockingTls` 是基于调用方阻塞传输的 TLS 客户端，以其备选方案满足本请求；`akit-sync-net` 的 `Io` 就是这一传输 | 1, 15, 21 | I179, I184, I190, I191, I203, I206 |
 | A329 | 用 OAEP（SHA-1 和 SHA-256，MGF1 用同一散列）以从 SPKI DER 或 PEM 读出的公钥做 RSA 加密 | 已在 akio 的 main（自 `476a6c28` 起），akio 的 ADR-203：`rsa::PublicKey::encrypt_oaep(hash, msg, label)` 和 `max_oaep_len`、`rsa::PublicKey::from_pem`（`PUBLIC KEY` 或 `RSA PUBLIC KEY`）和 `from_spki_der`、`rsa::PrivateKey::decrypt_oaep`；已固定（自 `476a6c28` 起），由 akit-sync-mysql 的 `caching_sha2_password` 和 `sha256_password` 在无 TLS 时的完整认证使用 | 15, 21 | I179 |
 | A330 | LZ4（帧格式和块格式、xxHash32）与 Snappy（原始格式和 xerial 的分帧）编解码：压缩，以及有界的解压 | 已在 akio 的 main 上并已固定（自 `0ef477b1` 起，固定在 `34b664c4`），akio 的 ADR-204：`akio_lz4::{compress_frame, decompress_frame, compress_block, decompress_block, compress_block_bound, xxh32}` 和 `akio_snappy::{compress, decompress, decompressed_len, compress_xerial, decompress_any}`，每个解码器在分配前按上限检查；Kafka 批次两者皆用（I191） | 7, 21 | I191, I204 |
@@ -2829,6 +2829,12 @@ POSIX 类（`[[:alpha:]]`、`[[:^digit:]]`）、`\Q...\E` 字面文本和八进�
 都能加载，参考文档中写明的拒绝随之去掉。
 
 ## A327 在实例池的单个任务运行时停止它
+
+**已完成。** 已在 akio 的 main 并自 `fabefd7a` 起固定（代码 `bf36e27d`，akio 的 ADR-218）：`submit` 和
+`submit_to` 返回 `JobHandle`（`interrupt`、`is_interrupted`）；`interrupt()` 触发任务预算在池的中断之外接受的
+中断，因此运行中的调用被单独停止，仍在等待的任务则不运行即被取出，以 `JobError::Interrupted` 失败
+（`PoolStats::withdrawn`）。`SyncPool::run_many` 保留其调用的句柄，在管道的 `Ctx` 结束时中断它们；临时方案
+（由会等待的宿主函数检查的 `Call::stop`）已移除，`sync_abi_cancel` 断言池随即空闲，没有调用运行到截止时间。
 
 **状态。** akit 为 I172 请求（2026-11-29）。在此之前，同步管道在其 `wasm` 连接器的调用运行时停止，会立即
 不再等待该调用，调用中会等待的宿主函数（HTTP 响应、`sleep`）一旦检查就返回；而不调用宿主、只在计算的插件

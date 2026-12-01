@@ -474,6 +474,21 @@ fn sync_abi_cancel() {
     );
     t.join().unwrap();
     assert!(started.elapsed() < T, "the calls did not stop");
+    // The plugin spins to its 20 s timeout unless stopped: each call stopped frees its instance
+    // at once (akio's A327), taken out of its queue unrun or its run interrupted.
+    let until = std::time::Instant::now() + Duration::from_secs(10);
+    loop {
+        let s = p.stats();
+        if s.running == 0 && s.queued == 0 && s.traps.interrupted + s.withdrawn == 2 {
+            assert_eq!(s.traps.deadline, 0);
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < until,
+            "the stopped calls still hold their instances: {s:?}"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
 }
 
 /// fit's `TestSyncABIModules`: what the sync modules make of a plugin's status, failures and
