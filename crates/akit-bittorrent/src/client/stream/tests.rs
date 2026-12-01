@@ -53,7 +53,7 @@ fn content(size: usize, piece: u32, seed: u32) -> Content {
 
 /// A seeder role of `c`: where it listens.
 fn seeder(name: &str, c: &Content) -> (Env, SocketAddr) {
-    let env = Env::start(&tmp(name), ANY, "");
+    let env = Env::start_in(tmp(name), ANY, "");
     let root = env.downloads().join("show");
     std::fs::create_dir_all(&root).unwrap();
     std::fs::write(root.join("ep1.mp4"), &c.video).unwrap();
@@ -77,7 +77,7 @@ struct Fixture {
 }
 
 fn fixture(name: &str, params: &Params) -> Fixture {
-    let env = Env::start(&tmp(name), ANY, "");
+    let env = Env::start_in(tmp(name), ANY, "");
     let id = env
         .engine
         .add_listener(

@@ -174,20 +174,37 @@ fn slow_echo(delay: Duration) -> SocketAddr {
     })
 }
 
-/// A directory of the test's own, with `name` holding `bytes`; its path.
-fn temp_file(name: &str, bytes: &[u8]) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "akit-workers-{}-{}",
-        std::process::id(),
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    let path = dir.join(name);
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(&path, bytes).unwrap();
-    path
+/// A directory of the test's own under the system's temporary one, removed when it is dropped,
+/// a failed test's too.
+struct TempDir(PathBuf);
+
+impl TempDir {
+    fn new() -> TempDir {
+        let dir = std::env::temp_dir().join(format!(
+            "akit-workers-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        TempDir(dir)
+    }
+
+    /// `name` in the directory, holding `bytes`; its path.
+    fn file(&self, name: &str, bytes: &[u8]) -> PathBuf {
+        let path = self.0.join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, bytes).unwrap();
+        path
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
 }
 
 /// An HS256 token for `claims`, signed with [`SECRET`].
@@ -212,11 +229,14 @@ struct World {
     secret: PathBuf,
     token: String,
     plugin: PathBuf,
+    /// Where the static root, the secret and the plugin are, removed with the world.
+    _dir: Option<TempDir>,
 }
 
 impl World {
     fn new(delay: Duration) -> World {
-        let index = temp_file("api/index.html", "static ".repeat(1000).as_bytes());
+        let dir = TempDir::new();
+        let index = dir.file("api/index.html", "static ".repeat(1000).as_bytes());
         let root = index.parent().unwrap().parent().unwrap().to_owned();
         let exp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -235,9 +255,10 @@ impl World {
             fcgi: fastcgi_app(delay),
             echo: slow_echo(delay),
             root,
-            secret: temp_file("secret", SECRET.as_bytes()),
+            secret: dir.file("secret", SECRET.as_bytes()),
             token: hs256(&format!(r#"{{"sub":"me","exp":{exp}}}"#)),
-            plugin: temp_file("headers.wasm", &wasm),
+            plugin: dir.file("headers.wasm", &wasm),
+            _dir: Some(dir),
         }
     }
 }
@@ -580,6 +601,7 @@ fn every_module_covered() {
         secret: PathBuf::new(),
         token: String::new(),
         plugin: PathBuf::new(),
+        _dir: None,
     };
     let have: Vec<&str> = cases(&w).iter().map(|c| c.module).collect();
     let registry: Registry<HandlerParams> = Registry::new(akit::STANDARD).unwrap();

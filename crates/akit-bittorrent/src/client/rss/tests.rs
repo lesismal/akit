@@ -23,7 +23,7 @@ use super::parse::{FeedItem, ItemSource, clip, parse_feed, parse_feed_time, pars
 use super::rules::{compile_rules, episode_key};
 use super::xml::{Event, Reader, decode};
 use super::*;
-use crate::client::tests::{ANY, Env, admin_server, data, http_req, tmp, wait_for};
+use crate::client::tests::{ANY, Env, TempDir, admin_server, data, http_req, tmp, wait_for};
 
 // ---- The XML reader ----
 
@@ -820,11 +820,12 @@ fn magnet(mi: &MetaInfo) -> String {
     mi.magnet().to_string()
 }
 
-/// A role whose RSS is `rss`, with `extra` members, its feeds' interval checks every 10 ms.
-fn role(name: &str, rss: &str, extra: &str) -> (Env, PathBuf) {
+/// A role whose RSS is `rss`, with `extra` members, its feeds' interval checks every 10 ms; the
+/// directory it runs in first, so that a test's `let (dir, env)` drops the role before it.
+fn role(name: &str, rss: &str, extra: &str) -> (TempDir, Env) {
     let dir = tmp(name);
     let env = Env::start(&dir, ANY, &format!("{extra}, \"rss\": {rss}"));
-    (env, dir)
+    (dir, env)
 }
 
 fn items_of(api: &ClientApi, feed: &str) -> HashMap<String, RssItem> {
@@ -873,7 +874,7 @@ fn rss_poll() {
                   {{"name": "films", "patterns": ["re:film \\d{{4}}"], "paused": true}}]}}"#,
         fs.url("/feed")
     );
-    let (env, dir) = role("rss-poll", &rss, r#", "categories": [{"name": "tv"}]"#);
+    let (dir, env) = role("rss-poll", &rss, r#", "categories": [{"name": "tv"}]"#);
     let api = env.api();
 
     let res = api.poll_feed("f").unwrap();
@@ -1005,7 +1006,7 @@ fn rss_max_per_poll() {
         r#"{{"feeds": [{{"name": "f", "url": "{}", "enabled": false}}], "rules": [{{"name": "all", "max_per_poll": 2}}]}}"#,
         fs.url("/feed")
     );
-    let (env, dir) = role("rss-per-poll", &rss, r#", "limits": {"max_torrents": 4}"#);
+    let (dir, env) = role("rss-per-poll", &rss, r#", "limits": {"max_torrents": 4}"#);
     let api = env.api();
     let res = api.poll_feed("f").unwrap();
     assert_eq!((res.added, res.deferred), (2, 3), "{res:?}");
@@ -1038,7 +1039,7 @@ fn rss_history() {
         "rules": [{{"name": "shows", "patterns": ["show*"], "episodes": true}}]}}"#,
         fs.url("/feed")
     );
-    let (env, dir) = role("rss-history", &rss, "");
+    let (dir, env) = role("rss-history", &rss, "");
     let api = env.api();
     let res = api.poll_feed("f").unwrap();
     assert_eq!((res.added, res.new), (1, 5), "{res:?}");
@@ -1147,7 +1148,7 @@ fn rss_bad_feeds() {
         r#"{{"max_feed_bytes": 4096, "timeout": "300ms", "feeds": [{}]}}"#,
         feeds.join(",")
     );
-    let (env, dir) = role("rss-bad", &rss, "");
+    let (dir, env) = role("rss-bad", &rss, "");
     let api = env.api();
     for n in names {
         let res = api.poll_feed(n).unwrap();
@@ -1202,7 +1203,7 @@ fn rss_failed_fetch() {
         r#"{{"feeds": [{{"name": "f", "url": "{}", "enabled": false}}], "rules": [{{"name": "all"}}]}}"#,
         fs.url("/feed")
     );
-    let (env, dir) = role("rss-failed", &rss, "");
+    let (dir, env) = role("rss-failed", &rss, "");
     let api = env.api();
     for i in 1..=4u32 {
         let res = api.poll_feed("f").unwrap();
@@ -1242,7 +1243,7 @@ fn rss_schedule() {
         r#"{{"feeds": [{{"name": "f", "url": "{}", "interval": "1m"}}]}}"#,
         fs.url("/feed")
     );
-    let (env, dir) = role("rss-schedule", &rss, "");
+    let (dir, env) = role("rss-schedule", &rss, "");
     let api = env.api();
     let start = 1_794_225_600_000i64;
     let clock = Arc::new(AtomicI64::new(start));
@@ -1284,7 +1285,7 @@ fn rss_polls_bounded() {
         r#"{{"feeds": [{{"name": "a", "url": "{}", "enabled": false}}]}}"#,
         fs.url("/a")
     );
-    let (env, dir) = role("rss-bounded", &rss, "");
+    let (dir, env) = role("rss-bounded", &rss, "");
     let api = env.api();
     let r = &api.0.rss;
     r.set_clock(Duration::from_millis(10), None);
@@ -1325,7 +1326,7 @@ fn rss_reload() {
         feed("slow", ""),
         feed("c", "")
     );
-    let (mut env, dir) = role("rss-reload", &rss, "");
+    let (dir, mut env) = role("rss-reload", &rss, "");
     let api = env.api();
     assert_eq!(api.poll_feed("a").unwrap().new, 1);
     assert_eq!(api.poll_feed("c").unwrap().new, 5);
@@ -1388,7 +1389,7 @@ fn rss_stop_during_poll() {
         r#"{{"timeout": "1h", "feeds": [{{"name": "h", "url": "{}", "enabled": false}}]}}"#,
         fs.url("/hang")
     );
-    let (env, dir) = role("rss-stop", &rss, "");
+    let (dir, env) = role("rss-stop", &rss, "");
     let api = env.api();
     let poll = std::thread::spawn({
         let api = api.clone();
@@ -1440,7 +1441,7 @@ fn rss_poll_edges() {
         fs.url("/b"),
         fs.url("/err")
     );
-    let (env, dir) = role("rss-edges", &rss, "");
+    let (dir, env) = role("rss-edges", &rss, "");
     let api = env.api();
     // One time for every item: those of a feed before another's, by name.
     api.0
@@ -1527,7 +1528,7 @@ fn rss_state_bounds() {
 fn rss_save_fails() {
     use std::os::unix::fs::PermissionsExt;
     let rss = r#"{"feeds": [{"name": "a", "url": "http://127.0.0.1:9/a", "enabled": false}]}"#;
-    let (env, dir) = role("rss-save", rss, "");
+    let (dir, env) = role("rss-save", rss, "");
     let api = env.api();
     let data = dir.join("data");
     std::fs::set_permissions(&data, std::fs::Permissions::from_mode(0o500)).unwrap();
@@ -1580,7 +1581,7 @@ fn rss_admin_api() {
         r#"{{"feeds": [{{"name": "a", "url": "{}?passkey=s", "enabled": false}}], "rules": [{{"name": "r", "feeds": ["a"]}}]}}"#,
         fs.url("/a")
     );
-    let (env, dir) = role("rss-admin", &rss, "");
+    let (dir, env) = role("rss-admin", &rss, "");
     let server = admin_server(&env.roles);
     let call = |method: &str, path: &str, body: &str| {
         let (s, head, b) = http_req(

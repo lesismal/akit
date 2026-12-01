@@ -11,9 +11,35 @@
 
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use akit_config::value::{self, Value};
+
+/// A file a test made outside its own directory (an Admin API's Unix socket under the system's
+/// temporary directory, where a socket's short path fits), removed when it is dropped, a failed
+/// test's too.
+pub struct Removed(pub PathBuf);
+
+impl std::ops::Deref for Removed {
+    type Target = Path;
+
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl AsRef<Path> for Removed {
+    fn as_ref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for Removed {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
 
 /// Loopback, port 0: where a config's listener binds a port of its own.
 pub const ANY: &str = "127.0.0.1:0";

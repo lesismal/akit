@@ -312,11 +312,44 @@ fn engine() -> Arc<akio::Engine> {
     Arc::new(e)
 }
 
-fn tmp(name: &str) -> std::path::PathBuf {
+/// A directory of the test's own under the system's temporary one, removed when it is dropped,
+/// a failed test's too.
+struct TempDir(std::path::PathBuf);
+
+impl std::ops::Deref for TempDir {
+    type Target = std::path::Path;
+
+    fn deref(&self) -> &std::path::Path {
+        &self.0
+    }
+}
+
+impl AsRef<std::path::Path> for TempDir {
+    fn as_ref(&self) -> &std::path::Path {
+        &self.0
+    }
+}
+
+impl TempDir {
+    /// The path, its removal left to whoever takes it (a [`fit::Fit`] removes its own).
+    fn keep(mut self) -> std::path::PathBuf {
+        std::mem::take(&mut self.0)
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        if !self.0.as_os_str().is_empty() {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+}
+
+fn tmp(name: &str) -> TempDir {
     let d = std::env::temp_dir().join(format!("akit-tunnel-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
-    d
+    TempDir(d)
 }
 
 #[test]
@@ -382,7 +415,6 @@ fn tls_links_check_the_hubs_certificate_by_its_pin() {
     h.stop(Duration::ZERO);
     e.shutdown();
     e.wait();
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -433,7 +465,6 @@ fn tls_links_check_a_listeners_certificate_by_its_cas() {
     h.stop(Duration::ZERO);
     e.shutdown();
     e.wait();
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 // I102b: QUIC links.
@@ -512,7 +543,6 @@ fn quic_links_carry_tunnels_and_check_the_pin() {
     h.stop(Duration::ZERO);
     e.shutdown();
     e.wait();
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// A QUIC listener refuses peers by the hub's access policy at akio's filter (ADR-178): a refused
@@ -563,7 +593,6 @@ fn quic_links_refused_at_the_filter() {
     h.stop(Duration::ZERO);
     e.shutdown();
     e.wait();
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 // I102c: WebSocket links.
@@ -620,7 +649,6 @@ fn ws_links_carry_tunnels() {
     h.stop(Duration::ZERO);
     e.shutdown();
     e.wait();
-    let _ = std::fs::remove_dir_all(&dir);
     // Sealed, the default path.
     let svc = echo();
     let hub_member = r#""hub": {"name": "hub", "password": "pw", "body_password": "b", "listeners": [{"protocol": "ws", "address": "127.0.0.1:0"}]}"#;
@@ -689,7 +717,6 @@ fn wss_links_check_the_hubs_certificate_by_its_pin() {
     h.stop(Duration::ZERO);
     e.shutdown();
     e.wait();
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// Opens a WebSocket to `path` on `port` by hand: the response's head read, the rest of what
@@ -771,7 +798,6 @@ fn ws_links_that_fail_end_at_once() {
     h.stop(Duration::ZERO);
     e.shutdown();
     e.wait();
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// A service that writes `n` bytes to each connection, then closes it.
@@ -835,7 +861,6 @@ fn ws_links_a_slow_reader_holds_its_tunnel_alone() {
     h.stop(Duration::ZERO);
     e.shutdown();
     e.wait();
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 // I103: the hub's calls and status, tokens' expiry.
@@ -1191,7 +1216,6 @@ fn a_listeners_certificate_is_read_again() {
     h.stop(Duration::ZERO);
     e.shutdown();
     e.wait();
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[path = "support/fit.rs"]
@@ -1199,7 +1223,7 @@ mod fit;
 
 /// fit's binary running `doc`, in a directory of its own.
 fn fit_run(bin: &str, name: &str, doc: &str) -> fit::Fit {
-    fit::start(bin, tmp(&format!("fit-{name}")), doc, |_| {})
+    fit::start(bin, tmp(&format!("fit-{name}")).keep(), doc, |_| {})
 }
 
 /// Against fit's binary (`AKIT_FIT_BIN`; skipped without it, as in CI), I102d: fit's node and
@@ -1264,5 +1288,4 @@ fn with_fits_node_and_proxy_over_quic() {
     h.stop(Duration::ZERO);
     e.shutdown();
     e.wait();
-    let _ = std::fs::remove_dir_all(&dir);
 }

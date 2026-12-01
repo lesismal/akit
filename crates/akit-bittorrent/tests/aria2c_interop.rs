@@ -13,6 +13,7 @@
 )]
 
 use std::net::UdpSocket;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -33,6 +34,30 @@ fn data(n: usize, seed: u32) -> Vec<u8> {
         .collect()
 }
 
+/// A directory of the test's own under the system's temporary one, removed when it is dropped,
+/// a failed test's too.
+struct TempDir(PathBuf);
+
+impl std::ops::Deref for TempDir {
+    type Target = Path;
+
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl AsRef<Path> for TempDir {
+    fn as_ref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
 #[test]
 fn aria2c_downloads_from_akit_through_akits_tracker() {
     let Some(aria2c) = std::env::var_os("AKIT_ARIA2C") else {
@@ -42,6 +67,7 @@ fn aria2c_downloads_from_akit_through_akits_tracker() {
     let dir = std::env::temp_dir().join(format!("akit-bt-aria2c-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
+    let dir = TempDir(dir);
     let udp = UdpSocket::bind("127.0.0.1:0").unwrap();
     let udp_addr = udp.local_addr().unwrap();
     drop(udp);
@@ -143,5 +169,4 @@ fn aria2c_downloads_from_akit_through_akits_tracker() {
     roles.stop(Duration::ZERO);
     engine.shutdown();
     engine.wait();
-    let _ = std::fs::remove_dir_all(&dir);
 }

@@ -12,7 +12,7 @@
 
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -80,15 +80,40 @@ fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
+/// A directory of the test's own under the system's temporary one, removed when it is dropped,
+/// a failed test's too.
+struct TempDir(PathBuf);
+
+impl std::ops::Deref for TempDir {
+    type Target = Path;
+
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl AsRef<Path> for TempDir {
+    fn as_ref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
 #[test]
 fn akits_client_and_fits_through_fits_tracker() {
     let Some(fit) = std::env::var_os("AKIT_FIT_BIN") else {
         eprintln!("skipped: AKIT_FIT_BIN names no fit binary");
         return;
     };
-    let dir: PathBuf = std::env::temp_dir().join(format!("akit-bt-fit-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("akit-bt-fit-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
+    let dir = TempDir(dir);
     let fit_dl = dir.join("fit-dl");
     std::fs::create_dir_all(&fit_dl).unwrap();
     let from_fit = data(2 << 20, 21);
@@ -182,5 +207,4 @@ fn akits_client_and_fits_through_fits_tracker() {
     roles.stop(Duration::ZERO);
     engine.shutdown();
     engine.wait();
-    let _ = std::fs::remove_dir_all(&dir);
 }

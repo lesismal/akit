@@ -37,11 +37,36 @@ pub(crate) fn compact(s: &str) -> String {
     s.split_whitespace().collect()
 }
 
-pub(crate) fn tmp(name: &str) -> PathBuf {
+/// A directory of the test's own under the system's temporary one, removed when it is dropped,
+/// a failed test's too.
+#[derive(Debug)]
+pub(crate) struct TempDir(PathBuf);
+
+impl std::ops::Deref for TempDir {
+    type Target = Path;
+
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl AsRef<Path> for TempDir {
+    fn as_ref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+pub(crate) fn tmp(name: &str) -> TempDir {
     let d = std::env::temp_dir().join(format!("akit-bt-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
-    d
+    TempDir(d)
 }
 
 /// The client listening on port 0: where it listens is asked (`ClientApi::listen_addr`).
@@ -53,6 +78,9 @@ pub(crate) struct Env {
     pub(crate) engine: Arc<akio::Engine>,
     pub(crate) roles: Manager,
     dir: PathBuf,
+    /// The directory the role was started in when it owns it ([`Env::start_in`]): removed after
+    /// the role and its engine have stopped.
+    tmp: Option<TempDir>,
 }
 
 impl Drop for Env {
@@ -90,8 +118,16 @@ impl Env {
             roles: Manager::new(&[CLIENT], Arc::clone(&engine), None),
             engine,
             dir: dir.to_path_buf(),
+            tmp: None,
         };
         env.apply(listen, extra).unwrap();
+        env
+    }
+
+    /// [`Env::start`] in `dir`, which the role keeps and removes when it is dropped.
+    pub(crate) fn start_in(dir: TempDir, listen: &str, extra: &str) -> Env {
+        let mut env = Env::start(&dir, listen, extra);
+        env.tmp = Some(dir);
         env
     }
 
@@ -133,8 +169,7 @@ fn torrent(payload: &[u8]) -> MetaInfo {
 
 /// A seeder role holding `payload` as `t.bin`, its torrent added, seeding.
 fn seeder(name: &str, payload: &[u8]) -> (Env, MetaInfo, String) {
-    let dir = tmp(name);
-    let env = Env::start(&dir, ANY, "");
+    let env = Env::start_in(tmp(name), ANY, "");
     std::fs::write(env.downloads().join("t.bin"), payload).unwrap();
     let mi = torrent(payload);
     let s = env
@@ -1010,7 +1045,7 @@ fn publishing() {
     assert_eq!(http_get(http, "GET", "/rel/nope.torrent").0, 404);
     assert_eq!(http_get(http, "POST", "/rel/").0, 405);
     // Another role downloads a.bin from the publisher alone.
-    let leech = Env::start(&tmp("pub-leech"), ANY, "");
+    let leech = Env::start_in(tmp("pub-leech"), ANY, "");
     let lapi = leech.api();
     let req = AddRequest {
         peers: vec![env.api().listen_addr().unwrap()],

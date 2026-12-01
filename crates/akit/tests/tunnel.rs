@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 
 mod support;
 
-use support::run::{ANY, after};
+use support::run::{ANY, Removed, after};
 
 /// An echo service.
 fn echo() -> SocketAddr {
@@ -131,7 +131,7 @@ fn a_tunnel_through_akit_run_with_tokens_from_akit_token() {
     let svc = echo();
     // The Admin API on a Unix socket, where `akit token` reaches it by the config's address
     // (short: a socket's path is bounded); the hub's listener on port 0, its port as it says.
-    let sock = std::env::temp_dir().join(format!("akit-tun-{}.sock", std::process::id()));
+    let sock = Removed(std::env::temp_dir().join(format!("akit-tun-{}.sock", std::process::id())));
     let _ = std::fs::remove_file(&sock);
     let hub_path = dir.join("hub.json");
     std::fs::write(

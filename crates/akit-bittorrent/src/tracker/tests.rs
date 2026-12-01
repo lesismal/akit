@@ -386,8 +386,7 @@ fn a_public_trackers_torrents_listed() {
 /// reload with the list before kept.
 #[test]
 fn allow_list_and_its_files() {
-    let dir = std::env::temp_dir().join(format!("akit-bt-allow-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
+    let dir = crate::client::tests::tmp("allow");
     let file = dir.join("allow.txt");
     let (a, b, c) = ([0xaa; 20], [0xbb; 20], [0xcc; 20]);
     std::fs::write(&file, format!("# allowed\n{}  # b\n\n", hex(&b))).unwrap();
@@ -437,7 +436,6 @@ fn allow_list_and_its_files() {
     env.announce(&env.http_url(), &req(c, 3, 6000, 1)).unwrap();
     std::fs::remove_file(&file).unwrap();
     assert!(env.apply(&cfg("")).is_err());
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// The role's access: UDP refused at akio's filter (no answer), HTTP with the failure "refused",

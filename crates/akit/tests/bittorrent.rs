@@ -18,7 +18,7 @@ use std::time::Duration;
 
 mod support;
 
-use support::run::{ANY, after, listener, printed};
+use support::run::{ANY, Removed, after, listener, printed};
 
 /// A port free now, for a listener of fit's binary, whose config must name it before it starts:
 /// another process may take it before fit binds it. akit's own listeners bind port 0, and the
@@ -397,7 +397,7 @@ fn akit_bt_through_the_admin_api() {
     std::fs::write(&torrent, mi.to_bytes()).unwrap();
     // The Admin API on a Unix socket, where `akit bt` reaches it by the config's address (short:
     // a socket's path is bounded); the listener and the client on port 0.
-    let sock = std::env::temp_dir().join(format!("akit-bt-{}.sock", std::process::id()));
+    let sock = Removed(std::env::temp_dir().join(format!("akit-bt-{}.sock", std::process::id())));
     let _ = std::fs::remove_file(&sock);
     let path = dir.join("akit.json");
     std::fs::write(
@@ -517,7 +517,7 @@ fn akit_bt_rss_through_the_admin_api() {
          <item><title>Other</title><guid>2</guid></item></channel></rss>"
             .to_owned(),
     );
-    let sock = std::env::temp_dir().join(format!("akit-btr-{}.sock", std::process::id()));
+    let sock = Removed(std::env::temp_dir().join(format!("akit-btr-{}.sock", std::process::id())));
     let _ = std::fs::remove_file(&sock);
     let path = dir.join("akit.json");
     std::fs::write(

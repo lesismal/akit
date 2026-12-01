@@ -1157,7 +1157,6 @@ fn try_files() {
         root.to_str().unwrap()
     ));
     assert_eq!(h1_get(s.addr, "/missing.php").status, 404, "no script");
-    let _ = std::fs::remove_dir_all(&root);
 }
 
 /// fit's `TestTryFilesAndUnix`, its Unix-domain socket: the application on one, akit dialing
@@ -1192,10 +1191,33 @@ fn unix_socket() {
     );
     drop(s);
     drop(a);
-    let _ = std::fs::remove_dir_all(&root);
 }
 
-fn tempdir(name: &str) -> std::path::PathBuf {
+/// A directory of the test's own under the system's temporary one, removed when it is dropped,
+/// a failed test's too.
+struct TempDir(std::path::PathBuf);
+
+impl std::ops::Deref for TempDir {
+    type Target = Path;
+
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl AsRef<Path> for TempDir {
+    fn as_ref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn tempdir(name: &str) -> TempDir {
     static N: AtomicUsize = AtomicUsize::new(0);
     let d = std::env::temp_dir().join(format!(
         "akit-fastcgi-{name}-{}-{}",
@@ -1203,7 +1225,7 @@ fn tempdir(name: &str) -> std::path::PathBuf {
         N.fetch_add(1, Ordering::SeqCst)
     ));
     std::fs::create_dir_all(&d).unwrap();
-    d
+    TempDir(d)
 }
 
 fn put(root: &Path, f: &str) {
@@ -1275,7 +1297,6 @@ fn dotfiles() {
     // The test application knows no such script: 404 from it, not from akit.
     check(&s, "/.hidden.php", 404, None);
     check(&s, "/nothing", 200, Some("/index.php"));
-    let _ = std::fs::remove_dir_all(&root);
 }
 
 /// fit's `TestResponses`: responses the application writes, well and badly formed.
@@ -1519,7 +1540,8 @@ fn no_application() {
     drop(ln);
     let s = serve(&format!(r#"{{"address": "{addr}", "root": "/srv"}}"#));
     assert_eq!(h1_get(s.addr, "/x.php").status, 502, "a closed port");
-    let sock = tempdir("none").join("none.sock");
+    let dir = tempdir("none");
+    let sock = dir.join("none.sock");
     let s = serve(&format!(
         r#"{{"address": "unix/{}", "root": "/srv"}}"#,
         sock.to_str().unwrap()
@@ -1795,7 +1817,6 @@ fn php_fpm() {
     }
     drop(s);
     drop(fpm);
-    let _ = std::fs::remove_dir_all(&root);
 }
 
 /// A streamed body under, at and over the listener's `max_body_bytes`, over HTTP/1.1 (chunked)
