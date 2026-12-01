@@ -11,8 +11,9 @@
 //! The examples name files relative to the directory akit runs in; the test runs them in a
 //! directory that holds them ([`sandbox`]): `public/`, `certs/example.com.pem`,
 //! `certs/example.com.key`, `certs/ca.pem`, `admin.token`, `lists/deny.txt` (an access list's
-//! file, I85), and `plugins/headers.wasm` and `plugins/http_headers.wasm` (a plugin of akit's ABI
-//! and a Proxy-Wasm one).
+//! file, I85), `plugins/headers.wasm` and `plugins/http_headers.wasm` (a plugin of akit's ABI
+//! and a Proxy-Wasm one), and `plugins/sync.wasm` (a sync plugin); the secrets' variables they
+//! name ([`SECRETS`]) are set to stand-ins.
 //!
 //! A document and its Chinese twin show the same examples, in the same order: that is checked
 //! too, so that an example changed in one language is changed in the other.
@@ -162,14 +163,50 @@ fn sandbox() -> PathBuf {
         let wasm = akio_deflate::decompress(akio_deflate::Format::Gzip, &gz, 64 << 20).unwrap();
         fs::write(d.join("plugins").join(name), wasm).unwrap();
     }
+    // fit's sync test plugin, built for akit's names: the Sync guide's WASM transform.
+    let gz = fs::read(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../akit-sync/tests/guests/sync-akit.wasm.gz"),
+    )
+    .unwrap();
+    let wasm = akio_deflate::decompress(akio_deflate::Format::Gzip, &gz, 64 << 20).unwrap();
+    fs::write(d.join("plugins/sync.wasm"), wasm).unwrap();
     d
 }
+
+/// The variables the examples name with `password_env` and its kin (the Sync guide's), which
+/// `akit validate` reads as `akit run` does: stand-ins, as bench_sync.rs gives its movers'.
+const SECRETS: &[&str] = &[
+    "ES_PASSWORD",
+    "CH_PASSWORD",
+    "DORIS_PASSWORD",
+    "COLLECTOR_TOKEN",
+    "MYSQL_PASSWORD",
+    "TIDB_PASSWORD",
+    "PG_PASSWORD",
+    "MSSQL_PASSWORD",
+    "AZURE_SQL_SECRET",
+    "MONGO_PASSWORD",
+    "KAFKA_PASSWORD",
+    "MQTT_PASSWORD",
+    "RABBITMQ_PASSWORD",
+    "NATS_PASSWORD",
+    "PULSAR_TOKEN",
+    "REDIS_PASSWORD",
+    "S3_SECRET",
+    "INFLUX_TOKEN",
+    "TD_PASSWORD",
+    "OPENAI_API_KEY",
+    "MILVUS_TOKEN",
+    "SYNC_MASK_KEY",
+];
 
 /// Runs akit with `args` in `dir`, failing the test if it takes longer than [`COMMAND_TIMEOUT`].
 fn akit(dir: &Path, args: &[&str]) -> Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_akit"))
         .args(args)
         .current_dir(dir)
+        .envs(SECRETS.iter().map(|v| (v, "a-stand-in")))
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()

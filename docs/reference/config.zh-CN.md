@@ -3819,8 +3819,10 @@ I/O 线程上：转换插件导出 `akit_sync_transform`，按批接收记录，
 规范 JSON 传递。连接器只能通过 akit 的 HTTP 客户端访问 `allow_hosts` 列出的主机，没有自己的套接字；
 转换插件不能访问任何主机。每次调用都受 `timeout` 和 `max_memory_bytes` 限制：超出其一、陷入（trap）
 或误用 ABI 的调用使其记录失败，由 `on_error` 处理，检查点保持不动。编解码器 `wasm`
-（`akit_sync_decode`、`akit_sync_encode`）等待接收编解码器的连接器（I173）。fit 的其他连接器以及转换
-`embed` 按名称以"尚不支持"拒绝，`job` 和 `generate` 的 `chunk_records`（fit 的 I167）亦然。
+（`akit_sync_decode`、`akit_sync_encode`）服务于每个接收编解码器的连接器。
+
+fit 的每个连接器都已支持，转换 `embed`、批处理作业（`job`）和 `checkpoint: sink` 也是：[同步指南](../guides/sync.zh-CN.md)
+逐一讲解，附有可以起步的配置，以及每个源对其服务器的要求。
 
 ```fit
 sync {

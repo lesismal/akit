@@ -3612,9 +3612,11 @@ a plugin that does not ask for it. A connector reaches only the hosts `allow_hos
 akit's HTTP client, with no sockets of its own; a transform's plugin reaches none. Every call is
 bounded by `timeout` and `max_memory_bytes`: one that runs past either, traps or misuses the ABI
 fails its records, which `on_error` takes, and leaves the checkpoint where it was. The codec
-`wasm` (`akit_sync_decode`, `akit_sync_encode`) waits for a connector that takes a codec (I173).
-fit's other connectors and its transform `embed` are refused as not supported yet, by name, as
-are `job` and `generate`'s `chunk_records` (fit's I167).
+`wasm` (`akit_sync_decode`, `akit_sync_encode`) serves every connector that takes a codec.
+
+Every connector of fit's is supported, and the transform `embed`, batch jobs (`job`) and
+`checkpoint: sink` too: the [Sync guide](../guides/sync.md) covers each, with a config to start
+from, and what each source needs on its server.
 
 ```fit
 sync {

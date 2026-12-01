@@ -327,7 +327,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | I198 | 数据同步：写入事务型目标的恰好一次（fit 的 I191） | I183、I187、I208 | done |
 | I199 | 数据同步：互操作和恢复矩阵（fit 的 I192） | 各连接器 | todo |
 | I200 | 数据同步：基准的测试框架，运行由维护者进行（fit 的 I193） | I199 | done（测试框架） |
-| I201 | 数据同步：Sync 的文档和示例（fit 的 I194） | I199 | todo |
+| I201 | 数据同步：Sync 的文档和示例（fit 的 I194） | I199 | done |
 | I202 | 数据同步：RabbitMQ 作为源和目标（fit 的 I211） | I170 | done |
 | I203 | 数据同步：NATS JetStream 作为源和目标（fit 的 I212） | I170 | done |
 | I204 | 数据同步：Apache Pulsar 作为源和目标（fit 的 I213） | I170 | doing |
@@ -3059,6 +3059,16 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
 - **fit**：`bench/sync`、`bench/cmd/benchreport`；I193。
 - **状态**：测试框架完成（2026-12-01；决策 318-322）；见进度日志。它的运行，即 fit 的计划和 I196 每 sink 计数器的
   开销，是[基准状态](#基准与优化状态)中的行。先于 I199（其矩阵）完成，测量的是各连接器当前的样子。
+
+### I201 同步 XVI：Sync 的文档和示例
+
+- **做什么**：fit 的 I194：一份 Sync 指南，`docs/guides/sync.md` 及其中文版：概念、每个连接器及一份能加载的配置、
+  每个源在其服务器上需要什么、系统间的类型、变换、编解码器和插件、批作业（分块的源、并行写入者）、检查点模式和
+  `checkpoint sink`、死信、Admin API、`akit sync` 和控制台、指标、运维；fit 的四个示例。
+- **完成标准**：指南中的每个配置都能通过校验（`tests/docs_examples.rs`），中英文显示相同的配置，链接已检查。
+- **涉及**：`docs/guides`、`docs/reference`（`sync` 引言）、`crates/akit/tests/docs_examples.rs`。
+- **fit**：`docs/sync.md`；I194。
+- **状态**：已完成（2026-12-01；决策 336-339）；见进度日志。
 
 ### I195、I195b 同步 IX b：Admin API 和 `akit sync`；连接测试
 

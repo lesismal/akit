@@ -339,7 +339,7 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | I198 | Sync: exactly once into transactional sinks (fit's I191) | I183, I187, I208 | done |
 | I199 | Sync: the interoperability and recovery matrix (fit's I192) | the connectors | todo |
 | I200 | Sync: the benchmarks' harness, the runs the maintainer's (fit's I193) | I199 | done (the harness) |
-| I201 | Sync: Sync's documentation and examples (fit's I194) | I199 | todo |
+| I201 | Sync: Sync's documentation and examples (fit's I194) | I199 | done |
 | I202 | Sync: RabbitMQ as a source and a sink (fit's I211) | I170 | done |
 | I203 | Sync: NATS JetStream as a source and a sink (fit's I212) | I170 | done |
 | I204 | Sync: Apache Pulsar as a source and a sink (fit's I213) | I170 | doing |
@@ -3741,6 +3741,19 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
   fit's plan and the per-sink counters' cost of I196, are rows of the
   [benchmark status](#benchmark-and-optimization-status). Ahead of I199 (its matrix), whose
   connectors it measures as they stand.
+
+### I201 Sync XVI: Sync's documentation and examples
+
+- **Do**: fit's I194: a guide to Sync, `docs/guides/sync.md` and its Chinese twin: concepts, every
+  connector with a config that loads, what each source needs on its server, types between systems,
+  transforms, codecs and plugins, batch jobs (chunking sources, parallel writers), the checkpoint
+  modes and `checkpoint sink`, dead letters, the Admin API, `akit sync` and the console, metrics,
+  operations; fit's four examples.
+- **Done when**: every config in the guide validates (`tests/docs_examples.rs`), the twins show the
+  same configs, links checked.
+- **Touches**: `docs/guides`, `docs/reference` (the `sync` intro), `crates/akit/tests/docs_examples.rs`.
+- **fit**: `docs/sync.md`; I194.
+- **Status**: done (2026-12-01; decisions 336-339); see the progress log.
 
 ### I195, I195b Sync IX b: the Admin API and `akit sync`; connection tests
 

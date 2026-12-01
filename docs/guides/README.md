@@ -23,6 +23,8 @@ by a test that runs `akit validate` on it.
 - [WebAssembly plugins](wasm.md): fit's and Proxy-Wasm plugins, their bounds and cost.
 - [Media library and a video site](media-library.md): films served on demand and as channels,
   playback URLs that expire, encrypted segments, the library and player pages.
+- [Sync](sync.md): data pipelines from files, databases' changes, queues and stores to others,
+  every connector, checkpoints and exactly once, batch jobs, `akit sync`, dead letters.
 
 Coming from another server:
 
