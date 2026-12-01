@@ -190,7 +190,7 @@ fn mssql_source_added_table() {
             r#", "tables": ["dbo.added_*"]"#,
         );
         let rt = runtime(&cfg);
-        let equal = |c: &mut akit_sync_mssql::wire::Conn, t: &str| {
+        let equal = |c: &mut crate::Conn, t: &str| {
             wait_equal(t, &rt, || {
                 (table_rows(c, &ctx, t), replay(&mem.records(), t))
             });
@@ -495,6 +495,132 @@ fn mssql_source_dropped_instance() {
             r.done
         );
         r.stop();
+        c.close();
+    }
+}
+
+/// CDC's highest LSN, as the source's positions write it.
+fn max_lsn(c: &mut crate::Conn, ctx: &Ctx) -> String {
+    let rows = query(
+        c,
+        ctx,
+        "SELECT LOWER(CONVERT(varchar(30), sys.fn_cdc_get_max_lsn(), 2))",
+        &[],
+    );
+    match &rows[0][0] {
+        Value::String(s) => s.clone(),
+        v => panic!("max lsn {v:?}"),
+    }
+}
+
+/// Waits until the capture job put `n` rows in `instance`'s change table.
+fn captured_rows(c: &mut crate::Conn, ctx: &Ctx, instance: &str, n: i64) {
+    loop {
+        let rows = query(
+            c,
+            ctx,
+            &format!("SELECT COUNT_BIG(*) FROM cdc.{instance}_CT"),
+            &[],
+        );
+        if rows[0][0] == Value::Int(n) {
+            return;
+        }
+        assert!(!ctx.is_done(), "the capture job did not read {n} rows");
+        std::thread::sleep(Duration::from_millis(200));
+    }
+}
+
+/// Runs `src` once from the position `lsn`: its records' rows' ids, or its error.
+fn run_once_from(src: &MssqlSource, ctx: &Ctx, lsn: &str) -> Result<Vec<String>, String> {
+    let got = Mutex::new(Vec::new());
+    let emit = |r: Record| {
+        got.lock().unwrap().push(format!("{:?}", r.key));
+        Ok(())
+    };
+    let run = Run::new(Some(format!(r#"{{"lsn":"{lsn}"}}"#)), true, "p", &emit);
+    src.run(ctx, &run)?;
+    Ok(got.into_inner().unwrap())
+}
+
+/// A fresh database whose `cdc.lsn_time_mapping` no longer has the position's row (the capture
+/// job replaces the rows of its scans that found no change, as I213's matrix met) resumes from
+/// it: nothing was cleaned up, the capture instance keeps every change after it (decision 348).
+/// CDC's own cleanup past the position, `sys.sp_cdc_cleanup_change_table`, still fails the
+/// source asking for a new snapshot.
+#[test]
+fn mssql_source_cleanup_and_mapping() {
+    let (_serial, servers) = servers("mssql_source_cleanup_and_mapping");
+    for s in servers {
+        eprintln!("{}", s.name);
+        let ctx = guard(Duration::from_secs(5 * 60));
+        let db = Db::new(
+            &s,
+            "src_cleanup",
+            DbOpts {
+                cdc: true,
+                ..DbOpts::default()
+            },
+        );
+        let mut c = db.dial(&ctx, Encrypt::On);
+        let table = "kept";
+        let inst = format!("dbo_{table}");
+        exec(
+            &mut c,
+            &ctx,
+            &format!("CREATE TABLE dbo.{table} {}", crate::LOAD_COLUMNS),
+            &[],
+        );
+        capture(&mut c, &ctx, table);
+        let insert = |c: &mut crate::Conn, id: i64| {
+            exec(
+                c,
+                &ctx,
+                &format!("INSERT INTO dbo.{table} (id, v) VALUES ({id}, N'x')"),
+                &[],
+            );
+        };
+        insert(&mut c, 1);
+        captured_rows(&mut c, &ctx, &inst, 1);
+        let at = max_lsn(&mut c, &ctx);
+        insert(&mut c, 2);
+        insert(&mut c, 3);
+        captured_rows(&mut c, &ctx, &inst, 3);
+        let src = source(&s, &db.name, |p| {
+            p.tables = vec![format!("dbo.{table}")];
+            "never".clone_into(&mut p.snapshot);
+        });
+
+        // The mapping's rows up to the position gone, as CDC's capture job replaces them.
+        exec(
+            &mut c,
+            &ctx,
+            "DELETE FROM cdc.lsn_time_mapping WHERE start_lsn <= CONVERT(binary(10), @p1, 2)",
+            &[arg(Value::String(at.clone()))],
+        );
+        let got = run_once_from(&src, &ctx, &at);
+        assert!(
+            matches!(&got, Ok(keys) if keys.len() == 2),
+            "from {at} with the mapping moved on: {got:?}"
+        );
+
+        // A cleanup to row 3's transaction removed row 2's change, after the position.
+        let low = query(
+            &mut c,
+            &ctx,
+            &format!("SELECT MAX(__$start_lsn) FROM cdc.{inst}_CT"),
+            &[],
+        );
+        exec(
+            &mut c,
+            &ctx,
+            "EXEC sys.sp_cdc_cleanup_change_table @capture_instance = @p1, @low_water_mark = @p2, @threshold = 5000",
+            &[arg(Value::String(inst.clone())), arg(low[0][0].clone())],
+        );
+        let got = run_once_from(&src, &ctx, &at);
+        assert!(
+            matches!(&got, Err(e) if e.contains("a new snapshot is needed") && e.contains(&inst)),
+            "from {at} after a cleanup past it: {got:?}"
+        );
         c.close();
     }
 }

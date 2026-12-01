@@ -19,7 +19,9 @@ use akit_sync::{Value as RValue, append_plain};
 
 use crate::auth_tests::test_net;
 use crate::snapshot::after;
-use crate::source::{LogLevel, MssqlSource, NEED_SNAPSHOT, Position, Reader, SnapPos, check};
+use crate::source::{
+    CAPTURE_START_WAIT, LogLevel, MssqlSource, NEED_SNAPSHOT, Position, Reader, SnapPos, check,
+};
 use crate::source::{cast_length, columns_of, lossy_collation, stopped};
 use crate::source_fake::{
     DELETE, Fake, INSERT, UPDATE_AFTER, UPDATE_BEFORE, lsn_bytes, lsn_num, row2, start_time,
@@ -464,16 +466,125 @@ fn no_snapshot() {
     assert!(res.is_ok() && recs.len() == 3, "{recs:?} {res:?}");
 }
 
-/// CDC's cleanup removed changes after the position: a new snapshot is needed.
+/// CDC's cleanup removed changes after the position: the instance's lowest LSN past the
+/// transaction after it asks for a new snapshot; at that transaction, nothing was lost.
 #[test]
 fn cleaned_up() {
     let f = Fake::new();
     let t = f.table("t", 0);
-    f.capture(&t, "dbo_t");
-    f.lock().min_lsn = 5;
+    let i = f.capture(&t, "dbo_t");
+    for n in 0..4 {
+        f.commit(&[(&i, INSERT, row2(n, "a"))]);
+    }
+    f.inst(&i, |i| {
+        i.start = 4;
+        i.cleaned = true;
+    });
     let s = source(&f, |_| {});
     let (_, res) = run(&s, Some(pos(&lsn_of(2))), true);
-    assert!(res.unwrap_err().contains(NEED_SNAPSHOT));
+    let err = res.unwrap_err();
+    assert!(
+        err.contains(NEED_SNAPSHOT) && err.contains("dbo.t") && err.contains("dbo_t"),
+        "{err}"
+    );
+    let (_, res) = run(&s, Some(pos(&lsn_of(3))), true);
+    assert!(res.is_ok(), "{res:?}");
+}
+
+/// A fresh database: CDC's mapping keeps no transaction as old as the position (its capture job
+/// replaced the row the position was), but the instance keeps every change after it: the source
+/// resumes (decision 348).
+#[test]
+fn mapping_moved_on() {
+    let f = Fake::new();
+    let t = f.table("t", 0);
+    let i = f.capture(&t, "dbo_t");
+    f.commit(&[(&i, INSERT, row2(1, "a"))]);
+    f.commit(&[(&i, INSERT, row2(2, "b"))]);
+    f.lock().mapping.remove(0);
+    let s = source(&f, |_| {});
+    let (recs, res) = run(&s, Some(pos(&lsn_of(1))), true);
+    assert!(res.is_ok() && recs.len() == 1, "{recs:?} {res:?}");
+}
+
+/// A table captured after the position starts past it from its making: nothing of it was lost,
+/// the source resumes, with no mapping left at or before the position too; once a cleanup moved
+/// its start past its making, it is refused.
+#[test]
+fn captured_after_the_position() {
+    let f = Fake::new();
+    let a = f.table("a", 0);
+    let ia = f.capture(&a, "dbo_a");
+    f.commit(&[(&ia, INSERT, row2(1, "a"))]);
+    f.commit(&[(&ia, INSERT, row2(2, "b"))]);
+    let b = f.table("b", 0);
+    let ib = f.capture(&b, "dbo_b");
+    f.commit(&[(&ib, INSERT, row2(1, "c"))]);
+    f.commit(&[(&ib, INSERT, row2(2, "d"))]);
+    let s = source(&f, |p| "never".clone_into(&mut p.snapshot));
+    let (_, res) = run(&s, Some(pos(&lsn_of(1))), true);
+    assert!(res.is_ok(), "{res:?}");
+    f.lock().mapping.retain(|(l, _)| *l > 1);
+    let (_, res) = run(&s, Some(pos(&lsn_of(1))), true);
+    assert!(res.is_ok(), "{res:?}");
+    // A start the mapping has no row of is no cleanup's low water mark.
+    f.inst(&ib, |i| {
+        i.start = 99;
+        i.cleaned = true;
+    });
+    let (_, res) = run(&s, Some(pos(&lsn_of(1))), true);
+    assert!(res.is_ok(), "{res:?}");
+    f.inst(&ib, |i| i.start = 4);
+    let (_, res) = run(&s, Some(pos(&lsn_of(1))), true);
+    let err = res.unwrap_err();
+    assert!(
+        err.contains(NEED_SNAPSHOT) && err.contains("dbo_b"),
+        "{err}"
+    );
+}
+
+/// Until CDC's capture instances have begun, the source does not read where the changes are
+/// (the capture job's row of `lsn_time_mapping` then goes when they begin); it waits for them,
+/// and past CAPTURE_START_WAIT says why.
+#[test]
+fn capture_not_begun() {
+    let f = Fake::new();
+    let t = f.table("t", 2);
+    f.capture(&t, "dbo_t");
+    f.lock().unstarted = 3;
+    let waits = Arc::new(AtomicUsize::new(0));
+    let mut s = source(&f, |_| {});
+    let w = waits.clone();
+    s.sleep = Arc::new(move |_: &Ctx, _| {
+        w.fetch_add(1, Ordering::SeqCst);
+        Ok(())
+    });
+    let (recs, res) = run(&s, None, true);
+    res.unwrap();
+    assert_eq!(recs.len(), 2, "{recs:?}");
+    assert_eq!(waits.load(Ordering::SeqCst), 3);
+    assert_eq!(f.lock().unstarted, 0);
+
+    // They never begin: an error naming SQL Server Agent, after CAPTURE_START_WAIT.
+    f.lock().unstarted = i64::MAX;
+    waits.store(0, Ordering::SeqCst);
+    let (_, res) = run(&s, None, true);
+    let err = res.unwrap_err();
+    assert!(err.contains("SQL Server Agent"), "{err}");
+    let polls = CAPTURE_START_WAIT.as_millis() / s.p.poll_interval().as_millis();
+    assert_eq!(waits.load(Ordering::SeqCst) as u128, polls - 1);
+
+    // No capture instance at all: the start, not the capture job's own row.
+    let f = Fake::new();
+    f.lock().max = 7;
+    let s = source(&f, |_| {});
+    let emit = |_: Record| -> Result<(), Stopped> { Ok(()) };
+    let run = Run::new(None, true, "p", &emit);
+    let mut rd = Reader::new(&s, &run, f.dialer()(&Ctx::new()).unwrap());
+    assert_eq!(rd.head(&Ctx::new()).unwrap().lsn, Lsn::zero());
+    let t = f.table("t", 0);
+    f.capture(&t, "dbo_t");
+    assert_eq!(rd.head(&Ctx::new()).unwrap().lsn.0, lsn_of(7));
 }
 
 /// The connection test fails with the SQL that turns CDC or change tracking on.
@@ -629,7 +740,7 @@ fn query_errors() {
         "FROM [dbo].[t]",
     ];
     let stream_keys = [
-        "MIN(start_lsn)",
+        "fn_cdc_get_min_lsn",
         "lsn_time_mapping WHERE",
         "fn_cdc_get_all_changes_",
         "cdc.ddl_history",

@@ -126,6 +126,10 @@ pub(crate) const NEED_SNAPSHOT: &str =
 /// The rows a job's chunk holds (fit's mysql `DefaultChunkRows`).
 pub const CHUNK_ROWS: i64 = 100_000;
 
+/// How long the source waits for CDC's capture instances to begin to capture before it reads
+/// where the changes are (see `Reader::head`).
+pub(crate) const CAPTURE_START_WAIT: Duration = Duration::from_secs(120);
+
 /// The source `mssql`.
 pub struct MssqlSource {
     pub(crate) p: Params,
@@ -930,13 +934,44 @@ impl<'a, 'r> Reader<'a, 'r> {
 
     /// Where the changes are now: CDC's highest LSN, or change tracking's current version, and
     /// the server's clock.
+    ///
+    /// With CDC, not before every capture instance has begun to capture (its `start_lsn` set,
+    /// and CDC's highest LSN at it or past it): until the first has, `cdc.lsn_time_mapping`
+    /// holds a row of the capture job's own that SQL Server removes when it begins, so that a
+    /// position read from it would be older than every row kept, and taken for changes cleaned
+    /// up. Up to [`CAPTURE_START_WAIT`], a
+    /// `poll_interval` at a time. With no capture instance at all, the position is the start
+    /// (zero), not that row.
     pub(crate) fn head(&mut self, ctx: &Ctx) -> Result<Position, String> {
         let q = if self.s.tracking() {
             "SELECT CHANGE_TRACKING_CURRENT_VERSION(), GETDATE()"
         } else {
-            "SELECT sys.fn_cdc_get_max_lsn(), GETDATE()"
+            "WITH m AS (SELECT sys.fn_cdc_get_max_lsn() AS l) SELECT m.l, GETDATE(), (SELECT COUNT_BIG(*) FROM cdc.change_tables WHERE start_lsn IS NULL OR m.l IS NULL OR start_lsn > m.l), (SELECT COUNT_BIG(*) FROM cdc.change_tables) FROM m"
         };
-        let (_, rows) = self.c.query_all(ctx, q, &[])?;
+        let poll = self.s.p.poll_interval().as_millis().max(1);
+        let mut tries = CAPTURE_START_WAIT
+            .as_millis()
+            .checked_div(poll)
+            .unwrap_or(1)
+            .max(1);
+        let rows = loop {
+            let (_, rows) = self.c.query_all(ctx, q, &[])?;
+            let waiting = match first_row(&rows).get(2) {
+                Some(wire::Value::Int(n)) => *n,
+                _ => 0,
+            };
+            if waiting <= 0 {
+                break rows;
+            }
+            tries = tries.saturating_sub(1);
+            if tries == 0 {
+                return Err(format!(
+                    "mssql: {waiting} of CDC's capture instances have not begun to capture after {}s: is SQL Server Agent running, and the database's capture job?",
+                    CAPTURE_START_WAIT.as_secs()
+                ));
+            }
+            self.sleep(ctx)?;
+        };
         let r = first_row(&rows);
         let mut p = Position {
             since: match r.get(1) {
@@ -950,7 +985,17 @@ impl<'a, 'r> Reader<'a, 'r> {
                 p.version = *v;
             }
         } else {
-            p.lsn = r.first().map(Lsn::of).unwrap_or_default();
+            // No capture instance yet: CDC has no changes, and the row the capture job keeps
+            // meanwhile goes when the first begins; the changes start at the beginning.
+            let instances = match r.get(3) {
+                Some(wire::Value::Int(n)) => *n,
+                _ => 1,
+            };
+            p.lsn = if instances > 0 {
+                r.first().map(Lsn::of).unwrap_or_default()
+            } else {
+                Lsn::default()
+            };
             if p.lsn.is_empty() {
                 p.lsn = Lsn::zero();
             }

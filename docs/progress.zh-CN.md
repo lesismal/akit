@@ -51,10 +51,11 @@
   对照 akit 的注册表检查。
 - 途中修复了 `kafka` 家族的两处竞争：`kafka.sh` 等三个 broker 全部注册，`leader_change`（会停止 broker）独占
   broker，该 crate 其他创建三副本主题的互操作测试则共享持有。
-- 未决：`mssql` 家族在全新服务器上失败（三次运行三次失败）。被杀后，检查点早于其新数据库首个被捕获事务的管道被拒绝，
-  报 "CDC keeps changes from … a new snapshot is needed"：该检查与 `cdc.lsn_time_mapping` 的 `MIN(start_lsn)`
-  比较，与 fit 的 `sync/mssql/cdc.go` 相同，而那是首次捕获，不是清理进行到的位置。这需要修复源（fit 和 akit 的），
-  而非运行器；留给单独的任务。
+- 已修复：`mssql` 家族曾在全新服务器上失败（三次运行三次失败）。被杀后，管道被拒绝，报
+  "CDC keeps changes from … a new snapshot is needed"：该检查与 `cdc.lsn_time_mapping` 的 `MIN(start_lsn)` 比较，
+  与 fit 的 `sync/mssql/cdc.go` 相同，而 CDC 的捕获作业会自行移动它（它会替换空闲扫描写的行）。现在源比较每张表的
+  `sys.fn_cdc_get_min_lsn`，即清理真正到达之处，除非实例仍从其建立之处开始；并且只在每个捕获实例都已开始捕获后才读运行的 head（akit-flakes 修复的第二处竞争：此前 head 是 SQL Server 会删除的占位行）（决策 348；fit 仍有此缺陷，由维护者移植）。`mssql_exactly_once` 测试在快照隔离下计数：被杀的目标留下的未结事务曾阻塞其加锁计数，直到读超时：
+  见加入决策 348 的提交。
 - 基准：无（规则 30）。
 
 ### 2026-12-01：I199，互操作和恢复矩阵

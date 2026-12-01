@@ -515,6 +515,16 @@ fn mssql_exactly_once() {
                 "CREATE TRIGGER dbo.dst_writes ON dbo.dst AFTER INSERT, UPDATE AS INSERT INTO dbo.writes SELECT seq FROM inserted",
                 &[],
             );
+            // The counts read what is committed without waiting on the sink's locks: a kill
+            // leaves the sink's open transaction open until the runtime is closed (a real
+            // crash's connection would close), and a locking read waited on it until its
+            // read timeout, failing the test with "i/o timeout".
+            exec(
+                &mut c,
+                &ctx,
+                "SET TRANSACTION ISOLATION LEVEL SNAPSHOT",
+                &[],
+            );
             let cctx = ctx.clone();
             let mut count = || {
                 let rows = query(

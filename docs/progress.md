@@ -56,12 +56,17 @@ done and where the work differs from the plan.
   `kafka` family's races fixed on the way: `kafka.sh` waits for all three brokers to register,
   and `leader_change`, which stops brokers, holds them exclusively while the crate's other
   interop tests, which make topics of three replicas, hold them shared.
-- Open: the `mssql` family fails on fresh servers (three runs of three). After a kill, a pipeline
-  whose checkpoint is older than its new database's first captured transaction is refused with
-  "CDC keeps changes from … a new snapshot is needed": the check compares with
-  `MIN(start_lsn)` of `cdc.lsn_time_mapping`, as fit's `sync/mssql/cdc.go` does, which is the
-  first capture rather than how far cleanup went. A fix of the source (fit's and akit's), not of
-  the runner; left to its own task.
+- Fixed since: the `mssql` family failed on fresh servers (three runs of three). After a kill, a
+  pipeline was refused with "CDC keeps changes from … a new snapshot is needed": the check
+  compared with `MIN(start_lsn)` of `cdc.lsn_time_mapping`, as fit's `sync/mssql/cdc.go` does,
+  which CDC's capture job moves on its own (it replaces its idle scans' rows). The source now
+  compares each table's `sys.fn_cdc_get_min_lsn`, where cleanup really went, unless the
+  instance still starts at its making, and reads a run's head only once every capture instance
+  has begun to capture (akit-flakes' fix of a second race: until then the head is a placeholder
+  row SQL Server deletes) (decision 348; fit keeps the bug, for the maintainer to port). The
+  `mssql_exactly_once` test counts under snapshot isolation: a killed sink's open transaction
+  blocked its locking count until the read timeout:
+  see the commit that adds decision 348.
 - Benchmarks: none (rule 30).
 
 ### 2026-12-01: I199, the interoperability and recovery matrix

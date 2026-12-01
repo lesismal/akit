@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use akit_sync::{Ctx, Field, Op, Record, Time, Tx, Value};
 
 use crate::snapshot::{key_of, record, select_list};
-use crate::source::{Instance, NEED_SNAPSHOT, Position, Reader, SnapPos, Table, text};
+use crate::source::{Instance, NEED_SNAPSHOT, Position, Reader, SnapPos, Table, later, text};
 use crate::values::{Lsn, quote_name, row, unhex};
 use crate::wire::{self, Column, Param};
 
@@ -409,23 +409,77 @@ impl Reader<'_, '_> {
             .join(","))
     }
 
-    /// Fails when CDC's cleanup removed changes after `at`: the oldest transaction it keeps is
-    /// after it.
+    /// Fails when CDC's cleanup removed changes after `at` of a table read: the lowest LSN its
+    /// capture instances keep (`sys.fn_cdc_get_min_lsn`, the point cleanup reached for each) is
+    /// past the transaction after `at`, and is no longer the instance's making. An instance
+    /// starts at the row CDC maps for its making, its time the instance's `create_date`; only a
+    /// cleanup moves its start past that, to a row of the mapping (its low water mark, which it
+    /// keeps); an instance still at its making, or at a row not mapped, has lost nothing
+    /// (the changes before it were never captured: a table captured after `at`, or just before
+    /// a first run's head was read). fit compares `cdc.lsn_time_mapping`'s oldest transaction
+    /// instead, which CDC moves on its own: its capture job replaces the rows it writes for
+    /// scans that found no change, so a fresh database's position, the highest LSN when it was
+    /// taken, can be older than every row left with nothing cleaned up (decision 348). An
+    /// instance dropped is left to [`Reader::dropped`].
     fn check_kept(&mut self, ctx: &Ctx, at: &Lsn) -> Result<(), String> {
         if at.0 == crate::values::ZERO_LSN {
             return Ok(());
         }
-        let (_, rows) =
-            self.c
-                .query_all(ctx, "SELECT MIN(start_lsn) FROM cdc.lsn_time_mapping", &[])?;
-        let oldest = rows
-            .first()
-            .and_then(|r| r.first())
-            .map(Lsn::of)
-            .unwrap_or_default();
-        if !oldest.is_empty() && oldest > *at {
+        let (_, rows) = self.c.query_all(
+            ctx,
+            "SELECT ct.capture_instance, sys.fn_cdc_get_min_lsn(ct.capture_instance) FROM cdc.change_tables ct",
+            &[],
+        )?;
+        let next = at.next();
+        // The tables read whose instances all start past the next transaction: the oldest
+        // instance's name, its start and when it was made.
+        let mut past = Vec::new();
+        for t in &self.tables {
+            let mut kept: Option<(Lsn, &Instance)> = None;
+            for inst in &t.instances {
+                let Some(r) = rows.iter().find(|r| text(r.first()) == inst.name) else {
+                    continue;
+                };
+                let start = r.get(1).map(Lsn::of).unwrap_or_default();
+                if start.is_empty() || start.0 == crate::values::ZERO_LSN {
+                    // Not yet set up by the capture job: nothing cleaned.
+                    kept = None;
+                    break;
+                }
+                if kept.as_ref().is_none_or(|(k, _)| start < *k) {
+                    kept = Some((start, inst));
+                }
+            }
+            if let Some((start, inst)) = kept {
+                if start > next {
+                    past.push((t.ns(), inst.name.clone(), start, inst.created));
+                }
+            }
+        }
+        for (ns, inst, start, created) in past {
+            let (_, rows) = self.c.query_all(
+                ctx,
+                "SELECT tran_end_time FROM cdc.lsn_time_mapping WHERE start_lsn = @p1",
+                &[start.param()],
+            )?;
+            let mapped = match rows.first().and_then(|r| r.first()) {
+                Some(wire::Value::DateTime(t)) => Some(*t),
+                _ => None,
+            };
+            // Still at its making, or at a row CDC no longer maps: a cleanup's low water mark
+            // is a row of the mapping, kept while it is the instance's start.
+            if mapped.is_none()
+                || (created.is_some() && !later(mapped, created) && !later(created, mapped))
+            {
+                continue;
+            }
+            let when = |t: Option<Time>| {
+                t.map_or_else(|| "unknown".to_owned(), |t| crate::source::time_text(&t))
+            };
             return Err(format!(
-                "mssql: CDC keeps changes from {oldest}, past the position {at}: {NEED_SNAPSHOT}"
+                "mssql: CDC keeps the changes of {ns} from {start} ({inst}'s lowest LSN, mapped at {}; the instance made {}), past the position {at}: {NEED_SNAPSHOT}",
+                when(mapped),
+                when(created)
             ));
         }
         Ok(())

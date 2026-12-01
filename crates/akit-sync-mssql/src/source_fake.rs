@@ -48,6 +48,8 @@ pub(crate) struct FInst {
     pub(crate) index: String,
     pub(crate) cols: Vec<String>,
     pub(crate) changes: Vec<(u64, u64, i64, Vec<Value>)>,
+    /// Its start moved by a cleanup, past the row of its making.
+    pub(crate) cleaned: bool,
 }
 
 #[derive(Debug, Default)]
@@ -62,7 +64,8 @@ pub(crate) struct State {
     /// lsn, table, command.
     pub(crate) ddls: Vec<(u64, String, String)>,
     pub(crate) max: u64,
-    pub(crate) min_lsn: u64,
+    /// The capture instances not begun yet, one fewer each time the highest LSN is read.
+    pub(crate) unstarted: i64,
     pub(crate) now: Time,
     pub(crate) ct_version: i64,
     pub(crate) min_valid: i64,
@@ -453,13 +456,23 @@ impl State {
                 .map_or(0, |t| t.rows.len() as i64);
             return Ok((none, vec![vec![Value::Int(n)]]));
         }
-        if sql.starts_with("SELECT sys.fn_cdc_get_max_lsn()") {
+        if sql.contains("sys.fn_cdc_get_max_lsn()") {
             let max = if self.max > 0 {
                 Value::Bytes(lsn_bytes(self.max))
             } else {
                 Value::Null
             };
-            return Ok((none, vec![vec![max, Value::DateTime(self.now)]]));
+            let unstarted = self.unstarted;
+            self.unstarted = (self.unstarted - 1).max(0);
+            return Ok((
+                none,
+                vec![vec![
+                    max,
+                    Value::DateTime(self.now),
+                    Value::Int(unstarted),
+                    Value::Int(self.instances.len() as i64),
+                ]],
+            ));
         }
         if sql.starts_with("SELECT CHANGE_TRACKING_CURRENT_VERSION()") {
             return Ok((
@@ -470,12 +483,30 @@ impl State {
         if sql.starts_with("SELECT CHANGE_TRACKING_MIN_VALID_VERSION") {
             return Ok((none, vec![vec![Value::Int(self.min_valid)]]));
         }
-        if sql.starts_with("SELECT MIN(start_lsn)") {
-            let v = if self.min_lsn == 0 {
-                Value::Null
-            } else {
-                Value::Bytes(lsn_bytes(self.min_lsn))
-            };
+        if sql.contains("sys.fn_cdc_get_min_lsn") {
+            let rows = self
+                .instances
+                .iter()
+                .map(|i| {
+                    vec![
+                        Value::String(i.name.clone()),
+                        Value::Bytes(lsn_bytes(i.start)),
+                    ]
+                })
+                .collect();
+            return Ok((none, rows));
+        }
+        if sql.starts_with("SELECT tran_end_time FROM cdc.lsn_time_mapping") {
+            // An instance not cleaned up starts at the row of its making.
+            let at = arg_lsn(args, 0);
+            let made = self
+                .instances
+                .iter()
+                .find(|i| i.start == at && !i.cleaned)
+                .map(|i| i.created);
+            let v = made
+                .or_else(|| self.mapping.iter().find(|(l, _)| *l == at).map(|(_, t)| *t))
+                .map_or(Value::Null, Value::DateTime);
             return Ok((none, vec![vec![v]]));
         }
         if sql.contains("FROM cdc.lsn_time_mapping WHERE") {
