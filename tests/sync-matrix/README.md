@@ -8,7 +8,10 @@ started; a mixed load is written to the source (inserts, updates, deletes, key c
 source has them, transactions of one change and of two to four, text with quotes, a backslash and
 non-ASCII, a nullable column) while the pipeline is killed again and again at akit-sync's crash
 points (`Point::ALL`, the first kill before its first checkpoint); at the end every sink must hold
-what the source holds, row for row (fit's `mxModel`, `mxDiff`).
+what the source holds, row for row (fit's `mxModel`, `mxDiff`). Each kill round is given a share of
+the load held back until it starts, and kills at its point's next time once it has used it, so that
+a source whose load ends early (SQL Server's) is still killed in every round; a run with no kill
+fails.
 
 ## Running it
 

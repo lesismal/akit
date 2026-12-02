@@ -2,8 +2,8 @@
 //! killed at random crash points under the load, every sink then compared with the source. The
 //! matrix (`tests/matrix.rs`) gives it its six sinks; `tests/obs.rs` the vector stores.
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use akit_sync::{Options, Point, Runtime};
@@ -90,6 +90,71 @@ pub(crate) fn state_of(rt: &Runtime) -> String {
         .map_or_else(|| "none".into(), |s| s.state.to_owned())
 }
 
+/// Spreads the load over the kill rounds, so that the last of them still have changes to be
+/// killed at: a source whose load ends early (SQL Server's, in about six seconds) left the rounds
+/// after it nothing to pass the crash points with, and they ended unkilled. Each round not yet
+/// started holds back an equal share of the transactions (half of `txs / (rounds + 1)`); once
+/// the load reaches what is held back for the later rounds it waits for the next round, and is
+/// `hungry`: the round kills at its point's next time. While it waits, a transaction goes
+/// through every two seconds, so that the point is passed again.
+struct Gate {
+    round: Mutex<usize>,
+    next: Condvar,
+    hungry: AtomicBool,
+    rounds: usize,
+    txs: usize,
+    share: usize,
+}
+
+impl Gate {
+    fn new(rounds: usize, txs: usize) -> Gate {
+        Gate {
+            round: Mutex::new(0),
+            next: Condvar::new(),
+            hungry: AtomicBool::new(false),
+            rounds,
+            txs,
+            share: txs / (2 * (rounds + 1)),
+        }
+    }
+
+    /// Round `round` starts (`rounds` once the last has ended): the load may go on.
+    fn start(&self, round: usize) {
+        let mut r = self.round.lock().unwrap_or_else(|e| e.into_inner());
+        *r = round;
+        self.hungry.store(false, Ordering::SeqCst);
+        self.next.notify_all();
+    }
+
+    fn hungry(&self) -> bool {
+        self.hungry.load(Ordering::SeqCst)
+    }
+
+    /// Waits until the load's `i`th transaction may be applied; false if `stop` was set.
+    fn wait_for(&self, i: usize, stop: &AtomicBool) -> bool {
+        let mut r = self.round.lock().unwrap_or_else(|e| e.into_inner());
+        loop {
+            if stop.load(Ordering::SeqCst) {
+                return false;
+            }
+            let round = *r;
+            let held = self.rounds.saturating_sub(round) * self.share;
+            if round >= self.rounds || i < self.txs.saturating_sub(held) {
+                return true;
+            }
+            self.hungry.store(true, Ordering::SeqCst);
+            let (g, waited) = self
+                .next
+                .wait_timeout(r, Duration::from_secs(2))
+                .unwrap_or_else(|e| e.into_inner());
+            r = g;
+            if waited.timed_out() && *r == round {
+                return true; // one more, to pass the point again
+            }
+        }
+    }
+}
+
 /// The sinks of a run, their tables (or collections, indexes) made for the run's name.
 pub(crate) type SinksOf<'a> = &'a (dyn Fn(&str) -> Vec<SinkRun> + Sync);
 
@@ -161,12 +226,14 @@ pub(crate) fn run_source(src: &Source, sinks: SinksOf<'_>, size: &Size) {
     let (done_tx, done_rx) = std::sync::mpsc::channel::<Result<(), String>>();
     let mut apply = r.apply;
     let stop2 = Arc::clone(&stop);
+    let gate = Arc::new(Gate::new(size.kills, txs.len()));
+    let gate2 = Arc::clone(&gate);
     let load_thread = std::thread::Builder::new()
         .name(format!("load-{}", src.name))
         .spawn(move || {
             let mut lr = Rnd::new(seed, 2);
-            for tx in &txs {
-                if stop2.load(Ordering::SeqCst) {
+            for (i, tx) in txs.iter().enumerate() {
+                if stop2.load(Ordering::SeqCst) || !gate2.wait_for(i, &stop2) {
                     break;
                 }
                 if let Err(e) = apply(tx) {
@@ -184,6 +251,7 @@ pub(crate) fn run_source(src: &Source, sinks: SinksOf<'_>, size: &Size) {
     let points = Point::ALL;
     let mut kills = 0;
     for round in 0..size.kills {
+        gate.start(round);
         let (mut at, mut c) = (points[rnd.below(points.len())], &cfg);
         if round == 0 {
             (at, c) = (Point::Written, &cfg_first); // killed for sure, before its first checkpoint
@@ -192,10 +260,14 @@ pub(crate) fn run_source(src: &Source, sinks: SinksOf<'_>, size: &Size) {
         if matches!(at, Point::CheckpointWritten | Point::CheckpointSaved) {
             nth = 1 + rnd.below(5) as u32;
         }
+        // Killed at the point's nth time, or at its next once the round has used the load's share
+        // it was given (`Gate`): a source that hands its changes over in fewer, larger batches
+        // (SQL Server's CDC) may not pass a point 200 times in it.
         let seen = Arc::new(AtomicU32::new(0));
         let s2 = Arc::clone(&seen);
+        let g2 = Arc::clone(&gate);
         let rt = Runtime::new(options(Some(Arc::new(move |_: &str, p: Point| {
-            p == at && s2.fetch_add(1, Ordering::SeqCst) + 1 == nth
+            p == at && (s2.fetch_add(1, Ordering::SeqCst) + 1 == nth || g2.hungry())
         }))));
         rt.apply(Some(c))
             .unwrap_or_else(|e| panic!("{}: {e}", src.name));
@@ -217,6 +289,15 @@ pub(crate) fn run_source(src: &Source, sinks: SinksOf<'_>, size: &Size) {
         }
         rt.close(Duration::from_secs(10));
     }
+    gate.start(size.kills);
+    // Every round is given load enough to be killed in (`Gate`); one that is not is logged, as
+    // fit does, but a run with none tested no recovery at all.
+    assert!(
+        kills > 0 || size.kills == 0,
+        "{}: not killed in any of {} rounds",
+        src.name,
+        size.kills
+    );
     let rt = Runtime::new(options(None));
     rt.apply(Some(&cfg))
         .unwrap_or_else(|e| panic!("{}: {e}", src.name));
@@ -272,4 +353,53 @@ pub(crate) fn run_source(src: &Source, sinks: SinksOf<'_>, size: &Size) {
         want.len(),
         size.txs
     );
+}
+
+/// The gate holds each round's share back until the round starts, is hungry while it waits, lets
+/// one transaction through every two seconds, and lets everything through after the last round.
+#[test]
+fn gate_holds_the_rounds_shares() {
+    let stop = AtomicBool::new(false);
+    let g = Arc::new(Gate::new(4, 500)); // a share of 50; round 0 may apply 300
+    assert!(g.wait_for(299, &stop));
+    assert!(!g.hungry());
+
+    // The 300th waits for round 1, hungry meanwhile.
+    let g2 = Arc::clone(&g);
+    let t = Instant::now();
+    let starter = std::thread::spawn(move || {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !g2.hungry() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        let hungry = g2.hungry();
+        g2.start(1);
+        hungry
+    });
+    assert!(g.wait_for(300, &stop));
+    assert!(starter.join().unwrap(), "not hungry while it waited");
+    assert!(t.elapsed() < Duration::from_secs(2), "{:?}", t.elapsed());
+    assert!(!g.hungry());
+
+    // Round 1 may apply 350; the 350th goes through alone after two seconds.
+    assert!(g.wait_for(349, &stop));
+    let t = Instant::now();
+    assert!(g.wait_for(350, &stop));
+    assert!(g.hungry());
+    assert!(
+        t.elapsed() >= Duration::from_millis(1900),
+        "{:?}",
+        t.elapsed()
+    );
+
+    // After the last round, everything.
+    g.start(4);
+    let t = Instant::now();
+    assert!(g.wait_for(499, &stop));
+    assert!(t.elapsed() < Duration::from_millis(100));
+
+    // A stopped load ends.
+    let g = Gate::new(4, 500);
+    stop.store(true, Ordering::SeqCst);
+    assert!(!g.wait_for(300, &stop));
 }

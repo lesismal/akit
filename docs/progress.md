@@ -25,6 +25,22 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-12-03: the matrix kills a source whose load ends early
+
+- matrix-db's SQL Server source was killed in 1 and then 0 of its 4 rounds, while the run still
+  passed. A run that logged, round by round, how often each crash point was passed showed why: SQL
+  Server's 500 transactions are written in about 6.5 s, and a round started after that saw the
+  points passed a few dozen times at most (written 39 times against a target of #186, then not
+  at all against #31), so it never reached its random nth (up to 200) within its 20 s. The rounds
+  started while the load ran were all killed.
+- The runner's `Gate` now spreads the load over the rounds: each round not yet started holds back
+  a share of the transactions (half of `txs / (rounds + 1)`, 50 by default); a load that reaches
+  what is held back waits for the next round and is hungry, and the round kills at its point's
+  next time; while it waits, one transaction goes through every two seconds so that the point is
+  passed again. A run with no kill at all fails.
+- Tests: `gate_holds_the_rounds_shares`. On gpu51 matrix-db ran twice and the main matrix
+  (postgres, mysql, mongo, tidb, kafka) once: every source killed in 4 of 4 rounds and every sink
+  equal to its source.
 ### 2026-12-03: I214, the console at fit 352b70dc
 
 - The compatibility gate's pin and the console's pages moved from fit `7daee573` to `352b70dc`
