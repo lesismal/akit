@@ -536,10 +536,15 @@ impl H2Up {
     }
 
     /// Reads the current stream's body slowly, checking it and giving its window back as it
-    /// does; its length.
+    /// does; its length. The window goes back once a quarter of it (the default 65,535 bytes:
+    /// these SETTINGS give none) is owed, as akio's server and Go's give it back: given
+    /// back a frame at a time, a frame split once stays split and its parts are split again, so
+    /// that a sender that fills the window as it opens (akio's client) sends smaller frames as
+    /// the body goes on, a few bytes each after tens of MiB.
     fn read_upload(&mut self) -> usize {
         let mut pace = Pace { since: 0 };
         let mut off = 0;
+        let mut owed = 0;
         loop {
             let (kind, flags, sid, p) = self.next();
             if sid != self.sid {
@@ -549,13 +554,20 @@ impl H2Up {
                 check(&p, off);
                 off += p.len();
                 pace.took(p.len());
-                if !p.is_empty() && flags & END_STREAM == 0 {
-                    let n = u32::try_from(p.len()).unwrap().to_be_bytes();
+                owed += p.len();
+                if owed >= 65_535 / 4 && flags & END_STREAM == 0 {
+                    let n = u32::try_from(owed).unwrap().to_be_bytes();
+                    owed = 0;
                     self.frame(WINDOW_UPDATE, 0, 0, &n);
                     self.frame(WINDOW_UPDATE, 0, sid, &n);
                 }
             }
             if flags & END_STREAM != 0 {
+                // The connection's window the stream's end leaves owed, else lost to the next.
+                if owed > 0 {
+                    let n = u32::try_from(owed).unwrap().to_be_bytes();
+                    self.frame(WINDOW_UPDATE, 0, 0, &n);
+                }
                 return off;
             }
         }

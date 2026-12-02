@@ -25,6 +25,19 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-12-02: akit-proxy's h2c stand-in gives its window back as servers do
+
+- `stream_upload_to_h2c`'s chunked HTTP/1.1 upload took over 60 s on gpu51 under load, both
+  backends (up to 135 s; its other three cases at most 8 s), and failed once alone on io_uring.
+  Nothing was stuck: akit sent the request's head to the upstream at once and the body flowed
+  without a gap over 20 ms, but in ever smaller DATA frames, from about 600 frames for 4 MiB to
+  646,500 (6.5 bytes a frame) after 60 MiB. The test's h2c upstream gave the window back a frame
+  at a time, and akio's client fills the window as it opens: a frame split once stayed
+  split, and its parts were split again (silly window syndrome).
+- The stand-in now gives the window back once a quarter of it is owed, as akio's server and Go's
+  do, and gives back at a stream's end what is left owed of the connection's, which it had kept
+  before.
+
 ### 2026-12-02: SQL Server's SSPI exchange sends no empty message
 
 - `mssql_kerberos_server` and `mssql_kerberos_connector` failed about one run in five with "writing
