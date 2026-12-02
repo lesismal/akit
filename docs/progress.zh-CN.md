@@ -133,11 +133,11 @@
   同一目录上的两条路由锁同样的文件。
 - Admin API：`GET /webdav`、`GET /webdav/locks[?root=]`、`DELETE /webdav/locks/{token}`，应答同 fit；指标
   `fit_webdav_requests_total`、`_bytes_total`、`_puts_total`、`_locks`、`_overloaded_total`、`_pool_queued`；`GET /node`
-  列出 `webdav`（决策 377）和 `hash_password`：`POST /hash-password`，在 akio 的池上以默认代价计算 bcrypt 哈希，同时最多
+  列出 `webdav`（决策 377；这些都由 akit-webdav 的包加入，即 I215 的 `akit_webdav::PACKAGE`、feature `akit-webdav`）和 `hash_password`：`POST /hash-password`，在 akio 的池上以默认代价计算 bcrypt 哈希，同时最多
   两个（决策 378）。下载字节数在 GET 的应答完整发出后计入（决策 379）。
 - 控制台的 WebDAV 页面是 fit 的 workbench 文件，在 I214 从 fit `352b70dc` 取控制台文件后提供（决策 380）。
 - 测试：`crates/akit-webdav/tests/share.rs`（fit 的 `TestShareAcrossReload`，也保留死属性，以及带指标文本的
-  `TestAdminEndpoints`），akit-admin 测试中的 `hash_password`，带扩展能力的 `node_and_schema`。
+  `TestAdminEndpoints`），akit-admin 测试中的 `hash_password`，带包能力的 `node_and_schema`。
 
 ### 2026-12-03：I217，WebDAV：锁的持有者、`user_dirs`、用户列表
 

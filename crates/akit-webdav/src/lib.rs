@@ -57,9 +57,7 @@ pub const PACKAGE: akit_module::Package = akit_module::Package {
 fn admin(
     s: &mut akit_module::AdminSetup<'_>,
 ) -> Result<Option<Box<dyn akit_module::Running>>, String> {
-    s.opts
-        .endpoints
-        .push((ADMIN_PREFIX, Arc::new(serve_admin)));
+    s.opts.endpoints.push((ADMIN_PREFIX, Arc::new(serve_admin)));
     if let Some(rest) = s.opts.metrics.take() {
         s.opts.metrics = Some(Arc::new(move |out: &mut Vec<u8>| {
             rest(out);

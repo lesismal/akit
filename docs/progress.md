@@ -166,7 +166,8 @@ done and where the work differs from the plan.
   one directory lock the same files.
 - The Admin API: `GET /webdav`, `GET /webdav/locks[?root=]`, `DELETE /webdav/locks/{token}`, fit's
   answers; metrics `fit_webdav_requests_total`, `_bytes_total`, `_puts_total`, `_locks`,
-  `_overloaded_total`, `_pool_queued`; `GET /node` lists `webdav` (decision 377) and
+  `_overloaded_total`, `_pool_queued`, all added by akit-webdav's package (I215's
+  `akit_webdav::PACKAGE`, the feature `akit-webdav`); `GET /node` lists `webdav` (decision 377) and
   `hash_password`: `POST /hash-password`, a bcrypt hash at the default cost made on akio's pool,
   two at once (decision 378). Downloaded bytes counted once a GET's answer was sent whole
   (decision 379).
@@ -174,7 +175,7 @@ done and where the work differs from the plan.
   from fit `352b70dc` (decision 380).
 - Tests: `crates/akit-webdav/tests/share.rs` (fit's `TestShareAcrossReload`, a dead property kept
   too, and `TestAdminEndpoints` with the metrics' text), `hash_password` in akit-admin's tests,
-  `node_and_schema` with an extension's capability.
+  `node_and_schema` with a package's capability.
 
 ### 2026-12-03: I217, WebDAV: the lock principal, `user_dirs`, user lists
 

@@ -849,6 +849,7 @@ not json "executable":"akit-build"
             akit_bittorrent::MODULES,
             akit_media::MODULES,
             akit_sync_http::MODULES,
+            akit_webdav::MODULES,
         ];
         let got = crate::standard_modules();
         assert_eq!(got.len(), lists.len());
