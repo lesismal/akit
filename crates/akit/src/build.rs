@@ -51,6 +51,7 @@ pub const STANDARD: &[&str] = &[
     "akit-llm",
     "akit-cluster",
     "akit-assistant",
+    "akit-webdav",
 ];
 
 /// The name of the package a build generates, and of its binary.
@@ -713,6 +714,7 @@ mod tests {
                 "akit-llm",
                 "akit-cluster",
                 "akit-assistant",
+                "akit-webdav",
                 "akit-a"
             ]
         );

@@ -39,6 +39,7 @@ standard = [
     "akit-llm",
     "akit-cluster",
     "akit-assistant",
+    "akit-webdav",
 ]
 # The module crates: respond, static, fastcgi, forward_proxy; every middleware but cache; cache,
 # with /cache and its drift check; the WASM plugins; proxy.
@@ -91,6 +92,8 @@ akit-llm = ["dep:akit-llm"]
 akit-cluster = ["dep:akit-cluster"]
 # The console's assistant (I160).
 akit-assistant = ["dep:akit-assistant"]
+# The webdav handler (I216-I221), its /webdav endpoints and metrics (I218).
+akit-webdav = ["dep:akit-webdav"]
 
 [dependencies]
 akio = { workspace = true }
@@ -147,6 +150,7 @@ akit-sync-tdengine = { workspace = true, optional = true }
 akit-sync-qdrant = { workspace = true, optional = true }
 akit-sync-milvus = { workspace = true, optional = true }
 akit-sync-embed = { workspace = true, optional = true }
+akit-webdav = { workspace = true, optional = true }
 
 [dev-dependencies]
 # The stand-ins of the model APIs the assistant's tests call (I161), for the assistant across a

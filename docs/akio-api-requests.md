@@ -150,6 +150,7 @@ first; its status here records the branch, then the akio commit akit pins.
 | A330 | LZ4 (frame and block formats, xxHash32) and Snappy (raw and xerial's framing) codecs, compression and bounded decompression | on akio's main and pinned (since `0ef477b1`, pinned at `34b664c4`), akio's ADR-204: `akio_lz4::{compress_frame, decompress_frame, compress_block, decompress_block, compress_block_bound, xxh32}` and `akio_snappy::{compress, decompress, decompressed_len, compress_xerial, decompress_any}`, every decoder bounded by its limit before it allocates; Kafka's batches in both (I191) | 7, 21 | I191, I204 |
 | A331 | MD4 (RFC 1320) in akio-crypto, for NTLM's NT hash | on akio's main (since `b59aedfa`), akio's ADR-202; pinned (since `476a6c28`, with A329); used by I206b | 21 | I206b |
 | A332 | `Expect: 100-continue` in the HTTP/1 client: a request with a body and the header sends its head, waits for `100 Continue` (or a final answer, which ends the request without the body) up to a timeout, then sends the body, as Go's `Transport.ExpectContinueTimeout` and fib's client do | on akio's main (since `915182c5`), akio's ADR-209: `ClientOptions::expect_continue_timeout` / `ClientRequest::expect_continue_timeout`; pinned (since `6c62a356`, which also sends a detached streaming handler its `100`), used by the doris sink: a Stream Load waits up to 1 s for `100 Continue`, so its body goes once, to the backend; the stopgap is gone | 1, 8, 21 | I209 |
+| A333 | akio-webdav for a gateway's handler: a bounded pool with a wait, `read_only`, `hide`, no listings, bounds on XML bodies, PROPFIND answers and locks, locks that belong to their user, RFC 4918 alone, a `PUT` hook, state shared between servers, a lock system of one's own (fib's A105-A109) | on akio's main and pinned (since `d95e4294`), akio's ADR-232; used by the `webdav` handler | 1, 4, 8, 11, 21 | I216-I221 |
 | A314 | A socket's buffer sizes set and read (akio-sys): `SO_SNDBUF` and `SO_RCVBUF`, safely, so that akit's tests of a peer that stops reading pin their own sockets instead of depending on the host's TCP autotuning | on akio's main and pinned (since `a7ef6314`): `akio_sys::set_buffer_sizes` and `akio_sys::buffer_sizes`; the stalled-peer tests pin their sockets to 64 KiB (`crates/akit-listener/tests/support/stall.rs`) | 14, 18 | — |
 
 ## A1 TCP listeners on a running engine
@@ -3726,3 +3727,34 @@ and the connection closed or kept as the body's state allows.
 
 **How akit would use it.** `akit-sync-doris`'s connection sets it (one second, fib's default), and
 a load redirected by a frontend sends its body once, to the backend.
+
+## A333 akio-webdav for a gateway's handler
+
+**Done.** On akio's main and pinned since `d95e4294` (akio's ADR-232); the `webdav` handler
+(I216) uses it. Requested by akit (2026-12-03) for fit's WebDAV track (I216-I221).
+
+**Problem.** fit's `webdav` handler is fib's `webdav.Handler` with the fields fit asked of fib
+(A105-A109): `Offload` onto a bounded pool with a timeout, `ReadOnly`, `Hide`, `NoListing`,
+`MaxXMLBytes`, `MaxPropfindResponses`, `MaxLocks`, `MaxPutBytes` answered before the rest of a
+streamed body, `Principal` (a lock is its user's), `OnPut`, `MemLS.SetMaxLocks`/`Len`, a
+`LockSystem` of the caller's that may be unavailable, and `Dir.Sub` for users' homes.
+akio-webdav had none of them: its requests ran on the engine's logical pool with no wait bound,
+its locks were a private table, its state lived and died with one `WebDav` value, and it always
+served access control, versioning and `SEARCH`, which fit's handler does not.
+
+**Evidence.** At akio `07e21ec2`, `crates/akio-webdav/src/dav.rs`: `Service::call` uses
+`detach_to_pool` with no timeout; `lock.rs`'s `LockManager` is `pub(crate)` and unbounded; no
+option for read-only serving, hidden names, listings, XML or PROPFIND bounds; `Inner::fresh`
+gives a reconfigured server fresh state.
+
+**Suggested API.** On `WebDav`: `pool(Arc<Pool>, wait)` and `on_refused`, `read_only`, `hide`,
+`listing`, `max_xml_bytes`, `max_propfind_responses`, `extensions(false)`, `principal`, `on_put`,
+`lock_system(Arc<dyn LockSystem>)` / `mem_locks(Arc<MemLocks>)` with a public `LockSystem` trait
+and `Lock`, `NewLock`, `LockError`, and `state()` / `with_state(DavState)`. What akio built is
+ADR-232.
+
+**How akit would use it.** The `webdav` handler builds a `WebDav` from fit's params, on a pool
+for each `disk_io_timeout`, with `extensions(false)`; the principal is the user a middleware let
+in (I217); a share keeps a root's state and `MemLocks` across reloads and gives them to every
+handler of the root (I218); `shared_locks` is a `LockSystem` on Redis (I220); `library` is a
+`FileSystem` of a media library's catalog (I221).

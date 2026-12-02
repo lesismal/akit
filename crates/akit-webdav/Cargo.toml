@@ -1,0 +1,24 @@
+[package]
+name = "akit-webdav"
+description = "akit's webdav handler: a directory served over WebDAV, on akio-webdav."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+akio-http = { workspace = true }
+akio-pool = { workspace = true }
+akio-webdav = { workspace = true }
+akit-config = { workspace = true }
+akit-observe = { workspace = true }
+akit-runtime = { workspace = true }
+
+[dev-dependencies]
+akio = { workspace = true }
+akit-listener = { workspace = true }
+
+[lints]
+workspace = true

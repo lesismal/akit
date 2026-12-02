@@ -87,6 +87,9 @@ pub fn standard_modules() -> Vec<&'static [Info<HandlerParams>]> {
     // I178: sync_ingest, which feeds a sync pipeline's http source.
     #[cfg(feature = "akit-sync-http")]
     m.push(akit_sync_http::MODULES);
+    // I216: webdav.
+    #[cfg(feature = "akit-webdav")]
+    m.push(akit_webdav::MODULES);
     m
 }
 

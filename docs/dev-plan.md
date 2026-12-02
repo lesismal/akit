@@ -18,6 +18,7 @@ touches, its docs and its tests fit in one context.
 - [M5, caching and extensions](#m5-caching-and-extensions)
 - [1.0](#10)
 - [After 1.0](#after-10)
+- [WebDAV](#webdav)
 
 ## How to work an iteration
 
@@ -90,6 +91,7 @@ few crates as it can. fit's package of the same role is given for reference.
 | `akit-roles` | the roles beside the gateway: link tokens (I99), the host that runs them (I100) | `app`, `internal/linktoken` |
 | `akit-webrtc` | the WebRTC roles: the TURN server, WHIP and WHEP, the media proxy (I110–I114) | `webrtc` |
 | `akit-cluster` | cluster management: the manager of other akits, its members and their state (I132) | `cluster` |
+| `akit-webdav` | the `webdav` handler: a directory served over WebDAV, on akio-webdav (I216–I221) | `handler/webdav` |
 | `tests/e2e` | end-to-end tests of the binary | `test/e2e` |
 | `tests/compat` | the fit config compatibility gate: pinned fixtures, field inventory | `templates`, fit-examples |
 | `bench` | the harness, scenarios and reports | `bench` |
@@ -350,6 +352,13 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | **After 1.0: following fit's console** | | | |
 | I214 | The console at fit 352b70dc: the redesign, reviewed saves, `page_fill`, common settings first, `built` (fit's I243, I245, I246 and the workbench's redesign) | I91, I167 | done |
 | I215 | A module's code links only with the module (fit's I244) | I70 | done |
+| **After 1.0: WebDAV** | | | |
+| I216 | WebDAV: the `webdav` handler (fit's I237) | I12, akio A333 | done |
+| I217 | WebDAV: the lock principal, `user_dirs`, `read_only_users` and `write_users` (fit's I238) | I216, I42 | todo |
+| I218 | WebDAV: the Admin API, metrics and the console's WebDAV page (fit's I239) | I217, I214 | todo |
+| I219 | WebDAV: data-plane tests, real clients in CI, the guide (fit's I240) | I218 | todo |
+| I220 | WebDAV: locks shared across instances in Redis, `shared_locks` (fit's I241) | I219 | todo |
+| I221 | WebDAV: a media library served read-only, `library` (fit's I242) | I219, I142 | todo |
 
 Status: `todo`, `doing` or `done`. The next free iteration number is I127 (I84 and I88, reserved for the
 ## Benchmark and optimization status
@@ -422,6 +431,7 @@ commit and result.
 | BitTorrent: client and tracker, `bt_stream` | I151, I152, I154b, I155 | no | no (built, not measured) | Against fit's roles (fit with fit, akit with akit, and mixed), on loopback and between two hosts: one torrent's download in MiB a second from one seeder and from several (TCP and uTP, encrypted and plain), the disk pool's queue under a slow disk, a restart's time to seeding with resume data and without, memory per torrent and per peer; the tracker's announces a second over HTTP and UDP with 100,000 torrents and 500,000 peers, and its memory; fit's `bench/bt.sh` against anacrolix and libtorrent as fit's I205 ran it. `bt_stream` (I155): a downloaded torrent's file streamed whole and by ranges, in MiB a second and requests a second, against fit's `bt_stream` and nginx serving the same file; a file streamed while it downloads (time to first byte of a range whose pieces are missing, from one seeder); the memory and slots held by 1,000 slow clients. |
 | BitTorrent: the tracker's shared `store` | I159 | no | no (built, not measured) | Same-run A/B of the tracker's announces a second with and without `store` (Redis on loopback), and the cost of one round trip against a real Redis 6.2+, two instances sharing it. |
 | Optional crates split from the core (structure only) | I215 | no | no (structure only) | No data-path code changed; code moved between crates changes where functions sit in the binary. HttpArena HTTP/1 A/B against `ddab0aa5` (the commit before), alternating rounds. |
+| WebDAV: the `webdav` handler | I216 | no | no (built, not measured) | Against fit's `webdav` and akit's `static`: GET of small and large files (1 KiB, 1 MiB, 64 MiB), PUT of the same by length and chunked, and PROPFIND Depth 1 of a collection of 10,000 entries, requests a second and p99, on epoll and io_uring; the pool's queue under a slow disk. |
 | Listener scheduling: akio's default (work stealing on epoll) against event loops | — (akio's A303, decision 91) | yes (2026-11-28, `e3473df3`, [`bench/results/ab-scheduling-2026-11-28`](../bench/results/ab-scheduling-2026-11-28/report.md)) | no | One binary, `AKIO_DEFAULT_SCHEDULING=event-loops` against unset, HTTP/1.1, 5 alternating rounds (`bench/ab.sh -env-a`): under work stealing `static` served 6.0% fewer requests a second (730k against 776k, every round), 1.8% more CPU a request, p50 0.36 ms against 0.16 but p99 0.58 ms against 1.25; the proxy served as many (+1.5%, within noise) at 18% more CPU a request (25.2 µs against 21.4), p99 1.09 ms against 3.83; peak anonymous memory alike (2.6–2.8 and 6.9–7.4 MiB). akit follows akio's default; the cost is for akio's work stealing to bring down, or for the maintainer to choose event loops. Left: h2c and TLS, and the full harness. |
 
 ## M0, foundations
@@ -4291,3 +4301,140 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
   `cli/adminclient`, `cli/runhook.go`, `cli/deps_test.go`; I244.
 - **Status**: done (2026-12-03; decisions 355–365); see the progress log.
 
+
+## WebDAV
+
+fit's WebDAV track (its I237-I242, approved there on 2026-12-02) in akit, one iteration for each
+of fit's, in fit's order. fit's handler is fib's `webdav.Handler` behind fit's config; akit's is
+akio-webdav's `WebDav` behind the same config. What akio-webdav lacked for it (a bounded pool with
+a wait, read-only serving, hidden names, no listings, bounds on XML bodies, PROPFIND answers and
+locks, locks that belong to their user, RFC 4918 alone, a PUT hook, state shared between servers,
+a lock system of one's own) is akio API request A333, on akio's main as `d95e4294` (akio's
+ADR-232), the counterpart of fib's A105-A109. Config field names, defaults, errors, Admin API
+answers, metric names and `GET /node`'s `webdav` capability are fit's; the compat gate checks the
+config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
+
+| akit | fit | What |
+| --- | --- | --- |
+| I216 | I237 | the `webdav` handler |
+| I217 | I238 | the lock principal, `user_dirs`, user lists |
+| I218 | I239 | the Admin API, metrics and the console's WebDAV page |
+| I219 | I240 | data-plane tests, real clients in CI, the guide |
+| I220 | I241 | locks shared across instances (Redis) |
+| I221 | I242 | a media library served read-only over WebDAV |
+
+### I216 WebDAV: the `webdav` handler
+
+- **Do**: fit's I237. The handler `webdav` (`http.handlers.webdav`) in a crate of its own,
+  `akit-webdav`, so that a build leaves it out with the other modules it does not choose (I215):
+  `root` (must be a directory), `prefix` (from the route's `match.path` when left out: the part
+  before `*` when all its paths share it, else `/`), `read_only`, `dotfiles` (`allow` by default;
+  `deny` hides names starting with a dot, 404, 403 as a destination, left out of listings; the
+  handler's own names refused 403 either way), `max_upload_bytes`, `max_lock_timeout` (1h),
+  `max_locks` (10000), `allow_propfind_infinity`, `max_propfind_responses` (100000),
+  `max_xml_bytes` (1 MiB), `disk_io_timeout` (30s), `browse` (true). akio-webdav's `WebDav` with
+  `extensions(false)` (fit serves RFC 4918 alone), every file system call on a bounded pool of
+  its own (a pool for each `disk_io_timeout`, shared by the handlers with that timeout, as fit's
+  decision 5), 503 with `Retry-After` past the wait; a `PUT` streamed to a temporary file and
+  renamed over its target, held while more than akio-webdav's watermark waits. The config: the
+  params read with fit's checks and messages, the field list in the compat gate's list, the
+  schema chapter's fields. The `webdav` logger.
+- **Done when**: fit's `TestProvisionErrors`, `TestRoutePrefix`, `TestServe` (every method under a
+  prefix, work seen on the pool), `TestReadOnly`, `TestDotfilesDeny`, `TestLimits` and
+  `TestOffloadRefuses` pass as akit tests on epoll and io_uring; fit's templates' `webdav` routes
+  pass `akit validate`.
+- **Touches**: `crates/akit-webdav`, `crates/akit-config` (`webdav.rs`), `crates/akit`
+  (registration), `tests/compat`.
+- **fit**: `handler/webdav/webdav.go`, `webdav_test.go`; I237.
+- **Status**: done (2026-12-03; decisions 351-356); the compat gate lists the fields once the
+  fixtures have fit's WebDAV schema (I214); see the progress log.
+
+### I217 WebDAV: the lock principal, `user_dirs`, user lists
+
+- **Do**: fit's I238. The user is who the route's middleware let in (`basic_auth`'s user,
+  `client_cert`'s subject, `forward_auth`'s), set by those middlewares for the handler
+  (`Context::set_local`) and given to akio-webdav as `principal`, so a lock is its user's.
+  `read_only_users` and `write_users` (a user in both is a config error): two `WebDav`s on one
+  state, writable and read-only. `user_dirs`: each user a `WebDav` on `root/<user>`, made on their
+  first request on the pool, kept for the life of the config, at most 10000 (503 past it), the
+  homes' locks one bounded table, each home's scoped by its name; no user, or a name that cannot
+  be a directory on every platform or differs only in case from one served before, 403. The
+  route warning fit's `AuthenticationAdvised` gives: a writable webdav, or one with `user_dirs`
+  or `write_users`, on a route with no authenticating middleware, warned by `akit validate`,
+  `akit run` and the Admin API.
+- **Done when**: fit's `TestUserDirs`, `TestUserDirsNotADirectory`, `TestUserLists`,
+  `TestUserListErrors`, `TestPrincipal`, `TestAuthenticationAdvised`, `TestScopedLocks` and
+  `TestRouteAuthenticationWarning` pass as akit tests.
+- **Touches**: `crates/akit-webdav`, `crates/akit-middleware` (the user for the handler),
+  `crates/akit-config` (the warning).
+- **fit**: `handler/webdav/webdav.go`, `users_test.go`, `routeauth_test.go`; I238.
+- **Status**: todo.
+
+### I218 WebDAV: the Admin API, metrics and the console's WebDAV page
+
+- **Do**: fit's I239. A share per root, held by every webdav handler serving it and kept across
+  reloads while a config serves it (akio-webdav's `state`/`with_state`): its locks, so they
+  outlive a reload and two routes on one directory see each other's, its counters (requests by
+  method, bytes up and down, PUTs ok and failed, 503s of the pool) and the pool for the queue
+  gauge. The Admin API: `GET /webdav`, `GET /webdav/locks[?root=]`, `DELETE
+  /webdav/locks/{token}`; metrics `fit_webdav_requests_total`, `_bytes_total`, `_puts_total`,
+  `_locks`, `_overloaded_total`, `_pool_queued`; `GET /node`'s capability `webdav`, through a
+  registry the Admin API reads, so that a build without `akit-webdav` carries none of it;
+  `POST /hash-password` (capability `hash_password`), at most two at once. The console's WebDAV
+  page is fit's workbench file, served as I214 serves the rest.
+- **Done when**: fit's `TestShareAcrossReload`, `TestAdminEndpoints`, `TestOffloadRefuses` (503s
+  counted), the admin's `TestAdminExtension` and `TestHashPassword` pass as akit tests; the
+  console shows the page with `webdav` built in.
+- **Touches**: `crates/akit-webdav`, `crates/akit-admin`, `crates/akit-runtime` (the registry).
+- **fit**: `handler/webdav/share.go`, `share_test.go`, `admin/hashpassword.go`,
+  `admin/extension_test.go`, `module/admin.go`; I239.
+- **Status**: todo.
+
+### I219 WebDAV: data-plane tests, real clients in CI, the guide
+
+- **Do**: fit's I240. Rule 18 for the handler through the akit binary behind `basic_auth`, over
+  HTTP/1.1 and h2c: 12 MiB uploads by length and chunked, ranges, uploads past
+  `max_upload_bytes` 413 with the target unchanged, a copy and a Depth-infinity PROPFIND; a slow
+  uploader and a slow downloader while PROPFINDs are answered; uploads, a download and a PROPFIND
+  cut midway, no temporary file left; `user_dirs` behind `basic_auth`; the disk as the slow
+  upstream (`TestSlowDisk`: every worker held, the requests past them 503 with `Retry-After`
+  about `disk_io_timeout` after they came). litmus, rclone and cadaver against akit
+  (`AKIT_WEBDAV_CLIENTS=1`) in a CI job of their own. The guide `docs/guides/webdav.md` and its
+  Chinese twin.
+- **Done when**: the tests pass on epoll and io_uring; litmus passes every suite through akit;
+  the guide is linked from both READMEs.
+- **Touches**: `crates/akit/tests`, `crates/akit-webdav/tests`, `.github/workflows`,
+  `docs/guides`.
+- **fit**: `test/e2e/webdav_test.go`, `webdav_clients_test.go`, `handler/webdav/slowdisk_test.go`,
+  `docs/webdav.md`; I240.
+- **Status**: todo.
+
+### I220 WebDAV: locks shared across instances
+
+- **Do**: fit's I241. `shared_locks` (`redis`, `prefix`, `name`, `request_timeout`): a share's
+  locks in Redis as fit keeps them (a hash of token to lock, a sorted set of `<root>\0<token>`,
+  one of expiries; each operation one Lua script on Redis's clock, conflicts checked as
+  akio-webdav's `MemLocks` does, every instance's locks bounded by `max_locks`), an akio-webdav
+  `LockSystem` of akit's, up to 16 connections a share, a 2 s timeout, a second's back-off after a
+  failure; 503 with `Retry-After` while Redis is out of reach, GET and PROPFIND served. The
+  Admin API answers `/webdav/locks` 503 then; `GET /webdav` gains `locks_in`.
+- **Done when**: fit's `TestLockConformance`, `TestSharedLocksAcrossInstances`,
+  `TestSharedLocksRedisDown` and the `shared_locks` errors pass as akit tests (Redis in Docker,
+  skipped without it).
+- **Touches**: `crates/akit-webdav`, `crates/akit-config`.
+- **fit**: `handler/webdav/redislocks.go`, `redislocks_test.go`; I241.
+- **Status**: todo.
+
+### I221 WebDAV: a media library served read-only
+
+- **Do**: fit's I242. `webdav`'s `library`, in `root`'s place: an akio-webdav `FileSystem` of
+  the library's catalog, the files of items that can be served at their paths under their roots,
+  roots merged, the tree built once per catalog; Stat and listings from memory; a file opened
+  through the library's checks (changed since the scan 404, out of its root 403) on the library's
+  own pool; read-only (`DAV: 1`); 503 with `Retry-After` before the library is loaded. The
+  params that would write or lock refused with it.
+- **Done when**: fit's `TestLibraryView`, `TestLibraryNotReady`, `TestLibraryPoolBusy` and
+  `TestLibraryParams` pass as akit tests.
+- **Touches**: `crates/akit-webdav`, `crates/akit-media` (the library's files).
+- **fit**: `handler/webdav/library.go`, `library_test.go`, `medialib/pool.go`; I242.
+- **Status**: todo.

@@ -1,0 +1,168 @@
+#![forbid(unsafe_code)]
+#![warn(clippy::unwrap_used)]
+//! The `webdav` handler (I216), as fit's `handler/webdav`: a directory served over WebDAV
+//! (RFC 4918, classes 1 and 2), for Finder, Windows Explorer, davfs2, rclone, Cyberduck and the
+//! like to mount, sync and browse. akio-webdav's [`WebDav`] serves; this crate sets it up from
+//! fit's params.
+//!
+//! Nothing of it runs on an akio I/O thread that could wait for the disk (rule 1): every file
+//! system call a request makes, its stat, open, read, write, list, rename and remove, runs on a
+//! pool bounded in threads and queue, shared by the handlers with the same `disk_io_timeout` (a
+//! pool for each timeout, apart from the static handler's, as fit's), and a request the pool has
+//! no room for, or has not taken up within `disk_io_timeout`, is answered 503 with
+//! `Retry-After`. A `PUT` is written as it arrives into a temporary file beside its target,
+//! which replaces it only once the body is whole; the client's reads are held while more than
+//! akio-webdav's watermark waits for the disk (rule 8). A `GET` is sent from the open file.
+//!
+//! The directory is served as akio-webdav's `LocalFs`: no request reaches outside it, by `..` or
+//! by a symbolic link that leads out. Names starting with `.~akio-put-`, the temporary files of
+//! uploads, are refused with 403 and left out of listings. With `dotfiles` `deny`, a path with a
+//! segment that starts with a dot is answered 404, refused as a `COPY` or `MOVE` destination
+//! with 403, and left out of `PROPFIND` and listings; `allow`, the default, serves them as other
+//! names, since macOS Finder writes `._` and `.DS_Store` files beside the ones it copies.
+//!
+//! The server is RFC 4918's alone (akio-webdav's `extensions(false)`), as fit's: no access
+//! control, versioning or `SEARCH`.
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::time::Duration;
+
+use akio_http::{BodyMode, Context, Request, Response};
+use akio_pool::{Pool, PoolConfig};
+use akio_webdav::{DavPath, LocalFs, MemLocks, WebDav};
+use akit_config::Dotfiles;
+use akit_runtime::{Handler, HandlerParams, Info, Provision, ProvisionError, Provisioned};
+
+/// The handler modules of this crate, for [`akit_runtime::Registry::new`].
+pub static MODULES: &[Info<HandlerParams>] = &[Info::handler(
+    "http.handlers.webdav",
+    "Serves a directory over WebDAV, for Finder, Windows Explorer, davfs2, rclone and other clients to mount, sync and browse: reads, uploads streamed to disk and replaced whole, collections, copies, moves, properties and locks. Every disk operation runs on a bounded pool, never on an I/O thread.",
+    new,
+)];
+
+/// The name akio-webdav's `LocalFs` gives an upload's temporary file before its own name: the
+/// handler's own names, refused 403.
+const TEMP_PREFIX: &str = ".~akio-put-";
+
+/// Work waiting for a worker of a pool, at most, as fit's `fileQueue`.
+const FILE_QUEUE: usize = 4096;
+
+/// The handler.
+struct Dav {
+    dav: WebDav,
+}
+
+impl std::fmt::Debug for Dav {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Dav")
+            .field("dav", &self.dav)
+            .finish_non_exhaustive()
+    }
+}
+
+impl akio_http::Service for Dav {
+    fn call(&self, ctx: &mut Context) {
+        if own_name(ctx.path()) {
+            ctx.respond(Response::new(403));
+            return;
+        }
+        self.dav.call(ctx);
+    }
+
+    fn body_mode(&self, req: &Request) -> BodyMode {
+        self.dav.body_mode(req)
+    }
+}
+
+impl Handler for Dav {}
+
+/// Whether the request path names one of the handler's own files: a segment, decoded, starting
+/// with [`TEMP_PREFIX`].
+fn own_name(path: &str) -> bool {
+    if !path.contains(".~") && !path.contains('%') {
+        return false;
+    }
+    DavPath::parse(path, "").is_ok_and(|p| p.segments().any(|s| s.starts_with(TEMP_PREFIX)))
+}
+
+/// The pool the handlers with a `disk_io_timeout` of `timeout` share: a worker a CPU, up to 4 a
+/// CPU, at least 16, as fit's `sharedPool`. A pool lives as long as the process, so there is one
+/// for each timeout configs have used.
+fn shared_pool(timeout: Duration) -> Arc<Pool> {
+    static POOLS: OnceLock<Mutex<HashMap<Duration, Arc<Pool>>>> = OnceLock::new();
+    let mut pools = POOLS
+        .get_or_init(Mutex::default)
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    pools
+        .entry(timeout)
+        .or_insert_with(|| {
+            let cpus = std::thread::available_parallelism().map_or(4, std::num::NonZero::get);
+            let mut c = PoolConfig::default();
+            c.min_threads = cpus;
+            c.max_threads = cpus.saturating_mul(4).max(16);
+            c.queue_capacity = FILE_QUEUE;
+            c.name = "akit-webdav".to_owned();
+            Pool::new(c)
+        })
+        .clone()
+}
+
+fn new(p: &Provision<'_, HandlerParams>) -> Result<Provisioned<dyn Handler>, ProvisionError> {
+    let HandlerParams::WebDav(w) = p.params() else {
+        return Err(ProvisionError::new(
+            "the webdav handler's params are not webdav's",
+        ));
+    };
+    // Provisioning runs where the config is compiled, off the I/O threads: the root is looked at
+    // once here, as fit's Provision does.
+    let root = std::path::absolute(&w.root).map_err(|e| ProvisionError::field("root", e))?;
+    let md = std::fs::metadata(&root).map_err(|e| ProvisionError::field("root", e))?;
+    if !md.is_dir() {
+        return Err(ProvisionError::field(
+            "root",
+            format!("{} is not a directory", root.display()),
+        ));
+    }
+    let fs = LocalFs::new(&root).map_err(|e| ProvisionError::field("root", e))?;
+    let pool = shared_pool(w.disk_io_timeout);
+    let deny = w.dotfiles == Dotfiles::Deny;
+    let mut dav = WebDav::new(fs)
+        .extensions(false)
+        .prefix(&w.prefix())
+        .read_only(w.read_only)
+        .hide(move |name| name.starts_with(TEMP_PREFIX) || (deny && name.starts_with('.')))
+        .listing(w.browse)
+        .allow_infinite_depth(w.allow_propfind_infinity)
+        .max_propfind_responses(w.max_propfind_responses)
+        .max_xml_bytes(w.max_xml_bytes)
+        .lock_timeouts(w.max_lock_timeout, w.max_lock_timeout)
+        .mime_types(akio_http::files::MimeTypes::system())
+        .pool(pool, w.disk_io_timeout)
+        .mem_locks(Arc::new(MemLocks::new(w.max_locks)));
+    if w.max_upload_bytes > 0 {
+        dav = dav.max_put_bytes(w.max_upload_bytes);
+    }
+    Ok(Provisioned::new(Arc::new(Dav { dav }) as Arc<dyn Handler>))
+}
+
+#[doc(hidden)]
+/// The jobs the pool of `disk_io_timeout` has run, for tests.
+pub fn pool_completed(disk_io_timeout: Duration) -> u64 {
+    shared_pool(disk_io_timeout).stats().completed
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn own_names() {
+        assert!(own_name("/.~akio-put-a"));
+        assert!(own_name("/d/.~akio-put-a/b"));
+        assert!(own_name("/d/%2E~akio-put-x"));
+        assert!(!own_name("/d/~akio-put-x"));
+        assert!(!own_name("/a.~b"));
+    }
+}

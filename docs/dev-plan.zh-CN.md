@@ -17,6 +17,7 @@
 - [M5 缓存与扩展](#m5-缓存与扩展)
 - [1.0](#10)
 - [1.0 之后](#10-之后)
+- [WebDAV](#webdav)
 
 ## 如何进行一次迭代
 
@@ -83,6 +84,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | `akit-roles` | 网关之外的角色：链路 token（I99）、运行它们的宿主（I100） | `app`、`internal/linktoken` |
 | `akit-webrtc` | WebRTC 角色：TURN 服务器、WHIP 和 WHEP、媒体代理（I110–I114） | `webrtc` |
 | `akit-cluster` | 集群管理：管理其他 akit 的管理端、其成员及其状态（I132） | `cluster` |
+| `akit-webdav` | `webdav` 处理器：基于 akio-webdav，经 WebDAV 提供目录（I216–I221） | `handler/webdav` |
 | `tests/e2e` | 可执行文件的端到端测试 | `test/e2e` |
 | `tests/compat` | fit 配置兼容性门禁：固定夹具、字段清单 | `templates`、fit-examples |
 | `bench` | 基准框架、场景和报告 | `bench` |
@@ -338,6 +340,13 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | **1.0 之后：跟进 fit 的控制台** | | | |
 | I214 | 控制台更新到 fit 352b70dc：重新设计、保存前审核、`page_fill`、常用设置在前、`built`（fit 的 I243、I245、I246 和工作台的重新设计） | I91、I167 | done |
 | I215 | 模块的代码只随模块链接（fit 的 I244） | I70 | done |
+| **1.0 之后：WebDAV** | | | |
+| I216 | WebDAV：`webdav` 处理器（fit 的 I237） | I12、akio A333 | done |
+| I217 | WebDAV：锁的持有者、`user_dirs`、`read_only_users` 与 `write_users`（fit 的 I238） | I216、I42 | todo |
+| I218 | WebDAV：Admin API、指标与控制台的 WebDAV 页面（fit 的 I239） | I217、I214 | todo |
+| I219 | WebDAV：数据面测试、CI 中的真实客户端、指南（fit 的 I240） | I218 | todo |
+| I220 | WebDAV：经 Redis 在实例间共享锁，`shared_locks`（fit 的 I241） | I219 | todo |
+| I221 | WebDAV：以只读方式提供媒体库，`library`（fit 的 I242） | I219、I142 | todo |
 
 状态：`todo`、`doing` 或 `done`。下一个可用的迭代编号是 I127（为日志路线和访问控制列表路线预留的 I84 和 I88 未使用；I95 和 I96 为控制台路线预留；I97 改名了 fit 的对外名字；I98–I109、I102b、I102c、I102d、I103b、I109b、I109c 和 I109d 是隧道与 LLM 路线；I110–I114 是 WebRTC 路线，I115–I119 为它预留；I120–I126 是流媒体与媒体认证路线）。
 ## 基准与优化状态
@@ -407,6 +416,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | BitTorrent：客户端和 tracker、`bt_stream` | I151, I152, I154b, I155 | no | no（已实现，未测） | 对照 fit 的角色（fit 对 fit、akit 对 akit 以及混合），在回环地址上和两台主机之间：从一个做种者和从多个做种者下载一个种子的 MiB/s（TCP 和 uTP，加密和明文）、慢磁盘下磁盘池的队列、有和没有 resume 数据时重启到做种的时间、每个种子和每个 peer 的内存；tracker 在 100,000 个种子和 500,000 个 peer 下 HTTP 和 UDP 每秒的 announce 数及其内存；如 fit 的 I205 那样以 fit 的 `bench/bt.sh` 对照 anacrolix 和 libtorrent。 `bt_stream`（I155）：已下载种子的文件整体和按范围流式传输，以 MiB/s 和请求数/秒计，对比 fit 的 `bt_stream` 和提供同一文件的 nginx；边下载边播放的文件（缺少分片的范围的首字节时间，单个做种者）；1,000 个慢客户端占用的内存和槽位。 |
 | BitTorrent：tracker 的共享 `store` | I159 | no | no（已实现，未测） | 同一轮 A/B：有无 `store`（回环上的 Redis）时 tracker 每秒的 announce 数，以及两个实例共享一个真实 Redis 6.2+ 时一次往返的开销。 |
 | 可选 crate 从核心拆出（只改结构） | I215 | 否 | 否（只改结构） | 没有改动数据路径的代码；在 crate 之间移动代码会改变函数在可执行文件中的位置。HttpArena HTTP/1 与 `ddab0aa5`（之前的提交）的 A/B，轮次交替。 |
+| WebDAV：`webdav` 处理器 | I216 | no | no（已实现，未测量） | 对比 fit 的 `webdav` 和 akit 的 `static`：小文件和大文件（1 KiB、1 MiB、64 MiB）的 GET，同样大小按长度和 chunked 的 PUT，以及 10,000 个条目的集合的 Depth 1 PROPFIND，每秒请求数和 p99，在 epoll 和 io_uring 上；慢磁盘下池的队列。 |
 | 监听器的调度：akio 的默认（epoll 上的工作窃取）对比事件循环 | —（akio 的 A303，决定 91） | 是（2026-11-28，`e3473df3`，[`bench/results/ab-scheduling-2026-11-28`](../bench/results/ab-scheduling-2026-11-28/report.md)） | 否 | 同一个二进制，`AKIO_DEFAULT_SCHEDULING=event-loops` 对比不设置，HTTP/1.1，交替 5 轮（`bench/ab.sh -env-a`）：工作窃取下 `static` 每秒请求少 6.0%（730k 对 776k，每一轮都如此），每个请求的 CPU 多 1.8%，p50 0.36 ms 对 0.16，但 p99 0.58 ms 对 1.25；代理每秒请求相当（+1.5%，在噪声内），每个请求的 CPU 多 18%（25.2 µs 对 21.4），p99 1.09 ms 对 3.83；匿名内存峰值相近（2.6–2.8 和 6.9–7.4 MiB）。akit 跟随 akio 的默认；这部分开销留给 akio 的工作窃取去降低，或由维护者选择事件循环。剩下：h2c 和 TLS，以及完整测试框架。 |
 
 ## M0 基础
@@ -3466,3 +3476,115 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
   `cli/adminclient`、`cli/runhook.go`、`cli/deps_test.go`；I244。
 - **状态**：done（2026-12-03；决定 355–365）；见进度日志。
 
+
+## WebDAV
+
+fit 的 WebDAV 系列（其 I237-I242，2026-12-02 在 fit 获批）在 akit 中的对应，fit 的每个迭代对应一个，顺序相同。
+fit 的处理器是 fib 的 `webdav.Handler` 加上 fit 的配置；akit 的是 akio-webdav 的 `WebDav` 加上同样的配置。
+akio-webdav 为此缺少的部分（带等待上限的有界线程池、只读服务、隐藏名字、不列目录、XML 请求体、PROPFIND
+应答和锁的上限、锁属于其用户、只提供 RFC 4918、PUT 回调、服务器之间共享状态、自建锁系统）是 akio API
+请求 A333，已在 akio 的 main 上（`d95e4294`，akio 的 ADR-232），对应 fib 的 A105-A109。配置字段名、默认值、
+错误、Admin API 的应答、指标名和 `GET /node` 的 `webdav` 能力都与 fit 一致；fit 固定版本带上 fit 的 WebDAV
+schema 之后（I214 升级到 fit `352b70dc`），兼容性门禁会检查配置。
+
+| akit | fit | 内容 |
+| --- | --- | --- |
+| I216 | I237 | `webdav` 处理器 |
+| I217 | I238 | 锁的持有者、`user_dirs`、用户列表 |
+| I218 | I239 | Admin API、指标与控制台的 WebDAV 页面 |
+| I219 | I240 | 数据面测试、CI 中的真实客户端、指南 |
+| I220 | I241 | 实例间共享的锁（Redis） |
+| I221 | I242 | 以只读方式经 WebDAV 提供媒体库 |
+
+### I216 WebDAV：`webdav` 处理器
+
+- **做什么**：fit 的 I237。处理器 `webdav`（`http.handlers.webdav`）放在独立的 crate `akit-webdav` 中，
+  构建时与其他未选择的模块一样可以不包含它（I215）：`root`（必须是目录）、`prefix`（省略时取路由的
+  `match.path`：所有路径共享的 `*` 之前的部分，否则 `/`）、`read_only`、`dotfiles`（默认 `allow`；`deny`
+  隐藏以点开头的名字，404，作为目标 403，不在列表中出现；处理器自己的名字无论如何都 403）、
+  `max_upload_bytes`、`max_lock_timeout`（1h）、`max_locks`（10000）、`allow_propfind_infinity`、
+  `max_propfind_responses`（100000）、`max_xml_bytes`（1 MiB）、`disk_io_timeout`（30s）、`browse`（true）。
+  使用 akio-webdav 的 `WebDav` 并设 `extensions(false)`（fit 只提供 RFC 4918），每次文件系统调用都在自有的
+  有界线程池上进行（每个 `disk_io_timeout` 一个池，由该超时的所有处理器共享，同 fit 的决策 5），等待超时答
+  503 并带 `Retry-After`；`PUT` 流式写入临时文件并改名覆盖目标，积压超过 akio-webdav 的水位时暂停读取。
+  配置：按 fit 的检查和消息读取参数，字段列入兼容性门禁的清单，schema 章节的字段。`webdav` 日志器。
+- **完成标准**：fit 的 `TestProvisionErrors`、`TestRoutePrefix`、`TestServe`（前缀下的每个方法，工作在池上
+  进行）、`TestReadOnly`、`TestDotfilesDeny`、`TestLimits` 和 `TestOffloadRefuses` 作为 akit 的测试在 epoll 和
+  io_uring 上通过；fit 模板中的 `webdav` 路由通过 `akit validate`。
+- **涉及**：`crates/akit-webdav`、`crates/akit-config`（`webdav.rs`）、`crates/akit`（注册）、`tests/compat`。
+- **fit**：`handler/webdav/webdav.go`、`webdav_test.go`；I237。
+- **状态**：已完成（2026-12-03；决策 351-356）；夹具带上 fit 的 WebDAV schema 之后（I214），兼容性门禁列出这些字段；
+  见进度日志。
+
+### I217 WebDAV：锁的持有者、`user_dirs`、用户列表
+
+- **做什么**：fit 的 I238。用户是路由中间件放行的人（`basic_auth` 的用户、`client_cert` 的主体、
+  `forward_auth` 的用户），由这些中间件为处理器设置（`Context::set_local`），作为 `principal` 交给
+  akio-webdav，锁归其用户所有。`read_only_users` 和 `write_users`（同时出现在两者中是配置错误）：共享同一
+  状态的两个 `WebDav`，一个可写、一个只读。`user_dirs`：每个用户一个基于 `root/<user>` 的 `WebDav`，在其第一个
+  请求时在池上创建，在配置的生命周期内保留，最多 10000 个（超过答 503），所有家目录的锁是一张有上限的表，
+  各家目录按名字划分；没有用户、名字不能在所有平台上作为目录名、或与之前服务过的名字只差大小写，答 403。
+  fit 的 `AuthenticationAdvised` 给出的路由警告：可写的、或带 `user_dirs` 或 `write_users` 的 webdav 位于没有
+  认证中间件的路由上时，由 `akit validate`、`akit run` 和 Admin API 给出警告。
+- **完成标准**：fit 的 `TestUserDirs`、`TestUserDirsNotADirectory`、`TestUserLists`、`TestUserListErrors`、
+  `TestPrincipal`、`TestAuthenticationAdvised`、`TestScopedLocks` 和 `TestRouteAuthenticationWarning` 作为 akit
+  的测试通过。
+- **涉及**：`crates/akit-webdav`、`crates/akit-middleware`（给处理器的用户）、`crates/akit-config`（警告）。
+- **fit**：`handler/webdav/webdav.go`、`users_test.go`、`routeauth_test.go`；I238。
+- **状态**：todo。
+
+### I218 WebDAV：Admin API、指标与控制台的 WebDAV 页面
+
+- **做什么**：fit 的 I239。每个根目录一个共享，由服务该目录的所有 webdav 处理器持有，只要有配置在服务它就在
+  重载之间保留（akio-webdav 的 `state`/`with_state`）：它的锁（重载后仍在，同一目录上的两条路由互相可见）、
+  计数（按方法的请求数、上下行字节、成功和失败的 PUT、池的 503）以及用于队列指标的池。Admin API：
+  `GET /webdav`、`GET /webdav/locks[?root=]`、`DELETE /webdav/locks/{token}`；指标 `fit_webdav_requests_total`、
+  `_bytes_total`、`_puts_total`、`_locks`、`_overloaded_total`、`_pool_queued`；`GET /node` 的 `webdav` 能力，
+  经由 Admin API 读取的注册表，不含 `akit-webdav` 的构建完全不带这些；`POST /hash-password`（能力
+  `hash_password`），同时最多两个。控制台的 WebDAV 页面是 fit 的 workbench 文件，按 I214 提供其余页面的方式提供。
+- **完成标准**：fit 的 `TestShareAcrossReload`、`TestAdminEndpoints`、`TestOffloadRefuses`（统计 503）、admin
+  的 `TestAdminExtension` 和 `TestHashPassword` 作为 akit 的测试通过；构建中含 `webdav` 时控制台显示该页面。
+- **涉及**：`crates/akit-webdav`、`crates/akit-admin`、`crates/akit-runtime`（注册表）。
+- **fit**：`handler/webdav/share.go`、`share_test.go`、`admin/hashpassword.go`、`admin/extension_test.go`、
+  `module/admin.go`；I239。
+- **状态**：todo。
+
+### I219 WebDAV：数据面测试、CI 中的真实客户端、指南
+
+- **做什么**：fit 的 I240。对经 akit 二进制、位于 `basic_auth` 之后的处理器做规则 18 要求的测试，走 HTTP/1.1
+  和 h2c：按长度和 chunked 上传 12 MiB、范围读取、超过 `max_upload_bytes` 的上传答 413 且目标不变、复制和
+  Depth infinity 的 PROPFIND；慢上传者和慢下载者存在时 PROPFIND 仍及时应答；上传、下载和 PROPFIND 中途断开，
+  不留下临时文件；`basic_auth` 之后的 `user_dirs`；磁盘作为慢上游（`TestSlowDisk`：所有工作线程被占住，其后的
+  请求在到达后约 `disk_io_timeout` 答 503 并带 `Retry-After`）。litmus、rclone 和 cadaver 针对 akit
+  （`AKIT_WEBDAV_CLIENTS=1`）在单独的 CI 任务中运行。指南 `docs/guides/webdav.md` 及其中文版。
+- **完成标准**：测试在 epoll 和 io_uring 上通过；litmus 经 akit 通过所有套件；两个 README 都链接指南。
+- **涉及**：`crates/akit/tests`、`crates/akit-webdav/tests`、`.github/workflows`、`docs/guides`。
+- **fit**：`test/e2e/webdav_test.go`、`webdav_clients_test.go`、`handler/webdav/slowdisk_test.go`、
+  `docs/webdav.md`；I240。
+- **状态**：todo。
+
+### I220 WebDAV：实例间共享的锁
+
+- **做什么**：fit 的 I241。`shared_locks`（`redis`、`prefix`、`name`、`request_timeout`）：共享的锁按 fit 的方式
+  存在 Redis 中（令牌到锁的哈希、`<root>\0<token>` 的有序集合、到期时间的有序集合；每个操作是一个在 Redis 时钟
+  上运行的 Lua 脚本，按 akio-webdav 的 `MemLocks` 的方式检查冲突，所有实例的锁合计受 `max_locks` 限制），
+  作为 akit 自己的 akio-webdav `LockSystem`，每个共享最多 16 个连接，2 秒超时，失败后退避一秒；Redis 不可达时
+  答 503 并带 `Retry-After`，GET 和 PROPFIND 照常。此时 Admin API 对 `/webdav/locks` 答 503；`GET /webdav`
+  增加 `locks_in`。
+- **完成标准**：fit 的 `TestLockConformance`、`TestSharedLocksAcrossInstances`、`TestSharedLocksRedisDown` 和
+  `shared_locks` 的错误作为 akit 的测试通过（Redis 在 Docker 中，没有 Docker 时跳过）。
+- **涉及**：`crates/akit-webdav`、`crates/akit-config`。
+- **fit**：`handler/webdav/redislocks.go`、`redislocks_test.go`；I241。
+- **状态**：todo。
+
+### I221 WebDAV：以只读方式提供媒体库
+
+- **做什么**：fit 的 I242。`webdav` 的 `library`，代替 `root`：基于媒体库目录的 akio-webdav `FileSystem`，可提供
+  的条目文件位于其根目录下的路径，多个根合并，每个目录一次性构建目录树；Stat 和列表来自内存；文件经媒体库的
+  检查打开（扫描后改动过答 404，超出其根答 403），在媒体库自己的池上进行；只读（`DAV: 1`）；媒体库加载之前
+  答 503 并带 `Retry-After`。会写入或加锁的参数与它一起出现时被拒绝。
+- **完成标准**：fit 的 `TestLibraryView`、`TestLibraryNotReady`、`TestLibraryPoolBusy` 和 `TestLibraryParams`
+  作为 akit 的测试通过。
+- **涉及**：`crates/akit-webdav`、`crates/akit-media`（媒体库的文件）。
+- **fit**：`handler/webdav/library.go`、`library_test.go`、`medialib/pool.go`；I242。
+- **状态**：todo。

@@ -21,6 +21,7 @@
 | 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准的测试框架 I172b，运行属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）、I176（Elasticsearch 和 OpenSearch 作为源）和 I177（ClickHouse 作为目标和源，`akit-sync-clickhouse`）已完成；连接器按 fit 的顺序随后到来；I179–I187（MySQL、MariaDB 和 PostgreSQL，`akit-sync-mysql` 和 `akit-sync-postgres`）、I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`）、I192b（其变更事件编解码器和 TiDB，`akit-sync-tidb`）、I203（NATS，`akit-sync-nats`）、I193（Redis，`akit-sync-redis`）、I188-I190b（MongoDB，`akit-sync-mongo`）、I205（MQTT 3.1.1 和 5，`akit-sync-mqtt`）、I202（RabbitMQ，`akit-sync-rabbitmq`）、I206-I208 以及 I206b（SQL Server，`akit-sync-mssql`，含其 Windows 与 Entra ID 登录）和 I204（Apache Pulsar，`akit-sync-pulsar`）已完成，I198（写入 MySQL、PostgreSQL 和 SQL Server 目标的恰好一次，`checkpoint: sink`）和 I196（指标、日志和死信）已完成；I199（互操作和恢复矩阵，`tests/sync-matrix`）、I213（互操作的家族 `tests/sync/run.sh` 和 CI 的 `Sync interop`）、I200（基准的测试框架，`bench/sync`；运行属于维护者）和 I201（[Sync 指南](guides/sync.zh-CN.md)）已完成；I195 和 I195b（Admin API 的 `/sync/...`、`akit sync`、各连接器的连接测试）以及 I197（控制台的同步页面、助手的同步工具）已完成 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
+| WebDAV | [I216–I221](dev-plan.zh-CN.md#webdav)，fit 的 I237–I242：I216（`webdav` 处理器，`akit-webdav`，基于 akio 的 A333）已完成；I217（用户）、I218（Admin API、指标、控制台页面）、I219（数据面测试、真实客户端、指南）、I220（`shared_locks`）和 I221（`library`）待做 |
 
 ## 日志
 
@@ -84,6 +85,28 @@
 - 基准：未运行（规则 30）。应当测量的：HttpArena HTTP/1，与 `ddab0aa5` 做 A/B，因为移动代码会
   改变函数在可执行文件中的位置。
 - 待审阅的决定：第 355–365 行。
+
+### 2026-12-03：I216，WebDAV：`webdav` 处理器
+
+- akio API 请求 A333 在 akio 中实现（akio 的 ADR-232，`d95e4294`，决策 351），akio 固定版本移到它：akio-webdav 增加了
+  网关处理器需要的部分（对应 fib 的 A105-A109）：带等待上限的 `pool`（503 并带 `Retry-After`）、`read_only`、`hide`、
+  `listing`、`max_xml_bytes`、`max_propfind_responses`、`extensions(false)`、`principal`、`on_put`、`on_refused`、公开的
+  `LockSystem` 和有上限的 `MemLocks`、`state`/`with_state`。它的测试（`tests/gateway.rs`，11 个）在 gpu51 上以工作窃取、
+  epoll 事件循环和 io_uring 通过。
+- 独立的 crate `akit-webdav`（列入 `akit build` 的标准 crate），提供处理器 `webdav`：按 fit 的检查和消息读取参数
+  （`akit-config` 的 `webdav.rs`）：`root`、`prefix`（省略时取路由的，在读配置时算出，决策 355）、`read_only`、`dotfiles`
+  （默认 `allow`）、`max_upload_bytes`、`max_lock_timeout`、`max_locks`、`allow_propfind_infinity`、
+  `max_propfind_responses`、`max_xml_bytes`、`disk_io_timeout`、`browse`；`library`、`user_dirs`、`read_only_users`、
+  `write_users` 和 `shared_locks` 在 I217、I220、I221 之前以“尚不支持”拒绝。akio-webdav 只提供 RFC 4918，每个
+  `disk_io_timeout` 一个池（决策 354），锁是有上限的 `MemLocks`；上传临时文件 `.~akio-put-` 答 403 并隐藏；死属性在内存
+  中（决策 352）。`webdav` 日志器。
+- 测试：`crates/akit-webdav/tests/handler.rs`（fit 的 `TestProvisionErrors`、看到工作在池上进行的 `TestServe`、
+  `TestReadOnly`、`TestDotfilesDeny`、`TestLimits`、PROPFIND 的上限、锁表满时答 503），akit-config 中的 `TestRoutePrefix`。
+  fit 的 `TestOffloadRefuses` 对应 akio-webdav 的 `a_held_pool_answers_503_past_the_wait`。
+- 尚未完成：兼容性门禁的 `supported.txt` 和配置参考在夹具的 fit 固定版本带上 fit 的 WebDAV schema 之后（I214 升级到
+  fit `352b70dc`）列出 `webdav` 的字段。
+- 基准：未运行（规则 30）。应测量的内容见基准表中的行：WebDAV GET 和 PUT 的吞吐与延迟，对比 `static` 处理器和 fit 的
+  `webdav`，以及大集合的 Depth 1 PROPFIND。
 
 ### 2026-12-02：akit-proxy 的 h2c 替身像服务器那样归还窗口
 

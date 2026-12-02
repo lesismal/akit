@@ -64,7 +64,7 @@ command`），需要它的配置被 `akit validate`、`akit run` 和每次重载
 akit build -without akit-middleware -without akit-cache -without akit-plugin \
   -without akit-webrtc -without akit-bittorrent -without akit-media -without akit-sync \
   -without akit-sync-http -without akit-tunnel -without akit-llm -without akit-cluster \
-  -without akit-assistant -o akit-small
+  -without akit-assistant -without akit-webdav -o akit-small
 ```
 
 或者在检出中执行 `cargo build --release -p akit --no-default-features --features
@@ -92,7 +92,7 @@ akit build -with akit-hello=crates/akit/tests/testdata/hello-module -o akit-hell
 | --- | --- |
 | `-o file` | 要写出的可执行文件；省略时为 `akit` |
 | `-with crate` | 要构建进去的 crate，每个重复一次：`name`、`name@version`（crates.io）、源码在 `dir` 中的 `name=dir`，或在 git 仓库中的 `name=git+url#reference`（提交、标签 `v…` 或分支；没有 `#` 时为默认分支） |
-| `-without crate` | 去掉 akit 自带的一个可选 crate，每个重复一次，使可执行文件不链接它的任何代码（I215）：`akit-handler`（`respond`、`static`、`fastcgi`、`forward_proxy`）、`akit-middleware`（除 `cache` 外的所有中间件）、`akit-cache`（`cache`、`/cache`）、`akit-plugin`（`wasm`）、`akit-proxy`（`proxy`）、`akit-webrtc`（`whip`、`whep`、`webrtc_proxy`、`webrtc` 角色）、`akit-bittorrent`（`bt_tracker`、`bittorrent` 角色、`akit bt`）、`akit-media`（`httpflv`、`hls`、`stream_whip`、`stream_whep`、`media_pages`、`media_auth`、`media_library`、`streaming`、`akit media-token`）、`akit-sync`（`sync` 角色及其连接器、`akit sync`、`/sync`）、`akit-sync-http`（`sync_ingest` 以及连接器 `http`）、`akit-tunnel`（`tunnel` 角色）、`akit-llm`（`llm` 角色）、`akit-cluster`（`admin.cluster`、`admin.cluster_member`、`akit cluster`）或 `akit-assistant`（控制台的助手） |
+| `-without crate` | 去掉 akit 自带的一个可选 crate，每个重复一次，使可执行文件不链接它的任何代码（I215）：`akit-handler`（`respond`、`static`、`fastcgi`、`forward_proxy`）、`akit-middleware`（除 `cache` 外的所有中间件）、`akit-cache`（`cache`、`/cache`）、`akit-plugin`（`wasm`）、`akit-proxy`（`proxy`）、`akit-webrtc`（`whip`、`whep`、`webrtc_proxy`、`webrtc` 角色）、`akit-bittorrent`（`bt_tracker`、`bittorrent` 角色、`akit bt`）、`akit-media`（`httpflv`、`hls`、`stream_whip`、`stream_whep`、`media_pages`、`media_auth`、`media_library`、`streaming`、`akit media-token`）、`akit-sync`（`sync` 角色及其连接器、`akit sync`、`/sync`）、`akit-sync-http`（`sync_ingest` 以及连接器 `http`）、`akit-tunnel`（`tunnel` 角色）、`akit-llm`（`llm` 角色）、`akit-cluster`（`admin.cluster`、`admin.cluster_member`、`akit cluster`）、`akit-assistant`（控制台的助手）或 `akit-webdav`（`webdav`、`/webdav`） |
 | `-akit v` | 构建所基于的 akit：`github.com/lesismal/akit` 的一个修订（提交，或标签 `v…`）、它的另一个仓库 `git+url#reference`，或存放其源码的目录（检出的根目录或其 `crates/akit`）；省略时为构建本 akit 所用的源码 |
 | `-keep dir` | 在 `dir` 中生成包并保留；否则使用临时目录并在结束后删除 |
 

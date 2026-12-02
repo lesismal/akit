@@ -73,7 +73,7 @@ member: `tunnel.hub: this akit was built without akit-tunnel, which runs this ro
 akit build -without akit-middleware -without akit-cache -without akit-plugin \
   -without akit-webrtc -without akit-bittorrent -without akit-media -without akit-sync \
   -without akit-sync-http -without akit-tunnel -without akit-llm -without akit-cluster \
-  -without akit-assistant -o akit-small
+  -without akit-assistant -without akit-webdav -o akit-small
 ```
 
 or, in a checkout, `cargo build --release -p akit --no-default-features --features
@@ -103,7 +103,7 @@ version` says the version it was built as.
 | --- | --- |
 | `-o file` | the binary to write; `akit` when left out |
 | `-with crate` | a crate to build in, repeated for each: `name`, `name@version` (crates.io), `name=dir` for one whose source is in `dir`, or `name=git+url#reference` for one in a git repository (a commit, a tag `v…` or a branch; its default branch without `#`) |
-| `-without crate` | leave out one of akit's own optional crates, repeated for each, so that the binary links none of its code (I215): `akit-handler` (`respond`, `static`, `fastcgi`, `forward_proxy`), `akit-middleware` (every middleware but `cache`), `akit-cache` (`cache`, `/cache`), `akit-plugin` (`wasm`), `akit-proxy` (`proxy`), `akit-webrtc` (`whip`, `whep`, `webrtc_proxy`, the `webrtc` roles), `akit-bittorrent` (`bt_tracker`, the `bittorrent` roles, `akit bt`), `akit-media` (`httpflv`, `hls`, `stream_whip`, `stream_whep`, `media_pages`, `media_auth`, `media_library`, `streaming`, `akit media-token`), `akit-sync` (the `sync` role and its connectors, `akit sync`, `/sync`), `akit-sync-http` (`sync_ingest`, and the connector `http`), `akit-tunnel` (the `tunnel` roles), `akit-llm` (the `llm` roles), `akit-cluster` (`admin.cluster`, `admin.cluster_member`, `akit cluster`) or `akit-assistant` (the console's assistant) |
+| `-without crate` | leave out one of akit's own optional crates, repeated for each, so that the binary links none of its code (I215): `akit-handler` (`respond`, `static`, `fastcgi`, `forward_proxy`), `akit-middleware` (every middleware but `cache`), `akit-cache` (`cache`, `/cache`), `akit-plugin` (`wasm`), `akit-proxy` (`proxy`), `akit-webrtc` (`whip`, `whep`, `webrtc_proxy`, the `webrtc` roles), `akit-bittorrent` (`bt_tracker`, the `bittorrent` roles, `akit bt`), `akit-media` (`httpflv`, `hls`, `stream_whip`, `stream_whep`, `media_pages`, `media_auth`, `media_library`, `streaming`, `akit media-token`), `akit-sync` (the `sync` role and its connectors, `akit sync`, `/sync`), `akit-sync-http` (`sync_ingest`, and the connector `http`), `akit-tunnel` (the `tunnel` roles), `akit-llm` (the `llm` roles), `akit-cluster` (`admin.cluster`, `admin.cluster_member`, `akit cluster`), `akit-assistant` (the console's assistant) or `akit-webdav` (`webdav`, `/webdav`) |
 | `-akit v` | the akit to build on: a revision of `github.com/lesismal/akit` (a commit, or a tag `v…`), `git+url#reference` for another repository of it, or a directory holding its source (a checkout's root or its `crates/akit`); the source this akit was built from when left out |
 | `-keep dir` | generate the package in `dir` and keep it there; otherwise a temporary directory is used and removed |
 

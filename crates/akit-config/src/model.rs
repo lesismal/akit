@@ -1392,6 +1392,8 @@ pub enum Handler {
     Proxy(Proxy),
     /// `fastcgi`: requests answered by a FastCGI application, as PHP-FPM is (I75).
     FastCgi(crate::fastcgi::FastCgi),
+    /// `webdav`: a directory served over WebDAV (I216).
+    WebDav(crate::webdav::WebDav),
     /// `forward_proxy`: HTTP CONNECT tunnels to where its rules allow (I55).
     ForwardProxy(ForwardProxy),
     /// `whip`: WebRTC streams published with WHIP (RFC 9725) into `webrtc.media` (I110).
@@ -1478,6 +1480,7 @@ impl Handler {
             Handler::Static(_) => "static",
             Handler::Proxy(_) => "proxy",
             Handler::FastCgi(_) => "fastcgi",
+            Handler::WebDav(_) => "webdav",
             Handler::HttpFlv(_) => "httpflv",
             Handler::Hls(_) => "hls",
             Handler::StreamWhip(_) => "stream_whip",
@@ -4775,9 +4778,14 @@ fn route(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Route> {
             c.authenticated = authenticated;
         }
     }
-    let handler = o
+    let mut handler = o
         .require(d, "handler")
         .and_then(|v| handler(d, v, &o.at("handler")));
+    // A webdav handler serves under its route's prefix when it names none (fit's
+    // `module.Context.RoutePaths`).
+    if let (Some(Handler::WebDav(w)), Some(m)) = (&mut handler, &matcher) {
+        w.route_paths.clone_from(&m.path);
+    }
     let access = o.take("access").and_then(|v| access(d, v, &o.at("access")));
     o.finish(d, ROUTE_FIELDS, ROUTE_FIT_ONLY);
     Some(Route {
@@ -4962,6 +4970,8 @@ fn handler(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Handler> {
         "static" => static_files(d, params, off, &params_path).map(Handler::Static),
         "proxy" => proxy(d, params, &params_path, off).map(Handler::Proxy),
         "fastcgi" => crate::fastcgi::fastcgi(d, params, off, &params_path).map(Handler::FastCgi),
+        // I216: a directory served over WebDAV.
+        "webdav" => crate::webdav::webdav(d, params, off, &params_path).map(Handler::WebDav),
         // I123: the streaming role's HTTP egress.
         "httpflv" => crate::media::httpflv(d, params, &params_path).map(Handler::HttpFlv),
         "hls" => crate::media::hls(d, params, &params_path).map(Handler::Hls),

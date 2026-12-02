@@ -55,11 +55,12 @@ pub enum Logger {
     Webrtc,
     Sync,
     Bittorrent,
+    Webdav,
 }
 
 impl Logger {
     /// Every logger, in fit's order: [`akit_config::LOGGERS`]'s.
-    pub const ALL: [Logger; 14] = [
+    pub const ALL: [Logger; 15] = [
         Logger::Server,
         Logger::Admin,
         Logger::Tls,
@@ -74,6 +75,7 @@ impl Logger {
         Logger::Webrtc,
         Logger::Sync,
         Logger::Bittorrent,
+        Logger::Webdav,
     ];
 
     /// The logger's name, as a config gives it.

@@ -51,6 +51,7 @@ mod shared_storage;
 pub mod sync;
 pub mod value;
 mod wasm;
+mod webdav;
 pub mod webrtc;
 mod yaml;
 
@@ -139,6 +140,10 @@ pub use wasm::{
     DEFAULT_WASM_QUEUE, DEFAULT_WASM_TIMEOUT, DEFAULT_WASM_WAIT_TIMEOUT, MAX_WASM_INSTANCES,
     MAX_WASM_MAX_BODY_BYTES, MAX_WASM_MAX_STREAMS, MAX_WASM_MEMORY_BYTES, MAX_WASM_QUEUE, Wasm,
     WasmOnError, WasmProperty, WasmResponse,
+};
+pub use webdav::{
+    DEFAULT_WEBDAV_DISK_IO_TIMEOUT, DEFAULT_WEBDAV_MAX_LOCK_TIMEOUT, DEFAULT_WEBDAV_MAX_LOCKS,
+    DEFAULT_WEBDAV_MAX_PROPFIND_RESPONSES, DEFAULT_WEBDAV_MAX_XML_BYTES, WebDav, route_prefix,
 };
 
 /// The largest config document read, in bytes: fit's own configs are kilobytes; this bounds

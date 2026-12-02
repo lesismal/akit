@@ -149,6 +149,7 @@
 | A330 | LZ4（帧格式和块格式、xxHash32）与 Snappy（原始格式和 xerial 的分帧）编解码：压缩，以及有界的解压 | 已在 akio 的 main 上并已固定（自 `0ef477b1` 起，固定在 `34b664c4`），akio 的 ADR-204：`akio_lz4::{compress_frame, decompress_frame, compress_block, decompress_block, compress_block_bound, xxh32}` 和 `akio_snappy::{compress, decompress, decompressed_len, compress_xerial, decompress_any}`，每个解码器在分配前按上限检查；Kafka 批次两者皆用（I191） | 7, 21 | I191, I204 |
 | A331 | akio-crypto 中的 MD4（RFC 1320），用于 NTLM 的 NT 散列 | 已在 akio 的 main（自 `b59aedfa` 起），akio 的 ADR-202；已固定（自 `476a6c28` 起，与 A329 一起）；由 I206b 使用 | 21 | I206b |
 | A332 | HTTP/1 客户端支持 `Expect: 100-continue`：带请求体和该请求头的请求先发请求头，在超时之内等待 `100 Continue`（或最终应答，此时请求结束、不发请求体），再发请求体，如同 Go 的 `Transport.ExpectContinueTimeout` 和 fib 的客户端 | 已在 akio 的 main（自 `915182c5` 起），akio 的 ADR-209：`ClientOptions::expect_continue_timeout` / `ClientRequest::expect_continue_timeout`；已固定（自 `6c62a356` 起，它也向分离的流式处理函数发送 `100`），由 doris 目标使用：Stream Load 至多等待 1 秒 `100 Continue`，请求体只发送一次，发往 BE；临时方案已移除 | 1、8、21 | I209 |
+| A333 | 供网关处理器使用的 akio-webdav：带等待上限的有界线程池、`read_only`、`hide`、不列目录、XML 请求体、PROPFIND 应答和锁的上限、锁属于其用户、只提供 RFC 4918、`PUT` 回调、服务器之间共享状态、自建锁系统（对应 fib 的 A105-A109） | 已在 akio 的 main 并已固定（自 `d95e4294` 起），akio 的 ADR-232；由 `webdav` 处理器使用 | 1、4、8、11、21 | I216-I221 |
 | A314 | 设置和读取套接字的缓冲区大小（akio-sys）：安全地设置 `SO_SNDBUF` 和 `SO_RCVBUF`，让 akit 中对端停止读取的测试固定自己的套接字，而不依赖主机的 TCP 自动调整 | 已在 akio 主线并已固定（自 `a7ef6314` 起）：`akio_sys::set_buffer_sizes` 和 `akio_sys::buffer_sizes`；对端停滞的测试把自己的套接字固定为 64 KiB（`crates/akit-listener/tests/support/stall.rs`） | 14, 18 | — |
 
 ## A1 运行中引擎上的 TCP 监听器
@@ -2984,3 +2985,27 @@ akio 的 main，akio 的 ADR-202：`akio_crypto::hash::Md4`，形状与 `Md5` �
 
 **akit 将如何使用。** `akit-sync-doris` 的连接设置它（一秒，fib 的默认值），被 FE 重定向的导入只把请求体发送一次，
 发给 BE。
+
+## A333 供网关处理器使用的 akio-webdav
+
+**已完成。** 自 `d95e4294` 起已在 akio 的 main 并已固定（akio 的 ADR-232）；`webdav` 处理器（I216）使用它。由 akit
+为 fit 的 WebDAV 系列（I216-I221）提出（2026-12-03）。
+
+**问题。** fit 的 `webdav` 处理器是 fib 的 `webdav.Handler` 加上 fit 向 fib 要的字段（A105-A109）：带超时的有界线程池
+`Offload`、`ReadOnly`、`Hide`、`NoListing`、`MaxXMLBytes`、`MaxPropfindResponses`、`MaxLocks`、在流式请求体其余部分到来
+之前就答复的 `MaxPutBytes`、`Principal`（锁属于其用户）、`OnPut`、`MemLS.SetMaxLocks`/`Len`、可能不可用的调用者自建
+`LockSystem`，以及用于用户家目录的 `Dir.Sub`。akio-webdav 一个都没有：请求跑在引擎的逻辑池上、等待没有上限，锁是私有
+的表，状态随一个 `WebDav` 值生灭，并且总是提供访问控制、版本控制和 `SEARCH`，而 fit 的处理器不提供这些。
+
+**证据。** 在 akio `07e21ec2`，`crates/akio-webdav/src/dav.rs`：`Service::call` 用不带超时的 `detach_to_pool`；
+`lock.rs` 的 `LockManager` 是 `pub(crate)` 且没有上限；没有只读、隐藏名字、目录列表、XML 或 PROPFIND 上限的选项；
+`Inner::fresh` 让重新配置的服务器得到全新的状态。
+
+**建议的 API。** `WebDav` 上：`pool(Arc<Pool>, wait)` 与 `on_refused`、`read_only`、`hide`、`listing`、`max_xml_bytes`、
+`max_propfind_responses`、`extensions(false)`、`principal`、`on_put`、`lock_system(Arc<dyn LockSystem>)` /
+`mem_locks(Arc<MemLocks>)` 及公开的 `LockSystem` trait 和 `Lock`、`NewLock`、`LockError`，以及 `state()` /
+`with_state(DavState)`。akio 实现的内容见 ADR-232。
+
+**akit 将如何使用。** `webdav` 处理器按 fit 的参数构建 `WebDav`，每个 `disk_io_timeout` 一个池，设 `extensions(false)`；
+持有者是中间件放行的用户（I217）；每个根目录的共享在重载之间保留其状态和 `MemLocks`，交给该目录的每个处理器（I218）；
+`shared_locks` 是基于 Redis 的 `LockSystem`（I220）；`library` 是基于媒体库目录的 `FileSystem`（I221）。

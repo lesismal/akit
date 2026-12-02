@@ -263,7 +263,8 @@ mod tests {
 
 /// fit's loggers, in fit's order (`config.Loggers`): the names `log.levels` and `log.loggers`
 /// may give. akit writes through the first nine; the roles' (`llm`, `tunnel`, `webrtc`,
-/// `sync`, `bittorrent`) are accepted and take their settings, for the tracks that bring them.
+/// `sync`, `bittorrent`) are accepted and take their settings, for the tracks that bring them;
+/// `webdav` is the `webdav` handler's (I216).
 pub const LOGGERS: &[&str] = &[
     "server",
     "admin",
@@ -279,6 +280,7 @@ pub const LOGGERS: &[&str] = &[
     "webrtc",
     "sync",
     "bittorrent",
+    "webdav",
 ];
 
 /// A level of akit's own log: `debug`, `info`, `warn` or `error`, least first.

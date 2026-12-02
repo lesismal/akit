@@ -52,6 +52,8 @@ pub use akit_runtime;
 pub use akit_sync;
 #[cfg(feature = "akit-sync-http")]
 pub use akit_sync_http;
+#[cfg(feature = "akit-webdav")]
+pub use akit_webdav;
 #[cfg(feature = "akit-webrtc")]
 pub use akit_webrtc;
 
