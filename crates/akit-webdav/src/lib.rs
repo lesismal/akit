@@ -32,6 +32,8 @@ use akio_http::{BodyMode, Context, Request, Response};
 use akio_pool::{Pool, PoolConfig};
 use akio_webdav::{DavPath, LocalFs, MemLocks, WebDav};
 use akit_config::Dotfiles;
+
+mod users;
 use akit_runtime::{Handler, HandlerParams, Info, Provision, ProvisionError, Provisioned};
 
 /// The handler modules of this crate, for [`akit_runtime::Registry::new`].
@@ -50,13 +52,22 @@ const FILE_QUEUE: usize = 4096;
 
 /// The handler.
 struct Dav {
-    dav: WebDav,
+    serve: Serve,
+    params: Arc<akit_config::WebDav>,
+}
+
+/// How requests are served.
+enum Serve {
+    /// The root, to all: `rw` to those who may write, `ro` to the rest, on one state.
+    Shared { rw: WebDav, ro: WebDav },
+    /// Each user their own directory (`user_dirs`).
+    Homes(Arc<users::Homes>),
 }
 
 impl std::fmt::Debug for Dav {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Dav")
-            .field("dav", &self.dav)
+            .field("root", &self.params.root)
             .finish_non_exhaustive()
     }
 }
@@ -67,15 +78,61 @@ impl akio_http::Service for Dav {
             ctx.respond(Response::new(403));
             return;
         }
-        self.dav.call(ctx);
+        let user = akit_runtime::user_of(ctx);
+        match &self.serve {
+            Serve::Shared { rw, ro } => {
+                if self.params.may_write(user) {
+                    rw.call(ctx);
+                } else {
+                    ro.call(ctx);
+                }
+            }
+            Serve::Homes(h) => {
+                let user = user.map(str::to_owned);
+                h.serve(ctx, user);
+            }
+        }
     }
 
-    fn body_mode(&self, req: &Request) -> BodyMode {
-        self.dav.body_mode(req)
+    fn body_mode(&self, _req: &Request) -> BodyMode {
+        // `max_xml_bytes` is always set: akio-webdav streams every body, to bound it.
+        BodyMode::Stream
     }
 }
 
 impl Handler for Dav {}
+
+/// What every server of a webdav shares: its params, its pool and how to set a server up.
+pub(crate) struct Settings {
+    pub(crate) params: Arc<akit_config::WebDav>,
+    pub(crate) pool: Arc<Pool>,
+    pub(crate) wait: Duration,
+}
+
+impl Settings {
+    /// A server of `fs` with the webdav's settings; its locks and whether it writes are the
+    /// caller's to set.
+    pub(crate) fn build(&self, fs: LocalFs) -> WebDav {
+        let w = &self.params;
+        let deny = w.dotfiles == Dotfiles::Deny;
+        let mut dav = WebDav::new(fs)
+            .extensions(false)
+            .prefix(&w.prefix())
+            .hide(move |name| name.starts_with(TEMP_PREFIX) || (deny && name.starts_with('.')))
+            .listing(w.browse)
+            .allow_infinite_depth(w.allow_propfind_infinity)
+            .max_propfind_responses(w.max_propfind_responses)
+            .max_xml_bytes(w.max_xml_bytes)
+            .lock_timeouts(w.max_lock_timeout, w.max_lock_timeout)
+            .mime_types(akio_http::files::MimeTypes::system())
+            .principal(|ctx| akit_runtime::user_of(ctx).map(str::to_owned))
+            .pool(self.pool.clone(), self.wait);
+        if w.max_upload_bytes > 0 {
+            dav = dav.max_put_bytes(w.max_upload_bytes);
+        }
+        dav
+    }
+}
 
 /// Whether the request path names one of the handler's own files: a segment, decoded, starting
 /// with [`TEMP_PREFIX`].
@@ -126,25 +183,24 @@ fn new(p: &Provision<'_, HandlerParams>) -> Result<Provisioned<dyn Handler>, Pro
         ));
     }
     let fs = LocalFs::new(&root).map_err(|e| ProvisionError::field("root", e))?;
-    let pool = shared_pool(w.disk_io_timeout);
-    let deny = w.dotfiles == Dotfiles::Deny;
-    let mut dav = WebDav::new(fs)
-        .extensions(false)
-        .prefix(&w.prefix())
-        .read_only(w.read_only)
-        .hide(move |name| name.starts_with(TEMP_PREFIX) || (deny && name.starts_with('.')))
-        .listing(w.browse)
-        .allow_infinite_depth(w.allow_propfind_infinity)
-        .max_propfind_responses(w.max_propfind_responses)
-        .max_xml_bytes(w.max_xml_bytes)
-        .lock_timeouts(w.max_lock_timeout, w.max_lock_timeout)
-        .mime_types(akio_http::files::MimeTypes::system())
-        .pool(pool, w.disk_io_timeout)
-        .mem_locks(Arc::new(MemLocks::new(w.max_locks)));
-    if w.max_upload_bytes > 0 {
-        dav = dav.max_put_bytes(w.max_upload_bytes);
-    }
-    Ok(Provisioned::new(Arc::new(Dav { dav }) as Arc<dyn Handler>))
+    let params = Arc::new(w.clone());
+    let settings = Arc::new(Settings {
+        params: params.clone(),
+        pool: shared_pool(w.disk_io_timeout),
+        wait: w.disk_io_timeout,
+    });
+    let locks = Arc::new(MemLocks::new(w.max_locks));
+    let serve = if w.user_dirs {
+        Serve::Homes(Arc::new(users::Homes::new(root, settings, locks)))
+    } else {
+        let rw = settings.build(fs).read_only(w.read_only).mem_locks(locks);
+        let fs_ro = LocalFs::new(&root).map_err(|e| ProvisionError::field("root", e))?;
+        let ro = settings.build(fs_ro).read_only(true).with_state(rw.state());
+        Serve::Shared { rw, ro }
+    };
+    Ok(Provisioned::new(
+        Arc::new(Dav { serve, params }) as Arc<dyn Handler>
+    ))
 }
 
 #[doc(hidden)]

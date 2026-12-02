@@ -346,3 +346,7 @@
 | 354 | 2026-12-03 | akit，I216，线程池 | 每个 `disk_io_timeout` 一个池（fit 的决策 5）：akio-pool，常驻每 CPU 一个线程，最多每 CPU 4 个、至少 16 个，队列 4096。fit 的池只在磁盘阻塞其工作线程时才超过 CPU 数；akio 的池在有工作排队且无空闲线程时就启动线程，直到上限 | CPU 数大小、只为被阻塞的线程扩容的池（每次文件系统调用都用 akio 的 `blocking` 包裹） |
 | 355 | 2026-12-03 | akit，I216，前缀 | 省略的前缀取路由的，在读配置时算出（路由的 `match.path` 交给处理器参数），而不是像 fit 的 `module.Env.RoutePaths` 那样由运行时告诉处理器其路由的路径 | 在 akit-runtime 的 `Provision` 中携带路由路径 |
 | 356 | 2026-12-03 | akit，I216，不带 Timeout 的加锁请求 | 授予 `max_lock_timeout`，同 fib（其默认值即上限）；`Infinite` 也授予它 | akio-webdav 默认的一小时，上限更大 |
+| 357 | 2026-12-03 | akit，I217，请求是谁 | 中间件放行的用户作为请求的 local 交给处理器（`akit_runtime::set_user`、`user_of`，键为 `akit.user`），由 `basic_auth`（其用户）、`client_cert`（主体，除非已有用户）和 `jwt`（`sub`，同上）设置，对应 fit 的 `observe.Entry.User`；`forward_auth` 不给出用户，同 fit。akit 的访问日志仍不带它（同以前） | akio 请求上的字段，或 akio `Context` 中按类型存放的扩展 |
+| 358 | 2026-12-03 | akit，I217，家目录 | 每个家目录是一个独立的 akio-webdav 服务器，基于 `root/<user>` 的 `LocalFs`（在磁盘池上创建家目录时打开），有自己的死属性；所有家目录的锁是一张有上限的 `MemLocks`，各家目录按名字划分（`Scoped`，对应 fit 的 `scopedLocks`），而 fit 的家目录是 fib 的 `Dir.Sub` 视图，共享根目录的句柄和附属文件 | akio-webdav 中一个服务器的子树视图，如 fib 的 `Dir.Sub` |
+| 359 | 2026-12-03 | akit，I217，被拒的用户 | 用户名不能作为目录名、或与之前服务过的名字只差大小写时答 403，不写日志（fit 在日志中警告）：该检查在 I/O 线程上进行，那里不写日志 | 在磁盘池上写一条警告 |
+| 360 | 2026-12-03 | akit，I217，路由警告 | 在读取配置时算出（`akit-config`，与 `media_tokens` 对同一组中间件的检查放在一起），记入配置的警告，由 `akit validate`、`akit run` 和 Admin API 与弃用信息一起输出，位置为 `routes[i].handler.module`，措辞同 fit | 在编译图时，如 fit 的运行时 |

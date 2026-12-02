@@ -120,6 +120,8 @@ pub(crate) struct Verified {
     nbf: Option<f64>,
     /// The value of each of `claim_headers`' fields, `None` for a claim the token lacks.
     fields: Rc<[Option<String>]>,
+    /// The `sub` claim, who the request is (fit's `observe.Entry.User`).
+    sub: Option<Rc<str>>,
 }
 
 /// Reads a key file, of at most 1 MiB.
@@ -285,6 +287,10 @@ impl Jwt {
             exp,
             nbf,
             fields: self.fields_of(&claims),
+            sub: match claim(&claims, "sub") {
+                Some(Value::String(s)) if !s.is_empty() => Some(Rc::from(s.as_str())),
+                _ => None,
+            },
         })
     }
 
@@ -321,7 +327,13 @@ impl Jwt {
 
     /// Lets the request through: any field that passes for one of `claim_headers` is removed,
     /// and those of the token's claims set.
-    fn admit(&self, ctx: &mut Context, fields: &[Option<String>]) {
+    fn admit(&self, ctx: &mut Context, fields: &[Option<String>], sub: Option<&str>) {
+        // `sub` is who the request is, unless a middleware before named a user.
+        if let Some(sub) = sub {
+            if akit_runtime::user_of(ctx).is_none() {
+                akit_runtime::set_user(ctx, sub);
+            }
+        }
         if self.claim_headers.is_empty() {
             return;
         }
@@ -473,7 +485,7 @@ impl JwtChecked {
             suspended.resume(|ctx| match jwt.check(&t, keys.as_deref(), now()) {
                 Ok(v) => {
                     jwt.keep(sum, &v);
-                    jwt.admit(ctx, &v.fields);
+                    jwt.admit(ctx, &v.fields, v.sub.as_deref());
                     next.call(ctx);
                 }
                 Err(_) => Jwt::refuse(ctx, true),
@@ -507,7 +519,7 @@ impl akio_http::Service for JwtChecked {
         if generation != 0 {
             if let Some(v) = jwt.cached(&sum, generation) {
                 if jwt.timely(v.exp, v.nbf, now) {
-                    jwt.admit(ctx, &v.fields);
+                    jwt.admit(ctx, &v.fields, v.sub.as_deref());
                     self.next.call(ctx);
                 } else {
                     Jwt::refuse(ctx, true);
@@ -524,7 +536,7 @@ impl akio_http::Service for JwtChecked {
         match checked {
             Ok(v) => {
                 jwt.keep(sum, &v);
-                jwt.admit(ctx, &v.fields);
+                jwt.admit(ctx, &v.fields, v.sub.as_deref());
                 self.next.call(ctx);
             }
             Err(Refusal::UnknownKey) => match &jwt.keys {

@@ -40,7 +40,7 @@ pub use graph::{
 pub use tls::ListenerCerts;
 
 pub use module::{Env, Info, LoadError, Modules, Provision, ProvisionError, Provisioned, Registry};
-pub use request::{set_request_headers, set_request_path, with_path};
+pub use request::{set_request_headers, set_request_path, set_user, user_of, with_path};
 pub use traits::{
     Handler, HandlerService, Listener, LogTarget, Matcher, Middleware, Router, Service, Upstream,
 };
@@ -55,4 +55,4 @@ pub const TLS: &str = "akit.tls";
 pub const TRACEPARENT: &str = "akit.traceparent";
 
 /// The akio commit akit is built against (rule 22: akio is pinned by commit hash).
-pub const AKIO_REV: &str = "d95e4294716afe5b684eb25e618f49f0d1adb9df";
+pub const AKIO_REV: &str = "78e11e300f430edbaefc5aeb949e6677fb718866";

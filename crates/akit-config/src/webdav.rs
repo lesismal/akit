@@ -47,6 +47,12 @@ pub struct WebDav {
     pub disk_io_timeout: Duration,
     /// `browse`: true by default.
     pub browse: bool,
+    /// `user_dirs`: each user served `root/<user>`.
+    pub user_dirs: bool,
+    /// `read_only_users`.
+    pub read_only_users: Vec<String>,
+    /// `write_users`: when not empty, the only users who may write.
+    pub write_users: Vec<String>,
 }
 
 impl WebDav {
@@ -59,6 +65,39 @@ impl WebDav {
             return p.trim_end_matches('/').to_owned();
         }
         route_prefix(&self.route_paths)
+    }
+
+    /// Why the route of this webdav wants a middleware that authenticates, as fit's
+    /// `AuthenticationAdvised`; `None` when it does not.
+    #[must_use]
+    pub fn authentication_advised(&self) -> Option<&'static str> {
+        if self.user_dirs {
+            return Some(
+                "has user_dirs, which answers 403 every request no middleware authenticated as a user",
+            );
+        }
+        if self.read_only {
+            return None;
+        }
+        if !self.write_users.is_empty() {
+            return Some(
+                "has write_users, which a request no middleware authenticated is never one of",
+            );
+        }
+        Some("lets anyone who reaches it change the files it serves (read_only would not)")
+    }
+
+    /// Whether `user` (`None`: no middleware named one) may change what it is served.
+    #[must_use]
+    pub fn may_write(&self, user: Option<&str>) -> bool {
+        let u = user.unwrap_or("");
+        if self.read_only || self.read_only_users.iter().any(|r| r == u) {
+            return false;
+        }
+        if !self.write_users.is_empty() {
+            return self.write_users.iter().any(|w| w == u);
+        }
+        true
     }
 }
 
@@ -90,15 +129,12 @@ pub(crate) const WEBDAV_FIELDS: &[&str] = &[
     "max_xml_bytes",
     "disk_io_timeout",
     "browse",
-];
-/// fit's fields of a `webdav` handler that akit refuses as not supported yet.
-pub(crate) const WEBDAV_FIT_ONLY: &[&str] = &[
-    "library",
     "user_dirs",
     "read_only_users",
     "write_users",
-    "shared_locks",
 ];
+/// fit's fields of a `webdav` handler that akit refuses as not supported yet.
+pub(crate) const WEBDAV_FIT_ONLY: &[&str] = &["library", "shared_locks"];
 
 fn boolean(d: &mut Decoder<'_>, o: &mut Obj<'_>, key: &str, default: bool) -> bool {
     let Some(v) = o.take(key) else {
@@ -243,6 +279,29 @@ pub(crate) fn webdav(
         }
     };
     let browse = boolean(d, &mut o, "browse", true);
+    let user_dirs = boolean(d, &mut o, "user_dirs", false);
+    let users = |d: &mut Decoder<'_>, o: &mut Obj<'_>, key: &str| -> Vec<(usize, String)> {
+        match o.take(key) {
+            None => Vec::new(),
+            Some(v) => d.strings(v, &o.at(key)),
+        }
+    };
+    let read_only_users = users(d, &mut o, "read_only_users");
+    let write_users = users(d, &mut o, "write_users");
+    for (i, (off, u)) in read_only_users.iter().enumerate() {
+        if u.is_empty() {
+            let p = crate::error::join_index(&o.at("read_only_users"), i);
+            d.error(*off, &p, "empty user");
+        }
+    }
+    for (i, (off, u)) in write_users.iter().enumerate() {
+        let p = crate::error::join_index(&o.at("write_users"), i);
+        if u.is_empty() {
+            d.error(*off, &p, "empty user");
+        } else if read_only_users.iter().any(|(_, r)| r == u) {
+            d.error(*off, &p, format!("{u:?} is in read_only_users too"));
+        }
+    }
     o.finish(d, WEBDAV_FIELDS, WEBDAV_FIT_ONLY);
     Some(WebDav {
         root: root?,
@@ -258,6 +317,9 @@ pub(crate) fn webdav(
         max_xml_bytes,
         disk_io_timeout,
         browse,
+        user_dirs,
+        read_only_users: read_only_users.into_iter().map(|(_, u)| u).collect(),
+        write_users: write_users.into_iter().map(|(_, u)| u).collect(),
     })
 }
 

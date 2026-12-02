@@ -21,6 +21,22 @@ pub fn set_request_path(ctx: &mut Context, path: &str) {
     }
 }
 
+/// The key of [`Context::set_local`] under which an authenticating middleware records who it let
+/// the request in as (fit's `observe.Entry.User`), for the handlers after it.
+pub const USER: &str = "akit.user";
+
+/// Records that the request was let in as `user` (`basic_auth`'s user, `client_cert`'s subject,
+/// `jwt`'s `sub`), replacing whom an earlier middleware recorded.
+pub fn set_user(ctx: &mut Context, user: &str) {
+    ctx.set_local(USER, user);
+}
+
+/// Whom a middleware of the route let the request in as, if one recorded a user.
+#[must_use]
+pub fn user_of(ctx: &Context) -> Option<&str> {
+    ctx.local(USER).filter(|u| !u.is_empty())
+}
+
 /// `target` with `path` in place of its path, its query kept.
 #[must_use]
 pub fn with_path(target: &str, path: &str) -> String {

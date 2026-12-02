@@ -237,6 +237,8 @@ impl Basic {
         let name = String::from_utf8_lossy(user);
         let header = (!self.user_header.is_empty()).then(|| (self.user_header.as_str(), &*name));
         change_fields(ctx, !self.forward_authorization, header);
+        // Who the request is, for the handler (fit's `observe.Authenticate(c).User`).
+        akit_runtime::set_user(ctx, &name);
     }
 }
 
@@ -461,9 +463,14 @@ impl akio_http::Service for CertChecked {
             self.next.call(ctx);
             return;
         };
+        let subject = subject_of(&chain);
         if !header.is_empty() {
-            let subject = header_safe(&subject_of(&chain));
-            change_fields(ctx, false, Some((header, &subject)));
+            let safe = header_safe(&subject);
+            change_fields(ctx, false, Some((header, &safe)));
+        }
+        // The subject is who the request is, unless a middleware before named a user.
+        if akit_runtime::user_of(ctx).is_none() {
+            akit_runtime::set_user(ctx, &subject);
         }
         self.next.call(ctx);
     }

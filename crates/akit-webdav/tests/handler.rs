@@ -219,7 +219,7 @@ fn provision_errors() {
         ),
         (format!(r#"{{"root": {r}, "max_locks": -1}}"#), "max_locks"),
         (
-            format!(r#"{{"root": {r}, "user_dirs": true}}"#),
+            format!(r#"{{"root": {r}, "shared_locks": {{}}}}"#),
             "not supported yet",
         ),
     ] {

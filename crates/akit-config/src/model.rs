@@ -3189,6 +3189,29 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
             }
         }
     }
+    // webdav (I217): a share anyone may change, or one that serves users, on a route that
+    // authenticates no one is warned of, as fit's graph warns (`AuthenticationAdvised`).
+    for r in &routes {
+        let Handler::WebDav(w) = &r.v.handler else {
+            continue;
+        };
+        let authenticates = r.v.middleware.iter().any(|m| match m {
+            Handler::Jwt(_) | Handler::BasicAuth(_) | Handler::ForwardAuth(_) => true,
+            Handler::ClientCert(c) => !c.optional,
+            _ => false,
+        });
+        if let (false, Some(why)) = (authenticates, w.authentication_advised()) {
+            if let Some(d) = ds.get_mut(r.file) {
+                d.warn(
+                    r.off,
+                    &format!("{}.handler.module", r.path),
+                    format!(
+                        "warning: http.handlers.webdav {why}, and no middleware of its route authenticates: put jwt, basic_auth, forward_auth or client_cert before it"
+                    ),
+                );
+            }
+        }
+    }
     // media_tokens (I143): a policy with files to rotate, and a route that authenticates its
     // callers, as fit's graph refuses one that does not.
     for r in &routes {

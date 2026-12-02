@@ -67,6 +67,19 @@ impl<'s> Decoder<'s> {
         });
     }
 
+    /// Records a warning at byte `off`, for the value at `path` (fit's `Value.Warnf`): something
+    /// legal that is likely a mistake, said beside the deprecations.
+    pub(crate) fn warn(&mut self, off: usize, path: &str, msg: impl Into<String>) {
+        let (line, col) = position(self.src, off);
+        self.warnings.push(Error {
+            file: self.file.clone(),
+            path: path.to_owned(),
+            line,
+            col,
+            msg: msg.into(),
+        });
+    }
+
     /// Records that fit accepts what is at `path` and akit does not yet; `what` says more when
     /// the path alone does not (a value rather than a field).
     pub(crate) fn not_yet(&mut self, off: usize, path: &str, what: &str) {
