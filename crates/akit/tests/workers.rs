@@ -359,6 +359,17 @@ fn cases(w: &World) -> Vec<Case> {
             200,
             true,
         ),
+        // The file's stat and open run on the handler's disk pool; akit-webdav's
+        // serve_under_a_prefix checks the work runs on the pool.
+        handler(
+            "webdav",
+            format!(
+                r#"{{"module": "webdav", "params": {{"root": "{}"}}}}"#,
+                w.root.display()
+            ),
+            200,
+            true,
+        ),
         handler(
             "respond",
             r#"{"module": "respond", "params": {"body": "x"}}"#.into(),

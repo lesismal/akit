@@ -3513,8 +3513,7 @@ schema 之后（I214 升级到 fit `352b70dc`），兼容性门禁会检查配�
   io_uring 上通过；fit 模板中的 `webdav` 路由通过 `akit validate`。
 - **涉及**：`crates/akit-webdav`、`crates/akit-config`（`webdav.rs`）、`crates/akit`（注册）、`tests/compat`。
 - **fit**：`handler/webdav/webdav.go`、`webdav_test.go`；I237。
-- **状态**：已完成（2026-12-03；决策 351-356）；夹具带上 fit 的 WebDAV schema 之后（I214），兼容性门禁列出这些字段；
-  见进度日志。
+- **状态**：已完成（2026-12-03；决策 366-371）；见进度日志。
 
 ### I217 WebDAV：锁的持有者、`user_dirs`、用户列表
 
@@ -3531,7 +3530,7 @@ schema 之后（I214 升级到 fit `352b70dc`），兼容性门禁会检查配�
   的测试通过。
 - **涉及**：`crates/akit-webdav`、`crates/akit-middleware`（给处理器的用户）、`crates/akit-config`（警告）。
 - **fit**：`handler/webdav/webdav.go`、`users_test.go`、`routeauth_test.go`；I238。
-- **状态**：已完成（2026-12-03；决策 357-360）；见进度日志。
+- **状态**：已完成（2026-12-03；决策 372-375）；见进度日志。
 
 ### I218 WebDAV：Admin API、指标与控制台的 WebDAV 页面
 
@@ -3547,7 +3546,7 @@ schema 之后（I214 升级到 fit `352b70dc`），兼容性门禁会检查配�
 - **涉及**：`crates/akit-webdav`、`crates/akit-admin`、`crates/akit-runtime`（注册表）。
 - **fit**：`handler/webdav/share.go`、`share_test.go`、`admin/hashpassword.go`、`admin/extension_test.go`、
   `module/admin.go`；I239。
-- **状态**：已完成（2026-12-03；决策 361-365），控制台页面随 I214 的重新同步提供；见进度日志。
+- **状态**：已完成（2026-12-03；决策 376-380），控制台页面随 I214 的重新同步提供；见进度日志。
 
 ### I219 WebDAV：数据面测试、CI 中的真实客户端、指南
 
@@ -3561,7 +3560,7 @@ schema 之后（I214 升级到 fit `352b70dc`），兼容性门禁会检查配�
 - **涉及**：`crates/akit/tests`、`crates/akit-webdav/tests`、`.github/workflows`、`docs/guides`。
 - **fit**：`test/e2e/webdav_test.go`、`webdav_clients_test.go`、`handler/webdav/slowdisk_test.go`、
   `docs/webdav.md`；I240。
-- **状态**：已完成（2026-12-03；决策 366-368）；见进度日志。
+- **状态**：已完成（2026-12-03；决策 381-383）；见进度日志。
 
 ### I220 WebDAV：实例间共享的锁
 
@@ -3575,7 +3574,7 @@ schema 之后（I214 升级到 fit `352b70dc`），兼容性门禁会检查配�
   `shared_locks` 的错误作为 akit 的测试通过（Redis 在 Docker 中，没有 Docker 时跳过）。
 - **涉及**：`crates/akit-webdav`、`crates/akit-config`。
 - **fit**：`handler/webdav/redislocks.go`、`redislocks_test.go`；I241。
-- **状态**：已完成（2026-12-03；决策 369-372）；见进度日志。
+- **状态**：已完成（2026-12-03；决策 384-387）；见进度日志。
 
 ### I221 WebDAV：以只读方式提供媒体库
 

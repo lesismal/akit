@@ -548,6 +548,39 @@ routes[].handler<fastcgi>.params.timeout
 routes[].handler<fastcgi>.params.idle_timeout
 routes[].handler<fastcgi>.params.max_header_bytes
 
+# I216-I220: the webdav handler: a directory served over WebDAV, users and their directories,
+# locks shared through Redis. library (I221) is refused as not supported yet.
+routes[].handler<webdav>
+routes[].handler<webdav>.params
+routes[].handler<webdav>.params.allow_propfind_infinity
+routes[].handler<webdav>.params.browse
+routes[].handler<webdav>.params.disk_io_timeout
+routes[].handler<webdav>.params.dotfiles
+routes[].handler<webdav>.params.max_lock_timeout
+routes[].handler<webdav>.params.max_locks
+routes[].handler<webdav>.params.max_propfind_responses
+routes[].handler<webdav>.params.max_upload_bytes
+routes[].handler<webdav>.params.max_xml_bytes
+routes[].handler<webdav>.params.prefix
+routes[].handler<webdav>.params.read_only
+routes[].handler<webdav>.params.read_only_users
+routes[].handler<webdav>.params.root
+routes[].handler<webdav>.params.shared_locks
+routes[].handler<webdav>.params.shared_locks.name
+routes[].handler<webdav>.params.shared_locks.prefix
+routes[].handler<webdav>.params.shared_locks.redis
+routes[].handler<webdav>.params.shared_locks.redis.address
+routes[].handler<webdav>.params.shared_locks.redis.ca_file
+routes[].handler<webdav>.params.shared_locks.redis.cert_file
+routes[].handler<webdav>.params.shared_locks.redis.db
+routes[].handler<webdav>.params.shared_locks.redis.key_file
+routes[].handler<webdav>.params.shared_locks.redis.password_file
+routes[].handler<webdav>.params.shared_locks.redis.tls
+routes[].handler<webdav>.params.shared_locks.redis.username
+routes[].handler<webdav>.params.shared_locks.request_timeout
+routes[].handler<webdav>.params.user_dirs
+routes[].handler<webdav>.params.write_users
+
 # I55: the forward proxy. A listener's "socks" protocol (SOCKS5, SOCKS4 and 4a CONNECT, alone or
 # beside HTTP and tcp on one port) with the rules of its socks, and the forward_proxy handler's
 # HTTP CONNECT tunnels with the same rules (over HTTP/1.1, and since akio API request A134 on

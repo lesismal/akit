@@ -91,55 +91,55 @@
 - `shared_locks`（`redis`、`prefix`、`name`、`request_timeout`）：共享的锁存在 Redis 中（`redislocks/`），作为 akio-webdav 的
   `LockSystem`，每个操作是 fit 的 Lua 脚本的一次运行（逐字节相同，因此 fit 和 akit 的实例共享锁），以 Redis 的时钟为准，按
   `MemLocks` 的方式检查冲突，所有实例的锁合计受 `max_locks` 限制；基于 akit-tls 的 Redis 客户端，每次调用在超时内，往返失败
-  后退避一秒（决策 369）。Redis 不可达时，修改、LOCK、UNLOCK 和刷新答 503 并带 `Retry-After`；GET 和 PROPFIND 照常，不显示锁。
+  后退避一秒（决策 384）。Redis 不可达时，修改、LOCK、UNLOCK 和刷新答 503 并带 `Retry-After`；GET 和 PROPFIND 照常，不显示锁。
   共享按根目录和锁所在之处区分，因此改变 `shared_locks` 的重载开启自己的共享；`user_dirs` 的家目录对共享锁的划分与内存锁
-  相同。Admin API 在池上应答 `/webdav/locks`，Redis 不可达时答 503（决策 371）；`GET /webdav` 给出 `locks_in`。
+  相同。Admin API 在池上应答 `/webdav/locks`，Redis 不可达时答 503（决策 386）；`GET /webdav` 给出 `locks_in`。
 - 测试：`redislocks::tests::conformance`（fit 的 `TestLockConformance`：在 `MemLocks` 和两个实例的 Redis 锁上做同样的操作并
   比较结果；get、刷新为无限、解锁、以 Redis 时钟到期、跨实例的 `max_locks`、名字之间互不相干），`tests/shared_locks.rs`
   （`TestSharedLocksAcrossInstances`：同一目录上的两个处理器，经另一个答 423，只认持有者的令牌，lockdiscovery，UNLOCK 403 与
   204，集合上的深锁，DELETE，Admin API 列出并删除另一个的锁；`TestSharedLocksRedisDown` 用 `docker pause`），`shared_locks`
-  的错误（决策 370）。Redis 在 Docker 中运行，没有 Docker 时跳过。
+  的错误（决策 385）。Redis 在 Docker 中运行，没有 Docker 时跳过。
 - 基准：未运行（规则 30）。应测量：使用 `shared_locks` 与内存锁时 WebDAV PUT 和 LOCK/UNLOCK 的速率，Redis 在同一主机和跨链路时。
 
 ### 2026-12-03：I219，WebDAV：数据面测试、真实客户端、指南
 
 - `crates/akit/tests/webdav.rs`，经 akit 二进制、位于 `basic_auth` 之后，对应 fit 的 `test/e2e/webdav_test.go`：经 HTTP/1.1
-  按长度和 chunked、经 h2c 整体上传 12 MiB（决策 368），范围读取，超过 `max_upload_bytes` 的上传按长度和 chunked 都答 413
+  按长度和 chunked、经 h2c 整体上传 12 MiB（决策 383），范围读取，超过 `max_upload_bytes` 的上传按长度和 chunked 都答 413
   且目标不变，复制和 Depth infinity 的 PROPFIND（`large_bodies`）；慢上传者和慢下载者存在时 PROPFIND 在 2 秒内应答
   （`slow_clients`）；按长度和 chunked 的上传在 1 MiB 后中断，下载和 3000 个条目的 PROPFIND 在 32 KiB 后中断，不留临时文件，
   akit 继续服务（`cut_connections`）；`basic_auth` 之后的 `user_dirs`（`user_dirs_through_akit`）。fit 的 `TestSlowDisk` 对应
-  akio-webdav 中占住池的测试（决策 367）。
+  akio-webdav 中占住池的测试（决策 382）。
 - `real_clients`（`AKIT_WEBDAV_CLIENTS=1`）：litmus（所有套件）、rclone 和 cadaver，在前缀下和用户自己的目录中；CI 的
-  `webdav-clients` 任务。手工检查：两处 litmus 均为 104/104，rclone 和 cadaver 通过（决策 366）。
+  `webdav-clients` 任务。手工检查：两处 litmus 均为 104/104，rclone 和 cadaver 通过（决策 381）。
 - 指南 [WebDAV](guides/webdav.zh-CN.md)，两个 README 和指南索引都链接它。
 
 ### 2026-12-03：I218，WebDAV：Admin API、指标、每个根目录一个共享
 
 - 每个根目录一个共享（`share.rs`），由服务它的所有 webdav 处理器持有，只要有配置在服务它就在重载之间保留：它的锁（一张
-  有上限的 `MemLocks`，`max_locks` 取最新配置的）、akio-webdav 对根目录和每个家目录的状态（包括死属性，决策 361）、计数
+  有上限的 `MemLocks`，`max_locks` 取最新配置的）、akio-webdav 对根目录和每个家目录的状态（包括死属性，决策 376）、计数
   （按方法的请求、上下行字节、成功和失败的 PUT、池的 503）以及用于队列指标的池。一个配置下取得的锁在下一个配置下仍然有效，
   同一目录上的两条路由锁同样的文件。
 - Admin API：`GET /webdav`、`GET /webdav/locks[?root=]`、`DELETE /webdav/locks/{token}`，应答同 fit；指标
   `fit_webdav_requests_total`、`_bytes_total`、`_puts_total`、`_locks`、`_overloaded_total`、`_pool_queued`；`GET /node`
-  列出 `webdav`（决策 362）和 `hash_password`：`POST /hash-password`，在 akio 的池上以默认代价计算 bcrypt 哈希，同时最多
-  两个（决策 363）。下载字节数在 GET 的应答完整发出后计入（决策 364）。
-- 控制台的 WebDAV 页面是 fit 的 workbench 文件，在 I214 从 fit `352b70dc` 取控制台文件后提供（决策 365）。
+  列出 `webdav`（决策 377）和 `hash_password`：`POST /hash-password`，在 akio 的池上以默认代价计算 bcrypt 哈希，同时最多
+  两个（决策 378）。下载字节数在 GET 的应答完整发出后计入（决策 379）。
+- 控制台的 WebDAV 页面是 fit 的 workbench 文件，在 I214 从 fit `352b70dc` 取控制台文件后提供（决策 380）。
 - 测试：`crates/akit-webdav/tests/share.rs`（fit 的 `TestShareAcrossReload`，也保留死属性，以及带指标文本的
   `TestAdminEndpoints`），akit-admin 测试中的 `hash_password`，带扩展能力的 `node_and_schema`。
 
 ### 2026-12-03：I217，WebDAV：锁的持有者、`user_dirs`、用户列表
 
-- 请求是谁会交给处理器（决策 357）：`basic_auth` 记录其用户，`client_cert` 记录主体，`jwt` 记录 `sub`，除非已有用户，
+- 请求是谁会交给处理器（决策 372）：`basic_auth` 记录其用户，`client_cert` 记录主体，`jwt` 记录 `sub`，除非已有用户，
   作为请求的 local（`akit_runtime::set_user`、`user_of`）。webdav 处理器把它作为 akio-webdav 的 `principal`：锁归其用户
   所有，别人的令牌等同于没有（423），别人的 `UNLOCK` 或刷新答 403。
 - `read_only_users` 和 `write_users`（同时出现在两者中或为空是配置错误，措辞同 fit）：共享同一状态的两个 akio-webdav
   服务器，一个可写、一个只读，按请求的用户选择。`user_dirs`：每个用户以 `root/<user>` 作为整个共享，在其第一个请求时
   在磁盘池上创建（其间请求被挂起，超过 `disk_io_timeout` 答 503），在配置的生命周期内保留，最多 10,000 个（超过答
-  503），所有家目录的锁是一张按家目录划分的有上限的表（决策 358）；没有用户、名字不能在所有平台上作为目录名、或与之前
-  服务过的用户只差大小写，答 403（决策 359）。
+  503），所有家目录的锁是一张按家目录划分的有上限的表（决策 373）；没有用户、名字不能在所有平台上作为目录名、或与之前
+  服务过的用户只差大小写，答 403（决策 374）。
 - 路由警告（fit 的 `AuthenticationAdvised`）：可写的、或带 `user_dirs` 或 `write_users` 的 webdav 位于没有认证中间件
-  （`jwt`、`basic_auth`、`forward_auth`、不带 `optional` 的 `client_cert`）的路由上时，以 fit 的措辞警告（决策 360）。
-- akio：`NewLock::new` 和每个 503 都带 `Retry-After: 1`（ADR-232 的更新，`2993f18b`），已固定；采纳了决策 353 的另一种
+  （`jwt`、`basic_auth`、`forward_auth`、不带 `optional` 的 `client_cert`）的路由上时，以 fit 的措辞警告（决策 375）。
+- akio：`NewLock::new` 和每个 503 都带 `Retry-After: 1`（ADR-232 的更新，`78e11e30`），已固定；采纳了决策 368 的另一种
   选择，akit 的 503 与 fit 一样为 1。
 - 测试：`crates/akit-webdav/tests/users.rs`（fit 的 `TestUserDirs`、`TestUserDirsNotADirectory`、`TestUserLists`、
   `TestUserListErrors`、`TestPrincipal`、`TestRouteAuthenticationWarning`，用户由一个代替中间件的包装给出，如 fit 的
@@ -147,23 +147,23 @@
 
 ### 2026-12-03：I216，WebDAV：`webdav` 处理器
 
-- akio API 请求 A333 在 akio 中实现（akio 的 ADR-232，`d95e4294`，决策 351），akio 固定版本移到它：akio-webdav 增加了
+- akio API 请求 A333 在 akio 中实现（akio 的 ADR-232，`d95e4294`，决策 366），akio 固定版本移到它：akio-webdav 增加了
   网关处理器需要的部分（对应 fib 的 A105-A109）：带等待上限的 `pool`（503 并带 `Retry-After`）、`read_only`、`hide`、
   `listing`、`max_xml_bytes`、`max_propfind_responses`、`extensions(false)`、`principal`、`on_put`、`on_refused`、公开的
   `LockSystem` 和有上限的 `MemLocks`、`state`/`with_state`。它的测试（`tests/gateway.rs`，11 个）在 gpu51 上以工作窃取、
   epoll 事件循环和 io_uring 通过。
 - 独立的 crate `akit-webdav`（列入 `akit build` 的标准 crate），提供处理器 `webdav`：按 fit 的检查和消息读取参数
-  （`akit-config` 的 `webdav.rs`）：`root`、`prefix`（省略时取路由的，在读配置时算出，决策 355）、`read_only`、`dotfiles`
+  （`akit-config` 的 `webdav.rs`）：`root`、`prefix`（省略时取路由的，在读配置时算出，决策 370）、`read_only`、`dotfiles`
   （默认 `allow`）、`max_upload_bytes`、`max_lock_timeout`、`max_locks`、`allow_propfind_infinity`、
   `max_propfind_responses`、`max_xml_bytes`、`disk_io_timeout`、`browse`；`library`、`user_dirs`、`read_only_users`、
   `write_users` 和 `shared_locks` 在 I217、I220、I221 之前以“尚不支持”拒绝。akio-webdav 只提供 RFC 4918，每个
-  `disk_io_timeout` 一个池（决策 354），锁是有上限的 `MemLocks`；上传临时文件 `.~akio-put-` 答 403 并隐藏；死属性在内存
-  中（决策 352）。`webdav` 日志器。
+  `disk_io_timeout` 一个池（决策 369），锁是有上限的 `MemLocks`；上传临时文件 `.~akio-put-` 答 403 并隐藏；死属性在内存
+  中（决策 367）。`webdav` 日志器。
 - 测试：`crates/akit-webdav/tests/handler.rs`（fit 的 `TestProvisionErrors`、看到工作在池上进行的 `TestServe`、
   `TestReadOnly`、`TestDotfilesDeny`、`TestLimits`、PROPFIND 的上限、锁表满时答 503），akit-config 中的 `TestRoutePrefix`。
   fit 的 `TestOffloadRefuses` 对应 akio-webdav 的 `a_held_pool_answers_503_past_the_wait`。
-- 尚未完成：兼容性门禁的 `supported.txt` 和配置参考在夹具的 fit 固定版本带上 fit 的 WebDAV schema 之后（I214 升级到
-  fit `352b70dc`）列出 `webdav` 的字段。
+- 兼容性门禁的 `supported.txt`、配置参考和 v1 新增清单列出 `webdav` 的字段（除 `library` 外），基于 fit `352b70dc` 的夹具
+  （I214）；fit 模板中的 `webdav` 路由通过，只有 `library` 以“尚不支持”被拒。
 - 基准：未运行（规则 30）。应测量的内容见基准表中的行：WebDAV GET 和 PUT 的吞吐与延迟，对比 `static` 处理器和 fit 的
   `webdav`，以及大集合的 Depth 1 PROPFIND。
 

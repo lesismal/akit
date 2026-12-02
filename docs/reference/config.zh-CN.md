@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3852 个字段（fit `352b70dc`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3754** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 543 个对象，下文各有一张表。
+fit 的配置共有 3852 个字段（fit `352b70dc`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3784** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 546 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -9209,7 +9209,7 @@ sync {
 | `stream_whip` | 已支持：[参数](#cfg-routes-handler-stream-whip-params) |
 | `sync_ingest` | 已支持：[参数](#cfg-routes-handler-sync-ingest-params) |
 | `vod` | 已支持：[参数](#cfg-routes-handler-vod-params) |
-| `webdav` | **尚不支持**：按名称拒绝 |
+| `webdav` | 已支持：[参数](#cfg-routes-handler-webdav-params) |
 | `webrtc_proxy` | 已支持：[参数](#cfg-routes-handler-webrtc-proxy-params) |
 | `websockify` | **尚不支持**：按名称拒绝 |
 | `whep` | 已支持：[参数](#cfg-routes-handler-whep-params) |
@@ -9516,6 +9516,71 @@ route {
 | `split_path` | 字符串的列表 | `[".php"]` |  |
 | `timeout` | 时长 | `"10m"` |  |
 | `try_files` | 字符串的列表 |  |  |
+<!-- END GENERATED -->
+
+### `webdav`
+
+经 WebDAV（RFC 4918 的 1、2 类）提供目录，供 Finder、Windows 资源管理器、davfs2、rclone 等使用，同 fit 的 `webdav`
+处理器，磁盘工作在有界线程池上；见 [WebDAV 指南](../guides/webdav.zh-CN.md)。`library`（fit 的 I242）尚不支持。
+
+<!-- BEGIN GENERATED: routes[].handler<webdav>.params -->
+<a id="cfg-routes-handler-webdav-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-routes-handler-webdav-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `allow_propfind_infinity` | 布尔值 |  |  |
+| `browse` | 布尔值 | `true` |  |
+| `disk_io_timeout` | 时长 | `"30s"` |  |
+| `dotfiles` | 字符串：`allow`、`deny` | `"allow"` |  |
+| `library` | 字符串 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `max_lock_timeout` | 时长 | `"1h"` |  |
+| `max_locks` | 整数，≥ 0 | `10000` |  |
+| `max_propfind_responses` | 整数，≥ 0 | `100000` |  |
+| `max_upload_bytes` | 整数，≥ 0 |  |  |
+| `max_xml_bytes` | 整数，≥ 0 | `1048576` |  |
+| `prefix` | 字符串 |  |  |
+| `read_only` | 布尔值 |  |  |
+| `read_only_users` | 字符串的列表 |  |  |
+| `root` | 字符串 |  |  |
+| `shared_locks` | [对象](#cfg-routes-handler-webdav-params-shared-locks) |  |  |
+| `user_dirs` | 布尔值 |  |  |
+| `write_users` | 字符串的列表 |  |  |
+<!-- END GENERATED -->
+
+`shared_locks`：
+
+<!-- BEGIN GENERATED: routes[].handler<webdav>.params.shared_locks -->
+<a id="cfg-routes-handler-webdav-params-shared-locks"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-routes-handler-webdav-params-shared-locks)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `redis` | [对象](#cfg-routes-handler-webdav-params-shared-locks-redis) | 必填 |  |
+| `name` | 字符串 |  |  |
+| `prefix` | 字符串 | `"fit/webdav/"` |  |
+| `request_timeout` | 时长 | `"2s"` |  |
+<!-- END GENERATED -->
+
+`shared_locks.redis`：
+
+<!-- BEGIN GENERATED: routes[].handler<webdav>.params.shared_locks.redis -->
+<a id="cfg-routes-handler-webdav-params-shared-locks-redis"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-routes-handler-webdav-params-shared-locks-redis)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `address` | 字符串 | `"127.0.0.1:6379"` |  |
+| `ca_file` | 字符串 |  |  |
+| `cert_file` | 字符串 |  |  |
+| `db` | 整数，≥ 0 |  |  |
+| `key_file` | 字符串 |  |  |
+| `password_file` | 字符串 |  |  |
+| `tls` | 布尔值 |  |  |
+| `username` | 字符串 |  |  |
 <!-- END GENERATED -->
 
 ### `forward_proxy`

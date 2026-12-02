@@ -12,7 +12,7 @@ litmus：104 个测试全部通过，位于 `basic_auth` 之后，在前缀之�
 
 ## 一个共享
 
-```json
+```json not-config
 {
   "match": {"path": ["/dav", "/dav/*"]},
   "middleware": [{"module": "basic_auth", "params": {
@@ -70,7 +70,7 @@ litmus：104 个测试全部通过，位于 `basic_auth` 之后，在前缀之�
 除非共享，每个实例保存自己的锁。多个实例在负载均衡之后服务同一目录（例如在 NFS 上）时，用 `shared_locks` 把锁放在
 Redis 中，这样客户端经一个实例锁住的文件不能经另一个实例修改（同一名字上的 fit 实例也共享它们：脚本是 fit 的）：
 
-```json
+```json not-config
 {"module": "webdav", "params": {"root": "/mnt/nfs/dav", "shared_locks": {
   "name": "team-dav", "redis": {"address": "10.0.0.5:6379", "password_file": "/etc/akit/redis.pw"}
 }}}

@@ -3475,3 +3475,35 @@ config	added	field	routes[].handler<webdav>.params.write_users	array<string>	opt
 config	added	value	routes[].handler.module	webdav
 config	added	value	routes[].handler<webdav>.params.dotfiles	allow
 config	added	value	routes[].handler<webdav>.params.dotfiles	deny
+config	added	supported	routes[].handler<webdav>
+config	added	supported	routes[].handler<webdav>.params
+config	added	supported	routes[].handler<webdav>.params.allow_propfind_infinity
+config	added	supported	routes[].handler<webdav>.params.browse
+config	added	supported	routes[].handler<webdav>.params.disk_io_timeout
+config	added	supported	routes[].handler<webdav>.params.dotfiles
+config	added	supported	routes[].handler<webdav>.params.max_lock_timeout
+config	added	supported	routes[].handler<webdav>.params.max_locks
+config	added	supported	routes[].handler<webdav>.params.max_propfind_responses
+config	added	supported	routes[].handler<webdav>.params.max_upload_bytes
+config	added	supported	routes[].handler<webdav>.params.max_xml_bytes
+config	added	supported	routes[].handler<webdav>.params.prefix
+config	added	supported	routes[].handler<webdav>.params.read_only
+config	added	supported	routes[].handler<webdav>.params.read_only_users
+config	added	supported	routes[].handler<webdav>.params.root
+config	added	supported	routes[].handler<webdav>.params.shared_locks
+config	added	supported	routes[].handler<webdav>.params.shared_locks.name
+config	added	supported	routes[].handler<webdav>.params.shared_locks.prefix
+config	added	supported	routes[].handler<webdav>.params.shared_locks.redis
+config	added	supported	routes[].handler<webdav>.params.shared_locks.redis.address
+config	added	supported	routes[].handler<webdav>.params.shared_locks.redis.ca_file
+config	added	supported	routes[].handler<webdav>.params.shared_locks.redis.cert_file
+config	added	supported	routes[].handler<webdav>.params.shared_locks.redis.db
+config	added	supported	routes[].handler<webdav>.params.shared_locks.redis.key_file
+config	added	supported	routes[].handler<webdav>.params.shared_locks.redis.password_file
+config	added	supported	routes[].handler<webdav>.params.shared_locks.redis.tls
+config	added	supported	routes[].handler<webdav>.params.shared_locks.redis.username
+config	added	supported	routes[].handler<webdav>.params.shared_locks.request_timeout
+config	added	supported	routes[].handler<webdav>.params.user_dirs
+config	added	supported	routes[].handler<webdav>.params.write_users
+# I218: a password's bcrypt hash, for the console's WebDAV page (fit's admin/hashpassword.go).
+admin	added	endpoint	POST	/hash-password

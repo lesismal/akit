@@ -394,6 +394,11 @@ fn supported_fields_are_read() {
             r#"{{{L}, "routes": [{{"handler": {{"module": "fastcgi", "params": {{"address": "127.0.0.1:9000", "root": "/srv/www"{params}}}}}}}]}}"#
         )
     };
+    let webdav = |params: &str| {
+        format!(
+            r#"{{{L}, "routes": [{{"handler": {{"module": "webdav", "params": {{"root": "/srv/dav"{params}}}}}}}]}}"#
+        )
+    };
     let upstream = |fields: &str| {
         format!(r#"{{"upstreams": [{{"name": "app", "addresses": ["127.0.0.1:9000"]{fields}}}]}}"#)
     };
@@ -1735,6 +1740,36 @@ fn supported_fields_are_read() {
                     == Some(&["{path}".to_owned(), "/index.html".to_owned()][..])
             },
         ),
+        ("routes[].handler<webdav>", webdav(""), |c| webdav_of(c).root == "/srv/dav"),
+        ("routes[].handler<webdav>.params", webdav(""), |c| webdav_of(c).browse),
+        ("routes[].handler<webdav>.params.root", webdav(""), |c| webdav_of(c).root == "/srv/dav"),
+        ("routes[].handler<webdav>.params.prefix", webdav(r#", "prefix": "/dav""#), |c| webdav_of(c).prefix() == "/dav"),
+        ("routes[].handler<webdav>.params.read_only", webdav(r#", "read_only": true"#), |c| webdav_of(c).read_only),
+        ("routes[].handler<webdav>.params.dotfiles", webdav(r#", "dotfiles": "deny""#), |c| webdav_of(c).dotfiles == akit_config::Dotfiles::Deny),
+        ("routes[].handler<webdav>.params.max_upload_bytes", webdav(r#", "max_upload_bytes": 1000"#), |c| webdav_of(c).max_upload_bytes == 1000),
+        ("routes[].handler<webdav>.params.max_lock_timeout", webdav(r#", "max_lock_timeout": "2m""#), |c| webdav_of(c).max_lock_timeout == std::time::Duration::from_secs(120)),
+        ("routes[].handler<webdav>.params.max_locks", webdav(r#", "max_locks": 7"#), |c| webdav_of(c).max_locks == 7),
+        ("routes[].handler<webdav>.params.allow_propfind_infinity", webdav(r#", "allow_propfind_infinity": true"#), |c| webdav_of(c).allow_propfind_infinity),
+        ("routes[].handler<webdav>.params.max_propfind_responses", webdav(r#", "max_propfind_responses": 9"#), |c| webdav_of(c).max_propfind_responses == 9),
+        ("routes[].handler<webdav>.params.max_xml_bytes", webdav(r#", "max_xml_bytes": 99"#), |c| webdav_of(c).max_xml_bytes == 99),
+        ("routes[].handler<webdav>.params.disk_io_timeout", webdav(r#", "disk_io_timeout": "5s""#), |c| webdav_of(c).disk_io_timeout == std::time::Duration::from_secs(5)),
+        ("routes[].handler<webdav>.params.browse", webdav(r#", "browse": false"#), |c| !webdav_of(c).browse),
+        ("routes[].handler<webdav>.params.user_dirs", webdav(r#", "user_dirs": true"#), |c| webdav_of(c).user_dirs),
+        ("routes[].handler<webdav>.params.read_only_users", webdav(r#", "read_only_users": ["g"]"#), |c| webdav_of(c).read_only_users == ["g"]),
+        ("routes[].handler<webdav>.params.write_users", webdav(r#", "write_users": ["a"]"#), |c| webdav_of(c).write_users == ["a"]),
+        ("routes[].handler<webdav>.params.shared_locks", webdav(r#", "shared_locks": {"redis": {}}"#), |c| locks_of(c).prefix == akit_config::DEFAULT_SHARED_LOCKS_PREFIX),
+        ("routes[].handler<webdav>.params.shared_locks.name", webdav(r#", "shared_locks": {"redis": {}, "name": "n"}"#), |c| locks_of(c).name == "n"),
+        ("routes[].handler<webdav>.params.shared_locks.prefix", webdav(r#", "shared_locks": {"redis": {}, "prefix": "p/"}"#), |c| locks_of(c).prefix == "p/"),
+        ("routes[].handler<webdav>.params.shared_locks.request_timeout", webdav(r#", "shared_locks": {"redis": {}, "request_timeout": "3s"}"#), |c| locks_of(c).request_timeout == std::time::Duration::from_secs(3)),
+        ("routes[].handler<webdav>.params.shared_locks.redis", webdav(r#", "shared_locks": {"redis": {}}"#), |c| locks_of(c).redis.address == akit_config::DEFAULT_REDIS_ADDRESS),
+        ("routes[].handler<webdav>.params.shared_locks.redis.address", webdav(r#", "shared_locks": {"redis": {"address": "r:1"}}"#), |c| locks_of(c).redis.address == "r:1"),
+        ("routes[].handler<webdav>.params.shared_locks.redis.db", webdav(r#", "shared_locks": {"redis": {"db": 2}}"#), |c| locks_of(c).redis.db == 2),
+        ("routes[].handler<webdav>.params.shared_locks.redis.username", webdav(r#", "shared_locks": {"redis": {"username": "u", "password_file": "/p"}}"#), |c| locks_of(c).redis.username == "u"),
+        ("routes[].handler<webdav>.params.shared_locks.redis.password_file", webdav(r#", "shared_locks": {"redis": {"password_file": "/p"}}"#), |c| locks_of(c).redis.password_file == "/p"),
+        ("routes[].handler<webdav>.params.shared_locks.redis.tls", webdav(r#", "shared_locks": {"redis": {"tls": true}}"#), |c| locks_of(c).redis.tls),
+        ("routes[].handler<webdav>.params.shared_locks.redis.ca_file", webdav(r#", "shared_locks": {"redis": {"tls": true, "ca_file": "/ca"}}"#), |c| locks_of(c).redis.tls_files.ca_file == "/ca"),
+        ("routes[].handler<webdav>.params.shared_locks.redis.cert_file", webdav(r#", "shared_locks": {"redis": {"tls": true, "cert_file": "/c", "key_file": "/k"}}"#), |c| locks_of(c).redis.tls_files.cert_file == "/c"),
+        ("routes[].handler<webdav>.params.shared_locks.redis.key_file", webdav(r#", "shared_locks": {"redis": {"tls": true, "cert_file": "/c", "key_file": "/k"}}"#), |c| locks_of(c).redis.tls_files.key_file == "/k"),
         ("routes[].handler<fastcgi>", fastcgi(""), |c| {
             fastcgi_of(c).index == "index.php"
         }),
@@ -3468,6 +3503,18 @@ fn concurrency_of(c: &Config) -> &akit_config::ConcurrencyLimit {
     .unwrap()
 }
 
+fn webdav_of(c: &Config) -> &akit_config::WebDav {
+    match &c.routes.first().unwrap().handler {
+        Handler::WebDav(w) => Some(w),
+        _ => None,
+    }
+    .unwrap()
+}
+
+fn locks_of(c: &Config) -> &akit_config::SharedLocks {
+    webdav_of(c).shared_locks.as_ref().unwrap()
+}
+
 fn fastcgi_of(c: &Config) -> &akit_config::FastCgi {
     match &c.routes.first().unwrap().handler {
         Handler::FastCgi(f) => Some(f),
@@ -3596,6 +3643,8 @@ fn akit_config_lists_match_the_inventory() {
         "sync/embed.rs",
         // I192b: the tidb source.
         "sync/tidb.rs",
+        // I216-I220: the webdav handler.
+        "webdav.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3611,7 +3660,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 569] = [
+    let objects: [(&str, &str, Option<&str>); 572] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         (
             "providers[].kubernetes",
@@ -3713,6 +3762,21 @@ fn akit_config_lists_match_the_inventory() {
             Some("PROXY_FIT_ONLY"),
         ),
         ("routes[].handler<fastcgi>.params", "FASTCGI_FIELDS", None),
+        (
+            "routes[].handler<webdav>.params",
+            "WEBDAV_FIELDS",
+            Some("WEBDAV_FIT_ONLY"),
+        ),
+        (
+            "routes[].handler<webdav>.params.shared_locks",
+            "SHARED_LOCKS_FIELDS",
+            None,
+        ),
+        (
+            "routes[].handler<webdav>.params.shared_locks.redis",
+            "REDIS_STORAGE_FIELDS",
+            None,
+        ),
         ("upstreams[]", "UPSTREAM_FIELDS", Some("UPSTREAM_FIT_ONLY")),
         ("services[]", "SERVICE_FIELDS", Some("SERVICE_FIT_ONLY")),
         ("upstreams[].health_check", "HEALTH_CHECK_FIELDS", None),
@@ -5974,6 +6038,8 @@ fn akit_config_lists_match_the_inventory() {
         "vod",
         "media_tokens",
         "sync_ingest",
+        // I216: webdav.
+        "webdav",
     ] {
         assert!(handlers.insert(h.to_owned()), "FIT_HANDLERS lists {h}");
     }
@@ -6013,6 +6079,7 @@ fn akit_config_lists_match_the_inventory() {
         "bt_stream",
         // I178.
         "sync_ingest",
+        "webdav",
     ] {
         read.insert(format!("routes[].handler<{h}>"));
         read.insert(format!("routes[].handler<{h}>.params"));

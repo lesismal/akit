@@ -4346,8 +4346,7 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
 - **Touches**: `crates/akit-webdav`, `crates/akit-config` (`webdav.rs`), `crates/akit`
   (registration), `tests/compat`.
 - **fit**: `handler/webdav/webdav.go`, `webdav_test.go`; I237.
-- **Status**: done (2026-12-03; decisions 351-356); the compat gate lists the fields once the
-  fixtures have fit's WebDAV schema (I214); see the progress log.
+- **Status**: done (2026-12-03; decisions 366-371); see the progress log.
 
 ### I217 WebDAV: the lock principal, `user_dirs`, user lists
 
@@ -4368,7 +4367,7 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
 - **Touches**: `crates/akit-webdav`, `crates/akit-middleware` (the user for the handler),
   `crates/akit-config` (the warning).
 - **fit**: `handler/webdav/webdav.go`, `users_test.go`, `routeauth_test.go`; I238.
-- **Status**: done (2026-12-03; decisions 357-360); see the progress log.
+- **Status**: done (2026-12-03; decisions 372-375); see the progress log.
 
 ### I218 WebDAV: the Admin API, metrics and the console's WebDAV page
 
@@ -4388,7 +4387,7 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
 - **Touches**: `crates/akit-webdav`, `crates/akit-admin`, `crates/akit-runtime` (the registry).
 - **fit**: `handler/webdav/share.go`, `share_test.go`, `admin/hashpassword.go`,
   `admin/extension_test.go`, `module/admin.go`; I239.
-- **Status**: done (2026-12-03; decisions 361-365), the console's page with I214's re-sync; see the
+- **Status**: done (2026-12-03; decisions 376-380), the console's page with I214's re-sync; see the
   progress log.
 
 ### I219 WebDAV: data-plane tests, real clients in CI, the guide
@@ -4408,7 +4407,7 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
   `docs/guides`.
 - **fit**: `test/e2e/webdav_test.go`, `webdav_clients_test.go`, `handler/webdav/slowdisk_test.go`,
   `docs/webdav.md`; I240.
-- **Status**: done (2026-12-03; decisions 366-368); see the progress log.
+- **Status**: done (2026-12-03; decisions 381-383); see the progress log.
 
 ### I220 WebDAV: locks shared across instances
 
@@ -4424,7 +4423,7 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
   skipped without it).
 - **Touches**: `crates/akit-webdav`, `crates/akit-config`.
 - **fit**: `handler/webdav/redislocks.go`, `redislocks_test.go`; I241.
-- **Status**: done (2026-12-03; decisions 369-372); see the progress log.
+- **Status**: done (2026-12-03; decisions 384-387); see the progress log.
 
 ### I221 WebDAV: a media library served read-only
 

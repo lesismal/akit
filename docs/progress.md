@@ -108,19 +108,19 @@ done and where the work differs from the plan.
   (`redislocks/`), an akio-webdav `LockSystem` whose every operation is one run of fit's Lua script
   (byte for byte, so fit's and akit's instances share locks), on Redis's clock, conflicts checked
   as `MemLocks` does, every instance's locks bounded by `max_locks`; on akit-tls's Redis client,
-  each call within the timeout, a second's back-off after a failed round trip (decision 369).
+  each call within the timeout, a second's back-off after a failed round trip (decision 384).
   While Redis cannot be reached, changes, LOCK, UNLOCK and refreshes are 503 with `Retry-After`;
   GET and PROPFIND are served, showing no locks. Shares are kept by root and where their locks
   are, so a reload that changes `shared_locks` starts a share of its own; `user_dirs`' homes scope
   the shared locks as they do the in-memory ones. The Admin API answers `/webdav/locks` from the
-  pool, 503 while Redis is out of reach (decision 371); `GET /webdav` says `locks_in`.
+  pool, 503 while Redis is out of reach (decision 386); `GET /webdav` says `locks_in`.
 - Tests: `redislocks::tests::conformance` (fit's `TestLockConformance`: the same operations on
   `MemLocks` and two instances' Redis locks, answers compared; get, refresh to infinite, unlock,
   expiry on Redis's clock, `max_locks` across instances, names apart),
   `tests/shared_locks.rs` (`TestSharedLocksAcrossInstances`: two handlers on one directory, 423
   through the other, the holder's token only, lockdiscovery, UNLOCK 403 and 204, a deep collection
   lock, DELETE, the Admin API listing and removing the other's; `TestSharedLocksRedisDown` with
-  `docker pause`), the `shared_locks` errors (decision 370). Redis in Docker, skipped without it.
+  `docker pause`), the `shared_locks` errors (decision 385). Redis in Docker, skipped without it.
 - Benchmark: none run (rule 30). What should be measured: WebDAV PUT and LOCK/UNLOCK rates with
   `shared_locks` against in-memory locks, Redis on the same host and across a link.
 
@@ -128,40 +128,40 @@ done and where the work differs from the plan.
 
 - `crates/akit/tests/webdav.rs`, through the akit binary behind `basic_auth`, as fit's
   `test/e2e/webdav_test.go`: 12 MiB uploads by length and chunked over HTTP/1.1 and whole over
-  h2c (decision 368), a range read, uploads past `max_upload_bytes` 413 by length and chunked with
+  h2c (decision 383), a range read, uploads past `max_upload_bytes` 413 by length and chunked with
   the target unchanged, a copy and a Depth-infinity PROPFIND (`large_bodies`); a slow uploader and
   a slow downloader while PROPFINDs are answered within 2 s (`slow_clients`); uploads cut after
   1 MiB by length and chunked, a download and a PROPFIND of 3000 entries cut after 32 KiB, no
   temporary file left and akit serving on (`cut_connections`); `user_dirs` behind `basic_auth`
-  (`user_dirs_through_akit`). fit's `TestSlowDisk` is akio-webdav's held-pool test (decision 367).
+  (`user_dirs_through_akit`). fit's `TestSlowDisk` is akio-webdav's held-pool test (decision 382).
 - `real_clients` (`AKIT_WEBDAV_CLIENTS=1`): litmus (every suite), rclone and cadaver, under a prefix
   and in a user's own directory; CI's `webdav-clients` job. Checked by hand: litmus 104/104 in both,
-  rclone and cadaver pass (decision 366).
+  rclone and cadaver pass (decision 381).
 - The guide, [WebDAV](guides/webdav.md), linked from both READMEs and the guides' index.
 
 ### 2026-12-03: I218, WebDAV: the Admin API, metrics, a share per root
 
 - A share per root (`share.rs`), held by every webdav handler serving it and kept across reloads
   while a config serves it: its locks (one bounded `MemLocks`, `max_locks` the latest config's),
-  akio-webdav's state of the root and of each home (dead properties too, decision 361), the
+  akio-webdav's state of the root and of each home (dead properties too, decision 376), the
   counters (requests by method, bytes up and down, PUTs ok and failed, 503s of the pool) and the
   pool for the queue gauge. A lock taken under one config holds under the next, and two routes on
   one directory lock the same files.
 - The Admin API: `GET /webdav`, `GET /webdav/locks[?root=]`, `DELETE /webdav/locks/{token}`, fit's
   answers; metrics `fit_webdav_requests_total`, `_bytes_total`, `_puts_total`, `_locks`,
-  `_overloaded_total`, `_pool_queued`; `GET /node` lists `webdav` (decision 362) and
+  `_overloaded_total`, `_pool_queued`; `GET /node` lists `webdav` (decision 377) and
   `hash_password`: `POST /hash-password`, a bcrypt hash at the default cost made on akio's pool,
-  two at once (decision 363). Downloaded bytes counted once a GET's answer was sent whole
-  (decision 364).
+  two at once (decision 378). Downloaded bytes counted once a GET's answer was sent whole
+  (decision 379).
 - The console's WebDAV page is fit's workbench file, served once I214 takes the console's files
-  from fit `352b70dc` (decision 365).
+  from fit `352b70dc` (decision 380).
 - Tests: `crates/akit-webdav/tests/share.rs` (fit's `TestShareAcrossReload`, a dead property kept
   too, and `TestAdminEndpoints` with the metrics' text), `hash_password` in akit-admin's tests,
   `node_and_schema` with an extension's capability.
 
 ### 2026-12-03: I217, WebDAV: the lock principal, `user_dirs`, user lists
 
-- Who a request is goes to the handlers (decision 357): `basic_auth` records its user,
+- Who a request is goes to the handlers (decision 372): `basic_auth` records its user,
   `client_cert` the subject and `jwt` the `sub` claim, unless a user is named already, as a request
   local (`akit_runtime::set_user`, `user_of`). The webdav handler gives it to akio-webdav as its
   `principal`: a lock is its user's, and someone else's token is as none (423), their `UNLOCK` or
@@ -171,13 +171,13 @@ done and where the work differs from the plan.
   choosing. `user_dirs`: each user served `root/<user>` as the whole share, made on their first
   request on the disk pool (the request suspended meanwhile, 503 past `disk_io_timeout`), kept for
   the life of the config, at most 10,000 (503 past them), the homes' locks one bounded table
-  scoped by home (decision 358); no user, a name that cannot be a directory on every platform, or
-  one differing only in case from a user served before, 403 (decision 359).
+  scoped by home (decision 373); no user, a name that cannot be a directory on every platform, or
+  one differing only in case from a user served before, 403 (decision 374).
 - The route warning (fit's `AuthenticationAdvised`): a webdav that is writable, or has `user_dirs`
   or `write_users`, on a route no middleware authenticates (`jwt`, `basic_auth`, `forward_auth`,
-  `client_cert` without `optional`) is warned of in fit's words (decision 360).
-- akio: `NewLock::new` and `Retry-After: 1` on every 503 (ADR-232's update, `2993f18b`), pinned;
-  decision 353's other choice taken, so akit's 503s say 1 as fit's.
+  `client_cert` without `optional`) is warned of in fit's words (decision 375).
+- akio: `NewLock::new` and `Retry-After: 1` on every 503 (ADR-232's update, `78e11e30`), pinned;
+  decision 368's other choice taken, so akit's 503s say 1 as fit's.
 - Tests: `crates/akit-webdav/tests/users.rs` (fit's `TestUserDirs`, `TestUserDirsNotADirectory`,
   `TestUserLists`, `TestUserListErrors`, `TestPrincipal`, `TestRouteAuthenticationWarning`, the
   user named by a stand-in for a middleware as fit's `asUser`), `users::tests` (`TestScopedLocks`,
@@ -185,7 +185,7 @@ done and where the work differs from the plan.
 
 ### 2026-12-03: I216, WebDAV: the `webdav` handler
 
-- akio API request A333 built in akio (akio's ADR-232, `d95e4294`, decision 351) and the akio pin
+- akio API request A333 built in akio (akio's ADR-232, `d95e4294`, decision 366) and the akio pin
   moved to it: akio-webdav gained what a gateway's handler needs (fib's A105-A109): `pool` with a
   wait (503 with `Retry-After`), `read_only`, `hide`, `listing`, `max_xml_bytes`,
   `max_propfind_responses`, `extensions(false)`, `principal`, `on_put`, `on_refused`, a public
@@ -193,20 +193,21 @@ done and where the work differs from the plan.
   pass on gpu51 with work stealing, epoll event loops and io_uring.
 - `akit-webdav`, a crate of its own (in `akit build`'s standard crates), with the handler
   `webdav`: fit's params read with fit's checks and messages (`akit-config`'s `webdav.rs`): `root`,
-  `prefix` (the route's when left out, worked out as the config is read, decision 355),
+  `prefix` (the route's when left out, worked out as the config is read, decision 370),
   `read_only`, `dotfiles` (`allow` by default), `max_upload_bytes`, `max_lock_timeout`,
   `max_locks`, `allow_propfind_infinity`, `max_propfind_responses`, `max_xml_bytes`,
   `disk_io_timeout`, `browse`; `library`, `user_dirs`, `read_only_users`, `write_users` and
   `shared_locks` refused as not supported yet until I217, I220 and I221. akio-webdav serves RFC
-  4918 alone, on a pool for each `disk_io_timeout` (decision 354), its locks a bounded
+  4918 alone, on a pool for each `disk_io_timeout` (decision 369), its locks a bounded
   `MemLocks`; upload temporaries, `.~akio-put-`, refused 403 and hidden; dead properties in memory
-  (decision 352). The `webdav` logger.
+  (decision 367). The `webdav` logger.
 - Tests: `crates/akit-webdav/tests/handler.rs` (fit's `TestProvisionErrors`, `TestServe` with work
   seen on the pool, `TestReadOnly`, `TestDotfilesDeny`, `TestLimits`, PROPFIND's bounds, a full
   lock table answered 503), `TestRoutePrefix` in akit-config. fit's `TestOffloadRefuses` is
   akio-webdav's `a_held_pool_answers_503_past_the_wait`.
-- Not done yet: the compat gate's `supported.txt` and the config reference list the `webdav`
-  fields once the fixtures' fit pin has fit's WebDAV schema (I214's move to fit `352b70dc`).
+- The compat gate's `supported.txt`, the config reference and the v1 additions list the `webdav`
+  fields (all but `library`), on the fixtures of fit `352b70dc` (I214); fit's templates' `webdav`
+  routes pass but for `library`, refused as not supported yet.
 - Benchmark: none run (rule 30). What should be measured, the row in the benchmark table: WebDAV
   GET and PUT throughput and latency against the `static` handler and against fit's `webdav`, and
   PROPFIND Depth 1 of a large collection.

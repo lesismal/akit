@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3852 fields in 122 sections, at fit `352b70dc`; 3754 supported.
+3852 fields in 122 sections, at fit `352b70dc`; 3784 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -426,7 +426,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`http.handlers/stream_whip`](#fields-http-handlers-stream-whip) | 5 | 5 | 0 |
 | [`http.handlers/sync_ingest`](#fields-http-handlers-sync-ingest) | 6 | 6 | 0 |
 | [`http.handlers/vod`](#fields-http-handlers-vod) | 13 | 13 | 0 |
-| [`http.handlers/webdav`](#fields-http-handlers-webdav) | 31 | 0 | 31 |
+| [`http.handlers/webdav`](#fields-http-handlers-webdav) | 31 | 30 | 1 |
 | [`http.handlers/webrtc_proxy`](#fields-http-handlers-webrtc-proxy) | 8 | 8 | 0 |
 | [`http.handlers/websockify`](#fields-http-handlers-websockify) | 12 | 0 | 12 |
 | [`http.handlers/whep`](#fields-http-handlers-whep) | 4 | 4 | 0 |
@@ -525,7 +525,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3852 | 3754 | 98 |
+| **Total** | 3852 | 3784 | 68 |
 
 <a id="fields-access"></a>
 
@@ -1210,37 +1210,37 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `routes[].handler<webdav>` | `module` | not supported yet |
-| `routes[].handler<webdav>.params` | `object` | not supported yet |
-| `routes[].handler<webdav>.params.allow_propfind_infinity` | `boolean` | not supported yet |
-| `routes[].handler<webdav>.params.browse` | `boolean` | not supported yet |
-| `routes[].handler<webdav>.params.disk_io_timeout` | `duration` | not supported yet |
-| `routes[].handler<webdav>.params.dotfiles` | `enum(allow\|deny)` | not supported yet |
+| `routes[].handler<webdav>` | `module` | supported |
+| `routes[].handler<webdav>.params` | `object` | supported |
+| `routes[].handler<webdav>.params.allow_propfind_infinity` | `boolean` | supported |
+| `routes[].handler<webdav>.params.browse` | `boolean` | supported |
+| `routes[].handler<webdav>.params.disk_io_timeout` | `duration` | supported |
+| `routes[].handler<webdav>.params.dotfiles` | `enum(allow\|deny)` | supported |
 | `routes[].handler<webdav>.params.library` | `string` | not supported yet |
-| `routes[].handler<webdav>.params.max_lock_timeout` | `duration` | not supported yet |
-| `routes[].handler<webdav>.params.max_locks` | `integer` | not supported yet |
-| `routes[].handler<webdav>.params.max_propfind_responses` | `integer` | not supported yet |
-| `routes[].handler<webdav>.params.max_upload_bytes` | `integer` | not supported yet |
-| `routes[].handler<webdav>.params.max_xml_bytes` | `integer` | not supported yet |
-| `routes[].handler<webdav>.params.prefix` | `string` | not supported yet |
-| `routes[].handler<webdav>.params.read_only` | `boolean` | not supported yet |
-| `routes[].handler<webdav>.params.read_only_users` | `array<string>` | not supported yet |
-| `routes[].handler<webdav>.params.root` | `string` | not supported yet |
-| `routes[].handler<webdav>.params.shared_locks` | `object` | not supported yet |
-| `routes[].handler<webdav>.params.shared_locks.name` | `string` | not supported yet |
-| `routes[].handler<webdav>.params.shared_locks.prefix` | `string` | not supported yet |
-| `routes[].handler<webdav>.params.shared_locks.redis` | `object, required` | not supported yet |
-| `routes[].handler<webdav>.params.shared_locks.redis.address` | `string` | not supported yet |
-| `routes[].handler<webdav>.params.shared_locks.redis.ca_file` | `string` | not supported yet |
-| `routes[].handler<webdav>.params.shared_locks.redis.cert_file` | `string` | not supported yet |
-| `routes[].handler<webdav>.params.shared_locks.redis.db` | `integer` | not supported yet |
-| `routes[].handler<webdav>.params.shared_locks.redis.key_file` | `string` | not supported yet |
-| `routes[].handler<webdav>.params.shared_locks.redis.password_file` | `string` | not supported yet |
-| `routes[].handler<webdav>.params.shared_locks.redis.tls` | `boolean` | not supported yet |
-| `routes[].handler<webdav>.params.shared_locks.redis.username` | `string` | not supported yet |
-| `routes[].handler<webdav>.params.shared_locks.request_timeout` | `duration` | not supported yet |
-| `routes[].handler<webdav>.params.user_dirs` | `boolean` | not supported yet |
-| `routes[].handler<webdav>.params.write_users` | `array<string>` | not supported yet |
+| `routes[].handler<webdav>.params.max_lock_timeout` | `duration` | supported |
+| `routes[].handler<webdav>.params.max_locks` | `integer` | supported |
+| `routes[].handler<webdav>.params.max_propfind_responses` | `integer` | supported |
+| `routes[].handler<webdav>.params.max_upload_bytes` | `integer` | supported |
+| `routes[].handler<webdav>.params.max_xml_bytes` | `integer` | supported |
+| `routes[].handler<webdav>.params.prefix` | `string` | supported |
+| `routes[].handler<webdav>.params.read_only` | `boolean` | supported |
+| `routes[].handler<webdav>.params.read_only_users` | `array<string>` | supported |
+| `routes[].handler<webdav>.params.root` | `string` | supported |
+| `routes[].handler<webdav>.params.shared_locks` | `object` | supported |
+| `routes[].handler<webdav>.params.shared_locks.name` | `string` | supported |
+| `routes[].handler<webdav>.params.shared_locks.prefix` | `string` | supported |
+| `routes[].handler<webdav>.params.shared_locks.redis` | `object, required` | supported |
+| `routes[].handler<webdav>.params.shared_locks.redis.address` | `string` | supported |
+| `routes[].handler<webdav>.params.shared_locks.redis.ca_file` | `string` | supported |
+| `routes[].handler<webdav>.params.shared_locks.redis.cert_file` | `string` | supported |
+| `routes[].handler<webdav>.params.shared_locks.redis.db` | `integer` | supported |
+| `routes[].handler<webdav>.params.shared_locks.redis.key_file` | `string` | supported |
+| `routes[].handler<webdav>.params.shared_locks.redis.password_file` | `string` | supported |
+| `routes[].handler<webdav>.params.shared_locks.redis.tls` | `boolean` | supported |
+| `routes[].handler<webdav>.params.shared_locks.redis.username` | `string` | supported |
+| `routes[].handler<webdav>.params.shared_locks.request_timeout` | `duration` | supported |
+| `routes[].handler<webdav>.params.user_dirs` | `boolean` | supported |
+| `routes[].handler<webdav>.params.write_users` | `array<string>` | supported |
 
 <a id="fields-http-handlers-webrtc-proxy"></a>
 

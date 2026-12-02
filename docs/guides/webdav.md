@@ -15,7 +15,7 @@ parameter is in [the configuration reference](../reference/config.md) under `web
 
 ## A share
 
-```json
+```json not-config
 {
   "match": {"path": ["/dav", "/dav/*"]},
   "middleware": [{"module": "basic_auth", "params": {
@@ -89,7 +89,7 @@ directory, on NFS say, behind a load balancer, keep the locks in Redis with `sha
 that a file a client locked through one instance cannot be changed through another (fit's
 instances on the same name share them too: the script is fit's):
 
-```json
+```json not-config
 {"module": "webdav", "params": {"root": "/mnt/nfs/dav", "shared_locks": {
   "name": "team-dav", "redis": {"address": "10.0.0.5:6379", "password_file": "/etc/akit/redis.pw"}
 }}}
