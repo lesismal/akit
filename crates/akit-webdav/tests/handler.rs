@@ -188,7 +188,7 @@ fn config_error(params: &str) -> String {
     }
 }
 
-/// fit's TestProvisionErrors (`library`, I221's, not supported yet).
+/// fit's TestProvisionErrors.
 #[test]
 fn provision_errors() {
     let d = dir("errors");
@@ -244,8 +244,8 @@ fn provision_errors() {
             "more than 0",
         ),
         (
-            format!(r#"{{"root": {r}, "library": "films"}}"#),
-            "not supported yet",
+            r#"{"library": "films"}"#.to_owned(),
+            "there is no media_library named",
         ),
     ] {
         let e = config_error(&params);

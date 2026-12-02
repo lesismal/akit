@@ -3245,6 +3245,19 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
     }
     // The library each vod handler names (I142), once every file is read.
     let media_library = media_library.map(|(m, _)| m).unwrap_or_default();
+    // The library a webdav handler serves (I221).
+    for r in &routes {
+        if let Handler::WebDav(w) = &r.v.handler {
+            if let Some(name) = &w.library {
+                if !media_library.iter().any(|l| l.name == *name) {
+                    let msg = format!("there is no media_library named {name:?}");
+                    if let Some(d) = ds.get_mut(r.file) {
+                        d.error(r.off, &format!("{}.handler.params.library", r.path), msg);
+                    }
+                }
+            }
+        }
+    }
     for r in &routes {
         if let Handler::Vod(v) = &r.v.handler {
             let lib = media_library.iter().find(|l| l.name == v.library);

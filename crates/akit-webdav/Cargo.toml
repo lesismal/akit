@@ -20,10 +20,13 @@ akit-observe = { workspace = true }
 akit-runtime = { workspace = true }
 # shared_locks (I220): akit-tls's Redis client, akio-crypto's SHA-1 for the script's digest.
 akit-tls = { workspace = true }
+# library (I221): a media library's catalog and files.
+akit-media = { workspace = true }
 akio-crypto = { workspace = true }
 
 [dev-dependencies]
 akio = { workspace = true }
+akit-roles = { workspace = true }
 akit-listener = { workspace = true }
 
 [lints]

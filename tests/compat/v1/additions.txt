@@ -3507,3 +3507,4 @@ config	added	supported	routes[].handler<webdav>.params.user_dirs
 config	added	supported	routes[].handler<webdav>.params.write_users
 # I218: a password's bcrypt hash, for the console's WebDAV page (fit's admin/hashpassword.go).
 admin	added	endpoint	POST	/hash-password
+config	added	supported	routes[].handler<webdav>.params.library

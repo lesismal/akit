@@ -33,6 +33,7 @@ use akio_pool::{Pool, PoolConfig};
 use akio_webdav::{DavPath, LocalFs, WebDav};
 use akit_config::Dotfiles;
 
+mod library;
 mod redislocks;
 mod share;
 mod users;
@@ -96,6 +97,11 @@ enum Serve {
     Shared { rw: WebDav, ro: WebDav },
     /// Each user their own directory (`user_dirs`).
     Homes(Arc<users::Homes>),
+    /// A media library, read-only (`library`).
+    Library {
+        dav: WebDav,
+        fs: Arc<library::LibraryFs>,
+    },
 }
 
 impl std::fmt::Debug for Dav {
@@ -126,6 +132,21 @@ impl akio_http::Service for Dav {
                 let user = user.map(str::to_owned);
                 h.serve(ctx, user);
             }
+            Serve::Library { dav, fs } => {
+                if fs.ready() {
+                    dav.call(ctx);
+                } else {
+                    ctx.respond(
+                        Response::with_body(
+                            503,
+                            "text/plain; charset=utf-8",
+                            b"the media library is not loaded, or its first scan has not ended\n"
+                                .to_vec(),
+                        )
+                        .header("retry-after", "1"),
+                    );
+                }
+            }
         }
     }
 
@@ -150,6 +171,11 @@ impl Settings {
     /// A server of `fs` with the webdav's settings; its locks and whether it writes are the
     /// caller's to set.
     pub(crate) fn build(&self, fs: LocalFs) -> WebDav {
+        self.build_on(fs)
+    }
+
+    /// [`build`](Self::build) on any file system.
+    pub(crate) fn build_on(&self, fs: impl akio_webdav::FileSystem) -> WebDav {
         let w = &self.params;
         let deny = w.dotfiles == Dotfiles::Deny;
         let mut dav = WebDav::new(fs)
@@ -216,6 +242,9 @@ fn new(p: &Provision<'_, HandlerParams>) -> Result<Provisioned<dyn Handler>, Pro
             "the webdav handler's params are not webdav's",
         ));
     };
+    if let Some(name) = &w.library {
+        return new_library(p, w, name);
+    }
     // Provisioning runs where the config is compiled, off the I/O threads: the root is looked at
     // once here, as fit's Provision does.
     let root = std::path::absolute(&w.root).map_err(|e| ProvisionError::field("root", e))?;
@@ -269,6 +298,48 @@ fn new(p: &Provision<'_, HandlerParams>) -> Result<Provisioned<dyn Handler>, Pro
     let held = share.clone();
     Ok(Provisioned::new(Arc::new(Dav {
         serve,
+        params,
+        settings,
+    }) as Arc<dyn Handler>)
+    .on_cleanup(move || share::give(&held)))
+}
+
+/// A `library` webdav (I221): the library's tree, read-only, its locks a share of its own.
+fn new_library(
+    p: &Provision<'_, HandlerParams>,
+    w: &akit_config::WebDav,
+    name: &str,
+) -> Result<Provisioned<dyn Handler>, ProvisionError> {
+    let key = Arc::new(OnceLock::new());
+    let k = Arc::clone(&key);
+    p.env().engine().when_set(move |engine| {
+        let _ = k.set(akit_media::library::key(engine));
+    });
+    let fs = Arc::new(library::LibraryFs::new(key, name.to_owned()));
+    let params = Arc::new(w.clone());
+    let pool = shared_pool(w.disk_io_timeout);
+    let share = share::take(
+        &format!("library:{name}"),
+        None,
+        w.max_locks,
+        pool.clone(),
+        w.disk_io_timeout,
+    )
+    .map_err(|e| ProvisionError::field("library", e))?;
+    let settings = Arc::new(Settings {
+        params: params.clone(),
+        pool,
+        wait: w.disk_io_timeout,
+        share: share.clone(),
+    });
+    let dav = settings.build_on(Arc::clone(&fs)).read_only(true);
+    let dav = match &share.locks {
+        share::ShareLocks::Mem(m) => dav.mem_locks(m.clone()),
+        share::ShareLocks::Redis(r) => dav.lock_system(r.clone()),
+    };
+    let held = share.clone();
+    Ok(Provisioned::new(Arc::new(Dav {
+        serve: Serve::Library { dav, fs },
         params,
         settings,
     }) as Arc<dyn Handler>)

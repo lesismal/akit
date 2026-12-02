@@ -1743,6 +1743,13 @@ fn supported_fields_are_read() {
         ("routes[].handler<webdav>", webdav(""), |c| webdav_of(c).root == "/srv/dav"),
         ("routes[].handler<webdav>.params", webdav(""), |c| webdav_of(c).browse),
         ("routes[].handler<webdav>.params.root", webdav(""), |c| webdav_of(c).root == "/srv/dav"),
+        (
+            "routes[].handler<webdav>.params.library",
+            format!(
+                r#"{{{L}, "media_library": [{{"name": "films", "roots": ["/srv/films"]}}], "routes": [{{"handler": {{"module": "webdav", "params": {{"library": "films"}}}}}}]}}"#
+            ),
+            |c| webdav_of(c).library.as_deref() == Some("films"),
+        ),
         ("routes[].handler<webdav>.params.prefix", webdav(r#", "prefix": "/dav""#), |c| webdav_of(c).prefix() == "/dav"),
         ("routes[].handler<webdav>.params.read_only", webdav(r#", "read_only": true"#), |c| webdav_of(c).read_only),
         ("routes[].handler<webdav>.params.dotfiles", webdav(r#", "dotfiles": "deny""#), |c| webdav_of(c).dotfiles == akit_config::Dotfiles::Deny),

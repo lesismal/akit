@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3852 个字段（fit `352b70dc`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3784** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 546 个对象，下文各有一张表。
+fit 的配置共有 3852 个字段（fit `352b70dc`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3785** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 546 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -9521,7 +9521,7 @@ route {
 ### `webdav`
 
 经 WebDAV（RFC 4918 的 1、2 类）提供目录，供 Finder、Windows 资源管理器、davfs2、rclone 等使用，同 fit 的 `webdav`
-处理器，磁盘工作在有界线程池上；见 [WebDAV 指南](../guides/webdav.zh-CN.md)。`library`（fit 的 I242）尚不支持。
+处理器，磁盘工作在有界线程池上；见 [WebDAV 指南](../guides/webdav.zh-CN.md)。设置 `library` 时，以只读方式提供媒体库，代替 `root`。
 
 <!-- BEGIN GENERATED: routes[].handler<webdav>.params -->
 <a id="cfg-routes-handler-webdav-params"></a>
@@ -9534,7 +9534,7 @@ route {
 | `browse` | 布尔值 | `true` |  |
 | `disk_io_timeout` | 时长 | `"30s"` |  |
 | `dotfiles` | 字符串：`allow`、`deny` | `"allow"` |  |
-| `library` | 字符串 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `library` | 字符串 |  |  |
 | `max_lock_timeout` | 时长 | `"1h"` |  |
 | `max_locks` | 整数，≥ 0 | `10000` |  |
 | `max_propfind_responses` | 整数，≥ 0 | `100000` |  |

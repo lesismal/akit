@@ -52,8 +52,10 @@ impl SharedLocks {
 /// The `webdav` handler's params.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WebDav {
-    /// `root`, required: the directory served.
+    /// `root`: the directory served; empty with `library`.
     pub root: String,
+    /// `library`: a media library served read-only in `root`'s place (I221).
+    pub library: Option<String>,
     /// `prefix` as written, starting with `/`; `None` when left out (the route's).
     pub prefix: Option<String>,
     /// The route's `match.path`, for the prefix left out; filled in by the route.
@@ -104,6 +106,9 @@ impl WebDav {
     /// `AuthenticationAdvised`; `None` when it does not.
     #[must_use]
     pub fn authentication_advised(&self) -> Option<&'static str> {
+        if self.library.is_some() {
+            return None;
+        }
         if self.user_dirs {
             return Some(
                 "has user_dirs, which answers 403 every request no middleware authenticated as a user",
@@ -166,10 +171,11 @@ pub(crate) const WEBDAV_FIELDS: &[&str] = &[
     "read_only_users",
     "write_users",
     "shared_locks",
+    "library",
 ];
 const SHARED_LOCKS_FIELDS: &[&str] = &["redis", "prefix", "name", "request_timeout"];
 /// fit's fields of a `webdav` handler that akit refuses as not supported yet.
-pub(crate) const WEBDAV_FIT_ONLY: &[&str] = &["library"];
+pub(crate) const WEBDAV_FIT_ONLY: &[&str] = &[];
 
 /// Reads `shared_locks`, with fit's checks.
 fn shared_locks(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SharedLocks> {
@@ -393,9 +399,42 @@ pub(crate) fn webdav(
     let shared_locks = o
         .take("shared_locks")
         .and_then(|v| shared_locks(d, v, &o.at("shared_locks")));
+    let library = match o.take("library") {
+        Some(v) => d.string(v, &o.at("library")).filter(|s| !s.is_empty()),
+        None => None,
+    };
+    if library.is_some() {
+        // fit's provisionLibrary: what would write, lock or read the disk does not apply.
+        for (key, set) in [
+            ("root", root.is_some() || o.key_off("root").is_some()),
+            ("user_dirs", user_dirs),
+            ("read_only_users", !read_only_users.is_empty()),
+            ("write_users", !write_users.is_empty()),
+            ("shared_locks", shared_locks.is_some()),
+            ("max_upload_bytes", max_upload_bytes != 0),
+            ("max_locks", o.key_off("max_locks").is_some()),
+            ("max_lock_timeout", o.key_off("max_lock_timeout").is_some()),
+            ("disk_io_timeout", o.key_off("disk_io_timeout").is_some()),
+        ] {
+            if set {
+                let off = o.key_off(key).unwrap_or(n.off);
+                d.error(
+                    off,
+                    &o.at(key),
+                    "does not apply with library, which is served read-only from the library's own file pool",
+                );
+            }
+        }
+    }
     o.finish(d, WEBDAV_FIELDS, WEBDAV_FIT_ONLY);
+    let root = match (root, &library) {
+        (Some(r), _) => r,
+        (None, Some(_)) => String::new(),
+        (None, None) => return None,
+    };
     Some(WebDav {
-        root: root?,
+        root,
+        library,
         prefix,
         route_paths: Vec::new(),
         read_only,

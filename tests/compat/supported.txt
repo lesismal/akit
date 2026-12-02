@@ -549,7 +549,7 @@ routes[].handler<fastcgi>.params.idle_timeout
 routes[].handler<fastcgi>.params.max_header_bytes
 
 # I216-I220: the webdav handler: a directory served over WebDAV, users and their directories,
-# locks shared through Redis. library (I221) is refused as not supported yet.
+# locks shared through Redis, and (I221) a media library served read-only.
 routes[].handler<webdav>
 routes[].handler<webdav>.params
 routes[].handler<webdav>.params.allow_propfind_infinity
@@ -557,6 +557,7 @@ routes[].handler<webdav>.params.browse
 routes[].handler<webdav>.params.disk_io_timeout
 routes[].handler<webdav>.params.dotfiles
 routes[].handler<webdav>.params.max_lock_timeout
+routes[].handler<webdav>.params.library
 routes[].handler<webdav>.params.max_locks
 routes[].handler<webdav>.params.max_propfind_responses
 routes[].handler<webdav>.params.max_upload_bytes

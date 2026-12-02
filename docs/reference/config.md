@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **3784** of the 3852 fields of fit's config (fit `352b70dc`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 546 objects akit reads, each has its table below.
+akit reads **3785** of the 3852 fields of fit's config (fit `352b70dc`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 546 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -8655,7 +8655,7 @@ route {
 
 Serves a directory over WebDAV (RFC 4918, classes 1 and 2) for Finder, Windows Explorer, davfs2,
 rclone and the like, as fit's `webdav` handler, its disk work on a bounded pool; see the
-[WebDAV guide](../guides/webdav.md). `library` (fit's I242) is not supported yet.
+[WebDAV guide](../guides/webdav.md). With `library`, a media library is served read-only in `root`'s place.
 
 <!-- BEGIN GENERATED: routes[].handler<webdav>.params -->
 <a id="cfg-routes-handler-webdav-params"></a>
@@ -8666,7 +8666,7 @@ rclone and the like, as fit's `webdav` handler, its disk work on a bounded pool;
 | `browse` | boolean | `true` | Answer a browser's GET of a directory with an HTML list of what is in it. False answers it 403, as nginx's autoindex off does; WebDAV clients list with PROPFIND, which is not affected. True when left out. |
 | `disk_io_timeout` | duration | `"30s"` | How long a request's disk work may wait for a worker of the pool it runs on before the request is answered 503 with Retry-After, as when the disk is too slow for the requests that keep coming. Once taken up, the work runs as long as the disk takes. 30s when left out. |
 | `dotfiles` | string: `allow`, `deny` | `"allow"` | Whether files and directories whose names start with a dot are served: allow serves them as other names, as macOS Finder needs for the ._ and .DS_Store files it writes beside those it copies; deny answers a request for one, or for anything under a dot directory, 404, refuses one as the destination of a COPY or MOVE with 403, and leaves such names out of PROPFIND and listings, though a DELETE, COPY or MOVE of their directory takes them along. On Windows deny also hides a name shaped as an 8.3 short name, as GIT~1 for .git. Names starting with .davprops or .fib-webdav-, the handler's own, are refused 403 either way. allow when left out. |
-| `library` | string |  | **Not supported yet**: refused by name. Serve a media_library read-only, in root's place: the files of its items that can be served, their renditions, audio, subtitles and posters, at their paths under their roots, the roots merged into one tree, for Infuse, Kodi, VLC and the like to browse and play. Listings come from the library's catalog, not the disk, and change as each scan ends; files are read on the library's file pool, as the vod handler reads them, and one changed since the scan is answered 404. With it, only prefix, read_only, dotfiles, browse and the PROPFIND and XML bounds apply. |
+| `library` | string |  | Serve a media_library read-only, in root's place: the files of its items that can be served, their renditions, audio, subtitles and posters, at their paths under their roots, the roots merged into one tree, for Infuse, Kodi, VLC and the like to browse and play. Listings come from the library's catalog, not the disk, and change as each scan ends; files are read on the library's file pool, as the vod handler reads them, and one changed since the scan is answered 404. With it, only prefix, read_only, dotfiles, browse and the PROPFIND and XML bounds apply. |
 | `max_lock_timeout` | duration | `"1h"` | The longest a lock is granted for without a refresh, whatever the client asks. 1h when left out. |
 | `max_locks` | integer, 0 or more | `10000` | The most locks the handler holds at once; a LOCK past it is answered 503 with Retry-After. davfs2 takes a lock for each file it opens. 10000 when left out or 0. |
 | `max_propfind_responses` | integer, 0 or more | `100000` | The most resources one PROPFIND answers for; past it the answer ends with a 507 for the request's URL. 100000 when left out or 0. |

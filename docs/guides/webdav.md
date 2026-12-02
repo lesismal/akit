@@ -106,9 +106,19 @@ instances on the same name share them too: the script is fit's):
   refresh are answered 503 with `Retry-After`, never served as if nothing were locked; GET and
   PROPFIND go on. After a failure the instance waits a second before it asks Redis again.
 
-Without `shared_locks`, send a client's writes to one instance, with sticky sessions. A media
-library served read-only (`library`) is fit's too and comes with I221; akit refuses it as not
-supported yet until then.
+Without `shared_locks`, send a client's writes to one instance, with sticky sessions.
+
+## A media library
+
+`library` serves a `media_library` read-only, in `root`'s place, for Infuse, Kodi, VLC and the
+like to browse and play: the files of the items that can be served (renditions, audio, subtitles,
+posters) at their paths under their roots, the roots merged into one tree; sidecars, files the
+library does not list and items that failed to probe are not there. Listings come from the
+catalog, not the disk, and change as each scan ends; a file changed since the scan is answered
+404 until the next one. Before the library's first scan ends, requests are answered 503 with
+`Retry-After`. Only `prefix`, `read_only`, `dotfiles`, `browse` and the PROPFIND and XML bounds
+apply; `root`, `user_dirs`, the user lists, `shared_locks`, the lock and upload bounds and
+`disk_io_timeout` are refused with it.
 
 ## Operating
 

@@ -1212,8 +1212,10 @@ dependencies = [
  "akit-admin",
  "akit-config",
  "akit-listener",
+ "akit-media",
  "akit-module",
  "akit-observe",
+ "akit-roles",
  "akit-runtime",
  "akit-tls",
 ]

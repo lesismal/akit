@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3852 fields in 122 sections, at fit `352b70dc`; 3784 supported.
+3852 fields in 122 sections, at fit `352b70dc`; 3785 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -426,7 +426,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`http.handlers/stream_whip`](#fields-http-handlers-stream-whip) | 5 | 5 | 0 |
 | [`http.handlers/sync_ingest`](#fields-http-handlers-sync-ingest) | 6 | 6 | 0 |
 | [`http.handlers/vod`](#fields-http-handlers-vod) | 13 | 13 | 0 |
-| [`http.handlers/webdav`](#fields-http-handlers-webdav) | 31 | 30 | 1 |
+| [`http.handlers/webdav`](#fields-http-handlers-webdav) | 31 | 31 | 0 |
 | [`http.handlers/webrtc_proxy`](#fields-http-handlers-webrtc-proxy) | 8 | 8 | 0 |
 | [`http.handlers/websockify`](#fields-http-handlers-websockify) | 12 | 0 | 12 |
 | [`http.handlers/whep`](#fields-http-handlers-whep) | 4 | 4 | 0 |
@@ -525,7 +525,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3852 | 3784 | 68 |
+| **Total** | 3852 | 3785 | 67 |
 
 <a id="fields-access"></a>
 
@@ -1216,7 +1216,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `routes[].handler<webdav>.params.browse` | `boolean` | supported |
 | `routes[].handler<webdav>.params.disk_io_timeout` | `duration` | supported |
 | `routes[].handler<webdav>.params.dotfiles` | `enum(allow\|deny)` | supported |
-| `routes[].handler<webdav>.params.library` | `string` | not supported yet |
+| `routes[].handler<webdav>.params.library` | `string` | supported |
 | `routes[].handler<webdav>.params.max_lock_timeout` | `duration` | supported |
 | `routes[].handler<webdav>.params.max_locks` | `integer` | supported |
 | `routes[].handler<webdav>.params.max_propfind_responses` | `integer` | supported |

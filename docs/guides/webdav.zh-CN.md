@@ -83,8 +83,15 @@ Redis 中，这样客户端经一个实例锁住的文件不能经另一个实�
 - **Redis 在 `request_timeout`（2s）内不可达时**，修改、LOCK、UNLOCK 和刷新答 503 并带 `Retry-After`，绝不当作没有锁来
   服务；GET 和 PROPFIND 照常。失败后实例等一秒再访问 Redis。
 
-不使用 `shared_locks` 时，用会话粘滞把一个客户端的写请求发往同一实例。以只读方式提供媒体库（`library`）也是 fit 的功能，
-随 I221 提供；在此之前 akit 以“尚不支持”拒绝它。
+不使用 `shared_locks` 时，用会话粘滞把一个客户端的写请求发往同一实例。
+
+## 媒体库
+
+`library` 以只读方式提供一个 `media_library`，代替 `root`，供 Infuse、Kodi、VLC 等浏览和播放：可提供的条目文件（各版本、
+音轨、字幕、海报）位于其根下的路径，多个根合并为一棵树；附属文件、媒体库不列出的文件和探测失败的条目不在其中。列表来自
+目录而非磁盘，随每次扫描结束而变化；扫描后改动过的文件在下次扫描前答 404。媒体库第一次扫描结束之前，请求答 503 并带
+`Retry-After`。只有 `prefix`、`read_only`、`dotfiles`、`browse` 以及 PROPFIND 和 XML 的上限适用；`root`、`user_dirs`、
+用户列表、`shared_locks`、锁和上传的上限以及 `disk_io_timeout` 与它一起出现时被拒。
 
 ## 运维
 
