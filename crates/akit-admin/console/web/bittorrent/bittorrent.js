@@ -48,6 +48,11 @@
   var WORDS = [
     ['m.bt', 'BitTorrent', 'BitTorrent'], ['tag.bt', 'client / tracker', '客户端 / tracker'],
     ['n.torrents', 'Torrents', '种子'], ['n.tracker', 'Tracker', 'Tracker'], ['n.publish', 'Publishing', '发布'], ['n.config', 'BitTorrent config', 'BitTorrent 配置'],
+    ['n.routes', 'Routes', '路由'],
+    ['r.raw', 'This is the routes member of the config: every route, not only the ones this page shows.',
+      '这是配置的 routes 成员：全部路由，而不只是本页显示的那些。'],
+    ['r.note', 'Routes whose handler is bt_stream or bt_publish: a torrent\'s file played over HTTP while it downloads, and the .torrent files of the published directories.',
+      '处理器为 bt_stream 或 bt_publish 的路由：边下载边通过 HTTP 播放种子中的文件，以及已发布目录的 .torrent 文件。'],
     ['n.overview', 'Overview', '概览'], ['n.files', 'Files', '文件'], ['n.peers', 'Peers', 'Peer'], ['n.trackers', 'Trackers', 'Tracker'],
     // states / 状态
     ['s.metadata', 'metadata', '获取元数据'], ['s.checking', 'checking', '校验中'], ['s.downloading', 'downloading', '下载中'], ['s.seeding', 'seeding', '做种中'],
@@ -224,10 +229,14 @@
     return /^bittorrent\b/.test(path || '') ? '#/' + ID + '/config' : null;
   });
 
+  // The bt_stream and bt_publish routes are edited here (I245). / bt_stream 与 bt_publish 路由在本模块编辑（I245）。
+  AkitConfig.with(UI.scope('admin', ID)).routeHome(['bt_stream', 'bt_publish'], '#/' + ID + '/routes');
+
   WB.module({
-    id: ID, server: 'admin', group: 'gateway', order: 14, icon: 'download', label: 'm.bt', tag: 'tag.bt', words: WORDS,
+    id: ID, server: 'admin', roles: ['bittorrent.client', 'bittorrent.tracker'], group: 'gateway', order: 14, icon: 'download', label: 'm.bt', tag: 'tag.bt', words: WORDS,
     nav: [{ id: 'torrents', icon: 'download', label: 'n.torrents' }, { id: 'tracker', icon: 'radio', label: 'n.tracker' },
-      { id: 'rss', icon: 'activity', label: 'n.rss' }, { id: 'publish', icon: 'upload', label: 'n.publish' }, { id: 'config', icon: 'settings', label: 'n.config' }],
+      { id: 'rss', icon: 'activity', label: 'n.rss' }, { id: 'publish', icon: 'upload', label: 'n.publish' }, { id: 'config', icon: 'settings', label: 'n.config' },
+      { id: 'routes', icon: 'route', label: 'n.routes' }],
     setup: function (ui, sh) {
       var h = ui.h, t = ui.t;
       var C = AkitConfig.with(ui);
@@ -500,6 +509,7 @@
         var how = 'magnet';
         var magnet = h('textarea.input.bt-magnet', { rows: 3, placeholder: t('a.magnetHint') });
         var file = h('input', { type: 'file', accept: '.torrent,application/x-bittorrent' });
+        var fileZone = UI.dropzone(file);
         var url = h('input.input', { type: 'url', placeholder: 'https://example.com/file.torrent' });
         var cat = h('select.select', [h('option', { value: '' }, t('l.noCat'))].concat(cats.map(function (c) { return h('option', { value: c }, c); })));
         var paused = h('input', { type: 'checkbox' }), seq = h('input', { type: 'checkbox' });
@@ -507,7 +517,7 @@
         var src = h('div');
         function drawSrc() {
           UI.mount(src, UI.tabs([['magnet', t('a.magnet')], ['file', t('a.file')], ['url', t('a.url')]], how, function (k) { how = k; drawSrc(); }),
-            how === 'magnet' ? UI.field(t('a.magnet'), magnet) : how === 'file' ? UI.field(t('a.file'), file, t('a.fileHint')) : UI.field(t('a.url'), url, t('a.urlHint')));
+            how === 'magnet' ? UI.field(t('a.magnet'), magnet) : how === 'file' ? UI.field(t('a.file'), fileZone, t('a.fileHint')) : UI.field(t('a.url'), url, t('a.urlHint')));
         }
         drawSrc();
         UI.modal({
@@ -669,6 +679,10 @@
           });
           var seedTime = h('input.input', { placeholder: '72h', value: durText(l.seed_time), disabled: ro });
           var lerr = h('div.callout.callout--danger', { hidden: true });
+          // The limits as the form shows them when drawn, compared with what Save sends. / 绘制时表单所示的限制，与保存提交的内容比较。
+          var limBefore = {};
+          fields.forEach(function (f) { if (l[f.key]) limBefore[f.key] = l[f.key]; });
+          if (l.seed_time) limBefore.seed_time = durText(l.seed_time);
           var save = UI.btn(t('t.saveLimits'), 'save', function () {
             var lim = {}, bad = null;
             fields.forEach(function (f) {
@@ -679,7 +693,9 @@
             if (bad) { lerr.textContent = t('t.badNumber', { field: bad }); lerr.hidden = false; return; }
             if (seedTime.value.trim()) lim.seed_time = seedTime.value.trim();
             lerr.hidden = true;
-            UI.busy(save, patch({ limits: lim })).catch(function (e) { lerr.textContent = e.message; lerr.hidden = false; });
+            // The person reviews the changed limits first. / 先审核限制的变更。
+            UI.busy(save, UI.reviewed({ what: t('t.limits') + ' · ' + (s.name || s.id), before: limBefore, after: lim },
+              function () { return patch({ limits: lim }); })).catch(function (e) { lerr.textContent = e.message; lerr.hidden = false; });
           }, 'primary');
           var clear = UI.btn(t('t.clearLimits'), 'x', function () { UI.busy(clear, patch({ limits: null })).catch(UI.fail); });
           if (ro) { setPos.disabled = save.disabled = clear.disabled = true; }
@@ -1038,11 +1054,22 @@
         var el = sh.page('config', t('n.config'));
         return C.page(el, sh, function (body) { body.appendChild(C.section('bittorrent')); }, { members: ['bittorrent'] });
       }
+      function routesPage() {
+        var el = sh.page('routes', t('n.routes'));
+        return C.page(el, sh, function (body) {
+          body.appendChild(h('div.callout', UI.icon('info'), ' ', t('r.note')));
+          body.appendChild(C.routes({
+            key: ID, modules: ['bt_stream', 'bt_publish'],
+            make: function (m) { return { match: { path: [m === 'bt_publish' ? '/torrents/*' : '/bt/*'] }, handler: { module: m } }; }
+          }));
+        }, { members: ['routes'], rawNote: t('r.raw') });
+      }
 
       return {
         routes: {
           'torrents': listPage, 'torrent/:id': torrentPage, 'torrent/:id/:tab': torrentPage,
-          'tracker': trackerPage, 'rss': rssPage, 'publish': publishPage, 'config': configPage
+          'tracker': trackerPage, 'rss': rssPage, 'publish': publishPage, 'config': configPage,
+          'routes': routesPage
         },
         fallback: 'torrents'
       };

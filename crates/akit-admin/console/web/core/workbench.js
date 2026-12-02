@@ -28,14 +28,21 @@
 //   topbar(UI, shell) optional: called each time the shell is built; what it returns goes in the top bar beside the
 //           preferences, on every page, and shell is the shell's root, for a panel beside the pages (the assistant's).
 //   managerOnly  optional: a module of the manager's own (the account pages), never drawn against a member.
+//   roles    optional: the roles (akit's app roles, as llm.hub or sync) the module's pages need; the module is shown
+//           only when the binary was built with one of them, as GET /api/workbench's built lists (a server that
+//           sends no list shows it), so an akit built -without app/standard shows no LLM, tunnel or sync page.
 //   badge()   optional: {text, kind ('danger', 'warn' or ''), title} or null, drawn on the module's menu row; called
 //           again on every rebuild (WB.refreshMenu), as the Cluster menu's count of alerts firing (I147).
 //
 // The node switcher (I143): a page whose URL has ?node=<member> is drawn against that member of the manager, its
 // modules' requests passed on by the manager (UI.target()). The menu is then the member's modules the manager opens
 // (GET /api/n/<member>/workbench), without the manager's own, and WB.frame(fn) adds to the shell, whatever modules
-// are served: fn({wb, target}) → {title, top, band, cls, color} or null, title before the page's title, top in the top
-// bar, band between the top bar and the page, cls a class of the shell and color its --member colour.
+// are served: fn({wb, target}) → {title, top, side, band, cls, color} or null, title before the page's title, top in the
+// top bar, side in the sidebar's tools above the menu's filter (the assistant's entry), band between the top bar and the
+// page, cls a class of the shell and color its --member colour.
+//
+// The menu groups the modules under small section headings (SECTIONS); its filter (Ctrl+K, ⌘K or /) keeps the entries
+// that match, and Enter in it opens the first. The sidebar's foot links the deprecated design kept at legacy/.
 //
 // WB.page() is the page shown, as a panel sends it for context: {module, page, title, crumb, hash, selection, editable},
 // where selection is what the page last gave WB.select(value) (a port, a route, a difference), cleared when the page
@@ -52,19 +59,26 @@
 // shell 为外框根元素，供页面旁的面板（助手）使用。WB.page() 返回当前页面（面板作为上下文发送），WB.select(value) 记录页面的
 // 选中项，切换页面时清除。编辑配置的页面用 WB.editor({describe, call}) 登记其编辑器（切换页面时清除），WB.page() 的 editable
 // 即其声明；WB.pageTool(name, args) 把助手页面工具的调用（page_get、page_edit、page_revert）交给它：只在页面上起草，从不提交或保存。
+// roles：可选，模块页面所需的角色（akit 的 app 角色，如 llm.hub、sync），只有二进制编译了其中之一（GET /api/workbench 的
+// built 列出；服务端未给出列表时照常显示）才显示该模块，例如用 -without app/standard 构建的 akit 不显示 LLM、隧道或同步页面。
 // managerOnly：管理端自己的模块（账户页面），从不针对成员绘制。badge()：可选，返回 {text, kind, title} 或 null，绘制在模块的
 // 菜单行上，每次重建时再次调用（如集群菜单上正在触发的告警数，I147）。节点切换器（I143）：URL 带 ?node=<成员> 的页面针对管理端的该
 // 成员绘制，模块的请求由管理端转发（UI.target()）；菜单为管理端可打开的成员模块（GET /api/n/<成员>/workbench），不含管理端
-// 自己的模块；WB.frame(fn) 不论提供哪些模块都向外框添加内容：fn({wb, target}) → {title, top, band, cls, color} 或 null。
+// 自己的模块；WB.frame(fn) 不论提供哪些模块都向外框添加内容：fn({wb, target}) → {title, top, side, band, cls, color} 或 null，side 放在
+// 侧栏菜单筛选框之上（助手入口）。菜单以小标题分组（SECTIONS）；筛选框（Ctrl+K、⌘K 或 /）保留匹配项，按 Enter 打开第一项。
+// 侧栏底部链接到保留在 legacy/ 的旧版设计。
 (function () {
   'use strict';
   var h = UI.h, t = UI.t;
 
   UI.addI18n({
     'en': {
-      'wb.sub': 'Workbench', 'wb.filter': 'Filter the menu', 'wb.fold': 'Collapse the menu', 'wb.none': 'Nothing here',
+      'wb.sub': 'Workbench', 'wb.home': 'Home', 'wb.filter': 'Filter the menu', 'wb.fold': 'Collapse the menu', 'wb.none': 'Nothing here',
       'wb.empty': 'This console serves no module: nothing runs that has pages.',
-      'wb.global': 'Global',
+      'wb.global': 'Global', 'wb.legacy': 'Legacy UI', 'wb.legacyT': 'Open the earlier (deprecated) design of these pages',
+      'wb.noMatch': 'No menu item matches.', 'wb.jump': 'Enter opens the first match',
+      'sec.gateway': 'Gateway', 'sec.config': 'Configuration', 'sec.cluster': 'Cluster', 'sec.features': 'Features',
+      'sec.data': 'Data & transfer', 'sec.roles': 'Roles', 'sec.admin': 'Administration',
       'tag.http': 'HTTP', 'tag.connect': 'HTTP CONNECT', 'tag.tcpudp': 'TCP/UDP', 'tag.tls': 'TLS',
       'tag.streaming': 'RTMP / RTSP / SRT', 'tag.mediaauth': 'media tokens', 'tag.webrtc': 'WebRTC',
       'tag.tunnel': 'Tunnel', 'tag.llm': 'LLM',
@@ -81,9 +95,12 @@
       'dp.expired': 'The default password has expired and no longer works. Restart akit with -admin to get a new one, then sign in and change it in time.'
     },
     'zh-CN': {
-      'wb.sub': '工作台', 'wb.filter': '筛选菜单', 'wb.fold': '收起菜单', 'wb.none': '没有匹配项',
+      'wb.sub': '工作台', 'wb.home': '主页', 'wb.filter': '筛选菜单', 'wb.fold': '收起菜单', 'wb.none': '没有匹配项',
       'wb.empty': '此控制台没有提供任何模块：没有带页面的功能在运行。',
-      'wb.global': '全局配置',
+      'wb.global': '全局配置', 'wb.legacy': '旧版界面', 'wb.legacyT': '打开这些页面之前的（已废弃）设计',
+      'wb.noMatch': '没有匹配的菜单项。', 'wb.jump': '按 Enter 打开第一个匹配项',
+      'sec.gateway': '网关', 'sec.config': '配置', 'sec.cluster': '集群', 'sec.features': '功能',
+      'sec.data': '数据与传输', 'sec.roles': '角色', 'sec.admin': '管理',
       'tag.http': 'HTTP', 'tag.connect': 'HTTP CONNECT', 'tag.tcpudp': 'TCP/UDP', 'tag.tls': 'TLS',
       'tag.streaming': 'RTMP / RTSP / SRT', 'tag.mediaauth': '媒体令牌', 'tag.webrtc': 'WebRTC',
       'tag.tunnel': '隧道', 'tag.llm': 'LLM',
@@ -115,6 +132,21 @@
   // MANAGER_ONLY are the modules of the manager's own, beside those with managerOnly, never drawn against a member.
   // MANAGER_ONLY 为管理端自己的模块（另有带 managerOnly 的模块），从不针对成员绘制。
   var MANAGER_ONLY = ['account'];
+  // SECTIONS group the menu under small headings, in this order; a module none names is a feature, or a role's when it
+  // has a group. / SECTIONS 以小标题对菜单分组（按此顺序）；未列出的模块归入“功能”，有 group 的归入“角色”。
+  var SECTIONS = [
+    ['sec.gateway', ['gw.overview', 'gw.listeners', 'engine']],
+    ['sec.config', ['sys.config', 'sys.json', 'sys.versions', 'sys.check', 'sys.logs']],
+    ['sec.cluster', ['cluster']],
+    ['sec.features', null],
+    ['sec.data', ['sync', 'bittorrent']],
+    ['sec.roles', 'group'],
+    ['sec.admin', ['ai', 'account']]
+  ];
+  function sectionOf(m) {
+    for (var i = 0; i < SECTIONS.length; i++) if (Array.isArray(SECTIONS[i][1]) && SECTIONS[i][1].indexOf(m.id) >= 0) return i;
+    return m.group === 'tunnel' || m.group === 'llm' ? 5 : 3;
+  }
   var defs = [], frames = [];
   var OPEN_KEY = 'akit_wb_open', MINI_KEY = 'akit_wb_mini';
 
@@ -126,11 +158,121 @@
   var selection = null;
   // editor is the editor the page shown registered, for the assistant's page tools. / 当前页面登记的编辑器，供助手的页面工具使用。
   var editor = null;
+
+  // ---- The form the assistant may fill (page_fill) / 助手可以填写的表单（page_fill） ----
+  // form is the form shown: the open dialog's when there is one, else the page's own when the page registered no
+  // editor of the config (whose page_edit drafts it). Its fields get ids (data-ai-field) that page_fill names; a fill
+  // types, ticks and picks as the person would (input and change events, so the page's own handlers run), marks what
+  // it set, and never submits or clicks: the person's Save, and its review, do that. Secrets (password fields, fields
+  // named so) are listed without their values and never filled.
+  // form 是当前显示的表单：有打开的对话框时为对话框中的，否则（页面未登记配置编辑器时）为页面自身的。其字段获得 id
+  // （data-ai-field），page_fill 按 id 指定；填写方式与用户相同（触发 input 与 change 事件，页面自己的处理照常运行），标出所填内容，
+  // 从不提交或点击按钮：由用户点“保存”并经审核完成。机密字段（密码框、按名称判断）只列出不给值，也从不填写。
+  // secretWords is akit's secretName (assistant/redact.go) on a label or a name: a password, a key, a token or a hash,
+  // not a limit (max_, min_) or a file naming one. / 与 akit 的 secretName 相同的判断，作用于标签或名称。
+  function secretWords(s) {
+    var n = String(s || '').toLowerCase().trim().replace(/[\s-]+/g, '_');
+    if (!n || /^(max|min)_/.test(n) || /_(file|env|ttl)$/.test(n)) return false;
+    if (/password|secret|passphrase|密码|密钥|令牌/.test(n)) return true;
+    return /^(passwd|pass|token|tokens|key|keys|apikey|api_key|hash|psk|private_key|credentials?)$/.test(n) || /_(token|tokens|key|keys|hash)$/.test(n);
+  }
+  var fills = null; // {scope, before: {id: {value, checked}}} / 本表单已填字段的原值
+  function formScope() {
+    var ms = document.querySelectorAll('.modal');
+    if (ms.length) return { el: ms[ms.length - 1], kind: 'dialog', title: (ms[ms.length - 1].querySelector('.modal__head h3') || {}).textContent || '' };
+    if (editor || !content) return null;
+    return { el: content, kind: 'page', title: titleEl ? titleEl.textContent : '' };
+  }
+  function visible(el) { return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length); }
+  function fieldLabel(el) {
+    var f = el.closest('label.field, .field'), l = f && f.querySelector('.field__label');
+    var s = l ? l.textContent : '';
+    if (!s && el.id) { var lf = document.querySelector('label[for="' + el.id + '"]'); if (lf) s = lf.textContent; }
+    if (!s) { var lb = el.closest('label'); if (lb) s = lb.textContent; }
+    s = s || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.name || el.title || '';
+    return s.replace(/\s+/g, ' ').trim().slice(0, 80);
+  }
+  function fieldEls(scope) {
+    var n = 0;
+    return Array.prototype.filter.call(scope.el.querySelectorAll('input, select, textarea'), function (el) {
+      var ty = (el.type || '').toLowerCase();
+      if (el.tagName === 'INPUT' && /^(hidden|file|submit|button|image|reset)$/.test(ty)) return false;
+      if (el.closest('.ai-panel') || !visible(el)) return false;
+      if (!el.getAttribute('data-ai-field')) { while (scope.el.querySelector('[data-ai-field="f' + (++n) + '"]')); el.setAttribute('data-ai-field', 'f' + n); }
+      return true;
+    }).slice(0, 120);
+  }
+  function typeOf(el) { return el.tagName === 'SELECT' ? 'select' : el.tagName === 'TEXTAREA' ? 'textarea' : (el.type || 'text').toLowerCase(); }
+  function isSecret(el) { return typeOf(el) === 'password' || secretWords(fieldLabel(el)) || secretWords(el.name); }
+  function fieldOf(el, full) {
+    var ty = typeOf(el), d = { field: el.getAttribute('data-ai-field'), type: ty, label: fieldLabel(el) };
+    if (isSecret(el)) d.secret = true;
+    if (el.disabled || el.readOnly) d.disabled = true;
+    if (ty === 'checkbox' || ty === 'radio') { d.checked = el.checked; if (ty === 'radio') d.value = el.value; }
+    else if (!d.secret) { var v = String(el.value || ''); d.value = v.length > (full ? 4000 : 120) ? v.slice(0, full ? 4000 : 120) + '…' : v; }
+    if (ty === 'select') d.options = Array.prototype.slice.call(el.options, 0, full ? 100 : 12).map(function (o) { return o.value === o.textContent ? o.value : o.value + ' (' + o.textContent.trim().slice(0, 40) + ')'; });
+    return d;
+  }
+  function formFields(full) {
+    var sc = formScope();
+    return sc ? { scope: sc, fields: fieldEls(sc).map(function (el) { return fieldOf(el, full); }) } : null;
+  }
+  function fire(el) { ['input', 'change'].forEach(function (n) { el.dispatchEvent(new Event(n, { bubbles: true })); }); }
+  function fillForm(args) {
+    var f = formFields(false);
+    if (!f || !f.fields.length) return Promise.reject(new Error('the page shows no form to fill now'));
+    if (!fills || fills.scope !== f.scope.el) fills = { scope: f.scope.el, before: {} };
+    var filled = [], skipped = [];
+    (args.fields || []).forEach(function (x) {
+      var el = f.scope.el.querySelector('[data-ai-field="' + String(x.field).replace(/"/g, '') + '"]'), v = x.value;
+      if (!el) { skipped.push({ field: x.field, why: 'not on the page now' }); return; }
+      if (el.disabled || el.readOnly) { skipped.push({ field: x.field, why: 'disabled' }); return; }
+      if (isSecret(el)) { skipped.push({ field: x.field, why: 'a secret: the person types it' }); return; }
+      var id = el.getAttribute('data-ai-field'), ty = typeOf(el);
+      if (!(id in fills.before)) fills.before[id] = { value: el.value, checked: el.checked };
+      if (ty === 'checkbox') el.checked = v === true || v === 'true' || v === 1 || v === 'on';
+      else if (ty === 'radio') {
+        var on = v === true || v === 'true' || String(v) === el.value;
+        if (!on) { skipped.push({ field: x.field, why: 'set a radio by true or its value' }); return; }
+        el.checked = true;
+      } else if (ty === 'select') {
+        var want = String(v).toLowerCase(), opt = Array.prototype.filter.call(el.options, function (o) { return o.value.toLowerCase() === want || o.textContent.trim().toLowerCase() === want; })[0];
+        if (!opt) { skipped.push({ field: x.field, why: 'no such option' }); return; }
+        el.value = opt.value;
+      } else el.value = String(v);
+      fire(el);
+      el.classList.add('ai-filled');
+      filled.push({ field: id, label: fieldLabel(el), value: ty === 'checkbox' ? el.checked : el.value });
+    });
+    if (filled.length) UI.toast(UI.t('ff.filled', { summary: args.summary || '' }));
+    return Promise.resolve({ filled: filled, skipped: skipped, where: f.scope.kind,
+      note: 'typed into the form and marked, not submitted: the person checks it, clicks Save, reviews the listed changes and confirms' });
+  }
+  function revertFills() {
+    var sc = formScope();
+    if (!fills || !sc || fills.scope !== sc.el) return Promise.reject(new Error('there is nothing of yours to take back on the form shown'));
+    var n = 0;
+    Object.keys(fills.before).forEach(function (id) {
+      var el = sc.el.querySelector('[data-ai-field="' + id + '"]'), b = fills.before[id];
+      if (!el) return;
+      if (typeOf(el) === 'checkbox' || typeOf(el) === 'radio') el.checked = b.checked; else el.value = b.value;
+      fire(el); el.classList.remove('ai-filled'); n++;
+    });
+    fills = null;
+    return Promise.resolve({ reverted: true, fields: n });
+  }
   window.WB = {
     // page returns the page shown, for a panel's context. / 返回当前页面，供面板作为上下文。
     page: function () {
-      var editable;
+      var editable, form = null;
       try { editable = editor && editor.describe ? editor.describe() || undefined : undefined; } catch (e) { editable = undefined; }
+      try { form = formFields(false); } catch (e) { form = null; }
+      if (form && form.fields.length) {
+        editable = editable ? Object.assign({}, editable) : { members: [] };
+        editable.fields = form.fields.slice(0, 60);
+        editable.form = form.scope.kind;
+        if (form.scope.title) editable.form_title = form.scope.title;
+      }
       return {
         module: shownPage.module, page: shownPage.navId, title: titleEl ? titleEl.textContent : '',
         crumb: crumbEl ? crumbEl.textContent : '', hash: location.hash, selection: selection, editable: editable
@@ -141,9 +283,25 @@
     // editor registers the page's editor, or none. / 登记页面的编辑器（null 表示没有）。
     editor: function (ed) { editor = ed || null; },
     // pageTool runs a page tool's call on the page's editor: a Promise of its result. / 在页面编辑器上执行页面工具的调用。
+    // page_fill fills the form shown; page_get adds it to the editor's answer; page_revert takes the fills back first.
+    // page_fill 填写当前表单；page_get 在编辑器的应答中附上表单；page_revert 先撤回所填内容。
     pageTool: function (name, args) {
-      if (!editor || !editor.call) return Promise.reject(new Error('the page shown edits no config: it holds no draft'));
-      try { return Promise.resolve(editor.call(name, args || {})); } catch (e) { return Promise.reject(e); }
+      args = args || {};
+      try {
+        var sc = formScope();
+        if (name === 'page_fill') return fillForm(args);
+        if (name === 'page_revert' && fills && sc && fills.scope === sc.el) return revertFills();
+        if (name === 'page_get') {
+          var f = formFields(true), withForm = function (r) {
+            if (f && f.fields.length) { r = r && typeof r === 'object' ? r : {}; r.form = { where: f.scope.kind, title: f.scope.title || undefined, fields: f.fields }; }
+            return r;
+          };
+          if (editor && editor.call) return Promise.resolve(editor.call(name, args)).then(withForm);
+          if (f && f.fields.length) return Promise.resolve(withForm({}));
+        }
+        if (!editor || !editor.call) return Promise.reject(new Error('the page shown edits no config: it holds no draft'));
+        return Promise.resolve(editor.call(name, args));
+      } catch (e) { return Promise.reject(e); }
     },
     // refresh reads the modules served again and rebuilds the menu when they changed, as after a config that starts
     // or stops a role. / 重新读取所提供的模块，变化时重建菜单（如启动或停止角色的配置之后）。
@@ -232,7 +390,16 @@
   // third level. / 构建菜单：一级为模块，多页模块的页面在其下（缩进）；只有一页或一个外链的模块直接链接；
   // 带 kids 的条目为可折叠节点，其子项为第三级。
   function tree() {
-    return mods.map(function (m) {
+    var out = [], sec = -1;
+    mods.forEach(function (m) {
+      var s2 = sectionOf(m);
+      if (s2 !== sec) { sec = s2; out.push(h('div.nav__label', { 'data-sec': String(s2) }, t(SECTIONS[s2][0]))); }
+      out.push(entry(m));
+    });
+    return out;
+  }
+  // entry is a module's menu entry. / 模块的菜单条目。
+  function entry(m) {
       var label = labelOf(m), tag = tagOf(m);
       var one = m.nav.length === 1 ? m.nav[0] : null;
       // A module of one external link is itself that link. It is not marked active: the page it opens belongs to
@@ -259,7 +426,6 @@
         }, UI.icon(m.icon), text(m, label, tag), badgeOf(m), h('span.tree__chev', UI.icon('chev'))), kids);
       nodes[m.id] = node;
       return node;
-    });
   }
   // item is a module's child in the menu: a page, an external link, a collapsible node (a port), or a muted row.
   // item 是模块在菜单中的子项：页面、外链、可折叠节点（端口）或无链接的灰色行。
@@ -357,10 +523,30 @@
       n.hidden = on && !vis;
       return vis;
     }
+    var label = null, shown = false;
+    function closeLabel() { if (label) label.hidden = on && !shown; }
     Array.prototype.forEach.call(navEl.children, function (c) {
-      if (c.classList.contains('tree__node')) filterNode(c, false);
-      else c.hidden = on && !matches(c);
+      if (c.classList.contains('nav__label')) { closeLabel(); label = c; shown = false; return; }
+      if (c.classList.contains('nav__none')) return;
+      var vis = c.classList.contains('tree__node') ? filterNode(c, false) : !(c.hidden = on && !matches(c));
+      if (vis) shown = true;
     });
+    closeLabel();
+    var none = navEl.querySelector(':scope > .nav__none');
+    var any = !on || Array.prototype.some.call(navEl.querySelectorAll('.nav__item'), function (a) { return !a.closest('[hidden]'); });
+    if (on && !any && !none) navEl.appendChild(h('div.nav__none.small.muted', t('wb.noMatch')));
+    if ((!on || any) && none) none.remove();
+  }
+  // firstMatch is the first page link the filter leaves shown, which Enter in the filter opens. / 筛选后第一个可见的页面链接，
+  // 在筛选框中按 Enter 打开它。
+  function firstMatch() {
+    var links = navEl.querySelectorAll('a.nav__item[href]');
+    for (var i = 0; i < links.length; i++) {
+      var a = links[i], href = a.getAttribute('href');
+      if (a.closest('[hidden]') || a.classList.contains('tree__head') || !href || href === '#') continue;
+      return a;
+    }
+    return null;
   }
 
   // markActive marks the menu item of the page shown, its module, and every link whose target is the page shown.
@@ -469,6 +655,7 @@
     UI.closeModals();
     selection = null;
     editor = null;
+    fills = null;
     root.classList.remove('nav-open');
     markLinks();
     var path = location.hash.replace(/^#\/?/, '').split('?')[0];
@@ -494,11 +681,26 @@
     }).catch(UI.fail);
   }
 
+  // Ctrl+K or ⌘K (or / outside a field) goes to the menu's filter, from any page. / 在任何页面按 Ctrl+K、⌘K（或在输入框外按 /）
+  // 跳到菜单筛选框。
+  document.addEventListener('keydown', function (e) {
+    if (!filterEl || !document.body.contains(filterEl)) return;
+    var inField = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable);
+    if (((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === 'k' || e.key === 'K')) || (e.key === '/' && !inField && !e.metaKey && !e.ctrlKey)) {
+      e.preventDefault();
+      if (root) { root.classList.remove('is-mini'); if (window.innerWidth <= 900) root.classList.add('nav-open'); }
+      filterEl.focus(); filterEl.select();
+    }
+  });
+
   function build(wb, logout) {
     var served = {};
     (wb.modules || []).forEach(function (id) { served[id] = true; });
     var member = !!UI.target();
-    mods = defs.filter(function (d) { return served[d.server] && !(member && (d.managerOnly || MANAGER_ONLY.indexOf(d.id) >= 0)); }).map(function (d) {
+    // A module whose roles this build lacks is not shown. / 本构建缺少其所需角色的模块不显示。
+    var built = Array.isArray(wb.built) ? wb.built : null;
+    function isBuilt(d) { return !built || !d.roles || d.roles.some(function (r) { return built.indexOf(r) >= 0; }); }
+    mods = defs.filter(function (d) { return served[d.server] && isBuilt(d) && !(member && (d.managerOnly || MANAGER_ONLY.indexOf(d.id) >= 0)); }).map(function (d) {
       var m = Object.create(d);
       m.ui = UI.scope(d.server, d.id);
       m.def = d;
@@ -507,28 +709,40 @@
       m.nav = navOf(d);
       return m;
     });
-    mods.sort(function (a, b) { return rank(a) - rank(b); });
+    mods.sort(function (a, b) { return sectionOf(a) - sectionOf(b) || rank(a) - rank(b); });
     byId = {}; items = {}; nodes = {}; ports = {};
     shownPage = { module: '', navId: '' };
     mods.forEach(function (m) { byId[m.id] = m; });
 
     titleEl = h('div.topbar__title'); crumbEl = h('div.topbar__crumb'); toolsEl = h('div.row'); content = h('main.content');
-    filterEl = h('input.input.input--sm.tree__filter', { type: 'search', placeholder: t('wb.filter'), 'aria-label': t('wb.filter'), oninput: function () { filter(filterEl.value); } });
+    filterEl = h('input.input.input--sm.tree__filter', { type: 'search', placeholder: t('wb.filter'), 'aria-label': t('wb.filter'), title: t('wb.jump'),
+      oninput: function () { filter(filterEl.value); },
+      onkeydown: function (e) {
+        if (e.key === 'Escape') { filterEl.value = ''; filter(''); filterEl.blur(); }
+        else if (e.key === 'Enter') { var a = firstMatch(); if (a) { e.preventDefault(); a.click(); if (a.getAttribute('href').charAt(0) === '#') location.hash = a.getAttribute('href'); filterEl.blur(); } }
+      } });
     navEl = h('nav.nav.tree', tree());
     var fold = h('button.btn.btn--ghost.btn--icon.btn--sm.wb-fold', { type: 'button', title: t('wb.fold'), 'aria-label': t('wb.fold'), onclick: function () {
       root.classList.toggle('is-mini'); save(MINI_KEY, root.classList.contains('is-mini') ? '1' : '0');
     } }, UI.icon('fold'));
-    var foot = h('div.sidebar__foot', h('div.row', UI.icon('users'), h('span.ellipsis', wb.user || '')),
-      h('a.nav__item', { href: '#', onclick: function (e) { e.preventDefault(); logout(); } }, UI.icon('logout'), h('span', t('logout'))));
-    var side = h('aside.sidebar', h('div.brand', h('div.brand__logo', UI.icon('logo')), h('div.brand__text', h('div.brand__name', 'akit'), h('div.brand__sub', t('wb.sub'))), fold),
-      filterEl, navEl, foot);
-    var menu = h('button.btn.btn--ghost.btn--icon.menu-btn', { type: 'button', 'aria-label': t('menu'), onclick: function () { root.classList.toggle('nav-open'); } }, UI.icon('menu'));
-    var extra = h('div.row.topbar__extra');
-    // What the frames add: before the title, in the top bar, and a band above the page. / 外框附加内容。
+    var user = wb.user || '';
+    var foot = h('div.sidebar__foot',
+      h('div.sidebar__user', { title: user }, h('span.sidebar__avatar', user.charAt(0) || '?'), h('span.ellipsis', user)),
+      h('a.btn.btn--ghost.btn--sm.wb-legacy', { href: 'legacy/' + location.search + location.hash, title: t('wb.legacyT') }, t('wb.legacy')),
+      h('button.btn.btn--ghost.btn--icon.btn--sm', { type: 'button', title: t('logout'), 'aria-label': t('logout'), onclick: function () { logout(); } }, UI.icon('logout')));
+    // What the frames add: before the title, in the top bar, in the sidebar's tools and a band above the page. / 外框附加内容。
     var fr = [];
     frames.forEach(function (fn) { try { var x = fn({ wb: wb, target: UI.target() }); if (x) fr.push(x); } catch (e) { UI.fail(e); } });
-    var top = h('header.topbar', menu, fr.map(function (x) { return x.title || null; }), h('div', titleEl, crumbEl), h('div.topbar__spacer'), toolsEl,
-      fr.map(function (x) { return x.top || null; }), extra, UI.prefs());
+    var search = h('div.tree__search', UI.icon('search'), filterEl, h('kbd', /Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘K' : 'Ctrl K'));
+    var side = h('aside.sidebar', h('div.brand',
+      // The logo and the name go to the home page, the one an empty URL opens. / 标志与名称回到主页（空 URL 打开的页面）。
+      h('a.brand__home', { href: '#/', title: t('wb.home'), 'aria-label': t('wb.home') },
+        h('div.brand__logo', UI.icon('logo')), h('div.brand__text', h('div.brand__name', 'akit'), h('div.brand__sub', t('wb.sub')))), fold),
+      h('div.sidebar__tools', fr.map(function (x) { return x.side || null; }), search), navEl, foot);
+    var menu = h('button.btn.btn--ghost.btn--icon.menu-btn', { type: 'button', 'aria-label': t('menu'), onclick: function () { root.classList.toggle('nav-open'); } }, UI.icon('menu'));
+    var extra = h('div.row.topbar__extra');
+    var top = h('header.topbar', menu, fr.map(function (x) { return x.title || null; }), h('div.topbar__head', titleEl, crumbEl), h('div.topbar__spacer'), toolsEl,
+      fr.map(function (x) { return x.top || null; }), extra, h('div.topbar__sep'), UI.prefs());
     root = h('div.shell' + (load(MINI_KEY) === '1' ? '.is-mini' : ''), side, h('div.main', top, fr.map(function (x) { return x.band || null; }), content));
     fr.forEach(function (x) {
       if (x.cls) x.cls.split(' ').forEach(function (c) { if (c) root.classList.add(c); });

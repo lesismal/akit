@@ -48,7 +48,7 @@
   var WORDS = [
     ['m.media', 'Media library', '媒体库'], ['tag.media', 'VOD / channels', '点播 / 频道'],
     ['n.library', 'Libraries', '媒体库'], ['n.channels', 'Channels', '频道'], ['n.playback', 'Playback URLs', '播放 URL'],
-    ['n.metrics', 'Metrics', '指标'], ['n.config', 'Library config', '媒体库配置'], ['n.vod', 'VOD routes', '点播路由'],
+    ['n.metrics', 'Metrics', '指标'], ['n.config', 'Library config', '媒体库配置'], ['n.vod', 'Library routes', '媒体库路由'],
     ['n.chconfig', 'Channels config', '频道配置'], ['n.urlsign', 'URL signing', 'URL 签名'], ['n.item', 'Item', '条目'],
     // libraries / 媒体库
     ['l.none', 'No media library runs: add one on the library config page, then save and apply.', '没有运行中的媒体库：请在“媒体库配置”页添加，然后保存并应用。'],
@@ -163,10 +163,11 @@
       '策略 {name} 的播放 URL 被拒绝（403）：{list}。原因是什么？应该修复什么？'],
     ['x.failed', 'The counts could not be read: {e}', '无法读取统计：{e}'],
     // the config pages / 配置页
-    ['cf.lib.add', 'Add library', '添加媒体库'], ['cf.vod.add', 'Add VOD route', '添加点播路由'],
-    ['cf.vod.none', 'No vod route: a vod route serves a library\'s items as HLS.', '没有点播路由：点播路由以 HLS 提供媒体库的条目。'],
-    ['cf.vod.note', 'Routes whose handler is vod. The raw tabs hold the routes member: every route, not only these.',
-      '处理器为 vod 的路由。原始文本标签页为 routes 成员：全部路由，而不只是这些。'],
+    ['cf.lib.add', 'Add library', '添加媒体库'],
+    ['cf.vod.none', 'No vod or media_pages route: a vod route serves a library\'s items as HLS, a media_pages route akit\'s own media pages.',
+      '没有 vod 或 media_pages 路由：vod 路由以 HLS 提供媒体库的条目，media_pages 路由提供 akit 自带的媒体页面。'],
+    ['cf.vod.note', 'Routes whose handler is vod or media_pages. The raw tabs hold the routes member: every route, not only these.',
+      '处理器为 vod 或 media_pages 的路由。原始文本标签页为 routes 成员：全部路由，而不只是这些。'],
     ['cf.ch.add', 'Add channel', '添加频道'], ['cf.push.add', 'Add push target', '添加推流目标'],
     ['cf.ch.note', 'streaming.channels and streaming.push. The raw tabs hold the whole streaming member. The channels page edits the same lists as a timeline.',
       'streaming.channels 与 streaming.push。原始文本标签页为整个 streaming 成员。“频道”页以时间线编辑同样的列表。'],
@@ -177,6 +178,7 @@
     // uploads (I139) / 上传（I139）
     ['up.title', 'Upload', '上传'], ['up.files', 'Files', '文件'], ['up.dir', 'Into the folder', '上传到文件夹'],
     ['up.dir.ph', 'the upload folder itself', '上传文件夹本身'], ['up.start', 'Upload', '上传'],
+    ['up.drop', 'Sent as soon as dropped, resumable. Accepted: {types}', '放下即开始上传，可断点续传。接受：{types}'],
     ['up.note', 'Into {dir} of {root}: at most {max} a file, {n} under way at once. A cut connection picks up where it stopped; the scan that follows probes each file once whole.',
       '上传到 {root} 的 {dir}：每个文件最大 {max}，同时进行最多 {n} 个。连接中断后从停止处继续；文件完整后由随后的扫描探测。'],
     ['up.off', 'This library takes no uploads: set its upload_dir on the library config page.', '此媒体库不接受上传：请在“媒体库配置”页设置 upload_dir。'],
@@ -382,7 +384,6 @@
     var m = /^([A-Za-z_]+)(?:\[(\d+)\])?(?:\.([A-Za-z_]+))?/.exec(path || '');
     if (!m) return null;
     if (m[1] === 'media_library') return '#/' + ID + '/config';
-    if (m[1] === 'routes' && m[2] != null && isVod((d.routes || [])[+m[2]])) return '#/' + ID + '/vod';
     if (m[1] === 'streaming' && m[2] == null) {
       var sub = /^streaming\.(channels|push)\b/.exec(path);
       if (sub) return '#/' + ID + '/channels_config';
@@ -391,9 +392,13 @@
     return null;
   });
 
+  // The vod and media_pages routes are edited on the library routes page (I245). / vod 与 media_pages 路由在媒体库路由页
+  // 编辑（I245）。
+  AkitConfig.with(UI.scope('admin', ID)).routeHome(['vod', 'media_pages'], '#/' + ID + '/vod');
+
   // ---- the module / 模块 ----
   WB.module({
-    id: ID, server: 'admin', group: 'gateway', order: 9.5, icon: 'play', label: 'm.media', tag: 'tag.media', words: WORDS,
+    id: ID, server: 'admin', roles: ['media_library'], group: 'gateway', order: 9.5, icon: 'play', label: 'm.media', tag: 'tag.media', words: WORDS,
     nav: [
       { id: 'library', icon: 'disk', label: 'n.library' }, { id: 'channels', icon: 'radio', label: 'n.channels' },
       { id: 'playback', icon: 'key', label: 'n.playback' }, { id: 'metrics', icon: 'activity', label: 'n.metrics' },
@@ -556,14 +561,16 @@
         var files = h('input.input.input--sm', { type: 'file', multiple: true, accept: '.mp4,.m4v,.m4a,.mov,.vtt,.srt,.jpg,.jpeg,.png,.webp,.json', 'aria-label': t('up.files') });
         var dir = h('input.input.input--sm', { placeholder: t('up.dir.ph'), 'aria-label': t('up.dir') });
         var list = h('div.stack.md-uploads'), under = h('div');
-        var go = UI.btn(t('up.start'), 'upload', function () {
-          Array.prototype.forEach.call(files.files || [], function (f) {
+        // Files dropped on the zone, or picked from it, are queued into the folder above and sent at once; each can be
+        // paused or given up below. / 拖入或选择的文件排入上方文件夹的队列并立即发送；每个都可在下方暂停或放弃。
+        var zone = UI.dropzone(files, { hint: t('up.drop', { types: files.accept.split(',').join(' ') }), onFiles: function (fl) {
+          fl.forEach(function (f) {
             uploads.tasks.push({ lib: l.name, file: f, path: joinPath(dir.value, f.name), size: f.size, offset: 0, state: 'queued' });
           });
-          files.value = '';
+          zone.reset();
           draw();
           run();
-        }, 'primary sm');
+        } });
         function draw() {
           var mine = uploads.tasks.filter(function (k) { return k.lib === l.name; });
           UI.mount(list, mine.map(taskRow));
@@ -618,7 +625,7 @@
         loadUnder();
         return UI.card(t('up.title'), h('div.stack',
           h('div.small.muted', t('up.note', { dir: u.dir || '/', root: u.root, max: fmtBytes(u.max_bytes), n: u.max_uploads })),
-          h('div.row.md-filters', UI.field(t('up.files'), files), UI.field(t('up.dir'), dir), go), list, under));
+          h('div.md-upform', UI.field(t('up.dir'), dir), UI.field(t('up.files'), zone)), list, under));
       }
       // run sends the queued uploads, one at a time. / 依次发送排队的上传。
       function run() {
@@ -766,6 +773,7 @@
       }
       function sidecarForm(p, it, v) {
         var sd = JSON.parse(JSON.stringify(v.sidecar || {}));
+        var sidecarBefore = JSON.parse(JSON.stringify(v.sidecar || {}));
         var files = v.files || [];
         function pick(kind, value) {
           var opts = files.filter(function (f) { return kindOf(f) === kind; });
@@ -807,7 +815,8 @@
           h('div.small.muted', t('sc.note', { path: v.path })),
           h('div.md-settings', UI.field(t('sc.id'), id), UI.field(t('sc.ttl'), title), UI.field(t('sc.poster'), poster)),
           h('b', t('sc.renditions')), rend.el, h('b', t('sc.audio')), aud.el, h('b', t('sc.subs')), subs.el);
-        function save(force) {
+        // read is the sidecar the form holds, as Save sends it. / read 返回表单中的 sidecar，即保存提交的内容。
+        function read() {
           var out = {};
           if (id.value.trim()) out.id = id.value.trim();
           if (title.value.trim()) out.title = title.value.trim();
@@ -816,6 +825,9 @@
           if (r.length) out.renditions = r;
           if (a.length) out.audio = a;
           if (s.length) out.subtitles = s;
+          return out;
+        }
+        function save(out, force) {
           var req = { item: it.id, sidecar: out };
           if (v.exists) req.modified = v.modified;
           if (force) req.force = true;
@@ -824,7 +836,7 @@
             return arrive(p.lib, c.id).then(function () { goItem(p.lib, c.id); return true; });
           }, function (e) {
             if (e && e.status === 409 && !force && /in use/.test(e.message || '')) {
-              return UI.confirm(t('sc.inuse.q', { error: e.message }), t('mg.anyway'), true).then(function (ok) { return ok ? save(true) : false; });
+              return UI.confirm(t('sc.inuse.q', { error: e.message }), t('mg.anyway'), true).then(function (ok) { return ok ? save(out, true) : false; });
             }
             throw e;
           });
@@ -832,8 +844,13 @@
         UI.modal({ title: t('sc.title') + ' · ' + it.id, wide: true, body: body, actions: [{ label: t('cancel') }, { label: t('sc.save'), kind: 'primary', onclick: function () {
           var nid = id.value.trim() || '';
           var was = (v.sidecar && v.sidecar.id) || '';
-          var go = nid !== was && (nid || was) ? UI.confirm(t('sc.idchange.q', { from: it.id, to: nid || dirOf(it) + '/' + baseOf(it) }), t('sc.save'), true) : Promise.resolve(true);
-          return go.then(function (ok) { return ok ? save(false) : false; });
+          var out = read();
+          // The person reviews the sidecar's changes first (a new one: every field added), a changed ID's warning as the
+          // note; Back keeps the form open. / 先审核 sidecar 的变更（新建时每个字段都是新增），ID 变化的警告作为说明；
+          // 返回编辑时表单保持打开。
+          return UI.reviewed({ what: t('sc.title') + ' · ' + it.id, before: v.exists ? sidecarBefore : undefined, after: out,
+            note: nid !== was && (nid || was) ? t('sc.idchange.q', { from: it.id, to: nid || dirOf(it) + '/' + baseOf(it) }) : '' },
+          function () { return save(out, false); }).then(function (r) { return r === undefined ? false : r; });
         } }] });
       }
 
@@ -1530,16 +1547,18 @@
         configPage('vod', t('n.vod'), ['routes'], function (body) {
           var libs = (C.draft.media_library || []).map(function (l) { return l && l.name; }).filter(Boolean);
           body.appendChild(h('div.callout', UI.icon('info'), ' ', t('cf.vod.note')));
-          body.appendChild(C.section('routes', {
-            noDoc: true, addLabel: t('cf.vod.add'), empty: t('cf.vod.none'),
-            filter: function (r) { return isVod(r); },
-            make: function () {
+          body.appendChild(C.routes({
+            key: ID, modules: ['vod', 'media_pages'], empty: t('cf.vod.none'),
+            make: function (mod) {
+              if (mod === 'media_pages') return { match: { path: ['/media', '/media/*'] }, handler: { module: 'media_pages' } };
               var l = libs[0] || 'films';
               return { match: { path: ['/vod/' + l + '/*'] }, handler: { module: 'vod', params: { library: l } } };
             },
             chips: function (r) {
               var p = (r && r.handler && r.handler.params) || {}, m = (r && r.match) || {};
-              return [UI.badge(p.library || '?', 'primary')].concat((m.path || []).slice(0, 2).map(function (x) { return h('code.small', x); }),
+              var paths = (m.path || []).slice(0, 2).map(function (x) { return h('code.small', x); });
+              if (!isVod(r)) return [UI.badge('media_pages', 'primary')].concat(paths, p.auth ? [h('span.muted.small', 'auth ' + p.auth)] : []);
+              return [UI.badge(p.library || '?', 'primary')].concat(paths,
                 p.auth ? [h('span.muted.small', 'auth ' + p.auth)] : [], p.cors ? [] : [h('span.muted.small', 'no cors')]);
             }
           }));

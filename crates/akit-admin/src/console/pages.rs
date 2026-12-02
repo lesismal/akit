@@ -130,6 +130,8 @@ mod tests {
             crate::server::VERSION_HEADER
         )));
         assert!(text("/index.html").contains("<title>akit</title>"));
+        // fit's pages before its redesign, at /legacy/ (I214).
+        assert!(text("/legacy/").contains("akit"));
         for (p, data) in files::FILES {
             if p.starts_with("/vendor/") {
                 continue;

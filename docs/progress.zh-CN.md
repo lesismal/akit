@@ -24,6 +24,19 @@
 
 ## 日志
 
+### 2026-12-03：I214，控制台更新到 fit 352b70dc
+
+- 兼容性闸门的固定点和控制台页面从 fit `7daee573` 移到 `352b70dc`（`tests/compat/update-fixtures.sh`）：138 个文件，
+  其中有 fit 重新设计的工作台和 `legacy/` 下的旧页面。清单中新增的字段只有 `webdav` 处理器的，akit 在 I216 之前作为尚未支持
+  而拒绝（`FIT_HANDLERS`）；闸门通过。
+- `GET /api/workbench` 回答 `built`，即 `akit::built()`：`ROLES` 的 ID，然后是 `cache`、`cache.prefix` 和 `sync`，
+  因此工作台隐藏 WebDAV 页面；角色自己的控制台回答 `null`，与 fit 相同。
+- 助手：`page_fill`，检查同 fit 的 `checkPageFill`（没有表单、未列出的字段、按标记、类型或标签判断的密钥、不是字符串、数字
+  或布尔值的值、超过 100 个字段或每个值超过 64 KiB、没有 summary）；`page_edit` 只在编辑配置的页面提供，`page_fill` 只在
+  有表单的页面提供，`page_revert` 两者都有；提示词的 **Page forms** 段；技能 `change-review`。测试：`page_fill_checked`、
+  带表单页面的 `page_tools_offered`、该技能的运行；`console` 测试检查 `built`。
+- 未做基准测试（不在数据路径上；规则 30）。控制台指南写明了变化。
+
 ### 2026-12-02：akit-proxy 的 h2c 替身像服务器那样归还窗口
 
 - `stream_upload_to_h2c` 的 chunked HTTP/1.1 上传在 gpu51 上负载下超过 60 s，两个后端都是（最长 135 s；其他三种

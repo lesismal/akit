@@ -25,6 +25,23 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-12-03: I214, the console at fit 352b70dc
+
+- The compatibility gate's pin and the console's pages moved from fit `7daee573` to `352b70dc`
+  (`tests/compat/update-fixtures.sh`): 138 files, among them fit's redesigned workbench and the
+  old pages under `legacy/`. The inventory's only new fields are the `webdav` handler's, which
+  akit refuses as not supported yet (`FIT_HANDLERS`) until I216; the gate passes.
+- `GET /api/workbench` answers `built`, `akit::built()`: `ROLES`' IDs, then `cache`,
+  `cache.prefix` and `sync`, so the workbench hides WebDAV's page; a role's own console answers
+  `null`, as fit's.
+- The assistant: `page_fill`, its checks as fit's `checkPageFill` (no form, a field not listed, a
+  secret by flag, type or label, a value not a string, number or boolean, over 100 fields or 64 KiB
+  a value, no summary); `page_edit` only on a page that edits the config, `page_fill` only on one
+  with a form, `page_revert` on either; the prompt's **Page forms** paragraph; the skill
+  `change-review`. Tests: `page_fill_checked`, `page_tools_offered` with a form page, the skill's
+  run; `console` tests check `built`.
+- Not benchmarked (no data path; rule 30). The guide's console page says what changed.
+
 ### 2026-12-02: akit-proxy's h2c stand-in gives its window back as servers do
 
 - `stream_upload_to_h2c`'s chunked HTTP/1.1 upload took over 60 s on gpu51 under load, both

@@ -108,6 +108,8 @@ const BUILTIN: &[(&str, &str)] = &[
     ),
     ("cluster-drift", include_str!("../skills/cluster-drift.md")),
     ("sync-pipeline", include_str!("../skills/sync-pipeline.md")),
+    // I214, fit's I243: the review of a save, from the review dialog's Ask AI.
+    ("change-review", include_str!("../skills/change-review.md")),
 ];
 
 /// An input a skill takes.

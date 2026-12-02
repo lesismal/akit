@@ -42,9 +42,14 @@
     ['u.ask', 'The upstream {name} has {down} of {all} backends down. Why, and what should I fix?',
       '上游 {name} 的 {all} 个后端中有 {down} 个不可用。原因是什么？应该修复什么？'],
     // TLS / 证书
-    ['c.note', 'The certificates the listeners serve now, files and ACME alike. Set a listener\'s tls on the Listeners page; ACME and automatic HTTPS have their own pages.',
-      '各监听当前提供的证书（文件证书与 ACME 证书）。监听的 tls 在“监听”页设置；ACME 与自动 HTTPS 各有单独页面。'],
+    ['c.note', 'The certificates the listeners serve now, files and ACME alike, and each listener\'s tls, edited here as on the Listeners page; ACME and automatic HTTPS have their own pages.',
+      '各监听当前提供的证书（文件证书与 ACME 证书），以及各监听的 tls（在此编辑，与“监听”页相同）；ACME 与自动 HTTPS 各有单独页面。'],
+    ['c.tls', 'Listener TLS', '监听的 TLS'], ['c.nolisteners', 'No listener yet: add one on the Listeners page.', '还没有监听：请在“监听”页添加。'],
+    ['c.raw.note', 'This is the listeners member of the config: every listener, whole, not only its tls.', '这是配置的 listeners 成员：全部监听的完整内容，而不只是其 tls。'],
     // cache / 缓存
+    ['z.routes', 'Cached routes', '缓存的路由'],
+    ['z.routes.note', 'Routes with the cache middleware: its zone, sizes and rules are set in each route\'s middleware.', '带 cache 中间件的路由：缓存区、大小与规则在各路由的中间件中设置。'],
+    ['z.routes.none', 'No route has the cache middleware.', '没有带 cache 中间件的路由。'],
     ['z.zone', 'Zone', '缓存区'], ['z.keys', 'Keys', '键'], ['z.bytes', 'Memory', '内存'], ['z.disk', 'Disk entries', '磁盘条目'],
     ['z.diskbytes', 'Disk', '磁盘'], ['z.path', 'Disk path', '磁盘路径'], ['z.none', 'No cache zone is in use: add the cache middleware to a route.', '没有使用中的缓存区：在路由中添加 cache 中间件。'],
     ['z.purge', 'Purge', '清除'], ['z.purgeall', 'Purge all', '全部清除'], ['z.anyzone', 'Every zone', '所有缓存区'],
@@ -62,12 +67,12 @@
     ['j.draft', 'Draft', '草稿'], ['j.effective', 'Effective', '生效配置'],
     ['j.note', 'The whole config as JSON, admin aside when akit keeps its config in admin.store. Edits here are the same draft the forms edit; Save and apply checks it and applies it as one.',
       '整个配置的 JSON（akit 使用 admin.store 保存配置时不含 admin）。这里的修改与各表单编辑的是同一份草稿；“保存并应用”会校验并整体应用。'],
-    ['j.bad', 'Does not parse: {e}', '无法解析：{e}'], ['j.import', 'Open file', '打开文件'], ['j.export', 'Download', '下载'],
+    ['j.bad', 'Does not parse: {e}', '无法解析：{e}'], ['j.import', 'Open file', '打开文件'], ['j.drop', 'Drop a .json file to load it into the editor', '放下 .json 文件以载入编辑器'], ['j.export', 'Download', '下载'],
     ['j.format', 'Format', '格式化'], ['j.eff.note', 'The config as it runs: the base config with what the providers provide, read only.', '实际运行的配置：基础配置加上各配置来源提供的内容，只读。'],
     ['j.precedence', 'Precedence', '优先级'], ['j.sources', 'Sources', '来源'], ['j.path', 'Path', '路径'], ['j.source', 'Source', '来源'],
     ['v.version', 'Version', '版本'], ['v.applied', 'Applied', '应用时间'], ['v.source', 'Source', '来源'], ['v.size', 'Size', '大小'],
     ['v.etag', 'ETag', 'ETag'], ['v.running', 'running', '运行中'], ['v.view', 'View', '查看'], ['v.rollback', 'Roll back', '回滚'],
-    ['v.title', 'Version {n}', '版本 {n}'], ['v.rollback.q', 'Apply version {n} again, as a new version?', '将版本 {n} 重新应用为一个新版本？'],
+    ['v.title', 'Version {n}', '版本 {n}'], ['v.review', 'rolling back to version {n}, as a new version', '回滚到版本 {n}（作为新版本）'], ['v.rollback.q', 'Apply version {n} again, as a new version?', '将版本 {n} 重新应用为一个新版本？'],
     ['v.dirty.q', 'Rolling back discards the changes not saved. Go on?', '回滚会放弃尚未保存的修改。继续？'],
     ['v.done', 'Version {n} applied again as version {v}.', '版本 {n} 已重新应用为版本 {v}。'],
     ['v.note', 'The configs applied, newest first, as many as akit keeps. Rolling back applies an old one again as a new version.',
@@ -90,6 +95,7 @@
   }
 
   function isForward(r) { return !!(r && r.handler && r.handler.module === 'forward_proxy'); }
+  function isCached(r) { return !!(r && (r.middleware || []).some(function (m) { return m && m.module === 'cache'; })); }
   function uniqueName(list, base) {
     var names = {};
     (list || []).forEach(function (x) { if (x && x.name) names[x.name] = 1; });
@@ -106,7 +112,7 @@
       if (!m) return null;
       var sec = m[1], i = m[2];
       switch (sec) {
-        case 'listeners': return '#/gw.listeners/listeners';
+        case 'listeners': return /^listeners\[\d+\]\.tls\b/.test(path) ? '#/gw.tls/certs' : '#/gw.listeners/listeners';
         case 'routes': return i != null && isForward((d.routes || [])[+i]) ? '#/gw.forward/routes' : '#/gw.reverse/routes';
         case 'upstreams': return '#/gw.reverse/upstreams';
         case 'services': return '#/gw.l4/services';
@@ -356,15 +362,27 @@
     nav: [{ id: 'certs', icon: 'shield', label: 's.certs' }, { id: 'auto_https', icon: 'lock', label: 's.auto_https' }, { id: 'acme', icon: 'key', label: 's.acme' }],
     setup: function (UI, sh) {
       var h = UI.h, t = UI.t;
+      // certs shows the certificates served, then each listener's tls, edited in place (I245). / 显示所提供的证书，
+      // 然后是各监听的 tls，就地编辑（I245）。
       function certs() {
-        var el = sh.page('certs', t('s.certs'));
         var box = h('div');
-        UI.mount(el, h('div.callout', UI.icon('info'), ' ', t('c.note')), UI.card(t('s.certs'), box, null, true));
+        var status = UI.card(t('s.certs'), box, null, true);
         function load() {
           UI.api('GET', '/api/status').then(function (st) { UI.mount(box, AkitConfig.certTable(UI, st.certificates || [])); }).catch(UI.fail);
         }
         load();
         UI.every(30000, load);
+        edit(UI, sh, 'certs', t('s.certs'), function (body) {
+          var C = AkitConfig.with(UI);
+          body.appendChild(h('div.callout', UI.icon('info'), ' ', t('c.note')));
+          body.appendChild(status);
+          var ls = C.draft.listeners || [];
+          var forms = ls.map(function (l, i) {
+            return h('div.stack', h('b', (l && l.name) || '#' + (i + 1), ' ', h('code.small', (l && l.address) || '')),
+              C.subsection('listeners[' + i + '].tls', { noDoc: i > 0 }));
+          });
+          body.appendChild(UI.card(t('c.tls'), forms.length ? h('div.stack', forms) : UI.empty(t('c.nolisteners')), null, true));
+        }, { members: ['listeners'], rawNote: t('c.raw.note') });
       }
       function sec(name) {
         return function () {
@@ -400,9 +418,25 @@
             if (ok) UI.busy(go, purge(req).then(load)).catch(UI.fail);
           });
         }, 'danger');
-        UI.mount(el, UI.card(t('s.zones'), box, UI.btn(t('refresh'), 'refresh', function () { load(); }, 'ghost sm'), true),
-          UI.card(t('z.purge'), h('div.form', UI.field(t('z.zone'), zoneSel), UI.field(t('z.urls'), urls), UI.field(t('z.tags'), tags),
-            h('label.check', all, h('span', t('z.all'))), h('div.btn-row', go))));
+        var zonesCard = UI.card(t('s.zones'), box, UI.btn(t('refresh'), 'refresh', function () { load(); }, 'ghost sm'), true);
+        var purgeCard = UI.card(t('z.purge'), h('div.form', UI.field(t('z.zone'), zoneSel), UI.field(t('z.urls'), urls), UI.field(t('z.tags'), tags),
+          h('label.check', all, h('span', t('z.all'))), h('div.btn-row', go)));
+        // The routes with the cache middleware are edited here too (I245). / 带 cache 中间件的路由也在此编辑（I245）。
+        var C = AkitConfig.with(UI);
+        places(C);
+        C.page(el, sh, function (body) {
+          body.appendChild(zonesCard);
+          body.appendChild(purgeCard);
+          body.appendChild(UI.card(t('z.routes'), h('div.stack', h('div.muted.small', t('z.routes.note')), C.routes({
+            key: 'cache', filter: isCached, addLabel: t('r.add'), empty: t('z.routes.none'),
+            make: function () {
+              var ups = C.draft.upstreams || [];
+              return { handler: { module: 'proxy', params: ups.length && ups[0].name ? { upstream: ups[0].name } : {} },
+                middleware: [{ module: 'cache', params: { zone: 'default' } }] };
+            },
+            chips: function (r) { return routeChips(UI, r); }
+          })), null, true));
+        }, { members: ['routes'], rawNote: t('r.raw.note') });
         function load() {
           return UI.api('GET', '/api/cache').then(function (zs) {
             zs = zs || [];
@@ -506,6 +540,8 @@
         }
         if (C.rawText != null) { try { JSON.parse(ta.value); } catch (e) { err.textContent = t('j.bad', { e: e.message }); err.hidden = false; } }
         ta.addEventListener('input', parse);
+        // A .json file dropped on the editor replaces its text, as Open file does. / 拖到编辑器上的 .json 文件替换其文本，同“打开文件”。
+        var taWrap = UI.dropOn(h('div', ta), '.json,application/json', function (fl) { fl[0].text().then(function (x) { ta.value = x; parse(); }); }, t('j.drop'));
         var file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: function () {
           var f = file.files[0];
           if (!f) return;
@@ -521,7 +557,7 @@
             setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
           }, 'ghost sm'));
         body.appendChild(h('div.callout', UI.icon('info'), ' ', t('j.note')));
-        body.appendChild(UI.card(t('s.json'), h('div.stack', err, ta), tools));
+        body.appendChild(UI.card(t('s.json'), h('div.stack', err, taWrap), tools));
       }
       function effectiveTab(body) {
         var box = h('div.stack', h('div.muted', t('loading')));
@@ -563,7 +599,11 @@
       function rollback(n, after) {
         var C = AkitConfig.with(UI);
         return (C.dirty ? UI.confirm(t('v.dirty.q'), t('v.rollback'), true) : Promise.resolve(true)).then(function (ok) {
-          return ok && UI.confirm(t('v.rollback.q', { n: n }), t('v.rollback'), true);
+          if (!ok) return false;
+          // The person confirms what the rollback changes, listed against the running config. / 用户确认回滚相对运行中配置的变更。
+          return Promise.all([UI.api('GET', '/api/versions/' + encodeURIComponent(n)), UI.api('GET', '/api/config')]).then(function (r) {
+            return UI.review({ what: t('v.review', { n: n }), before: r[1], after: r[0] });
+          });
         }).then(function (ok) {
           if (!ok) return false;
           return C.rollback(n).then(function (res) { UI.toast(t('v.done', { n: n, v: res.version })); if (after) after(); });

@@ -2515,7 +2515,7 @@ const MATCH_FIELDS: &[&str] = &[
 const MATCH_FIT_ONLY: &[&str] = &[];
 const MODULE_FIELDS: &[&str] = &["module", "params"];
 /// fit's handler modules (its `http.handlers` namespace) that akit does not have yet.
-const FIT_HANDLERS: &[&str] = &["websockify"];
+const FIT_HANDLERS: &[&str] = &["webdav", "websockify"];
 /// fit's middleware modules (its `http.middleware` namespace) that akit does not have yet.
 const FIT_MIDDLEWARE: &[&str] = &[];
 /// The fields of a `wasm` middleware's params (I71), read in `wasm.rs`.

@@ -27,7 +27,7 @@
     ['sk.notKept', 'Without admin.store, skills you add last until akit restarts; at most {max}.', '未配置 admin.store：你添加的技能只保留到 akit 重启；最多 {max} 个。'],
     ['sk.skill', 'Skill', '技能'], ['sk.what', 'What it is for', '用途'], ['sk.tools', 'Tools', '工具'], ['sk.on', 'Enabled', '启用'],
     ['sk.builtin', 'built in', '内置'], ['sk.added', 'added', '已添加'], ['sk.by', 'by {user}', '由 {user}'],
-    ['sk.add', 'Add skill', '添加技能'], ['sk.import', 'Import', '导入'], ['sk.export', 'Export', '导出'], ['sk.view', 'View', '查看'],
+    ['sk.add', 'Add skill', '添加技能'], ['sk.import', 'Import', '导入'], ['sk.drop', 'Drop .md files to import them as skills', '放下 .md 文件以导入为技能'], ['sk.export', 'Export', '导出'], ['sk.view', 'View', '查看'],
     ['sk.edit', 'Edit', '编辑'], ['sk.delete', 'Delete', '删除'], ['sk.deleteQ', 'Delete the skill {name}? Conversations running it go on without it.', '删除技能 {name}？正在运行它的对话将不再使用它。'],
     ['sk.use', 'Use in chat', '在对话中使用'], ['sk.try', 'Try', '试用'], ['sk.save', 'Save', '保存'],
     ['sk.newTitle', 'Add a skill', '添加技能'], ['sk.editTitle', 'Edit {name}', '编辑 {name}'],
@@ -87,6 +87,8 @@
   function skillsPage(UI, sh) {
     var h = UI.h, t = UI.t;
     var el = sh.page('skills', t('n.skills'));
+    // .md files dropped anywhere on the page are imported as skills. / 拖到页面任意处的 .md 文件导入为技能。
+    UI.dropOn(el, '.md,.markdown,text/markdown', function (fl) { importFiles(fl); }, t('sk.drop'));
     var info = null;
     var file = h('input', { type: 'file', accept: '.md,.markdown,text/markdown', multiple: true, hidden: true, onchange: function () { importFiles(file.files); file.value = ''; } });
     var addBtn = UI.btn(t('sk.add'), 'plus', function () { editor(null); }, 'sm');
@@ -182,16 +184,22 @@
         body: h('div.stack', h('div.small.muted', t('sk.format')), area, err),
         actions: [{ label: t('cancel') }, { label: t('sk.save'), kind: 'primary', onclick: function () {
           err.hidden = true;
-          var p = s ? send(UI, 'PUT', '/api/skills/' + encodeURIComponent(s.name), area.value) : send(UI, 'POST', '/api/skills', area.value);
-          return p.then(function (v) {
-            UI.toast(t('sk.saved', { name: v.name }));
-            load();
-          }, function (e) {
-            err.textContent = e.message;
-            err.hidden = false;
-            if (e.line) selectLine(area, e.line);
-            return false;
-          });
+          var src = area.value;
+          // The person reviews the Markdown's line diff first (a new skill: every line added); Back keeps the editor open.
+          // 先审核 Markdown 的逐行差异（新技能：每行都是新增）；返回编辑时编辑器保持打开。
+          return UI.reviewed({ what: s ? t('sk.editTitle', { name: s.name }) : t('sk.newTitle'), changes: [], text: { before: s ? s.source : '', after: src } }, function () {
+            var p = s ? send(UI, 'PUT', '/api/skills/' + encodeURIComponent(s.name), src) : send(UI, 'POST', '/api/skills', src);
+            return p.then(function (v) {
+              UI.toast(t('sk.saved', { name: v.name }));
+              load();
+              return true;
+            }, function (e) {
+              err.textContent = e.message;
+              err.hidden = false;
+              if (e.line) selectLine(area, e.line);
+              return false;
+            });
+          }).then(function (r) { return r === undefined ? false : r; });
         } }]
       });
     }
@@ -203,10 +211,22 @@
     }
 
     // importFiles adds each .md file as a skill, one at a time, and says what was not. / 逐个将 .md 文件添加为技能，并列出未导入的。
+    // The files are read and reviewed first, each listed as a skill added with its Markdown; nothing is sent unless the
+    // person confirms. / 先读取并审核这些文件，每个列为新增的技能及其 Markdown；用户确认后才提交。
     function importFiles(list) {
-      var files = Array.prototype.slice.call(list || []), done = 0, errs = [];
+      var files = [], texts = [], done = 0, errs = [];
+      Array.prototype.slice.call(list || []).forEach(function (f) {
+        if (f.size > info.max_bytes) errs.push([f.name, t('sk.tooBig', { max: info.max_bytes })]); else files.push(f);
+      });
+      Promise.all(files.map(function (f) { return f.text().then(function (txt) { return { f: f, txt: txt }; }, function (e) { errs.push([f.name, e.message]); return null; }); }))
+        .then(function (read) {
+          read = read.filter(Boolean);
+          if (!read.length) { next(); return; }
+          return UI.review({ what: t('sk.import'), changes: read.map(function (x) { return { path: 'skills[' + x.f.name + ']', kind: 'added', after: x.txt }; }) })
+            .then(function (ok) { if (!ok) return; texts = read; next(); });
+        }).catch(UI.fail);
       function next() {
-        var f = files.shift();
+        var f = texts.shift();
         if (!f) {
           if (done) UI.toast(t('sk.imported', { n: done }));
           if (errs.length) {
@@ -215,11 +235,9 @@
           load();
           return;
         }
-        if (f.size > info.max_bytes) { errs.push([f.name, t('sk.tooBig', { max: info.max_bytes })]); next(); return; }
-        f.text().then(function (txt) { return send(UI, 'POST', '/api/skills', txt); }).then(function () { done++; next(); },
-          function (e) { errs.push([f.name, e.message]); next(); });
+        send(UI, 'POST', '/api/skills', f.txt).then(function () { done++; next(); },
+          function (e) { errs.push([f.f.name, e.message]); next(); });
       }
-      next();
     }
     load();
   }

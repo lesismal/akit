@@ -9,8 +9,9 @@
 //!                                  lockout, with Retry-After and retry_after
 //! POST /api/logout                 ends the session; 204
 //! GET  /api/session                {"user", "csrf"}
-//! GET  /api/workbench              {"user", "modules": ["admin", ...]}: the config's own module
-//!                                  and the running roles' (I109)
+//! GET  /api/workbench              {"user", "modules": ["admin", ...], "built": [...] | null}:
+//!                                  the config's own module and the running roles' (I109); the
+//!                                  roles and parts this binary was built with (I214)
 //! GET  /api/node                   the Admin API's GET /node
 //! GET  /api/m/admin/users          {"user", "store", "users"}
 //! GET  /api/m/admin/schema         fit's config schema (I91)
@@ -171,6 +172,9 @@ struct Pages {
     conns: Arc<Conns>,
     /// The media routes' origins, for the Content-Security-Policy (I149).
     media_origins: Option<crate::server::MediaOrigins>,
+    /// `GET /api/workbench`'s `built`: [`crate::Options::built`] on the config's console,
+    /// `None` (`null`, every page shown) on a role's own.
+    built: Option<Vec<&'static str>>,
 }
 
 /// The console's connections, fit's `limitHandler`: counted by [`Slots`], each closed at its
@@ -384,7 +388,12 @@ impl Console {
         if let Some((user, until)) = temporary {
             logins.set_temporary(&user, until);
         }
+        let built = match kind {
+            Kind::Admin(..) => opts.built.clone(),
+            Kind::Role(_) => None,
+        };
         let pages = Arc::new(Pages {
+            built,
             kind,
             logins: Arc::new(logins),
             cookie_prefix,
@@ -819,10 +828,17 @@ impl Pages {
                 "/api/session" => return ctx.respond(json(200, session_body(&s))),
                 "/api/workbench" => {
                     let ids: Vec<String> = self.module_ids().iter().map(|i| quoted(i)).collect();
+                    let built = match &self.built {
+                        Some(b) => {
+                            let b: Vec<String> = b.iter().map(|i| quoted(i)).collect();
+                            format!("[{}]", b.join(","))
+                        }
+                        None => "null".to_owned(),
+                    };
                     return ctx.respond(json(
                         200,
                         format!(
-                            "{{\"user\":{},\"modules\":[{}]}}\n",
+                            "{{\"user\":{},\"modules\":[{}],\"built\":{built}}}\n",
                             quoted(&s.user),
                             ids.join(",")
                         ),

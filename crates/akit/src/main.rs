@@ -1547,6 +1547,8 @@ fn run(args: &[String]) -> ExitCode {
             .with_listeners(listeners.view())
             .with_tracer(tracer.clone());
             let mut api_opts = akit_admin::Options::default();
+            // What this binary was built with, for the workbench to hide the rest (I214).
+            api_opts.built = Some(crate::built());
             // The running graph's `admin.access`, then its global access (I87).
             api_opts.access = cell.with(|g| g.admin_access().cloned());
             // And the console's: `admin.console.access`, then the global access (I90).

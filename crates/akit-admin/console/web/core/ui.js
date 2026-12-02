@@ -45,6 +45,8 @@
     'en': {
       'theme': 'Theme', 'lang': 'Language', 'theme.system': 'Follow system', 'theme.light': 'Light', 'theme.dark': 'Dark',
       'theme.ocean': 'Ocean', 'theme.sunset': 'Sunset', 'theme.graphite': 'Graphite',
+      'dz.title': 'Drop a file here, or', 'dz.titleMany': 'Drop files here, or', 'dz.browse': 'browse', 'dz.accept': 'Accepted: {types}',
+      'dz.refused': 'None of the dropped files is of an accepted type ({types}).', 'dz.skipped': '{n} dropped file(s) of another type were left out.',
       'ok': 'OK', 'cancel': 'Cancel', 'save': 'Save', 'saved': 'Saved', 'delete': 'Delete', 'edit': 'Edit', 'close': 'Close',
       'stream.broken': 'The connection closed before the answer finished.',
       'refresh': 'Refresh', 'loading': 'Loading…', 'confirm': 'Confirm', 'add': 'Add', 'create': 'Create', 'back': 'Back',
@@ -53,11 +55,20 @@
       'ago.s': '{n}s ago', 'ago.m': '{n}m ago', 'ago.h': '{n}h ago', 'ago.d': '{n}d ago', 'never': 'never',
       'copy': 'Copy', 'copied': 'Copied', 'search': 'Search…', 'menu': 'Menu', 'actions': 'Actions',
       'fill.hint': 'Tab fills in {v}',
+      'rv.title': 'Review the changes before saving', 'rv.what': 'What will be saved: {what}', 'rv.count': '{n} change(s). Check each one; nothing is saved until you confirm.',
+      'rv.none': 'No difference from what is saved was found. Save anyway only if you know what changed.', 'rv.more': '…and {n} more',
+      'rv.added': 'Added', 'rv.removed': 'Removed', 'rv.changed': 'Changed', 'rv.hidden': 'secret, hidden', 'rv.unset': 'not set',
+      'rv.text': 'Text differences', 'rv.back': 'Back to editing', 'rv.ok': 'Confirm and save', 'rv.okAnyway': 'Save anyway',
+      'rv.ask': 'Ask AI to review', 'rv.ask.msg': 'Review these changes before I save them ({what}): what each does, the risks, and anything that looks wrong or missing.',
+      'rv.aiNote': 'Some of these changes were drafted by the assistant.',
+      'ff.filled': 'The assistant filled in the form: {summary}. Check the marked fields; nothing is saved until you save and confirm.',
       'config.note': 'This role\'s settings live in akit\'s config, as the llm.{role} member: what these pages change is written back into it, and kept encrypted when akit keeps its config in admin.store.'
     },
     'zh-CN': {
       'theme': '主题', 'lang': '语言', 'theme.system': '跟随系统', 'theme.light': '浅色', 'theme.dark': '深色',
       'theme.ocean': '深海', 'theme.sunset': '日落', 'theme.graphite': '石墨',
+      'dz.title': '把文件拖到这里，或', 'dz.titleMany': '把文件拖到这里，或', 'dz.browse': '点击选择', 'dz.accept': '接受：{types}',
+      'dz.refused': '拖入的文件都不是可接受的类型（{types}）。', 'dz.skipped': '已忽略 {n} 个其他类型的文件。',
       'ok': '确定', 'cancel': '取消', 'save': '保存', 'saved': '已保存', 'delete': '删除', 'edit': '编辑', 'close': '关闭',
       'stream.broken': '连接在回复结束前断开。',
       'refresh': '刷新', 'loading': '加载中…', 'confirm': '确认', 'add': '添加', 'create': '创建', 'back': '返回',
@@ -66,6 +77,13 @@
       'ago.s': '{n} 秒前', 'ago.m': '{n} 分钟前', 'ago.h': '{n} 小时前', 'ago.d': '{n} 天前', 'never': '从未',
       'copy': '复制', 'copied': '已复制', 'search': '搜索…', 'menu': '菜单', 'actions': '操作',
       'fill.hint': '按 Tab 填入 {v}',
+      'rv.title': '保存前审核变更', 'rv.what': '将要保存：{what}', 'rv.count': '共 {n} 处变更。请逐项核对；确认之前不会保存任何内容。',
+      'rv.none': '与已保存的内容相比未发现差异。只有清楚改了什么时才继续保存。', 'rv.more': '……另有 {n} 处',
+      'rv.added': '新增', 'rv.removed': '删除', 'rv.changed': '修改', 'rv.hidden': '机密，已隐藏', 'rv.unset': '未设置',
+      'rv.text': '文本差异', 'rv.back': '返回编辑', 'rv.ok': '确认并保存', 'rv.okAnyway': '仍然保存',
+      'rv.ask': '让 AI 审核', 'rv.ask.msg': '在我保存之前审核这些变更（{what}）：每一项的作用、风险，以及看起来有误或遗漏的地方。',
+      'rv.aiNote': '其中部分变更由助手起草。',
+      'ff.filled': '助手已填写表单：{summary}。请核对标出的字段；在你保存并确认之前不会保存任何内容。',
       'config.note': '本角色的配置保存在 akit 配置的 llm.{role} 成员中：在这些页面上的修改会写回该配置；当 akit 把配置保存在 admin.store 中时，配置以加密方式保存。'
     }
   };
@@ -120,6 +138,12 @@
 
   // ---- Icons (24×24 stroke paths) / 图标 ----
   var ICONS = {
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    sparkle: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/>',
+    expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+    shrink: '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>',
+    file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"/><path d="M14 3v6h6"/>',
+    quote: '<path d="M7 7h4v4c0 3-1.5 5-4 6M15 7h4v4c0 3-1.5 5-4 6"/>',
     logo: '<path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="m3 7 9 5 9-5M12 12v10"/>',
     dashboard: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
     server: '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/>',
@@ -180,7 +204,7 @@
   };
   function icon(name, cls) {
     var span = document.createElement('span');
-    span.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || ICONS.info) + '</svg>';
+    span.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || ICONS.info) + '</svg>';
     var svg = span.firstChild;
     if (cls) svg.setAttribute('class', cls);
     return svg;
@@ -430,7 +454,7 @@
       wrap.remove(); document.removeEventListener('keydown', onKey); if (o.onclose) o.onclose();
     }
     modals.push(close);
-    function onKey(e) { if (e.key === 'Escape') close(); }
+    function onKey(e) { if (e.key === 'Escape' && modals[modals.length - 1] === close) close(); }
     var foot = (o.actions || [{ label: t('close') }]).map(function (a) {
       var b = h('button.btn' + (a.kind ? '.btn--' + a.kind : ''), {
         type: 'button', onclick: function () {
@@ -573,13 +597,156 @@
     ta.remove();
   }
 
-  // Preference pickers (theme + language). / 偏好选择器（主题 + 语言）。
+  // Preference pickers: the theme, in a menu of swatches, and the language. / 偏好选择器：主题（带色块的菜单）与语言。
+  var SWATCH = {
+    system: ['#ffffff', '#0b0d10', '#6366f1'], light: ['#ffffff', '#f5f6f8', '#4f46e5'], dark: ['#13161b', '#0b0d10', '#818cf8'],
+    ocean: ['#121d29', '#0c141d', '#38bdf8'], sunset: ['#fffdf9', '#f7f4ef', '#c2410c'], graphite: ['#111111', '#080808', '#fafafa']
+  };
+  function themeChip(id) {
+    var c = SWATCH[id] || SWATCH.light;
+    return h('span.theme-chip', { 'aria-hidden': 'true' }, h('i', { style: { background: c[1] } }), h('i', { style: { background: c[0] } }),
+      h('i', { style: { background: c[0] } }), h('b', { style: { background: c[2] } }));
+  }
   function prefs() {
-    var th = h('select.select.select--sm', { 'aria-label': t('theme'), style: { width: 'auto' }, onchange: function () { save(THEME_KEY, th.value); applyTheme(th.value); } },
-      THEMES.map(function (x) { return h('option', { value: x[0], selected: x[0] === theme }, t('theme.' + x[0])); }));
-    var lg = h('select.select.select--sm', { 'aria-label': t('lang'), style: { width: 'auto' }, onchange: function () { save(LANG_KEY, lg.value); location.reload(); } },
+    var pop = null, wrap;
+    var label = h('span', t('theme.' + theme));
+    var chip = h('span', themeChip(theme));
+    function close() { if (pop) { pop.remove(); pop = null; document.removeEventListener('mousedown', outside, true); btn.setAttribute('aria-expanded', 'false'); } }
+    function outside(e) { if (pop && !wrap.contains(e.target)) close(); }
+    function openMenu() {
+      if (pop) { close(); return; }
+      pop = h('div.menu-pop', { role: 'menu', onkeydown: function (e) { if (e.key === 'Escape') { close(); btn.focus(); } } },
+        h('div.menu-pop__title', t('theme')),
+        THEMES.map(function (x) {
+          return h('button.menu-pop__item' + (x[0] === theme ? '.is-active' : ''), { type: 'button', role: 'menuitemradio', 'aria-checked': x[0] === theme ? 'true' : 'false',
+            onclick: function () { save(THEME_KEY, x[0]); applyTheme(x[0]); mount(label, t('theme.' + x[0])); mount(chip, themeChip(x[0])); close(); } },
+          themeChip(x[0]), h('span', t('theme.' + x[0])), x[0] === theme ? icon('check', 'menu-pop__check') : null);
+        }));
+      wrap.appendChild(pop);
+      btn.setAttribute('aria-expanded', 'true');
+      document.addEventListener('mousedown', outside, true);
+      var first = pop.querySelector('.is-active') || pop.querySelector('button');
+      if (first) first.focus();
+    }
+    var btn = h('button.btn.btn--ghost.btn--sm', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: t('theme'), onclick: openMenu }, chip, label);
+    var lg = h('select.select.select--sm', { 'aria-label': t('lang'), onchange: function () { save(LANG_KEY, lg.value); location.reload(); } },
       LANGS.map(function (x) { return h('option', { value: x[0], selected: x[0] === lang }, x[1]); }));
-    return h('div.prefs', icon('sun', 'muted'), th, lg);
+    wrap = h('div.prefs', btn, lg);
+    return wrap;
+  }
+
+  // dropzone(input, {title, hint, small, onFiles(files)}) wraps a file input in a target that takes files dragged onto
+  // it, or picked by a click, Enter or Space, and lists their names; the input keeps its files (a drop sets them, where
+  // the browser lets it), so a form reads input.files as before, and onFiles, when given, is called with the files
+  // either way. While files are dragged anywhere over the page, html.is-dragging-files marks every drop zone.
+  // dropzone(input, {title, hint, small, onFiles(files)}) 把文件选择框包装为拖放区：可拖入文件，或单击、Enter、空格选择，并列出
+  // 文件名；文件仍保存在 input 中（浏览器允许时拖放也写入 input.files），表单照旧读取 input.files；给出 onFiles 时两种方式都会
+  // 调用它。文件拖过页面任意位置时，html.is-dragging-files 标出所有拖放区。
+  var dragDepth = 0;
+  document.addEventListener('dragenter', function (e) {
+    if (!hasFiles(e)) return;
+    dragDepth++; document.documentElement.classList.add('is-dragging-files');
+  });
+  document.addEventListener('dragleave', function (e) {
+    if (!hasFiles(e)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (!dragDepth) document.documentElement.classList.remove('is-dragging-files');
+  });
+  // A file dropped outside a drop zone is not opened by the browser in place of the workbench. / 拖放区之外放下的文件不会
+  // 被浏览器打开而替换工作台。
+  document.addEventListener('dragover', function (e) { if (hasFiles(e)) e.preventDefault(); });
+  document.addEventListener('drop', function (e) {
+    dragDepth = 0; document.documentElement.classList.remove('is-dragging-files');
+    if (hasFiles(e) && !(e.target && e.target.closest && e.target.closest('.dropzone'))) e.preventDefault();
+  });
+  function hasFiles(e) {
+    var ty = e.dataTransfer && e.dataTransfer.types;
+    return !!ty && Array.prototype.indexOf.call(ty, 'Files') >= 0;
+  }
+  function dropzone(input, o) {
+    o = o || {};
+    var multi = !!input.multiple;
+    var names = h('div.dropzone__files');
+    var title = h('div.dropzone__title', o.title || h('span', t(multi ? 'dz.titleMany' : 'dz.title'), ' ', h('u', t('dz.browse'))));
+    var hint = h('div.dropzone__hint', o.hint || (input.accept ? t('dz.accept', { types: input.accept.split(',').join(', ') }) : ''));
+    var zone = h('label.dropzone' + (o.small ? '.dropzone--sm' : ''), { tabindex: '0', role: 'button', 'aria-label': t(multi ? 'dz.titleMany' : 'dz.title'),
+      onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } } },
+      input, h('span.dropzone__icon', icon('upload')), h('div.dropzone__text', title, hint, names));
+    if (input.hidden) input.hidden = false;
+    function show(files) {
+      var list = Array.prototype.slice.call(files || []);
+      mount(names, list.slice(0, 8).map(function (f) { return h('span.badge', { title: f.name }, icon('file'), f.name, ' · ', fmtSize(f.size)); }),
+        list.length > 8 ? h('span.badge', '+' + (list.length - 8)) : null);
+    }
+    function accepted(f) { return matchAccept(input.accept, f); }
+    input.addEventListener('change', function () { show(input.files); });
+    zone.addEventListener('dragover', function (e) { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; zone.classList.add('is-over'); });
+    zone.addEventListener('dragleave', function (e) { if (!zone.contains(e.relatedTarget)) zone.classList.remove('is-over'); });
+    zone.addEventListener('drop', function (e) {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      zone.classList.remove('is-over');
+      var all = Array.prototype.slice.call(e.dataTransfer.files || []);
+      var files = all.filter(accepted);
+      if (!multi) files = files.slice(0, 1);
+      if (!files.length) { toast(t('dz.refused', { types: input.accept }), 'error'); return; }
+      if (files.length < all.length && multi) toast(t('dz.skipped', { n: all.length - files.length }), 'info');
+      var set = false;
+      try {
+        var dt = new DataTransfer();
+        files.forEach(function (f) { dt.items.add(f); });
+        input.files = dt.files;
+        set = input.files.length === files.length;
+      } catch (err) { /* an old browser: onFiles still gets them / 旧浏览器：onFiles 仍会收到 */ }
+      show(files);
+      // The input's change event hands the files to onFiles, and the form; where the input could not take them,
+      // onFiles gets them here. / input 的 change 事件把文件交给 onFiles 与表单；input 无法接收时，在此交给 onFiles。
+      if (set) input.dispatchEvent(new Event('change', { bubbles: true }));
+      else if (o.onFiles) o.onFiles(files);
+    });
+    if (o.onFiles) input.addEventListener('change', function () { if (input.files && input.files.length) o.onFiles(Array.prototype.slice.call(input.files)); });
+    zone.reset = function () { try { input.value = ''; } catch (e) { /* ignore / 忽略 */ } show([]); };
+    zone.setDisabled = function (on) { zone.classList.toggle('is-disabled', !!on); input.disabled = !!on; };
+    return zone;
+  }
+  // dropOn(el, accept, onFiles(files), hint) makes an element of a page (a list, an editor) a target for files of the
+  // accepted types (".md,.json", as a file input's accept): while files are dragged over it, it is framed with the hint;
+  // files of other types are left out with a note. / dropOn 使页面元素（列表、编辑器）可接收拖入的可接受类型文件：拖动经过时
+  // 以提示加框；其他类型的文件被忽略并提示。
+  function dropOn(el, accept, onFiles, hint) {
+    var probe = { accept: accept || '' };
+    el.classList.add('drop-target');
+    if (hint) el.setAttribute('data-drop', hint);
+    el.addEventListener('dragover', function (e) { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; el.classList.add('is-over'); });
+    el.addEventListener('dragleave', function (e) { if (!el.contains(e.relatedTarget)) el.classList.remove('is-over'); });
+    el.addEventListener('drop', function (e) {
+      if (!hasFiles(e)) return;
+      e.preventDefault(); e.stopPropagation();
+      el.classList.remove('is-over');
+      dragDepth = 0; document.documentElement.classList.remove('is-dragging-files');
+      var all = Array.prototype.slice.call(e.dataTransfer.files || []), files = all.filter(function (f) { return matchAccept(probe.accept, f); });
+      if (!files.length) { toast(t('dz.refused', { types: accept }), 'error'); return; }
+      if (files.length < all.length) toast(t('dz.skipped', { n: all.length - files.length }), 'info');
+      onFiles(files);
+    });
+    return el;
+  }
+  function matchAccept(accept, f) {
+    if (!accept) return true;
+    var name = f.name.toLowerCase(), type = (f.type || '').toLowerCase();
+    return accept.split(',').some(function (a) {
+      a = a.trim().toLowerCase();
+      if (!a) return false;
+      if (a.charAt(0) === '.') return name.slice(-a.length) === a;
+      if (a.slice(-2) === '/*') return type.indexOf(a.slice(0, -1)) === 0;
+      return type === a;
+    });
+  }
+  function fmtSize(n) {
+    if (!(n >= 0)) return '';
+    var u = ['B', 'KiB', 'MiB', 'GiB', 'TiB'], i = 0;
+    while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return (i ? n.toFixed(n < 10 ? 1 : 0) : String(n)) + ' ' + u[i];
   }
 
   // every(ms, fn): setInterval until the page changes. / 定时执行，直到切换页面。
@@ -624,6 +791,174 @@
     return s;
   }
 
+  // ---- Reviewing a save / 保存前审核 ----
+  // Every save of what a person edited on a page goes through review: the points it changes are listed, the person
+  // checks them (and may ask the assistant to), and only a confirmation lets the page send it. changes(before, after, o)
+  // lists the points where after differs from before: {path, kind: added|removed|changed, before, after, secret};
+  // arrays of objects with a name (or id, key, username) are matched by it, secrets (by their names, or o.secret(path))
+  // are listed without their values. review(o) shows them and answers a Promise of whether to save:
+  //   o = {what, before, after | changes, text: {before, after}, secret(path), label(path), ai (the assistant drafted)}
+  // 页面上编辑内容的每一次保存都要先经过审核：列出本次变更的要点，用户逐项核对（也可让助手审核），确认后页面才提交。
+  // changes(before, after, o) 列出 after 与 before 的不同之处：{path, kind: added|removed|changed, before, after, secret}；
+  // 对象数组按 name（或 id、key、username）对应，机密（按名称或 o.secret(path)）只列出不显示值。review(o) 显示它们，
+  // 返回是否保存的 Promise。
+  var SECRET_RE = /(^|_|-)(password|passwd|secret|token|api_?key|private_?key|password_hash|hash|credentials?|psk)($|_|-)|^(key|pass)$/i;
+  var MAX_POINTS = 400;
+  function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  function same(a, b) { return a === b || JSON.stringify(a) === JSON.stringify(b); }
+  function keyField(a, b) {
+    var all = a.concat(b);
+    if (!all.length || !all.every(isObj)) return '';
+    var ks = ['name', 'id', 'key', 'username', 'address'];
+    for (var i = 0; i < ks.length; i++) {
+      var k = ks[i], seen = {}, ok = true;
+      [a, b].forEach(function (arr) {
+        var mine = {};
+        arr.forEach(function (x) { var v = x[k]; if (typeof v !== 'string' && typeof v !== 'number' || mine[v]) ok = false; else mine[v] = true; });
+      });
+      if (ok) return k;
+    }
+    return '';
+  }
+  // redact copies v with the values of its secret members (by their names) replaced, for whole values a review shows:
+  // a route added with its users lists their password_hash masked. / 复制 v 并遮蔽其中机密成员（按名称）的值，用于审核中
+  // 整体显示的值：新增的路由及其用户，password_hash 被遮蔽。
+  function redact(v) {
+    if (Array.isArray(v)) return v.map(redact);
+    if (!isObj(v)) return v;
+    var o = {};
+    Object.keys(v).forEach(function (k) {
+      var x = v[k];
+      o[k] = SECRET_RE.test(k) && x !== '' && x !== null && x !== undefined ? '••••••' : redact(x);
+    });
+    return o;
+  }
+  function changes(before, after, o) {
+    o = o || {};
+    var out = [];
+    function secret(path, name) { return SECRET_RE.test(String(name || '')) || !!(o.secret && o.secret(path)); }
+    function push(p) {
+      if (out.length >= MAX_POINTS) return;
+      if (!p.secret) { if ('before' in p) p.before = redact(p.before); if ('after' in p) p.after = redact(p.after); }
+      out.push(p);
+    }
+    function walk(x, y, path, name) {
+      if (out.length >= MAX_POINTS || same(x, y)) return;
+      var sec = secret(path, name);
+      if (!sec && isObj(x) && isObj(y)) {
+        var keys = Object.keys(y).concat(Object.keys(x).filter(function (k) { return !(k in y); }));
+        keys.forEach(function (k) { walk(x[k], y[k], path ? path + '.' + k : k, k); });
+        return;
+      }
+      if (!sec && Array.isArray(x) && Array.isArray(y)) {
+        var k = keyField(x, y);
+        if (k) {
+          var old = {};
+          x.forEach(function (v) { old[v[k]] = v; });
+          y.forEach(function (v) {
+            var at = path + '[' + v[k] + ']';
+            if (v[k] in old) { walk(old[v[k]], v, at, name); delete old[v[k]]; } else push({ path: at, kind: 'added', after: v, secret: false });
+          });
+          Object.keys(old).forEach(function (id) { push({ path: path + '[' + id + ']', kind: 'removed', before: old[id], secret: false }); });
+          return;
+        }
+        if (x.length === y.length) { for (var i = 0; i < y.length; i++) walk(x[i], y[i], path + '[' + i + ']', name); return; }
+        if (x.concat(y).every(function (v) { return !isObj(v) && !Array.isArray(v); })) {
+          var xs = x.map(String), ys = y.map(String);
+          y.forEach(function (v) { if (xs.indexOf(String(v)) < 0) push({ path: path, kind: 'added', after: v, secret: false }); });
+          x.forEach(function (v) { if (ys.indexOf(String(v)) < 0) push({ path: path, kind: 'removed', before: v, secret: false }); });
+          return;
+        }
+      }
+      push({ path: path || '(all)', kind: x === undefined ? 'added' : y === undefined ? 'removed' : 'changed', before: x, after: y, secret: sec });
+    }
+    walk(before, after, '', '');
+    return out;
+  }
+  function shown(v, secretOne) {
+    if (secretOne) return t('rv.hidden');
+    if (v === undefined || v === null || v === '') return t('rv.unset');
+    var s = typeof v === 'string' ? v : JSON.stringify(v);
+    return s.length > 240 ? s.slice(0, 240) + '…' : s;
+  }
+  // lineDiff is a line diff of two texts (LCS), as rows {op: ' ', '+', '-', text}; null when they are too long to diff here.
+  // lineDiff 以 LCS 比较两段文本的行，返回 {op, text} 行；过长时返回 null。
+  function lineDiff(a, b) {
+    var x = String(a || '').split('\n'), y = String(b || '').split('\n');
+    if (x.length * y.length > 4e6) return null;
+    var n = x.length, m = y.length, L = [], i, j;
+    for (i = 0; i <= n; i++) L.push(new Uint32Array(m + 1));
+    for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) L[i][j] = x[i] === y[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    var out = [];
+    for (i = 0, j = 0; i < n || j < m;) {
+      if (i < n && j < m && x[i] === y[j]) { out.push({ op: ' ', text: x[i] }); i++; j++; }
+      else if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) { out.push({ op: '+', text: y[j] }); j++; }
+      else { out.push({ op: '-', text: x[i] }); i++; }
+    }
+    return out;
+  }
+  // diffRows keeps the changed lines with 2 lines around them. / 保留变化的行及其前后各 2 行。
+  function diffRows(rows) {
+    var keep = rows.map(function () { return false; });
+    rows.forEach(function (r, i) { if (r.op !== ' ') for (var k = Math.max(0, i - 2); k <= Math.min(rows.length - 1, i + 2); k++) keep[k] = true; });
+    var out = [], gap = false;
+    rows.forEach(function (r, i) { if (keep[i]) { out.push(r); gap = false; } else if (!gap) { out.push({ op: '…', text: '' }); gap = true; } });
+    return out;
+  }
+  function review(o) {
+    o = o || {};
+    var pts = o.changes || changes(o.before, o.after, o);
+    var rows = o.text && o.text.before !== o.text.after ? lineDiff(o.text.before, o.text.after) : null;
+    var what = o.what || '';
+    var list = h('ul.rv-list', pts.slice(0, 200).map(function (p) {
+      var label = o.label ? o.label(p.path) : '';
+      return h('li.rv-item.rv-item--' + p.kind,
+        h('div.rv-item__head', badge(t('rv.' + p.kind), p.kind === 'added' ? 'ok' : p.kind === 'removed' ? 'danger' : 'warn'),
+          h('code.rv-path', p.path), label && label !== p.path ? h('span.muted.small', label) : null),
+        p.kind === 'added' ? h('div.rv-val.rv-val--new', shown(p.after, p.secret))
+          : p.kind === 'removed' ? h('div.rv-val.rv-val--old', shown(p.before, p.secret))
+          : h('div.rv-vals', h('div.rv-val.rv-val--old', shown(p.before, p.secret)), icon('chev'), h('div.rv-val.rv-val--new', shown(p.after, p.secret))));
+    }));
+    var textBox = null;
+    if (rows) {
+      textBox = h('details.rv-text', h('summary', t('rv.text')), h('pre.rv-diff', diffRows(rows).slice(0, 600).map(function (r) {
+        return h('div.rv-line' + (r.op === '+' ? '.is-add' : r.op === '-' ? '.is-del' : ''), (r.op === '…' ? '…' : r.op + ' ') + r.text);
+      })));
+      if (!pts.length) textBox.open = true;
+    }
+    var ask = null;
+    if (window.AkitAI && AkitAI.askButton) {
+      ask = AkitAI.askButton(function () {
+        var sel = { what: what, changes: pts.slice(0, 40).map(function (p) {
+          var x = { path: p.path, kind: p.kind };
+          if (!p.secret) { if (p.before !== undefined) x.before = p.before; if (p.after !== undefined) x.after = p.after; } else x.secret = true;
+          return x;
+        }) };
+        if (pts.length > 40) sel.more = pts.length - 40;
+        if (rows) sel.text_diff = diffRows(rows).filter(function (r) { return r.op !== ' '; }).slice(0, 120).map(function (r) { return r.op + ' ' + r.text; }).join('\n');
+        return { skill: 'change-review', message: t('rv.ask.msg', { what: what || t('rv.title') }), selection: sel };
+      }, { label: t('rv.ask'), cls: 'btn--sm' });
+    }
+    var empty = !pts.length && !rows && !o.note;
+    var body = h('div.rv',
+      what ? h('div.rv-what', icon('save'), ' ', t('rv.what', { what: what })) : null,
+      o.ai ? h('div.callout.callout--warn.small', icon('sparkle'), ' ', t('rv.aiNote')) : null,
+      o.note ? h('div.callout.small', icon('info'), ' ', o.note) : null,
+      h('div.rv-sum', h('span', empty ? t('rv.none') : t('rv.count', { n: pts.length || (rows ? rows.filter(function (r) { return r.op !== ' '; }).length : 0) })), ask),
+      pts.length ? list : null,
+      pts.length > 200 ? h('div.muted.small', t('rv.more', { n: pts.length - 200 })) : null,
+      textBox);
+    return new Promise(function (resolve) {
+      var done = false;
+      modal({ title: t('rv.title'), body: body, wide: true,
+        onclose: function () { if (!done) resolve(false); },
+        actions: [{ label: t('rv.back') }, { label: t(empty ? 'rv.okAnyway' : 'rv.ok'), kind: empty ? 'danger' : 'primary', onclick: function () { done = true; resolve(true); } }] });
+    });
+  }
+  // reviewed runs save() once the person confirms review(o): a Promise of save's result, or of undefined when they go
+  // back. / 用户在 review(o) 中确认后才执行 save()；返回 save 结果的 Promise，返回编辑时为 undefined。
+  function reviewed(o, save) { return review(o).then(function (ok) { return ok ? save() : undefined; }); }
+
   var UI = window.UI = {
     t: t, addI18n: addI18n, lang: function () { return lang; }, zh: function () { return lang === 'zh-CN'; },
     h: h, mount: mount, clear: clear, icon: icon, base: '',
@@ -634,6 +969,6 @@
     toast: toast, fail: fail, modal: modal, closeModals: closeModals, confirm: confirmBox, busy: busy, copy: copyText,
     fmtMB: fmtMB, fmtNum: fmtNum, fmtDur: fmtDur, ago: ago, fmtTime: fmtTime,
     badge: badge, onlineBadge: onlineBadge, meter: meter, stat: stat, kv: kv, empty: empty, card: card, table: table,
-    tabs: tabs, field: field, fillable: fillable, btn: btn, prefs: prefs, every: every, stopTimers: stopTimers, loginPage: loginPage
+    tabs: tabs, field: field, changes: changes, redact: redact, review: review, reviewed: reviewed, lineDiff: lineDiff, fillable: fillable, btn: btn, prefs: prefs, dropzone: dropzone, dropOn: dropOn, fmtSize: fmtSize, every: every, stopTimers: stopTimers, loginPage: loginPage
   };
 })();

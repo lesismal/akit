@@ -1110,6 +1110,11 @@ const RUNS: &[(&str, &str, &str)] = &[
     ),
     ("channel-scheduler", r#"{"members": ["streaming"]}"#, ""),
     ("sync-pipeline", r#"{"members": ["sync"]}"#, ""),
+    (
+        "change-review",
+        r#"{"members": ["listeners", "routes"]}"#,
+        "",
+    ),
 ];
 
 /// fit's `TestBuiltinSkillsRun`: each built-in skill whose first tool akit has, run by `/name`

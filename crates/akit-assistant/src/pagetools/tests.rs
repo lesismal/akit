@@ -16,13 +16,20 @@ use std::time::Duration;
 use akit_config::assistant::Level;
 use akit_config::value::{Value, parse};
 
-use super::{PAGE_EDIT, PAGE_GET, PAGE_REVERT, check_page_edit, editable_of};
+use super::{
+    MAX_FILL, MAX_FILL_VALUE, PAGE_EDIT, PAGE_FILL, PAGE_GET, PAGE_REVERT, check_page_edit,
+    check_page_fill, editable_of,
+};
 use crate::json::{self, compact};
 use crate::proposal::CONFIG_PROPOSE;
 use crate::testkit::{Fx, SECRET, arr, b, calls, has_tool, s, start, system, text};
 
 /// The page context of a page that edits routes, as the panel sends it.
 const ROUTES_PAGE: &str = r#"{"module": "gw.http", "page": "routes", "title": "Routes", "editable": {"members": ["routes"], "formats": ["conf", "yaml", "json"], "tab": "ui"}}"#;
+
+/// The page context of a page that shows a form, not the config: the fields `page_fill` may
+/// set (I214, fit's I243).
+const FORM_PAGE: &str = r#"{"module": "llm.node", "page": "settings", "title": "Settings", "editable": {"members": [], "form": "page", "fields": [{"field": "f1", "type": "text", "label": "Name", "value": "mac"}, {"field": "f2", "type": "checkbox", "label": "Enabled", "checked": false}, {"field": "f3", "type": "password", "label": "Key", "secret": true}]}}"#;
 
 /// A chat's events, as [`stream`] read them: each message's data.
 struct Events(Vec<Value>);
@@ -254,15 +261,26 @@ fn page_tools_offered() {
             false,
             "",
         ),
+        (&f, FORM_PAGE, true, false, "Page forms:"),
+        (
+            &bob,
+            FORM_PAGE,
+            true,
+            false,
+            "page_get reads what the open page holds",
+        ),
     ] {
         let c = who.chat(&format!(r#"{{"message": "hi", "page": {page}}}"#));
         assert!(c.end().is_some(), "{:?}", c.err());
         let reqs = f.model_calls();
         let r = reqs.last().unwrap();
+        // An edit user on a form page fills it, and may take the fills back (I214).
+        let fills = page == FORM_PAGE && std::ptr::eq(who, &f);
         assert!(
             has_tool(r, PAGE_GET) == get
                 && has_tool(r, PAGE_EDIT) == edits
-                && has_tool(r, PAGE_REVERT) == edits,
+                && has_tool(r, PAGE_REVERT) == (edits || fills)
+                && has_tool(r, PAGE_FILL) == fills,
             "{page}"
         );
         let sys = system(r);
@@ -652,4 +670,75 @@ fn page_answer_refused() {
         res.len() == 1 && !b(res[0], "error") && s(res[0], "content") == r#"["routes"]"#,
         "{res:?}"
     );
+}
+
+/// fit's `TestPageFillChecked` (I214, fit's I243): what akit refuses of a `page_fill` call before
+/// the page gets it, each with why: no form, a field the page does not show, a secret field (by
+/// its flag, its type or its label), a value that is not a scalar, too many fields, and no
+/// summary; and what passes.
+#[test]
+fn page_fill_checked() {
+    let page = r#"{"editable": {"members": [], "fields": [{"field": "f1", "type": "text", "label": "Name"}, {"field": "f2", "type": "checkbox", "label": "Enabled"}, {"field": "f3", "type": "password", "label": "Key"}, {"field": "f4", "type": "text", "label": "API key"}, {"field": "f5", "type": "text", "secret": true}, {"field": "f1", "type": "text"}, {"field": ""}]}}"#;
+    let many = format!(
+        r#"{{"summary": "s", "fields": [{}{{"field": "f1", "value": "x"}}]}}"#,
+        r#"{"field": "f1", "value": "x"},"#.repeat(MAX_FILL)
+    );
+    let big = format!(
+        r#"{{"summary": "s", "fields": [{{"field": "f1", "value": "{}"}}]}}"#,
+        "x".repeat(MAX_FILL_VALUE)
+    );
+    for (args, want) in [
+        (
+            r#"{"summary": "s", "fields": [{"field": "f9", "value": "x"}]}"#,
+            r#"the page shows no field "f9""#,
+        ),
+        (
+            r#"{"summary": "s", "fields": [{"field": "f3", "value": "x"}]}"#,
+            "f3 holds a secret",
+        ),
+        (
+            r#"{"summary": "s", "fields": [{"field": "f4", "value": "x"}]}"#,
+            "f4 holds a secret",
+        ),
+        (
+            r#"{"summary": "s", "fields": [{"field": "f5", "value": "x"}]}"#,
+            "f5 holds a secret",
+        ),
+        (
+            r#"{"summary": "s", "fields": [{"field": "f1", "value": {"a": 1}}]}"#,
+            "value is a string, a number, true or false",
+        ),
+        (
+            r#"{"summary": "s", "fields": [{"field": "f1", "value": null}]}"#,
+            "value is a string, a number, true or false",
+        ),
+        (
+            r#"{"summary": "s", "fields": [{"field": "f1"}]}"#,
+            "value is not JSON",
+        ),
+        (r#"{"summary": "s", "fields": []}"#, "fields is empty"),
+        (
+            r#"{"fields": [{"field": "f1", "value": "x"}]}"#,
+            "say in summary",
+        ),
+        (many.as_str(), "fill at most"),
+        (big.as_str(), "over"),
+    ] {
+        let e = check_page_fill(args, page).unwrap_err();
+        assert!(e.contains(want), "{args:.80}: {e}, want {want:?}");
+    }
+    let ok = r#"{"summary": "Name it and turn it on", "fields": [{"field": "f1", "value": "gpu"}, {"field": "f2", "value": true}, {"field": "f1", "value": 3}]}"#;
+    assert_eq!(check_page_fill(ok, page).as_deref(), Ok(ok));
+    let e = check_page_fill(ok, r#"{"editable": {"members": ["routes"]}}"#).unwrap_err();
+    assert!(e.contains("shows no form"), "{e}");
+    // A form page edits no config: page_edit is refused there.
+    let e = check_page_edit(
+        r#"{"summary": "s", "members": {"routes": []}}"#,
+        Level::Edit,
+        page,
+    )
+    .unwrap_err();
+    assert!(e.contains("no open page edits the config"), "{e}");
+    let e = editable_of(page).unwrap();
+    assert!(e.fields.len() == 5 && e.members.is_empty(), "{e:?}");
 }

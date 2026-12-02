@@ -3441,3 +3441,37 @@ config	added	supported	sync.pipelines[].source<pulsar>.params.codec<debezium>.pa
 config	added	supported	sync.pipelines[].source<pulsar>.params.codec<ticdc_simple>
 config	added	supported	sync.pipelines[].source<pulsar>.params.codec<ticdc_simple>.params
 config	added	supported	sync.pipelines[].source<pulsar>.params.codec<ticdc_simple>.params.time_zone
+config	added	field	routes[].handler<webdav>	module	optional	-
+config	added	field	routes[].handler<webdav>.params	object	optional	-
+config	added	field	routes[].handler<webdav>.params.allow_propfind_infinity	boolean	optional	-
+config	added	field	routes[].handler<webdav>.params.browse	boolean	optional	true
+config	added	field	routes[].handler<webdav>.params.disk_io_timeout	duration	optional	"30s"
+config	added	field	routes[].handler<webdav>.params.dotfiles	enum	optional	"allow"
+config	added	field	routes[].handler<webdav>.params.library	string	optional	-
+config	added	field	routes[].handler<webdav>.params.max_lock_timeout	duration	optional	"1h"
+config	added	field	routes[].handler<webdav>.params.max_locks	integer	optional	10000
+config	added	field	routes[].handler<webdav>.params.max_propfind_responses	integer	optional	100000
+config	added	field	routes[].handler<webdav>.params.max_upload_bytes	integer	optional	-
+config	added	field	routes[].handler<webdav>.params.max_xml_bytes	integer	optional	1048576
+config	added	field	routes[].handler<webdav>.params.prefix	string	optional	-
+config	added	field	routes[].handler<webdav>.params.read_only	boolean	optional	-
+config	added	field	routes[].handler<webdav>.params.read_only_users	array<string>	optional	-
+config	added	field	routes[].handler<webdav>.params.root	string	optional	-
+config	added	field	routes[].handler<webdav>.params.shared_locks	object	optional	-
+config	added	field	routes[].handler<webdav>.params.shared_locks.name	string	optional	-
+config	added	field	routes[].handler<webdav>.params.shared_locks.prefix	string	optional	"fit/webdav/"
+config	added	field	routes[].handler<webdav>.params.shared_locks.redis	object	required	-
+config	added	field	routes[].handler<webdav>.params.shared_locks.redis.address	string	optional	"127.0.0.1:6379"
+config	added	field	routes[].handler<webdav>.params.shared_locks.redis.ca_file	string	optional	-
+config	added	field	routes[].handler<webdav>.params.shared_locks.redis.cert_file	string	optional	-
+config	added	field	routes[].handler<webdav>.params.shared_locks.redis.db	integer	optional	-
+config	added	field	routes[].handler<webdav>.params.shared_locks.redis.key_file	string	optional	-
+config	added	field	routes[].handler<webdav>.params.shared_locks.redis.password_file	string	optional	-
+config	added	field	routes[].handler<webdav>.params.shared_locks.redis.tls	boolean	optional	-
+config	added	field	routes[].handler<webdav>.params.shared_locks.redis.username	string	optional	-
+config	added	field	routes[].handler<webdav>.params.shared_locks.request_timeout	duration	optional	"2s"
+config	added	field	routes[].handler<webdav>.params.user_dirs	boolean	optional	-
+config	added	field	routes[].handler<webdav>.params.write_users	array<string>	optional	-
+config	added	value	routes[].handler.module	webdav
+config	added	value	routes[].handler<webdav>.params.dotfiles	allow
+config	added	value	routes[].handler<webdav>.params.dotfiles	deny

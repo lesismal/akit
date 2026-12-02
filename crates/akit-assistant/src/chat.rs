@@ -642,6 +642,7 @@ impl Chat {
             skill,
             page_get: offered.iter().any(|t| t.name == pagetools::PAGE_GET),
             page_edit: offered.iter().any(|t| t.name == pagetools::PAGE_EDIT),
+            page_fill: offered.iter().any(|t| t.name == pagetools::PAGE_FILL),
             cluster: self.a.on_cluster(),
         });
         let tools: Vec<model::Tool> = offered.iter().map(Tool::model).collect();
@@ -950,7 +951,7 @@ impl Chat {
         self.step();
     }
 
-    /// Runs a call of `t`, a page tool (I167): `page_edit`'s checked in akit first, on the tools'
+    /// Runs a call of `t`, a page tool (I167): `page_edit`'s and `page_fill`'s checked in akit first, on the tools'
     /// pool, then sent to the page, whose answer is its result, all within the page's bound; and
     /// then `next`.
     fn run_page(self: &Arc<Self>, t: &Tool, tc: ToolCall, next: impl FnOnce() + Send + 'static) {
@@ -1031,19 +1032,25 @@ impl Chat {
                 });
             }
         };
-        if t.name != pagetools::PAGE_EDIT {
+        if t.name != pagetools::PAGE_EDIT && t.name != pagetools::PAGE_FILL {
             return send(tc.arguments.clone());
         }
+        let fill = t.name == pagetools::PAGE_FILL;
         let (me, d3) = (Arc::clone(self), Arc::clone(&deliver));
         let args = tc.arguments.clone();
         let job = Box::new(move || {
             let level = me.a.level(&me.user);
             let checked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                pagetools::check_page_edit(&args, level, &me.page)
+                if fill {
+                    pagetools::check_page_fill(&args, &me.page)
+                } else {
+                    pagetools::check_page_edit(&args, level, &me.page)
+                }
             }))
             .unwrap_or_else(|_| Err("the check failed".to_owned()));
             match checked {
                 Ok(a) => send(a),
+                Err(e) if fill => d3(Err(format!("not filled: {e}"))),
                 Err(e) => d3(Err(format!("not drafted: {e}"))),
             }
         });

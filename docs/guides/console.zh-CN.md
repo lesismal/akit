@@ -111,6 +111,30 @@ akit 还不运行的部分按 fit 的样子显示，akit 像回答配置那样�
 - 导入导出页面的 `store` 格式导出用该页给出的密码、或用正在运行的 store 的密钥密封的 `fitstore` 文件，并导入用其密码或 store 的
   密码打开的文件（fit 的和 akit 的都可以）；没有 store 时必须给出密码。一次只派生一个文件的密钥：其间的另一个回答 503。
 
+### I214 起：重新设计的工作台、保存前审核与填写表单
+
+I214 将页面更新到 fit 2026-12-03 的工作台（fit `352b70dc`，其 I243 至 I246）：
+
+- **菜单**按分节标题（网关、配置、集群、功能、数据与传输、角色、管理）列出模块，可用 **Ctrl+K**、**⌘K** 或 **/** 过滤；主题为
+  Light、Dark、Ocean、Sunset、Graphite 或跟随系统。每个文件选择框也是拖放区。原来的页面保留在 `/legacy/`（菜单底部的
+  **Legacy UI**），已弃用：使用同样的 API，不再增加功能，将在之后的版本中移除。
+- **本二进制没有的功能，其页面不显示**：`GET /api/workbench` 发送 `built`，即 akit 的角色 ID 和构建可能省去的 Admin API
+  部分的能力（`cache`、`cache.prefix`、`sync`）。在 akit 提供 WebDAV 之前其中没有它，因此 WebDAV 页面隐藏；角色自己的控制台发送
+  `null`，不隐藏任何页面。
+- **常用设置在前**：字段多的对象的表单只显示常用字段（schema 的 `x-akit-common`，即 fit 的 `x-fit-common`）、必填字段和配置
+  已设置的字段，其余折叠在 **更多设置** 之下。
+- **模块的路由在模块内编辑**：流媒体路由、WebRTC 路由、令牌路由（媒体鉴权）、媒体库路由（媒体库）、接入路由（同步）和路由
+  （BitTorrent），各是该模块处理器的路由表单；缓存页面编辑带缓存的路由，证书页面编辑每个监听器的 `tls`。
+- **每次保存先审核**：**保存并应用**、导入、回滚、助手的设置以及各角色和功能的表单与对话框的保存，都先打开 **保存前审核变更**，
+  按路径列出新增、删除或修改的每一项（密钥只显示为已修改），文本则列出改动的行；点 **确认并保存** 之前什么都不发送。**请 AI 审核**
+  对这些变更点运行内置技能 `change-review`。审核属于工作台：Admin API 和 `akit` 命令照旧保存。
+- **助手只填写表单，从不保存**：在有表单的页面或打开的对话框中，级别为 `edit` 及以上的用户可以让助手用页面工具 `page_fill`
+  填写（`{"summary", "fields": [{"field", "value"}]}`，按 `editable.fields` 列出的 ID；值为字符串、数字或布尔值；至多 100 个
+  字段，每个值至多 64 KiB）。页面收到调用之前，akit 拒绝页面未列出的字段、密钥字段（如此标记的、密码类型的，或标签写着
+  password、secret、token、key 的）以及其他类型的值；页面会再检查一次。它从不提交：由用户保存，而保存要经过审核。`page_fill`
+  只在页面显示表单时提供，`page_edit` 只在页面编辑配置时提供，`page_revert` 也能撤回填写。助手回答期间，状态行显示它在做什么、
+  已用多久。
+
 ## 供脚本使用
 
 控制台自己的端点，同 fit：
@@ -120,7 +144,7 @@ akit 还不运行的部分按 fit 的样子显示，akit 像回答配置那样�
 | `POST /api/login` | `{"username", "password"}`，回答 `{"user", "csrf"}` 和会话的 cookie |
 | `POST /api/logout` | 结束会话（`204`） |
 | `GET /api/session` | `{"user", "csrf"}` |
-| `GET /api/workbench` | 用户和提供的模块：`admin` |
+| `GET /api/workbench` | `{"user", "modules", "built"}`：用户、提供的模块（`admin` 及各角色的），以及本二进制编译进的内容（I214；角色自己的控制台为 `null`） |
 | `GET /api/m/admin/users` | 已登录的用户、所有用户，以及是否有 store 保存它们 |
 | `POST /api/m/admin/account/password` | `{"current_password", "password"}`：修改用户自己的密码（没有 store 时 `409`） |
 | `POST /api/m/admin/users/password` | `{"username", "password"}`：设置另一个用户的密码（没有 store 时 `409`） |

@@ -311,6 +311,20 @@ fn role_pages_under_akit_run() {
         body.contains(r#""modules":["admin","tunnel.hub"]"#),
         "{body}"
     );
+    // What the binary was built with (I214): its roles and the Admin API's parts, not WebDAV,
+    // whose page the workbench then hides.
+    for id in [
+        "\"tunnel.hub\"",
+        "\"sync\"",
+        "\"media_library\"",
+        "\"cache\"",
+    ] {
+        assert!(body.contains(id), "{id}: {body}");
+    }
+    assert!(
+        body.contains(r#""built":["#) && !body.contains("webdav"),
+        "{body}"
+    );
     let (status, _, body) = call(console, "GET", "/api/m/tunnel.hub/status", &admin, "");
     assert_eq!(status, 200, "{body}");
     assert!(body.contains(&format!(r#""socket":"{sock}""#)), "{body}");
@@ -322,6 +336,8 @@ fn role_pages_under_akit_run() {
     let (status, _, body) = call(hub_console, "GET", "/api/workbench", &hal, "");
     assert_eq!(status, 200, "{body}");
     assert!(body.contains(r#""modules":["tunnel.hub"]"#), "{body}");
+    // A role's own console hides nothing, as fit's (I214).
+    assert!(body.contains(r#""built":null"#), "{body}");
     let (status, _, body) = call(
         hub_console,
         "POST",

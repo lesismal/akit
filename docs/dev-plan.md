@@ -346,6 +346,8 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | I205 | Sync: MQTT as a source and a sink (fit's I214) | I170, I174 | done |
 | I212 | Sync: vector databases as sinks: Milvus and Qdrant (fit's I221) | I174, I178 | done |
 | I213 | Sync: the second round in the matrix and the docs (fit's I222) | I199, I202-I212 | done |
+| **After 1.0: following fit's console** | | | |
+| I214 | The console at fit 352b70dc: the redesign, reviewed saves, `page_fill`, common settings first, `built` (fit's I243, I245, I246 and the workbench's redesign) | I91, I167 | done |
 
 Status: `todo`, `doing` or `done`. The next free iteration number is I127 (I84 and I88, reserved for the
 ## Benchmark and optimization status
@@ -4227,3 +4229,31 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
 - **fit**: `test/sync/run.sh`, `test/sync/obs.sh`, `test/sync/vector_matrix_test.go`,
   `test/sync/iot_test.go`, `.github/workflows/ci.yml`'s `sync-interop`, `sync-matrix.yml`; I222.
 - **Status**: done (2026-12-01; decisions 344-347); see the progress log.
+
+## Following fit's console
+
+### I214 The console at fit 352b70dc
+
+- **Do**: fit's workbench and config schema as of fit `352b70dc` (2026-12-03), the compatibility
+  gate's pin moved with them (`tests/compat/update-fixtures.sh`): the redesign (sections, themes,
+  drop zones, the old pages at `/legacy/`), every save reviewed before it is sent (fit's I243), a
+  module's routes edited in its module (I245), common settings first (I246, the schema's
+  `x-akit-common`), the assistant's status line, and pages of a feature this build lacks hidden.
+  On akit's side: `GET /api/workbench`'s `built` (the IDs of `ROLES` and the Admin API's parts a
+  build may leave out: `cache`, `cache.prefix`, `sync`; `null` on a role's own console); the page
+  tool `page_fill` (level `edit`; checked in akit as fit's `checkPageFill`, then by the page),
+  `page_edit` offered only while the page edits the config, `page_fill` only while it shows a form;
+  the built-in skill `change-review`. fit's new handler `webdav` is refused as not supported yet
+  (`FIT_HANDLERS`) until I216.
+- **Done when**: the gate passes at the new pin; the assistant's tests cover `page_fill`'s checks,
+  the tools offered on a form page and `change-review`'s run; `/api/workbench` answers `built`.
+- **Touches**: `crates/akit-admin/console`, `crates/akit-admin/src/console/files.rs`,
+  `crates/akit-admin/src/console/server.rs`, `crates/akit-admin/src/server.rs`,
+  `crates/akit/src/lib.rs`, `crates/akit/src/main.rs`, `crates/akit-assistant/src/pagetools.rs`,
+  `crates/akit-assistant/skills/change-review.md`, `crates/akit-config/src/model.rs`,
+  `tests/compat`, `docs/guides/console.md`.
+- **fit**: `app/workbench/web`, `admin/apps.go` `builtRoles`, `assistant/pagetools.go`,
+  `assistant/skills/change-review.md`; I243, I245, I246, 4ba5bc0f, 366cae11, 59298825.
+- **Not here**: fit's I244 (a module's code links only with the module) is I215; WebDAV
+  (fit's I237-I242) is I216-I221.
+- **Status**: done (2026-12-03; decisions 351-354); see the progress log.

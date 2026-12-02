@@ -185,6 +185,8 @@ pub struct Parts<'a> {
     pub page_get: bool,
     /// See [`page_get`](Parts::page_get).
     pub page_edit: bool,
+    /// Whether `page_fill` is offered: the page shows a form (I214, fit's I243).
+    pub page_fill: bool,
     /// Whether akit manages a cluster (I169): the system prompt says what the cluster tools do.
     pub cluster: bool,
 }
@@ -223,7 +225,7 @@ pub fn system(p: &Parts<'_>) -> String {
         b.push_str("\n\n");
         b.push_str(&crate::cluster::note());
     }
-    crate::pagetools::write_prompt(&mut b, p.level, p.page_get, p.page_edit);
+    crate::pagetools::write_prompt(&mut b, p.level, p.page_get, p.page_edit, p.page_fill);
     if !p.proposal.is_empty() {
         b.push_str("\n\nThis conversation's proposal:\n<proposal>\n");
         b.push_str(&p.proposal.replace("</proposal", "<\\/proposal"));

@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **3754** of the 3821 fields of fit's config (fit `7daee573`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 543 objects akit reads, each has its table below.
+akit reads **3754** of the 3852 fields of fit's config (fit `352b70dc`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 543 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -376,7 +376,7 @@ A module: `module` names it and `params` are its own, in the [Handlers](#handler
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `module` | string: `bt_publish`, `bt_stream`, `bt_tracker`, `fastcgi`, `forward_proxy`, `hls`, `httpflv`, `media_pages`, `media_tokens`, `proxy`, `respond`, `static`, `stream_whep`, `stream_whip`, `sync_ingest`, `vod`, `webrtc_proxy`, `websockify`, `whep`, `whip` | required | The module's name within its namespace. |
+| `module` | string: `bt_publish`, `bt_stream`, `bt_tracker`, `fastcgi`, `forward_proxy`, `hls`, `httpflv`, `media_pages`, `media_tokens`, `proxy`, `respond`, `static`, `stream_whep`, `stream_whip`, `sync_ingest`, `vod`, `webdav`, `webrtc_proxy`, `websockify`, `whep`, `whip` | required | The module's name within its namespace. |
 | `params` | object |  |  |
 <!-- END GENERATED -->
 
@@ -8342,6 +8342,7 @@ the same way, its params checked by the module.
 | `stream_whip` | supported: [params](#cfg-routes-handler-stream-whip-params) |
 | `sync_ingest` | supported: [params](#cfg-routes-handler-sync-ingest-params) |
 | `vod` | supported: [params](#cfg-routes-handler-vod-params) |
+| `webdav` | **not supported yet**: refused by name |
 | `webrtc_proxy` | supported: [params](#cfg-routes-handler-webrtc-proxy-params) |
 | `websockify` | **not supported yet**: refused by name |
 | `whep` | supported: [params](#cfg-routes-handler-whep-params) |

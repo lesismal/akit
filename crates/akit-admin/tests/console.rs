@@ -394,7 +394,7 @@ fn login_and_edit() {
     );
     assert_eq!(
         b.get("/api/workbench").body.trim(),
-        r#"{"user":"ada","modules":["admin"]}"#
+        r#"{"user":"ada","modules":["admin"],"built":null}"#
     );
     assert_eq!(
         b.get("/api/m/admin/users").body.trim(),

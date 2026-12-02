@@ -139,6 +139,42 @@ manager, `sync_pipelines` and `sync_dead_letters` take `member`. The skill `sync
 pipeline and finds why one stalls, lags, stops or keeps dead letters; a pipeline's last error and
 its dead letters have Ask AI buttons that run it.
 
+### Since I214: the redesigned workbench, reviewed saves and filled forms
+
+I214 moved the pages to fit's workbench of 2026-12-03 (fit `352b70dc`, its I243 to I246):
+
+- **The menu** lists the modules under section headings (Gateway, Configuration, Cluster, Features,
+  Data & transfer, Roles, Administration), filtered with **Ctrl+K**, **⌘K** or **/**; the themes
+  are Light, Dark, Ocean, Sunset and Graphite, or the system's. Every file input is also a drop
+  zone. The pages as they were before are kept at `/legacy/` (**Legacy UI** at the foot of the
+  menu), deprecated: they use the same API, get no new features, and go in a later release.
+- **Pages of a feature this binary lacks are not shown**: `GET /api/workbench` sends `built`, the
+  IDs of akit's roles and of the Admin API's parts a build may leave out (`cache`, `cache.prefix`,
+  `sync`). WebDAV is not among them until akit serves it, so its page is hidden; a role's own
+  console sends `null`, which hides nothing.
+- **Common settings first**: a form of an object with many fields shows its common fields (the
+  schema's `x-akit-common`, fit's `x-fit-common`), its required ones and those the config sets, and
+  folds the rest under **More settings**.
+- **A module's routes are edited in its module**: Streaming routes, WebRTC routes, Token routes
+  (Media auth), Library routes (Media library), Ingest routes (Sync) and Routes (BitTorrent), each a
+  routes form of that module's handlers; the cache page edits the cached routes, the certificates
+  page each listener's `tls`.
+- **Every save is reviewed first**: **Save and apply**, an import, a rollback, the assistant's
+  Settings and the save of each role's and feature's forms and dialogs first open **Review the
+  changes before saving**, which lists each point added, removed or changed at its path (a secret
+  only as changed) and, for a text, its changed lines; nothing is sent until **Confirm and save**.
+  **Ask AI to review** runs the built-in skill `change-review` on the points. The review is the
+  workbench's: the Admin API and `akit` commands save as before.
+- **The assistant fills forms, never saves**: on a page with a form, or in an open dialog, a user
+  whose level is `edit` or above has the assistant fill it with the page tool `page_fill`
+  (`{"summary", "fields": [{"field", "value"}]}`, by the ids `editable.fields` lists; a string, a
+  number or a boolean; at most 100 fields and 64 KiB a value). akit refuses a field the page did not
+  list, a secret field (so marked, a password, or a label naming a password, secret, token or key)
+  and any other value before the page gets the call; the page checks again. It never submits:
+  the person saves, and the save is reviewed. `page_fill` is offered only while the page shows a
+  form, `page_edit` only while it edits the config, and `page_revert` takes fills back too. While
+  the assistant answers, a status line says what it is doing and for how long.
+
 What akit does not run yet shows as fit has it, and akit answers it as it answers the config:
 
 - The pages of fit's features that akit refuses in a config (streaming, media auth, WebRTC, the
@@ -161,7 +197,7 @@ The console's own endpoints, as fit's:
 | `POST /api/login` | `{"username", "password"}`, answered with `{"user", "csrf"}` and the session's cookie |
 | `POST /api/logout` | ends the session (`204`) |
 | `GET /api/session` | `{"user", "csrf"}` |
-| `GET /api/workbench` | the user and the modules served: `admin` |
+| `GET /api/workbench` | `{"user", "modules", "built"}`: the user, the modules served (`admin` and the roles'), and what this binary was built with (I214; `null` on a role's own console) |
 | `GET /api/m/admin/users` | the signed-in user, the users, and whether a store keeps them |
 | `POST /api/m/admin/account/password` | `{"current_password", "password"}`: the user's own password changed (`409` without a store) |
 | `POST /api/m/admin/users/password` | `{"username", "password"}`: another user's password set (`409` without a store) |

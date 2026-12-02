@@ -177,6 +177,11 @@ pub struct Options {
     pub assistant_cluster: Option<Arc<dyn akit_assistant::cluster::Cluster>>,
     /// See [`assistant_cluster`](Options::assistant_cluster).
     pub assistant_level_cap: Option<akit_assistant::LevelCap>,
+    /// What this binary was built with (fit's `builtRoles`): the IDs of its roles and the
+    /// capabilities of the Admin API's parts, which `GET /api/workbench` sends as `built` for the
+    /// workbench to hide the pages of a feature built without. `None`: `null`, and every page
+    /// shows, as a role's own console.
+    pub built: Option<Vec<&'static str>>,
 }
 
 /// The origins of [`Options::media_origins`], for the console's `Host`.
@@ -213,6 +218,7 @@ impl fmt::Debug for Options {
             .field("assistant_store", &self.assistant_store.is_some())
             .field("assistant_engine", &self.assistant_engine.is_some())
             .field("assistant_cluster", &self.assistant_cluster.is_some())
+            .field("built", &self.built)
             .finish()
     }
 }
@@ -248,6 +254,7 @@ impl Default for Options {
             assistant_proxy_addr: None,
             assistant_cluster: None,
             assistant_level_cap: None,
+            built: None,
         }
     }
 }

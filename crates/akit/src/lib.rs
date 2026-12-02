@@ -60,6 +60,25 @@ pub const STANDARD: &[&[Info<HandlerParams>]] = &[
     akit_sync_http::MODULES,
 ];
 
+/// What this binary was built with, fit's `builtRoles`, which the console's `GET /api/workbench`
+/// sends as `built` (I214): the IDs of [`ROLES`], then the capabilities of the Admin API's
+/// parts a build may leave out (fit's `module.AdminExtensions`). The workbench hides the pages of
+/// a feature not listed, as WebDAV's until akit serves it.
+#[must_use]
+pub fn built() -> Vec<&'static str> {
+    let mut ids: Vec<&'static str> = ROLES.iter().map(|r| r.id).collect();
+    for cap in [
+        akit_admin::node::CAP_CACHE,
+        akit_admin::node::CAP_CACHE_PREFIX,
+        akit_admin::node::CAP_SYNC,
+    ] {
+        if !ids.contains(&cap) {
+            ids.push(cap);
+        }
+    }
+    ids
+}
+
 /// The roles of fit's config that akit runs (I100: the host; the tunnel's and the LLM feature's
 /// roles join it with their iterations, I101-I109). A config that sets another role's member is
 /// refused by `run`, which `validate` still checks.

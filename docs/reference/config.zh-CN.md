@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3821 个字段（fit `7daee573`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3754** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 543 个对象，下文各有一张表。
+fit 的配置共有 3852 个字段（fit `352b70dc`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3754** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 543 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -372,7 +372,7 @@ site example.com {
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `module` | 字符串：`bt_publish`、`bt_stream`、`bt_tracker`、`fastcgi`、`forward_proxy`、`hls`、`httpflv`、`media_pages`、`media_tokens`、`proxy`、`respond`、`static`、`stream_whep`、`stream_whip`、`sync_ingest`、`vod`、`webrtc_proxy`、`websockify`、`whep`、`whip` | 必填 |  |
+| `module` | 字符串：`bt_publish`、`bt_stream`、`bt_tracker`、`fastcgi`、`forward_proxy`、`hls`、`httpflv`、`media_pages`、`media_tokens`、`proxy`、`respond`、`static`、`stream_whep`、`stream_whip`、`sync_ingest`、`vod`、`webdav`、`webrtc_proxy`、`websockify`、`whep`、`whip` | 必填 |  |
 | `params` | 对象 |  |  |
 <!-- END GENERATED -->
 
@@ -9209,6 +9209,7 @@ sync {
 | `stream_whip` | 已支持：[参数](#cfg-routes-handler-stream-whip-params) |
 | `sync_ingest` | 已支持：[参数](#cfg-routes-handler-sync-ingest-params) |
 | `vod` | 已支持：[参数](#cfg-routes-handler-vod-params) |
+| `webdav` | **尚不支持**：按名称拒绝 |
 | `webrtc_proxy` | 已支持：[参数](#cfg-routes-handler-webrtc-proxy-params) |
 | `websockify` | **尚不支持**：按名称拒绝 |
 | `whep` | 已支持：[参数](#cfg-routes-handler-whep-params) |

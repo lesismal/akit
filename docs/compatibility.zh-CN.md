@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3821 个字段，分属 121 个部分，对应 fit `7daee573`；已支持 3754 个。
+共 3852 个字段，分属 122 个部分，对应 fit `352b70dc`；已支持 3754 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -356,6 +356,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`http.handlers/stream_whip`](#fields-http-handlers-stream-whip) | 5 | 5 | 0 |
 | [`http.handlers/sync_ingest`](#fields-http-handlers-sync-ingest) | 6 | 6 | 0 |
 | [`http.handlers/vod`](#fields-http-handlers-vod) | 13 | 13 | 0 |
+| [`http.handlers/webdav`](#fields-http-handlers-webdav) | 31 | 0 | 31 |
 | [`http.handlers/webrtc_proxy`](#fields-http-handlers-webrtc-proxy) | 8 | 8 | 0 |
 | [`http.handlers/websockify`](#fields-http-handlers-websockify) | 12 | 0 | 12 |
 | [`http.handlers/whep`](#fields-http-handlers-whep) | 4 | 4 | 0 |
@@ -454,7 +455,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3821 | 3754 | 67 |
+| **合计** | 3852 | 3754 | 98 |
 
 <a id="fields-access"></a>
 
@@ -1132,6 +1133,44 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `routes[].handler<vod>.params.prefix` | `string` | 已支持 |
 | `routes[].handler<vod>.params.segment_duration` | `duration` | 已支持 |
 | `routes[].handler<vod>.params.timeout` | `duration` | 已支持 |
+
+<a id="fields-http-handlers-webdav"></a>
+
+#### `http.handlers/webdav`
+
+| 字段 | 类型 | 状态 |
+| --- | --- | --- |
+| `routes[].handler<webdav>` | `module` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params` | `object` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.allow_propfind_infinity` | `boolean` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.browse` | `boolean` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.disk_io_timeout` | `duration` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.dotfiles` | `enum(allow\|deny)` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.library` | `string` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.max_lock_timeout` | `duration` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.max_locks` | `integer` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.max_propfind_responses` | `integer` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.max_upload_bytes` | `integer` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.max_xml_bytes` | `integer` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.prefix` | `string` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.read_only` | `boolean` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.read_only_users` | `array<string>` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.root` | `string` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.shared_locks` | `object` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.shared_locks.name` | `string` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.shared_locks.prefix` | `string` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.shared_locks.redis` | `object, required` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.shared_locks.redis.address` | `string` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.shared_locks.redis.ca_file` | `string` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.shared_locks.redis.cert_file` | `string` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.shared_locks.redis.db` | `integer` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.shared_locks.redis.key_file` | `string` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.shared_locks.redis.password_file` | `string` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.shared_locks.redis.tls` | `boolean` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.shared_locks.redis.username` | `string` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.shared_locks.request_timeout` | `duration` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.user_dirs` | `boolean` | 尚不支持（not supported yet） |
+| `routes[].handler<webdav>.params.write_users` | `array<string>` | 尚不支持（not supported yet） |
 
 <a id="fields-http-handlers-webrtc-proxy"></a>
 
@@ -1889,7 +1928,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `routes[].access.deny` | `array<string>` | 已支持 |
 | `routes[].access.deny_files` | `array<string>` | 已支持 |
 | `routes[].handler` | `object, required` | 已支持 |
-| `routes[].handler.module` | `enum(bt_publish\|bt_stream\|bt_tracker\|fastcgi\|forward_proxy\|hls\|httpflv\|media_pages\|media_tokens\|proxy\|respond\|static\|stream_whep\|stream_whip\|sync_ingest\|vod\|webrtc_proxy\|websockify\|whep\|whip), required` | 已支持 |
+| `routes[].handler.module` | `enum(bt_publish\|bt_stream\|bt_tracker\|fastcgi\|forward_proxy\|hls\|httpflv\|media_pages\|media_tokens\|proxy\|respond\|static\|stream_whep\|stream_whip\|sync_ingest\|vod\|webdav\|webrtc_proxy\|websockify\|whep\|whip), required` | 已支持 |
 | `routes[].handler.params` | `object` | 已支持 |
 | `routes[].listeners` | `array<string>` | 已支持 |
 | `routes[].match` | `object` | 已支持 |

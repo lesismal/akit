@@ -50,7 +50,9 @@
   // [key, en, zh] / [键, 英文, 中文]
   var WORDS = [
     ['cf.version', 'Config version {v}', '配置版本 {v}'], ['cf.unsaved', 'Unsaved changes', '有未保存的修改'],
-    ['cf.save', 'Save and apply', '保存并应用'], ['cf.discard', 'Discard', '放弃修改'],
+    ['cf.save', 'Save and apply', '保存并应用'], ['cf.review.import', 'the config imported from {file}', '从 {file} 导入的配置'],
+    ['cf.review.store', 'An encrypted store file: its contents cannot be listed before it is imported. Import it only if you know what it holds.', '加密的 store 文件：导入前无法列出其内容。只有清楚其中内容时才导入。'],
+    ['cf.review.unparsed', 'The file could not be read to list its changes ({e}); the import will report its problems.', '无法读取该文件以列出变更（{e}）；导入时会报告其问题。'], ['cf.review.what', 'the config, over version {v}', '配置（基于版本 {v}）'], ['cf.discard', 'Discard', '放弃修改'],
     ['cf.discard.q', 'Discard the changes not saved?', '放弃尚未保存的修改？'],
     ['cf.leave', 'The changes not saved will be lost.', '尚未保存的修改将会丢失。'],
     ['cf.applied', 'Applied as config version {v}.', '已应用为配置版本 {v}。'],
@@ -83,6 +85,7 @@
     ['cf.raw.format', 'Format', '格式化'], ['cf.raw.download', 'Download', '下载'],
     ['cf.inc', 'Set {name} in the config', '在配置中设置 {name}'],
     ['cf.unset', 'not set', '未设置'], ['cf.set', 'Set', '设置'], ['cf.leaveout', 'Leave out', '移除'],
+    ['cf.more', 'More settings', '更多设置'], ['cf.more.n', '{n} less common fields, folded', '{n} 个不常用字段，已折叠'],
     ['cf.add', 'Add', '添加'], ['cf.remove', 'Remove', '删除'], ['cf.up', 'Move up', '上移'], ['cf.down', 'Move down', '下移'],
     ['cf.items', '{n} items', '{n} 项'], ['cf.item', '1 item', '1 项'], ['cf.fields', '{n} fields', '{n} 个字段'], ['cf.field', '1 field', '1 个字段'],
     ['cf.default', 'default: {v}', '默认：{v}'], ['cf.leftout', '(left out)', '（不设置）'], ['cf.leftout.d', '(left out: {v})', '（不设置：{v}）'],
@@ -90,6 +93,10 @@
     ['cf.json.ph', 'JSON', 'JSON'], ['cf.none', 'Nothing yet.', '暂无。'],
     ['cf.remove.q', 'Remove {what}?', '删除 {what}？'],
     ['cf.deprecated', 'deprecated', '已弃用'],
+    // a module's own routes (I245) / 模块自己的路由
+    ['cf.routes.all', 'All', '全部'], ['cf.routes.add', 'Add route', '添加路由'], ['cf.routes.none', 'No route of this module yet.', '这个模块还没有路由。'],
+    ['cf.routes.raw', 'This is the routes member of the config: every route, not only the ones this page shows.',
+      '这是配置的 routes 成员：全部路由，而不只是本页显示的那些。'],
     // the assistant's drafts (I154) / 助手的草稿
     ['cf.ai.badge', 'Assistant draft', '助手草稿'],
     ['cf.ai.note', 'The assistant drafted changes into this config, marked on the page. They are not saved: review them, then Save and apply — or Revert them.',
@@ -154,6 +161,7 @@
     lastRaw: null,   // {key, fmt} of the last save of a raw tab, for its problems' links / 上次原始文本保存的页面与格式
     rawSel: null,    // {key, line, column} to select in a raw text after a problem link / 问题链接要定位的文本位置
     open: {},        // path → whether its node is open / 路径 → 节点是否展开
+    seen: {},        // path → whether its field had a value when first drawn (I246) / 路径 → 字段首次绘制时是否已有值
     focus: '',       // the path to show after the next draw / 下次绘制后要定位的路径
     places: [], current: null, loading: null,
     ai: null         // the assistant's drafts: {before, after, paths, summaries} (I154) / 助手的草稿
@@ -180,6 +188,7 @@
         S.version = r.headers.get('Akit-Config-Version') || '';
         S.draft = body && typeof body === 'object' ? body : {};
         S.baseDraft = JSON.parse(JSON.stringify(S.draft));
+        S.seen = {};
         S.errors = []; S.rawText = null; S.rawError = '';
         S.ai = null;
         clearRaw();
@@ -557,6 +566,8 @@
       if (!f) { showErr(t('cf.ie.file.need')); return false; }
       if (fmt === 'store' && !asciiOK(pw.value)) { showErr(t('cf.ie.pw.ascii')); return false; }
       return (isDirty() ? UI.confirm(t('cf.ie.dirty.q'), t('cf.ie.apply'), true) : Promise.resolve(true)).then(function (ok) {
+        return ok && reviewImport(f, fmt, members);
+      }).then(function (ok) {
         if (!ok) return false;
         var q = '/config/import?format=' + encodeURIComponent(fmt) + (members.length ? '&members=' + encodeURIComponent(members.join(',')) : '');
         var hd = { 'Content-Type': fmt === 'store' ? 'application/octet-stream' : 'text/plain; charset=utf-8' };
@@ -586,7 +597,7 @@
       body: h('div.stack',
         h('div.callout.callout--warn', UI.icon('alert'), ' ', members.length ? t('cf.ie.warn.part', { m: members.join(', ') }) : t('cf.ie.warn.whole')),
         isDirty() ? h('div.callout.callout--warn', UI.icon('alert'), ' ', t('cf.ie.dirty')) : null,
-        UI.field(t('cf.ie.file'), file), UI.field(t('cf.ie.format'), sel), pwField, err),
+        UI.field(t('cf.ie.file'), UI.dropzone(file)), UI.field(t('cf.ie.format'), sel), pwField, err),
       actions: [{ label: t('cancel') }, { label: t('cf.ie.apply'), kind: 'danger', onclick: go }]
     });
   }
@@ -647,6 +658,16 @@
       // unsaved changes, so that its problems carry the text's line and column; otherwise save the whole draft.
       // 原始文本保存只把本页成员合并进运行中的配置：仅当只有它们未保存时才用它（其问题带有文本的行列）；
       // 否则整体保存草稿，以免丢掉其他页面（或本页 UI 标签页）未保存的修改。
+      // A save lists what it changes for the person to confirm first (UI.review); a check needs no confirmation.
+      // 保存前列出变更要点供用户确认（UI.review）；检查不需要确认。
+      if (!dry) {
+        return UI.reviewed({ what: t('cf.review.what', { v: S.version || '?' }), before: S.baseDraft, after: S.draft, ai: !!S.ai,
+          secret: function (p) { try { return secretPath(p.replace(/\[[^\]]*\]/g, '')); } catch (e) { return false; } } },
+          function () { return send(); });
+      }
+      return send();
+    }).catch(UI.fail);
+    function send() {
       var done = dry ? handleCheck : handleSave;
       if (fmt && members.length && !otherChanges(members)) {
         S.lastRaw = { key: key, fmt: fmt };
@@ -654,7 +675,7 @@
         return call('PUT', q, rawOf(key, fmt).text, { 'Content-Type': 'text/plain; charset=utf-8', 'If-Match': S.etag }).then(done);
       }
       return call('PUT', '/config' + (dry ? '?dry_run=1' : ''), JSON.stringify(S.draft, null, 2), { 'If-Match': S.etag }).then(done);
-    }).catch(UI.fail);
+    }
   }
 
   // handleCheck shows a dry run's answer: what an apply would do, or the problems that would refuse it, linked as a
@@ -718,6 +739,29 @@
 
   // refreshMenu shows the modules of the roles a config started, hides those it stopped. / 刷新菜单：显示新启动角色的模块，隐藏已停止的。
   function refreshMenu() { if (window.WB && WB.refresh) WB.refresh().catch(UI.fail); }
+
+  // reviewImport lists what importing file f would change, for the person to confirm: a text file is parsed as the
+  // page's members (or the whole config) and compared with what is saved; a store file, which is encrypted, is only named.
+  // reviewImport 列出导入文件 f 将带来的变更供用户确认：文本文件解析为本页成员（或整个配置）并与已保存的内容比较；
+  // 加密的 store 文件无法列出内容，只说明这一点。
+  function reviewImport(f, fmt, members) {
+    var what = t('cf.review.import', { file: f.name || '?' });
+    if (fmt === 'store') return UI.review({ what: what, note: t('cf.review.store') });
+    return f.text().then(function (text) {
+      return call('POST', '/config/parse?format=' + encodeURIComponent(fmt), text, { 'Content-Type': 'text/plain; charset=utf-8' }).then(function (r) {
+        return readJSON(r).then(function (body) {
+          if (!r.ok || !body || typeof body !== 'object') return UI.review({ what: what, note: t('cf.review.unparsed', { e: (body && body.error) || r.status }) });
+          var after = body;
+          if (members.length) {
+            after = clone(S.baseDraft || {});
+            members.forEach(function (m) { if (m in body) after[m] = body[m]; else delete after[m]; });
+          }
+          return UI.review({ what: what, before: S.baseDraft, after: after,
+            secret: function (p) { try { return secretPath(p.replace(/\[[^\]]*\]/g, '')); } catch (e) { return false; } } });
+        });
+      });
+    });
+  }
 
   // rollback applies version n again, as a new version. / 重新应用版本 n，作为新版本。
   function rollback(n) {
@@ -1263,6 +1307,7 @@
       Object.keys(def).forEach(function (k) { o[k] = def[k]; });
       o.description = s.description || def.description;
       o.default = s.default !== undefined ? s.default : def.default;
+      if (s[COMMON] || def[COMMON]) o[COMMON] = true;
       s = o;
     }
     return s || {};
@@ -1404,6 +1449,22 @@
     changed(); redraw();
   }
 
+  // COMMON marks, in a property's schema, a field most configs set (akit:"common" in Go). / 标记常用字段的 schema 关键字。
+  var COMMON = 'x-akit-common';
+  // shownAtOnce tells whether a field of an object with common fields is drawn at once rather than folded under More
+  // settings (I246): a common or required field, one with a problem or that the assistant changed, or one that had a
+  // value when the draft was read or the field was first drawn. That last is kept per path until the next read, so a
+  // field set or cleared while editing stays where it is.
+  // shownAtOnce 判断有常用字段的对象中某字段是否直接显示而不折叠到“更多设置”（I246）：常用或必填字段、有问题或被助手
+  // 修改的字段、读取草稿时或首次绘制时已有值的字段。最后一项按路径记住直到下次读取，编辑中设置或清除的字段不会挪位。
+  function shownAtOnce(p, slot, required) {
+    var path = slot.path;
+    if (p[COMMON] || required || hasError(path)) return true;
+    if (S.ai && S.ai.paths.some(function (x) { return x === path || x.indexOf(path + '.') === 0 || x.indexOf(path + '[') === 0; })) return true;
+    if (!(path in S.seen)) S.seen[path] = slot.get() !== undefined;
+    return S.seen[path];
+  }
+
   function objectControl(s, slot, top) {
     var v = slot.get();
     if (v === undefined && !top) {
@@ -1412,11 +1473,28 @@
     var box = h('div.cf-form');
     var required = {};
     (s.required || []).forEach(function (r) { required[r] = true; });
-    Object.keys(s.properties).forEach(function (name) {
-      var p = resolve(s.properties[name]);
+    var names = Object.keys(s.properties), props = {};
+    names.forEach(function (name) { props[name] = resolve(s.properties[name]); });
+    var fold = names.some(function (name) { return props[name][COMMON]; });
+    var more = [];
+    names.forEach(function (name) {
+      var p = props[name];
       if (p.deprecated && !(v && name in v)) return;
-      box.appendChild(field(name, p, child(slot, name, join(slot.path, name)), required[name]));
+      var cs = child(slot, name, join(slot.path, name));
+      var el = field(name, p, cs, required[name]);
+      if (!fold || shownAtOnce(p, cs, required[name])) box.appendChild(el); else more.push(el);
     });
+    if (more.length) {
+      // The other fields, folded until opened; a focus inside (showFocus) opens it.
+      // 其余字段，折叠直到展开；定位到其中时（showFocus）会展开。
+      var key = slot.path + '#more';
+      var d = h('details.cf-node.cf-more');
+      d.open = !!S.open[key];
+      d.addEventListener('toggle', function () { S.open[key] = d.open; });
+      d.appendChild(h('summary', h('span.cf-chev', UI.icon('chev')), h('span.cf-label', t('cf.more')), h('span.muted.small', t('cf.more.n', { n: more.length }))));
+      d.appendChild(h('div.cf-body', h('div.cf-form', more)));
+      box.appendChild(d);
+    }
     if (!top && v !== undefined) {
       box.appendChild(h('div.btn-row', { style: { marginTop: '8px' } },
         smallBtn(t('cf.leaveout'), 'x', function () { slot.set(undefined); changed(); redraw(); }, 'ghost')));
@@ -1703,6 +1781,95 @@
     return h('div.stack', opts.noDoc || !s.description ? null : h('div.callout', UI.icon('info'), ' ', doc(s.description)), body);
   }
 
+  // uniqueName is base-1, base-2, … : the first that no item of list is named. / 列表中尚未使用的第一个 base-N 名称。
+  function uniqueName(list, base) {
+    var names = {};
+    (list || []).forEach(function (x) { if (x && x.name) names[x.name] = 1; });
+    for (var i = 1; ; i++) if (!names[base + '-' + i]) return base + '-' + i;
+  }
+
+  // ---- a module's own routes (I245) / 模块自己的路由 ----
+  // homes maps a handler module to the page that edits its routes, for problem links and the Engine menu's links.
+  // homes 为处理器模块到编辑其路由的页面的映射，供问题链接与引擎菜单的链接使用。
+  var homes = {};
+  function routeHome(modules, hash) {
+    modules.forEach(function (m) { if (!homes[m]) homes[m] = hash; });
+    S.places.push(function (path, d) {
+      var m = /^routes\[(\d+)\]/.exec(path || '');
+      var r = m && (d.routes || [])[+m[1]];
+      return r && r.handler && modules.indexOf(r.handler.module) >= 0 ? hash : null;
+    });
+  }
+  // homeOf is the page that edits the routes of a handler module, with ?handler= to show them: its module's page when
+  // one registered, else the Routes page. / 编辑某处理器模块路由的页面（带 ?handler=）：有模块页面注册时为该页，否则为路由页。
+  function homeOf(module) {
+    return (homes[module] || '#/gw.reverse/routes') + '?handler=' + encodeURIComponent(module);
+  }
+
+  // routesTabs keeps the handler tab each routes form shows, by opts.key. / 按 opts.key 保存各路由表单所选的处理器标签。
+  var routesTabs = {};
+  // routes returns the form of the routes a module's page edits in place, so that a module's settings are edited on
+  // its own page rather than only on the Routes page: the routes whose handler is one of opts.modules, or that
+  // opts.filter takes. With several modules a tab per module narrows the list (a ?handler= in the address picks one
+  // when the page is entered), and Add makes the route of the tab shown with opts.make(module, routes).
+  // opts: {key, modules, filter, make(module, routes), chips(route), addLabel, empty}.
+  // routes 返回模块页面就地编辑的路由表单，使模块的设置在其自己的页面中编辑，而不只在路由页：处理器属于 opts.modules，
+  // 或 opts.filter 认可的路由。有多个模块时，每个模块一个标签页（进入页面时地址中的 ?handler= 选中其一）；“添加”以
+  // opts.make(module, routes) 生成当前标签页模块的路由。
+  function routes(opts) {
+    var mods = opts.modules || [];
+    var key = opts.key || mods.join(',');
+    var st = routesTabs[key] || (routesTabs[key] = { sel: 'all', hash: null });
+    var modOf = function (r) { return r && r.handler && r.handler.module; };
+    var own = opts.filter || function (r) { return mods.indexOf(modOf(r)) >= 0; };
+    var rs = (S.draft && S.draft.routes || []).filter(function (r) { return own(r); });
+    var q = /[?&]handler=([^&]+)/.exec(location.hash);
+    if (location.hash !== st.hash) {
+      st.hash = location.hash;
+      if (q) {
+        var want = q[1];
+        try { want = decodeURIComponent(want); } catch (e) { /* as typed / 按原样 */ }
+        if (mods.indexOf(want) >= 0) st.sel = want;
+      }
+    }
+    // A problem's link shows every route, so that its route is there. / 问题链接显示全部路由，使其路由可见。
+    if (S.focus && S.focus.indexOf('routes') === 0) st.sel = 'all';
+    var counts = {};
+    rs.forEach(function (r) { counts[modOf(r)] = (counts[modOf(r)] || 0) + 1; });
+    if (st.sel !== 'all' && mods.indexOf(st.sel) < 0) st.sel = 'all';
+    var tabs = null;
+    if (mods.length > 1) {
+      tabs = UI.tabs([['all', t('cf.routes.all') + ' · ' + rs.length]].concat(mods.map(function (m) { return [m, m + ' · ' + (counts[m] || 0)]; })),
+        st.sel, function (k) { st.sel = k; redraw(); });
+    }
+    var form = section('routes', {
+      noDoc: true, addLabel: opts.addLabel || t('cf.routes.add'), empty: opts.empty || t('cf.routes.none'),
+      filter: function (r) { return own(r) && (st.sel === 'all' || modOf(r) === st.sel); },
+      make: function (arr) {
+        var m = st.sel === 'all' ? mods[0] : st.sel;
+        var r = opts.make ? opts.make(m, arr) : { handler: { module: m } };
+        if (!r.name) r.name = uniqueName(arr, (m || 'route').replace(/_/g, '-'));
+        return r;
+      },
+      chips: opts.chips || function (r) {
+        var m = (r && r.match) || {}, out = [];
+        if (mods.length > 1 && modOf(r)) out.push(UI.badge(modOf(r), 'primary'));
+        (m.host || []).slice(0, 2).forEach(function (x) { out.push(h('code.small', x)); });
+        (m.path || []).slice(0, 2).forEach(function (x) { out.push(h('code.small', x)); });
+        if (r && r.listeners && r.listeners.length) out.push(h('span.muted.small', '@' + r.listeners.join(',')));
+        return out;
+      }
+    });
+    return h('div.stack', tabs, form);
+  }
+
+  // reveal opens the form of path and shows it after the next draw. / 展开 path 的表单，并在下次绘制后定位到它。
+  function reveal(path) {
+    S.open[path] = true;
+    S.focus = path;
+    redraw();
+  }
+
   // certTable lists the certificates of /status, for the overview and the TLS pages. / 列出 /status 中的证书，供概览与 TLS 页面使用。
   function certTable(UI, list) {
     return UI.table([
@@ -1728,7 +1895,8 @@
   };
   var api = {
     ensure: function () { return ensure(); },
-    page: page, section: section, subsection: subsection, redraw: redraw, changed: changed, save: save, check: check, discard: discard, reload: reload, rollback: rollback,
+    page: page, section: section, subsection: subsection, routes: routes, reveal: reveal, uniqueName: uniqueName,
+    routeHome: routeHome, homeOf: homeOf, redraw: redraw, changed: changed, save: save, check: check, discard: discard, reload: reload, rollback: rollback,
     place: function (fn) { S.places.push(fn); },
     // exportDialog(members, fmt) and importDialog(members): the whole config without members. / 无 members 时为整个配置。
     exportDialog: function (members, fmt) { exportDialog(members, fmt); }, importDialog: function (members) { importDialog(members); },

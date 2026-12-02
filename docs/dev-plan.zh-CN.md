@@ -334,6 +334,8 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | I205 | 数据同步：MQTT 作为源和目标（fit 的 I214） | I170、I174 | done |
 | I212 | 数据同步：向量数据库作为目标：Milvus 和 Qdrant（fit 的 I221） | I174、I178 | done |
 | I213 | 数据同步：矩阵的第二轮和文档（fit 的 I222） | I199、I202-I212 | done |
+| **1.0 之后：跟进 fit 的控制台** | | | |
+| I214 | 控制台更新到 fit 352b70dc：重新设计、保存前审核、`page_fill`、常用设置在前、`built`（fit 的 I243、I245、I246 和工作台的重新设计） | I91、I167 | done |
 
 状态：`todo`、`doing` 或 `done`。下一个可用的迭代编号是 I127（为日志路线和访问控制列表路线预留的 I84 和 I88 未使用；I95 和 I96 为控制台路线预留；I97 改名了 fit 的对外名字；I98–I109、I102b、I102c、I102d、I103b、I109b、I109c 和 I109d 是隧道与 LLM 路线；I110–I114 是 WebRTC 路线，I115–I119 为它预留；I120–I126 是流媒体与媒体认证路线）。
 ## 基准与优化状态
@@ -3410,3 +3412,25 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
 - **fit**：`test/sync/run.sh`、`test/sync/obs.sh`、`test/sync/vector_matrix_test.go`、`test/sync/iot_test.go`、
   `.github/workflows/ci.yml` 的 `sync-interop`、`sync-matrix.yml`；I222。
 - **状态**：已完成（2026-12-01；决策 344-347）；见进度日志。
+
+## 跟进 fit 的控制台
+
+### I214 控制台更新到 fit 352b70dc
+
+- **做什么**：fit `352b70dc`（2026-12-03）的工作台和配置 schema，兼容性闸门的固定点随之移动
+  （`tests/compat/update-fixtures.sh`）：重新设计（分节、主题、拖放区、旧页面保留在 `/legacy/`）、每次保存先审核再发送
+  （fit 的 I243）、模块的路由在模块内编辑（I245）、常用设置在前（I246，schema 的 `x-akit-common`）、助手的状态行，以及
+  隐藏本构建没有的功能的页面。akit 一侧：`GET /api/workbench` 的 `built`（`ROLES` 的 ID 和构建可能省去的 Admin API 部分：
+  `cache`、`cache.prefix`、`sync`；角色自己的控制台为 `null`）；页面工具 `page_fill`（级别 `edit`；akit 先按 fit 的
+  `checkPageFill` 检查，页面再检查），`page_edit` 只在页面编辑配置时提供，`page_fill` 只在页面显示表单时提供；内置技能
+  `change-review`。fit 新增的处理器 `webdav` 在 I216 之前作为尚未支持而拒绝（`FIT_HANDLERS`）。
+- **完成标准**：闸门在新固定点通过；助手的测试覆盖 `page_fill` 的检查、表单页面提供的工具和 `change-review` 的运行；
+  `/api/workbench` 回答 `built`。
+- **涉及**：`crates/akit-admin/console`、`crates/akit-admin/src/console/files.rs`、
+  `crates/akit-admin/src/console/server.rs`、`crates/akit-admin/src/server.rs`、`crates/akit/src/lib.rs`、
+  `crates/akit/src/main.rs`、`crates/akit-assistant/src/pagetools.rs`、`crates/akit-assistant/skills/change-review.md`、
+  `crates/akit-config/src/model.rs`、`tests/compat`、`docs/guides/console.zh-CN.md`。
+- **fit**：`app/workbench/web`、`admin/apps.go` 的 `builtRoles`、`assistant/pagetools.go`、
+  `assistant/skills/change-review.md`；I243、I245、I246、4ba5bc0f、366cae11、59298825。
+- **不在此处**：fit 的 I244（模块代码只随模块链接）是 I215；WebDAV（fit 的 I237-I242）是 I216-I221。
+- **状态**：已完成（2026-12-03；决策 351-354）；见进度日志。
