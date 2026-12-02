@@ -355,7 +355,7 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | **After 1.0: WebDAV** | | | |
 | I216 | WebDAV: the `webdav` handler (fit's I237) | I12, akio A333 | done |
 | I217 | WebDAV: the lock principal, `user_dirs`, `read_only_users` and `write_users` (fit's I238) | I216, I42 | done |
-| I218 | WebDAV: the Admin API, metrics and the console's WebDAV page (fit's I239) | I217, I214 | todo |
+| I218 | WebDAV: the Admin API, metrics and the console's WebDAV page (fit's I239) | I217, I214 | done |
 | I219 | WebDAV: data-plane tests, real clients in CI, the guide (fit's I240) | I218 | todo |
 | I220 | WebDAV: locks shared across instances in Redis, `shared_locks` (fit's I241) | I219 | todo |
 | I221 | WebDAV: a media library served read-only, `library` (fit's I242) | I219, I142 | todo |
@@ -4388,7 +4388,8 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
 - **Touches**: `crates/akit-webdav`, `crates/akit-admin`, `crates/akit-runtime` (the registry).
 - **fit**: `handler/webdav/share.go`, `share_test.go`, `admin/hashpassword.go`,
   `admin/extension_test.go`, `module/admin.go`; I239.
-- **Status**: todo.
+- **Status**: done (2026-12-03; decisions 361-365), the console's page with I214's re-sync; see the
+  progress log.
 
 ### I219 WebDAV: data-plane tests, real clients in CI, the guide
 

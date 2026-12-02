@@ -26,18 +26,15 @@ pub(crate) struct Home {
 pub(crate) struct Homes {
     pub(crate) root: PathBuf,
     pub(crate) settings: Arc<Settings>,
-    /// Every home's locks, each home's under its name.
-    pub(crate) locks: Arc<MemLocks>,
     /// By the user's name in lower case.
     map: Mutex<HashMap<String, Arc<Home>>>,
 }
 
 impl Homes {
-    pub(crate) fn new(root: PathBuf, settings: Arc<Settings>, locks: Arc<MemLocks>) -> Homes {
+    pub(crate) fn new(root: PathBuf, settings: Arc<Settings>) -> Homes {
         Homes {
             root,
             settings,
-            locks,
             map: Mutex::default(),
         }
     }
@@ -80,6 +77,13 @@ impl Homes {
             match homes.open(&user, &key) {
                 Ok(h) => s.resume(|ctx| serve_home(ctx, &h, &user)),
                 Err((status, why)) => {
+                    if status == 503 {
+                        homes
+                            .settings
+                            .share
+                            .overloaded
+                            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    }
                     akit_observe::warn!(Webdav, "webdav: {why}");
                     let r = if status == 503 {
                         busy()
@@ -93,6 +97,10 @@ impl Homes {
         if self.settings.pool.try_execute(job).is_err() {
             let taken = dl.lock().unwrap_or_else(PoisonError::into_inner).take();
             if let Some(s) = taken.and_then(akio_http::Deadline::take) {
+                self.settings
+                    .share
+                    .overloaded
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 refused(s);
             }
         }
@@ -133,16 +141,26 @@ impl Homes {
                 ),
             ));
         }
-        let home = DavPath::root().join(user).unwrap_or_else(DavPath::root);
-        let scoped = Arc::new(Scoped {
-            locks: self.locks.clone(),
-            home,
-        });
         let dav = self
             .settings
             .build(fs)
-            .read_only(!self.settings.params.may_write(Some(user)))
-            .lock_system(scoped);
+            .read_only(!self.settings.params.may_write(Some(user)));
+        // The home's state a config before served, or a new one on the root's locks under the
+        // home's name; kept in the share for the next.
+        let share = &self.settings.share;
+        let mut states = share.homes.lock().unwrap_or_else(PoisonError::into_inner);
+        let dav = match states.get(key) {
+            Some(state) => dav.with_state(state.clone()),
+            None => {
+                let home = DavPath::root().join(user).unwrap_or_else(DavPath::root);
+                dav.lock_system(Arc::new(Scoped {
+                    locks: share.locks.clone(),
+                    home,
+                }))
+            }
+        };
+        states.insert(key.to_owned(), dav.state());
+        drop(states);
         let h = Arc::new(Home {
             user: user.to_owned(),
             dav,

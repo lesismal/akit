@@ -1205,15 +1205,15 @@ name = "akit-webdav"
 version = "0.0.1"
 dependencies = [
  "akio",
- "akio-crypto",
  "akio-http",
  "akio-pool",
  "akio-webdav",
+ "akit-admin",
  "akit-config",
  "akit-listener",
+ "akit-module",
  "akit-observe",
  "akit-runtime",
- "akit-tls",
 ]
 
 [[package]]

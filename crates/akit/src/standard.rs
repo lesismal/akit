@@ -121,6 +121,9 @@ pub fn standard_packages() -> Vec<Package> {
     p.push(assistant_cluster::PACKAGE);
     #[cfg(feature = "akit-assistant")]
     p.push(akit_assistant::attach::PACKAGE);
+    // I218: the webdav shares at /webdav, their metrics, the capability `webdav`.
+    #[cfg(feature = "akit-webdav")]
+    p.push(akit_webdav::PACKAGE);
     p
 }
 

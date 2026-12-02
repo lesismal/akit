@@ -343,7 +343,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | **1.0 之后：WebDAV** | | | |
 | I216 | WebDAV：`webdav` 处理器（fit 的 I237） | I12、akio A333 | done |
 | I217 | WebDAV：锁的持有者、`user_dirs`、`read_only_users` 与 `write_users`（fit 的 I238） | I216、I42 | done |
-| I218 | WebDAV：Admin API、指标与控制台的 WebDAV 页面（fit 的 I239） | I217、I214 | todo |
+| I218 | WebDAV：Admin API、指标与控制台的 WebDAV 页面（fit 的 I239） | I217、I214 | done |
 | I219 | WebDAV：数据面测试、CI 中的真实客户端、指南（fit 的 I240） | I218 | todo |
 | I220 | WebDAV：经 Redis 在实例间共享锁，`shared_locks`（fit 的 I241） | I219 | todo |
 | I221 | WebDAV：以只读方式提供媒体库，`library`（fit 的 I242） | I219、I142 | todo |
@@ -3547,7 +3547,7 @@ schema 之后（I214 升级到 fit `352b70dc`），兼容性门禁会检查配�
 - **涉及**：`crates/akit-webdav`、`crates/akit-admin`、`crates/akit-runtime`（注册表）。
 - **fit**：`handler/webdav/share.go`、`share_test.go`、`admin/hashpassword.go`、`admin/extension_test.go`、
   `module/admin.go`；I239。
-- **状态**：todo。
+- **状态**：已完成（2026-12-03；决策 361-365），控制台页面随 I214 的重新同步提供；见进度日志。
 
 ### I219 WebDAV：数据面测试、CI 中的真实客户端、指南
 

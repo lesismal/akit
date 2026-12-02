@@ -1194,6 +1194,9 @@ impl Api {
                 Err(p) => problem(&p),
             },
             "/load" | "/reload" => not_allowed("POST"),
+            // I218: a password's bcrypt hash, for the console's WebDAV page.
+            "/hash-password" if post => return crate::hashpw::hash_password(ctx),
+            "/hash-password" => not_allowed("POST"),
             "/versions" if read => versions(&self.0.configs),
             "/metrics" if read => match &self.0.metrics {
                 Some(write) => {

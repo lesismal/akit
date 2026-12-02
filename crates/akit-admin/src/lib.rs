@@ -85,6 +85,7 @@ mod dashboard;
 #[cfg(any(test, feature = "fuzzing"))]
 #[doc(hidden)]
 pub mod fuzzing;
+mod hashpw;
 mod logs;
 pub mod managed;
 pub mod node;

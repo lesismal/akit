@@ -907,6 +907,7 @@ fn node_and_schema() {
         roles: vec!["tunnel.node".into(), "llm.hub".into()],
         counts_requests: true,
     }));
+    opts.capabilities = vec!["webdav"];
     let f = start(console(|_| {}), opts);
     let api = f.api.address().parse::<SocketAddr>().unwrap();
     let get = |path: &str| {

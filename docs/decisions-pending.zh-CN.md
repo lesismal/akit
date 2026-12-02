@@ -350,3 +350,8 @@
 | 358 | 2026-12-03 | akit，I217，家目录 | 每个家目录是一个独立的 akio-webdav 服务器，基于 `root/<user>` 的 `LocalFs`（在磁盘池上创建家目录时打开），有自己的死属性；所有家目录的锁是一张有上限的 `MemLocks`，各家目录按名字划分（`Scoped`，对应 fit 的 `scopedLocks`），而 fit 的家目录是 fib 的 `Dir.Sub` 视图，共享根目录的句柄和附属文件 | akio-webdav 中一个服务器的子树视图，如 fib 的 `Dir.Sub` |
 | 359 | 2026-12-03 | akit，I217，被拒的用户 | 用户名不能作为目录名、或与之前服务过的名字只差大小写时答 403，不写日志（fit 在日志中警告）：该检查在 I/O 线程上进行，那里不写日志 | 在磁盘池上写一条警告 |
 | 360 | 2026-12-03 | akit，I217，路由警告 | 在读取配置时算出（`akit-config`，与 `media_tokens` 对同一组中间件的检查放在一起），记入配置的警告，由 `akit validate`、`akit run` 和 Admin API 与弃用信息一起输出，位置为 `routes[i].handler.module`，措辞同 fit | 在编译图时，如 fit 的运行时 |
+| 361 | 2026-12-03 | akit，I218，共享保留什么 | 共享保留 akio-webdav 的全部状态（`DavState`：锁、死属性、对请求排序的区域占用），根目录的和每个家目录的，交给下一个配置的服务器（`with_state`），因为 akio-webdav 把死属性放在内存中，而 fib 放在附属文件中；fit 的共享只保留锁。共享按根目录区分（一个 akit 只有一个监听引擎），而非按引擎和根目录 | 只保留锁，重载时丢失死属性 |
+| 362 | 2026-12-03 | akit，I218，Admin API 如何触及 | `/webdav` 端点经 akit-admin 的前缀端点接入，能力经 `NodeLive` 新增的 `extensions` 列出，由 akit 的二进制设置，与角色的端点接入方式相同，而不是像 fit 的 `module.RegisterAdmin` 那样在 akit-runtime 中建注册表；只要构建中含 akit-webdav 就列出 `webdav`，同 fit | 在 akit-runtime 中建立由模块填写的 admin 扩展注册表 |
+| 363 | 2026-12-03 | akit，I218，`POST /hash-password` | bcrypt 哈希在 akio 的逻辑池上计算（`detach_to_pool`），从不在 API 的 I/O 线程上，同时最多两个（超过答 503 并带 `Retry-After`），使用 bcrypt 的默认代价；列为能力 `hash_password` | 控制台登录用的池 |
+| 364 | 2026-12-03 | akit，I218，下载字节数 | 取 GET 的 2xx 应答体长度（响应过滤器），在其完整发出后计入（`on_end` 收到 `End::Sent`），对应 fit 的完成回调 | 连接实际写出的字节数 |
+| 365 | 2026-12-03 | akit，I218，控制台页面 | fit 的 WebDAV 页面（`gateway/webdav.js`、`webdav.css`）在控制台文件取自 fit `352b70dc` 或更新版本时提供，即 I214 的重新同步；I218 提供它调用的端点 | 现在单独复制该页面 |

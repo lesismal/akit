@@ -30,10 +30,42 @@ use std::time::Duration;
 
 use akio_http::{BodyMode, Context, Request, Response};
 use akio_pool::{Pool, PoolConfig};
-use akio_webdav::{DavPath, LocalFs, MemLocks, WebDav};
+use akio_webdav::{DavPath, LocalFs, WebDav};
 use akit_config::Dotfiles;
 
+mod share;
 mod users;
+
+pub use share::{serve_admin, write_metrics};
+
+/// The capability `GET /node` lists when akit serves `/webdav` (fit's).
+pub const CAPABILITY: &str = "webdav";
+/// The Admin API's prefix of the shares' endpoints.
+pub const ADMIN_PREFIX: &str = "/webdav";
+
+/// What this crate adds to akit (I215's `akit_module::Package`, I218): the capability `webdav`
+/// in `GET /node`, the shares and their locks at `/webdav`, and the shares' metrics after the
+/// rest of `GET /metrics`.
+pub const PACKAGE: akit_module::Package = akit_module::Package {
+    capabilities: &[CAPABILITY],
+    admin: Some(admin),
+    ..akit_module::Package::new("akit-webdav")
+};
+
+fn admin(
+    s: &mut akit_module::AdminSetup<'_>,
+) -> Result<Option<Box<dyn akit_module::Running>>, String> {
+    s.opts
+        .endpoints
+        .push((ADMIN_PREFIX, Arc::new(serve_admin)));
+    if let Some(rest) = s.opts.metrics.take() {
+        s.opts.metrics = Some(Arc::new(move |out: &mut Vec<u8>| {
+            rest(out);
+            write_metrics(out);
+        }));
+    }
+    Ok(None)
+}
 use akit_runtime::{Handler, HandlerParams, Info, Provision, ProvisionError, Provisioned};
 
 /// The handler modules of this crate, for [`akit_runtime::Registry::new`].
@@ -54,6 +86,7 @@ const FILE_QUEUE: usize = 4096;
 struct Dav {
     serve: Serve,
     params: Arc<akit_config::WebDav>,
+    settings: Arc<Settings>,
 }
 
 /// How requests are served.
@@ -78,6 +111,7 @@ impl akio_http::Service for Dav {
             ctx.respond(Response::new(403));
             return;
         }
+        self.settings.share.count(ctx);
         let user = akit_runtime::user_of(ctx);
         match &self.serve {
             Serve::Shared { rw, ro } => {
@@ -107,6 +141,8 @@ pub(crate) struct Settings {
     pub(crate) params: Arc<akit_config::WebDav>,
     pub(crate) pool: Arc<Pool>,
     pub(crate) wait: Duration,
+    /// The root's share: its locks, states and counters, kept across reloads.
+    pub(crate) share: Arc<share::Share>,
 }
 
 impl Settings {
@@ -127,6 +163,13 @@ impl Settings {
             .mime_types(akio_http::files::MimeTypes::system())
             .principal(|ctx| akit_runtime::user_of(ctx).map(str::to_owned))
             .pool(self.pool.clone(), self.wait);
+        let st = self.share.clone();
+        dav = dav.on_put(move |_, n, e| st.put(n, e.is_some()));
+        let st = self.share.clone();
+        dav = dav.on_refused(move || {
+            st.overloaded
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        });
         if w.max_upload_bytes > 0 {
             dav = dav.max_put_bytes(w.max_upload_bytes);
         }
@@ -184,23 +227,46 @@ fn new(p: &Provision<'_, HandlerParams>) -> Result<Provisioned<dyn Handler>, Pro
     }
     let fs = LocalFs::new(&root).map_err(|e| ProvisionError::field("root", e))?;
     let params = Arc::new(w.clone());
+    let pool = shared_pool(w.disk_io_timeout);
+    let share = share::take(
+        &root.to_string_lossy(),
+        w.max_locks,
+        pool.clone(),
+        w.disk_io_timeout,
+    );
     let settings = Arc::new(Settings {
         params: params.clone(),
-        pool: shared_pool(w.disk_io_timeout),
+        pool,
         wait: w.disk_io_timeout,
+        share: share.clone(),
     });
-    let locks = Arc::new(MemLocks::new(w.max_locks));
     let serve = if w.user_dirs {
-        Serve::Homes(Arc::new(users::Homes::new(root, settings, locks)))
+        Serve::Homes(Arc::new(users::Homes::new(root, settings.clone())))
     } else {
-        let rw = settings.build(fs).read_only(w.read_only).mem_locks(locks);
+        // The state of the root a config before served, its locks and dead properties, or a
+        // new one on the share's locks.
+        let kept = share
+            .state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        let rw = settings.build(fs).read_only(w.read_only);
+        let rw = match kept {
+            Some(state) => rw.with_state(state),
+            None => rw.mem_locks(share.locks.clone()),
+        };
+        *share.state.lock().unwrap_or_else(PoisonError::into_inner) = Some(rw.state());
         let fs_ro = LocalFs::new(&root).map_err(|e| ProvisionError::field("root", e))?;
         let ro = settings.build(fs_ro).read_only(true).with_state(rw.state());
         Serve::Shared { rw, ro }
     };
-    Ok(Provisioned::new(
-        Arc::new(Dav { serve, params }) as Arc<dyn Handler>
-    ))
+    let held = share.clone();
+    Ok(Provisioned::new(Arc::new(Dav {
+        serve,
+        params,
+        settings,
+    }) as Arc<dyn Handler>)
+    .on_cleanup(move || share::give(&held)))
 }
 
 #[doc(hidden)]

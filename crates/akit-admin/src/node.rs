@@ -63,6 +63,8 @@ pub const CAP_CHECK: &str = "config.check";
 pub const CAP_STATUS_REQUESTS: &str = "status.requests";
 /// `GET /metrics`.
 pub const CAP_METRICS: &str = "metrics";
+/// `POST /hash-password` (I218).
+pub const CAP_HASH_PASSWORD: &str = "hash_password";
 /// `GET /logs`, `POST /logs/rotate` and `/logs/cleanup`.
 pub const CAP_LOGS: &str = "logs";
 /// `GET /logs/recent`: the latest messages of akit's own log, after a number (I139c).
@@ -341,6 +343,7 @@ fn capabilities(
     if live.counts_requests {
         caps.push(CAP_STATUS_REQUESTS);
     }
+    caps.push(CAP_HASH_PASSWORD);
     if configs.console_running() {
         caps.push(CAP_CONSOLE);
     }

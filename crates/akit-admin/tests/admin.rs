@@ -2817,3 +2817,50 @@ fn raw(addr: SocketAddr, method: &str, path: &str) -> String {
     let _ = s.read_to_string(&mut out);
     out
 }
+
+/// fit's TestHashPassword (I218): a password's bcrypt hash at the default cost, which checks
+/// against it; no password, one past bcrypt's 72 bytes and a body that is not JSON refused 400;
+/// `GET` 405.
+#[test]
+fn hash_password() {
+    let f = start(&doc("v1"), admin(|_| {}));
+    let post = |body: &str| {
+        request(
+            f.api.addr(),
+            "POST",
+            "/hash-password",
+            &[("Content-Type", "application/json")],
+            Some(body),
+        )
+    };
+    let r = post(r#"{"password": "s3cret"}"#);
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(r.header("Cache-Control"), Some("no-store"));
+    let hash = r
+        .body
+        .split('"')
+        .nth(3)
+        .unwrap_or_else(|| panic!("{}", r.body))
+        .to_owned();
+    assert!(hash.starts_with("$2"), "{hash}");
+    assert!(hash.contains("$10$"), "the default cost: {hash}");
+    assert!(
+        akio_crypto::bcrypt::Hash::parse(&hash)
+            .unwrap()
+            .verify(b"s3cret")
+    );
+    assert!(!r.body.contains("s3cret"));
+    for (body, want) in [
+        (r#"{}"#.to_owned(), "no password"),
+        (
+            format!(r#"{{"password": "{}"}}"#, "x".repeat(73)),
+            "at most 72 bytes",
+        ),
+        ("not json".to_owned(), "the body"),
+    ] {
+        let r = post(&body);
+        assert_eq!(r.status, 400, "{body}: {}", r.body);
+        assert!(r.body.contains(want), "{body}: {}", r.body);
+    }
+    assert_eq!(f.get("/hash-password").status, 405);
+}

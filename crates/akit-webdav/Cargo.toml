@@ -12,6 +12,9 @@ publish = false
 akio-http = { workspace = true }
 akio-pool = { workspace = true }
 akio-webdav = { workspace = true }
+# I218: the Admin API's endpoints, metrics and capability, as a package (I215).
+akit-admin = { workspace = true }
+akit-module = { workspace = true }
 akit-config = { workspace = true }
 akit-observe = { workspace = true }
 akit-runtime = { workspace = true }
