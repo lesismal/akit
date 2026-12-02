@@ -15,6 +15,7 @@ members = [
     "crates/akit-l4",
     "crates/akit-tls",
     "crates/akit-admin",
+    "crates/akit-module",
     "crates/akit-provider",
     "crates/akit-observe",
     "crates/akit-cache",
@@ -127,6 +128,8 @@ akit-upstream = { path = "crates/akit-upstream" }
 akit-l4 = { path = "crates/akit-l4" }
 akit-tls = { path = "crates/akit-tls" }
 akit-admin = { path = "crates/akit-admin" }
+# What an optional crate adds to akit's command line and Admin API (I215).
+akit-module = { path = "crates/akit-module" }
 akit-provider = { path = "crates/akit-provider" }
 akit-observe = { path = "crates/akit-observe" }
 akit-cache = { path = "crates/akit-cache" }

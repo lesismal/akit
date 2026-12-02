@@ -39,6 +39,7 @@ pub mod admin;
 pub mod binary;
 pub mod cdc;
 mod checkpoint;
+mod cli;
 mod codec;
 mod connector;
 mod deadletters;
@@ -98,3 +99,19 @@ pub fn read_checkpoint(path: &std::path::Path) -> Result<Loaded, String> {
 pub mod bench;
 #[cfg(test)]
 mod tests;
+
+pub use cli::sync as command;
+
+/// The role's capability `GET /node` lists, for `/sync/...`: served whether or not the role
+/// runs, as fit's.
+pub const CAP_SYNC: &str = "sync";
+
+/// What the sync role adds to the Admin API (I195, I215): its endpoints below `/sync/`, a
+/// pipeline's config posted to `/sync/test` and `/sync/dry-run` loaded with `registry`'s modules
+/// on the listeners' engine when the role does not run.
+pub fn add_admin(s: &mut akit_module::AdminSetup<'_>, registry: Registry) {
+    s.opts.endpoints.push(admin::endpoint(
+        s.apis.clone(),
+        registry.engine(std::sync::Arc::clone(s.engine)),
+    ));
+}

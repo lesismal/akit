@@ -11,9 +11,11 @@
 
 pub mod auth;
 pub mod channels;
+mod cli;
 pub mod handlers;
 pub mod http;
 pub mod library;
+mod package;
 pub mod pages;
 mod pool;
 pub mod role;
@@ -26,3 +28,4 @@ pub mod vod;
 pub mod workbench;
 
 pub use handlers::MODULES;
+pub use package::{CAP_MEDIA, PACKAGE};

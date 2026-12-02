@@ -50,6 +50,7 @@
 //! assistant's own, one write at a time.
 
 mod apply;
+pub mod attach;
 pub mod audit;
 pub mod bt;
 pub mod chat;

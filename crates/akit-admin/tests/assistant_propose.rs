@@ -137,9 +137,17 @@ fn start_tuned(turns: Vec<Turn>, extra: &str, tune: impl FnOnce(&mut Options)) -
     let store = Arc::new(Sections::default());
     let mut opts = Options::default();
     opts.backend = Some(backend());
-    opts.assistant_engine = Some(engine());
-    opts.assistant_store = Some(Arc::clone(&store) as Arc<dyn akit_assistant::Store>);
+    // The assistant, as akit run attaches it (I215).
+    opts.assistant = Some(akit_assistant::attach::maker(
+        akit_assistant::attach::Attach {
+            store: Some(Arc::clone(&store) as Arc<dyn akit_assistant::Store>),
+            engine: Some(engine()),
+            ..Default::default()
+        },
+    ));
     tune(&mut opts);
+    // The cache's endpoints, which a proposal's purges call, as akit run adds them (I215).
+    akit_cache::admin::add(&mut opts);
     let api = Server::start(&settings, configs.clone(), submit, &opts).unwrap();
     let cs = configs.clone();
     let control = std::thread::spawn(move || {

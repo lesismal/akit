@@ -511,7 +511,7 @@ struct Akit {
 impl Akit {
     fn start(json: &str) -> Akit {
         let config = akit_config::from_json(json, None).unwrap_or_else(|e| panic!("{json}: {e}"));
-        let registry: Registry<HandlerParams> = Registry::new(akit::STANDARD).unwrap();
+        let registry: Registry<HandlerParams> = Registry::new(&akit::standard_modules()).unwrap();
         let slot = EngineSlot::new();
         let cell = GraphCell::new(compile(&config, &registry, &Env::new(slot.clone())).unwrap());
         let engine = Arc::new(akit_listener::engine(&cell, &options()).unwrap());
@@ -604,7 +604,7 @@ fn every_module_covered() {
         _dir: None,
     };
     let have: Vec<&str> = cases(&w).iter().map(|c| c.module).collect();
-    let registry: Registry<HandlerParams> = Registry::new(akit::STANDARD).unwrap();
+    let registry: Registry<HandlerParams> = Registry::new(&akit::standard_modules()).unwrap();
     let mut missing = Vec::new();
     for ns in ["http.middleware", "http.handlers"] {
         for info in registry.namespace(ns) {

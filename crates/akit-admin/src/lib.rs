@@ -75,10 +75,10 @@
 //! keeps the config in it, the bootstrap file's `admin` apart ([`bootstrap`], [`Configs::use_store`],
 //! I93b), and the console's password changes are kept beside it.
 
+pub mod assistant;
 pub mod bootstrap;
-mod cache;
 mod certs;
-mod check;
+pub mod check;
 mod configs;
 pub mod console;
 mod dashboard;
@@ -106,8 +106,9 @@ pub use configs::{
 };
 pub use dashboard::DASHBOARD_CSP;
 pub use server::{
-    CLUSTER_PREFIX, DRY_RUN_HEADER, Endpoint, Job, Live, LocalCall, LocalEndpoint, LocalRequest,
-    METRICS_CONTENT_TYPE, MediaOrigins, Metrics, Options, Server, Submit, VERSION_HEADER,
+    CLUSTER_PREFIX, DRY_RUN_HEADER, Endpoint, Job, JsonEndpoint, Live, LocalAnswer, LocalApi,
+    LocalCall, LocalEndpoint, LocalRequest, METRICS_CONTENT_TYPE, MediaOrigins, Metrics, Options,
+    Server, Submit, VERSION_HEADER, error, json, not_allowed,
 };
 pub use text::STORE_PASSWORD_HEADER;
 pub use watch::{

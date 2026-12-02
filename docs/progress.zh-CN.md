@@ -47,6 +47,43 @@
   有表单的页面提供，`page_revert` 两者都有；提示词的 **Page forms** 段；技能 `change-review`。测试：`page_fill_checked`、
   带表单页面的 `page_tools_offered`、该技能的运行；`console` 测试检查 `built`。
 - 未做基准测试（不在数据路径上；规则 30）。控制台指南写明了变化。
+### 2026-12-03：I215 模块的代码只随模块链接
+
+- 以 akit 的方式实现 fit 的 I244（其决定 038）（[决定 045](decisions/045-optional-modules-link-alone.zh-CN.md)）：
+  akit 的核心（不带 feature 的 `akit` crate、akit-admin、新的 akit-module 及它们之下的 crate）
+  不链接任何可选 crate；每个可选 crate 是 `akit` crate 以其命名的 feature，都在默认的 `standard`
+  中，并从自己的 crate 给 akit 增加所需的东西，即 `akit::standard()` 列出的
+  `akit_module::Package`：角色、列在 `akit help` 中的命令、配置检查、`GET /node` 的能力，以及
+  向 Admin API 的 `Options` 添加内容并返回它在旁边启动之物（`Running`）的 `admin` 钩子。
+- 移动：`akit bt` 和 `/bittorrent` 端点移到 akit-bittorrent；`akit sync`（`run` 及经 Admin API
+  的命令）和 `/sync` 端点移到 akit-sync，带连接器的角色在 akit 的 `standard` 中；
+  `akit media-token` 和媒体端点、本地端点及控制台的媒体来源移到 akit-media；`akit cluster`、
+  管理端和成员的链接移到 akit-cluster；`/cache`、`/cache/purge` 和缓存区的漂移检查从 akit-admin
+  移到 akit-cache（`json_endpoints`、`drift`）；助手放到 `akit_admin::assistant` 的构造器之后，
+  由 `akit_assistant::attach` 构造；隧道、LLM 和 WebRTC 角色成为各自 crate 的包。命令共享的参数
+  和 Admin API 客户端是 `akit_module::flags` 和 `adminclient`。两个可选 crate 之间的值按名字经
+  `akit_module::Extras` 传递（LLM 代理的地址、管理端的级别上限及其设置函数）；把集群的
+  `AssistantApi` 作为助手的 `Cluster` 的代码留在 akit 的 `standard` 中，位于两个 feature 之后。
+- `akit build -without` 接受新名字（`akit-sync`、`akit-tunnel`、`akit-llm`、`akit-cluster`、
+  `akit-assistant`）并关闭对应 feature；生成的 `main` 是 `akit::standard()` 加上 `-with` 各
+  crate 的模块。`docs/modules.md` 的 `-without` 行原是旧版本的四份副本，现在重新只有一行，并加了
+  一节说明构建会省略什么。
+- 所有 crate 都构建进来时的行为：端点、应答、命令、参数和指标名相同，但 `akit help` 把
+  `media-token`、`bt`、`sync` 和 `cluster` 列在 `store` 之后，`GET /node` 新增 `bittorrent`、
+  `bittorrent.tracker_api` 和 `media`；成员的链接在 Admin API 开始监听时启动，在 provider 之前。
+  不带某个 crate 时：它的路径回答 404，它的命令未知，`akit validate`、`run` 和重载拒绝需要它的
+  配置并指出其名，控制台的 `built`（I214，现为 `Build::built()`，即各包的角色和能力）不列出它，
+  workbench 因而隐藏它的页面。
+- 可执行文件大小（release，macOS arm64，`ls -l`）：之前任何构建都是 42,793,840 字节（`-without`
+  构建也链接全部）；之后，标准 akit 42,830,400，只有 `static` 和 `proxy` 的构建
+  （`--no-default-features --features akit-handler,akit-proxy`）17,564,416，为其 41%。
+- 测试：`crates/akit/tests/no_optional_deps.rs`（用 `cargo tree` 对照核心 crate 检查核心）、
+  命令行的 `a_build_without_a_package`（不带任何包的构建的拒绝和 `akit help`）、akit-admin 的
+  `without_a_package_its_endpoints_are_not_found`、akit-assistant 检查 Admin API 按其名字认识
+  助手；akit-admin 的缓存测试移到 akit-cache 的 `tests/admin.rs`。
+- 基准：未运行（规则 30）。应当测量的：HttpArena HTTP/1，与 `ddab0aa5` 做 A/B，因为移动代码会
+  改变函数在可执行文件中的位置。
+- 待审阅的决定：第 355–365 行。
 
 ### 2026-12-02：akit-proxy 的 h2c 替身像服务器那样归还窗口
 

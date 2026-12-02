@@ -5,26 +5,26 @@
 use std::time::Duration;
 
 /// The flags given, in order, as (name, value).
-pub(crate) type Flags = Vec<(&'static str, String)>;
+pub type Flags = Vec<(&'static str, String)>;
 
 /// A flag a command takes.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct Spec {
+pub struct Spec {
     /// Its name, without the dash.
-    pub(crate) name: &'static str,
+    pub name: &'static str,
     /// Whether it is a bool flag (no separate value).
-    pub(crate) bool: bool,
+    pub bool: bool,
     /// Its usage line.
-    pub(crate) usage: &'static str,
+    pub usage: &'static str,
 }
 
 /// Why the flags could not be read; the message is printed and the command exits 2.
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Usage(pub String);
+pub struct Usage(pub String);
 
 /// The flags `args` give, in order, as (name, value); a bool flag given as `-name` is `"true"`.
 /// Arguments after the flags are refused: no command of fit's takes any.
-pub(crate) fn parse(
+pub fn parse(
     cmd: &str,
     args: &[String],
     specs: &[Spec],
@@ -39,7 +39,7 @@ pub(crate) fn parse(
 /// The flags and the arguments `args` give, flags and arguments mixed, as fit's `parseArgs`
 /// (`fit bt`) reads them: each argument taken, and the flags after it read on; `--` ends the
 /// flags, what follows it all arguments.
-pub(crate) fn parse_args(
+pub fn parse_args(
     cmd: &str,
     args: &[String],
     specs: &[Spec],
@@ -115,7 +115,7 @@ fn parse_mixed(
 }
 
 /// The usage of `cmd`'s flags.
-pub(crate) fn usage(cmd: &str, specs: &[Spec]) -> String {
+pub fn usage(cmd: &str, specs: &[Spec]) -> String {
     let mut s = format!("Usage of akit {cmd}:");
     for f in specs {
         s.push_str(&format!("\n  -{}", f.name));
@@ -129,7 +129,7 @@ pub(crate) fn usage(cmd: &str, specs: &[Spec]) -> String {
 
 /// A duration as Go's `time.ParseDuration` reads it: `300ms`, `1.5h`, `2h45m`, `0`. A negative
 /// one is `None` here: no flag of akit's takes one.
-pub(crate) fn parse_duration(s: &str) -> Option<Duration> {
+pub fn parse_duration(s: &str) -> Option<Duration> {
     if s == "0" {
         return Some(Duration::ZERO);
     }
@@ -167,7 +167,7 @@ pub(crate) fn parse_duration(s: &str) -> Option<Duration> {
 }
 
 /// A duration as Go prints one: `30s`, `1m30s`, `1h0m0s`, `500ms`.
-pub(crate) fn format_duration(d: Duration) -> String {
+pub fn format_duration(d: Duration) -> String {
     let secs = d.as_secs();
     let nanos = d.subsec_nanos();
     if secs == 0 {

@@ -23,6 +23,8 @@ akio-regex = { workspace = true }
 akio-sys = { workspace = true }
 # The Admin API's endpoints of the roles (I157).
 akit-admin = { workspace = true }
+# What the roles add to akit's command line and Admin API (I215), `akit bt` among it.
+akit-module = { workspace = true }
 akit-access = { workspace = true }
 akit-config = { workspace = true }
 # A private tracker's passkeys, a media_auth policy's (I159).

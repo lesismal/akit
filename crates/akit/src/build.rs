@@ -1,10 +1,12 @@
 //! Building akit with the modules of other crates besides its own, as `akit build` does (I70) and
 //! fit's `plugin/build` does for `fit build`, the way xcaddy builds Caddy.
 //!
-//! A build generates a Cargo package of its own: a `main.rs` that calls [`crate::main`] with the
-//! `MODULES` of akit's own module crates ([`STANDARD`], less those left out) and of the crates
-//! asked for, and a `Cargo.toml` that depends on akit (a directory of its source, or a revision of
-//! its git repository) and on those crates (from crates.io, a directory or a git repository). It
+//! A build generates a Cargo package of its own: a `main.rs` that calls [`crate::main`] with what
+//! akit is built with ([`crate::standard()`]) and the `MODULES` of the crates asked for, and a
+//! `Cargo.toml` that depends on akit (a directory of its source, or a revision of its git
+//! repository) with the features of akit's own optional crates ([`STANDARD`], less those left out,
+//! I215: so that the binary links none of their code) and on those crates (from crates.io, a
+//! directory or a git repository). It
 //! builds the package with the `cargo` found on `PATH` (or named by `CARGO`, as cargo names
 //! itself to what it runs) and copies the binary to the output. Rust has no `init`: a module
 //! crate exports `pub static MODULES: &[Info<HandlerParams>]` at its root (decision 003), and the
@@ -31,8 +33,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// directory replaces.
 pub const AKIT_GIT: &str = "https://github.com/lesismal/akit";
 
-/// akit's own module crates, which a build registers unless told to leave them out: every handler
-/// and middleware akit ships with. The akit crate re-exports each.
+/// akit's own optional crates, which a build has unless told to leave them out: every handler and
+/// middleware akit ships with, and the roles, commands and Admin API endpoints of the optional
+/// crates (I215). Each is a feature of the akit crate of the same name, in its `standard`.
 pub const STANDARD: &[&str] = &[
     "akit-handler",
     "akit-middleware",
@@ -42,7 +45,12 @@ pub const STANDARD: &[&str] = &[
     "akit-webrtc",
     "akit-bittorrent",
     "akit-media",
+    "akit-sync",
     "akit-sync-http",
+    "akit-tunnel",
+    "akit-llm",
+    "akit-cluster",
+    "akit-assistant",
 ];
 
 /// The name of the package a build generates, and of its binary.
@@ -236,8 +244,8 @@ impl Options {
     }
 }
 
-/// The crates whose `MODULES` the generated `main` registers: [`STANDARD`] less `without`, then
-/// the crates of `with`, each once.
+/// The crates the generated package is built with: [`STANDARD`] less `without` (akit's features),
+/// then the crates of `with` (whose `MODULES` the generated `main` registers), each once.
 pub fn crates(with: &[Module], without: &[String]) -> Result<Vec<String>, Error> {
     for w in without {
         if !STANDARD.contains(&w.as_str()) {
@@ -260,7 +268,8 @@ pub fn crates(with: &[Module], without: &[String]) -> Result<Vec<String>, Error>
     Ok(out)
 }
 
-/// The source of the generated package's `main.rs`: akit's command line with the `MODULES` of
+/// The source of the generated package's `main.rs`: akit's command line with what akit is built
+/// with (its features: the crates of [`STANDARD`] among `crates`) and the `MODULES` of the other
 /// `crates`, as an akit of version `version`.
 #[must_use]
 pub fn main_source(version: &str, crates: &[String]) -> String {
@@ -272,19 +281,28 @@ pub fn main_source(version: &str, crates: &[String]) -> String {
          \n\
          fn main() -> std::process::ExitCode {\n",
     );
-    s.push_str(&format!(
-        "    akit::main(\n        {version:?},\n        &[\n"
-    ));
+    s.push_str("    #[allow(unused_mut)]\n    let mut build = akit::standard();\n");
     for c in crates {
-        let ident = c.replace('-', "_");
-        if STANDARD.contains(&c.as_str()) {
-            s.push_str(&format!("            akit::{ident}::MODULES,\n"));
-        } else {
-            s.push_str(&format!("            {ident}::MODULES,\n"));
+        if !STANDARD.contains(&c.as_str()) {
+            let ident = c.replace('-', "_");
+            s.push_str(&format!("    build.modules.push({ident}::MODULES);\n"));
         }
     }
-    s.push_str("        ],\n    )\n}\n");
+    s.push_str(&format!("    akit::main({version:?}, build)\n}}\n"));
     s
+}
+
+/// akit's features in the generated manifest: those of `crates` that are [`STANDARD`]'s.
+fn features(crates: &[String]) -> String {
+    let named: Vec<String> = crates
+        .iter()
+        .filter(|c| STANDARD.contains(&c.as_str()))
+        .map(|c| toml_str(c))
+        .collect();
+    format!(
+        "default-features = false, features = [{}]",
+        named.join(", ")
+    )
 }
 
 /// `s` as a TOML basic string.
@@ -313,14 +331,22 @@ fn git_reference(reference: Option<&str>) -> String {
     }
 }
 
-/// A dependency's table, for a crate from `source`; directories are absolute already.
-fn dependency(source: &Source) -> String {
+/// A dependency's table, for a crate from `source`, with `more` (more keys, or nothing);
+/// directories are absolute already.
+fn dependency(source: &Source, more: &str) -> String {
+    let more = if more.is_empty() {
+        String::new()
+    } else {
+        format!(", {more}")
+    };
     match source {
-        Source::Registry(v) if v.is_empty() || v == "latest" => "{ version = \"*\" }".to_owned(),
-        Source::Registry(v) => format!("{{ version = {} }}", toml_str(v)),
-        Source::Dir(d) => format!("{{ path = {} }}", toml_str(&d.to_string_lossy())),
+        Source::Registry(v) if v.is_empty() || v == "latest" => {
+            format!("{{ version = \"*\"{more} }}")
+        }
+        Source::Registry(v) => format!("{{ version = {}{more} }}", toml_str(v)),
+        Source::Dir(d) => format!("{{ path = {}{more} }}", toml_str(&d.to_string_lossy())),
         Source::Git { url, reference } => format!(
-            "{{ git = {}{} }}",
+            "{{ git = {}{}{more} }}",
             toml_str(url),
             git_reference(reference.as_deref())
         ),
@@ -368,10 +394,16 @@ fn may_use_akit_git(source: &Source) -> bool {
     }
 }
 
-/// The generated package's `Cargo.toml`: akit from `akit`, the crates of `with`, and, from a
-/// directory of akit whose workspace is at `root`, `patch` crates of it replacing akit's git
-/// repository. Directories are absolute already.
-fn manifest(akit: &Source, with: &[Module], patch: &[(String, PathBuf)], release: bool) -> String {
+/// The generated package's `Cargo.toml`: akit from `akit` with the features of `crates`, the
+/// crates of `with`, and, from a directory of akit whose workspace is at `root`, `patch` crates
+/// of it replacing akit's git repository. Directories are absolute already.
+fn manifest(
+    akit: &Source,
+    crates: &[String],
+    with: &[Module],
+    patch: &[(String, PathBuf)],
+    release: bool,
+) -> String {
     let mut s = format!(
         "# Generated by akit build. DO NOT EDIT.\n\
          [package]\n\
@@ -386,13 +418,13 @@ fn manifest(akit: &Source, with: &[Module], patch: &[(String, PathBuf)], release
          \n\
          [dependencies]\n\
          akit = {}\n",
-        dependency(akit)
+        dependency(akit, &features(crates))
     );
     for m in with {
         if STANDARD.contains(&m.name.as_str()) {
             continue;
         }
-        s.push_str(&format!("{} = {}\n", m.name, dependency(&m.source)));
+        s.push_str(&format!("{} = {}\n", m.name, dependency(&m.source, "")));
     }
     if !patch.is_empty() {
         s.push_str(&format!("\n[patch.{}]\n", toml_str(AKIT_GIT)));
@@ -486,7 +518,7 @@ pub fn build(o: &Options, log: &mut dyn Write) -> Result<(), Error> {
     write(&dir.join("main.rs"), &main_source(&version(o), &crates))?;
     write(
         &dir.join("Cargo.toml"),
-        &manifest(&akit_dep, &with, &patch, o.release),
+        &manifest(&akit_dep, &crates, &with, &patch, o.release),
     )?;
     let lock_file = dir.join("Cargo.lock");
     let _ = fs::remove_file(&lock_file);
@@ -675,7 +707,12 @@ mod tests {
                 "akit-webrtc",
                 "akit-bittorrent",
                 "akit-media",
+                "akit-sync",
                 "akit-sync-http",
+                "akit-tunnel",
+                "akit-llm",
+                "akit-cluster",
+                "akit-assistant",
                 "akit-a"
             ]
         );
@@ -694,13 +731,16 @@ mod tests {
         for want in [
             "fn main() -> std::process::ExitCode",
             "#![forbid(unsafe_code)]",
-            "akit::main(\n        \"0.0.1+build\",",
-            "akit::akit_handler::MODULES,",
-            "akit_a::MODULES,",
+            "let mut build = akit::standard();",
+            "build.modules.push(akit_a::MODULES);",
+            "akit::main(\"0.0.1+build\", build)",
         ] {
             assert!(src.contains(want), "no {want:?} in\n{src}");
         }
-        assert!(!src.contains("akit_cache"), "{src}");
+        assert!(
+            !src.contains("akit_cache") && !src.contains("akit_handler"),
+            "{src}"
+        );
     }
 
     #[test]
@@ -723,6 +763,11 @@ mod tests {
         ];
         let m = manifest(
             &Source::Dir("/src/akit/crates/akit".into()),
+            &[
+                "akit-handler".to_owned(),
+                "akit-proxy".to_owned(),
+                "akit-a".to_owned(),
+            ],
             &with,
             &[(
                 "akit-runtime".into(),
@@ -732,7 +777,7 @@ mod tests {
         );
         for want in [
             "name = \"akit-build\"",
-            "akit = { path = \"/src/akit/crates/akit\" }",
+            "akit = { path = \"/src/akit/crates/akit\", default-features = false, features = [\"akit-handler\", \"akit-proxy\"] }",
             "akit-hello = { path = \"/src/hello \\\"x\\\"\" }",
             "akit-a = { version = \"*\" }",
             "akit-b = { version = \"=1.2.3\" }",
@@ -751,10 +796,11 @@ mod tests {
             },
             &[],
             &[],
+            &[],
             false,
         );
         assert!(
-            m.contains("akit = { git = \"https://github.com/lesismal/akit\", tag = \"v0.1.0\" }"),
+            m.contains("akit = { git = \"https://github.com/lesismal/akit\", tag = \"v0.1.0\", default-features = false, features = [] }"),
             "{m}"
         );
         assert!(!m.contains("[patch") && !m.contains("[profile"), "{m}");
@@ -776,9 +822,21 @@ not json "executable":"akit-build"
         assert_eq!(executable(&b"{\"reason\":\"build-finished\"}\n"[..]), None);
     }
 
-    /// The crates named here are those whose lists the library's `STANDARD` holds, in order.
+    /// The crates named here are the akit crate's features, its `standard` ones in this order,
+    /// and those with modules are the library's `standard_modules`, in order (I215).
     #[test]
-    fn standard_crates_are_the_librarys() {
+    #[cfg(feature = "standard")]
+    fn standard_crates_are_the_librarys_features() {
+        let manifest = include_str!("../Cargo.toml");
+        let start = manifest.find("standard = [").unwrap();
+        let end = start + manifest[start..].find(']').unwrap();
+        let listed: Vec<&str> = manifest[start..end]
+            .lines()
+            .skip(1)
+            .map(|l| l.trim().trim_end_matches(',').trim_matches('"'))
+            .filter(|l| !l.is_empty())
+            .collect();
+        assert_eq!(listed, STANDARD);
         let lists = [
             akit_handler::MODULES,
             akit_middleware::MODULES,
@@ -787,9 +845,12 @@ not json "executable":"akit-build"
             akit_proxy::MODULES,
             akit_webrtc::MODULES,
             akit_bittorrent::MODULES,
+            akit_media::MODULES,
+            akit_sync_http::MODULES,
         ];
-        assert_eq!(crate::STANDARD.len(), STANDARD.len());
-        for (got, want) in crate::STANDARD.iter().zip(lists) {
+        let got = crate::standard_modules();
+        assert_eq!(got.len(), lists.len());
+        for (got, want) in got.iter().zip(lists) {
             let ids = |l: &[akit_runtime::Info<akit_runtime::HandlerParams>]| {
                 l.iter().map(|i| i.id).collect::<Vec<_>>()
             };

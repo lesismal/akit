@@ -1,6 +1,6 @@
 //! `akit bt` (I157), as fit's `fit bt` (`cli/bt.go`): see and steer a running akit's BitTorrent
 //! client through its Admin API's `/bittorrent/...` endpoints. It reaches the API as `akit token`
-//! does ([`crate::token::Api`]): the bootstrap config's `admin`, its token and its TLS. `rss`
+//! does ([`akit_module::adminclient::Api`]): the bootstrap config's `admin`, its token and its TLS. `rss`
 //! (I159, fit's `cli/bt_rss.go`) shows and steers the RSS auto-download.
 
 use std::fmt::Write as _;
@@ -10,8 +10,8 @@ use std::time::Duration;
 use akio_http::Method;
 use akit_config::value::{Value, write_string};
 
-use crate::cli::token::{Api, Given};
-use crate::flags::{self, Spec};
+use akit_module::adminclient::{Api, Given, table};
+use akit_module::flags::{self, Spec};
 
 const USAGE: &str = "Usage: akit bt <command> [flags] [arguments]
 
@@ -322,7 +322,7 @@ pub(crate) fn bt(args: &[String]) -> ExitCode {
             None => return usage_error(cmd, &format!("invalid value {t:?} for flag -timeout")),
         },
     };
-    let paths = crate::config_paths(&given.0);
+    let paths = akit_module::config_paths(&given.0);
     let api = match Api::new(&paths, &given, timeout) {
         Ok(a) => a,
         Err(e) => {
@@ -1042,32 +1042,6 @@ fn speed_text(v: f64) -> String {
     } else {
         format!("{}/s", size_text(v))
     }
-}
-
-/// Rows in columns, as Go's `tabwriter` with a padding of 2 writes them.
-pub(crate) fn table(rows: &[Vec<String>]) -> String {
-    let cols = rows.iter().map(Vec::len).max().unwrap_or(0);
-    let mut widths = vec![0usize; cols];
-    for r in rows {
-        for (i, c) in r.iter().enumerate() {
-            if let Some(w) = widths.get_mut(i) {
-                *w = (*w).max(c.chars().count());
-            }
-        }
-    }
-    let mut out = String::new();
-    for r in rows {
-        for (i, c) in r.iter().enumerate() {
-            if i.saturating_add(1) == r.len() {
-                out.push_str(c);
-            } else {
-                let w = widths.get(i).copied().unwrap_or(0);
-                let _ = write!(out, "{c:<w$}  ");
-            }
-        }
-        out.push('\n');
-    }
-    out
 }
 
 fn torrents_text(list: &[Value], total: f64) -> String {

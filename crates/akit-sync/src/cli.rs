@@ -12,9 +12,11 @@ use std::time::Instant;
 
 use akit_config::LogLevel;
 use akit_config::sync::{Mode, Sync as SyncConfig};
-use akit_sync::{Ctx, Options, run_pipeline};
+use akit_module::flags::{self, Spec};
 
-use crate::flags::{self, Spec};
+use crate::{Ctx, Options, Registry, run_pipeline};
+
+mod admin;
 
 const USAGE: &str = "\
 Usage:
@@ -43,7 +45,7 @@ const FLAGS: &[Spec] = &[
     Spec {
         name: "c",
         bool: false,
-        usage: super::CONFIG_USAGE,
+        usage: akit_module::CONFIG_USAGE,
     },
     Spec {
         name: "once",
@@ -52,17 +54,18 @@ const FLAGS: &[Spec] = &[
     },
 ];
 
-/// `akit sync <command>`: `run` here, the others through the Admin API ([`crate::cli::sync_admin`]).
-pub(crate) fn sync(args: &[String]) -> ExitCode {
-    let all = crate::cli::sync_admin::USAGE;
+/// `akit sync <command>`: `run` here, its pipeline with `registry`'s modules (akit's connectors,
+/// `akit::sync_registry`), the others through the Admin API ([`admin`]).
+pub fn sync(args: &[String], registry: fn() -> Registry) -> ExitCode {
+    let all = admin::USAGE;
     let Some((cmd, rest)) = args.split_first() else {
         eprint!("{all}");
         return ExitCode::from(2);
     };
     match cmd.as_str() {
-        "run" => run(rest),
+        "run" => run(rest, registry),
         // The pipelines of a running akit, through its Admin API (I195).
-        c if crate::cli::sync_admin::COMMANDS.contains(&c) => crate::cli::sync_admin::run(c, rest),
+        c if admin::COMMANDS.contains(&c) => admin::run(c, rest),
         "-h" | "-help" | "--help" | "help" => {
             print!("{all}");
             ExitCode::SUCCESS
@@ -100,7 +103,7 @@ fn level_name(l: LogLevel) -> &'static str {
 }
 
 /// `akit sync run`, until the pipeline ends or a signal stops it.
-fn run(args: &[String]) -> ExitCode {
+fn run(args: &[String], registry: fn() -> Registry) -> ExitCode {
     let (given, names) = match flags::parse_args("sync run", args, FLAGS) {
         Ok(p) => p,
         Err(u) => {
@@ -117,12 +120,12 @@ fn run(args: &[String]) -> ExitCode {
     }
     let name = names.first().cloned().unwrap_or_default();
     let once = given.iter().any(|(n, v)| *n == "once" && v == "true");
-    let paths = super::config_paths(&given);
+    let paths = akit_module::config_paths(&given);
     let file = paths.join(", ");
-    let config = match super::read_config(&paths) {
-        Ok(((config, _, _), _)) => config,
-        Err(f) => {
-            f.print(&file);
+    let config = match akit_module::read_config(&paths) {
+        Ok(config) => config,
+        Err(errs) => {
+            akit_module::print_errors(&file, &errs);
             return ExitCode::FAILURE;
         }
     };
@@ -147,7 +150,7 @@ fn run(args: &[String]) -> ExitCode {
         return ExitCode::FAILURE;
     }
     let opts = Options {
-        registry: crate::sync_registry(),
+        registry: registry(),
         source_attempts: attempts,
         log: Some(Arc::new(|level, line| {
             if level != LogLevel::Debug {

@@ -74,6 +74,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | `akit-l4` | TCP 和 UDP 代理、SNI 分流、PROXY protocol | `l4` |
 | `akit-tls` | 证书：文件、ACME、存储、OCSP、按需签发 | `tlsmgr` |
 | `akit-admin` | Admin API、控制台及其登录（I89–I91）、文件 provider | `admin`、`app/console`、`login`、`app/workbench` |
+| `akit-module` | 可选 crate 给命令行和 Admin API 增加的东西，命令的参数和 Admin API 客户端（I215） | `module`、`cli/adminclient` |
 | `akit-provider` | Docker、Kubernetes、Consul、etcd | `provider` |
 | `akit-observe` | 日志、指标、追踪 | `observe`、`logs` |
 | `akit-cache` | 响应缓存 | `handler/cache` |
@@ -336,6 +337,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | I213 | 数据同步：矩阵的第二轮和文档（fit 的 I222） | I199、I202-I212 | done |
 | **1.0 之后：跟进 fit 的控制台** | | | |
 | I214 | 控制台更新到 fit 352b70dc：重新设计、保存前审核、`page_fill`、常用设置在前、`built`（fit 的 I243、I245、I246 和工作台的重新设计） | I91、I167 | done |
+| I215 | 模块的代码只随模块链接（fit 的 I244） | I70 | done |
 
 状态：`todo`、`doing` 或 `done`。下一个可用的迭代编号是 I127（为日志路线和访问控制列表路线预留的 I84 和 I88 未使用；I95 和 I96 为控制台路线预留；I97 改名了 fit 的对外名字；I98–I109、I102b、I102c、I102d、I103b、I109b、I109c 和 I109d 是隧道与 LLM 路线；I110–I114 是 WebRTC 路线，I115–I119 为它预留；I120–I126 是流媒体与媒体认证路线）。
 ## 基准与优化状态
@@ -404,6 +406,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | akio 请求替换掉的权宜实现（A12、A79、A45、A117、A30、A54、A29、A75、A78、A22、A170、A24、A49、A35、A148） | —（akio 请求） | 否 | 否（已实现，未测量） | 对照这些提交之前的 main，同一轮 A/B 测 fixed 和 proxy 场景，HTTP/1.1、h2c 和 h3：访问日志和指标走监听器的响应观察者（`set_observed`，不分配）对比装箱的过滤器，以及每个请求都调用 `limit_body`；代理在 HTTP/1.1 上按长度成帧的下载对比 chunked；第 4 层转发由 akio 的每连接空闲超时关闭对比 akit 的扫描（大量空闲连接）；sockmap 转发经 `akio::ebpf::Tunnel`（以 root 测 TCP 吞吐，同 I51b 一行）；健康检查探测负载走 `akio::timer::after_send` 对比 akit 原来的定时线程。 |
 | BitTorrent：客户端和 tracker、`bt_stream` | I151, I152, I154b, I155 | no | no（已实现，未测） | 对照 fit 的角色（fit 对 fit、akit 对 akit 以及混合），在回环地址上和两台主机之间：从一个做种者和从多个做种者下载一个种子的 MiB/s（TCP 和 uTP，加密和明文）、慢磁盘下磁盘池的队列、有和没有 resume 数据时重启到做种的时间、每个种子和每个 peer 的内存；tracker 在 100,000 个种子和 500,000 个 peer 下 HTTP 和 UDP 每秒的 announce 数及其内存；如 fit 的 I205 那样以 fit 的 `bench/bt.sh` 对照 anacrolix 和 libtorrent。 `bt_stream`（I155）：已下载种子的文件整体和按范围流式传输，以 MiB/s 和请求数/秒计，对比 fit 的 `bt_stream` 和提供同一文件的 nginx；边下载边播放的文件（缺少分片的范围的首字节时间，单个做种者）；1,000 个慢客户端占用的内存和槽位。 |
 | BitTorrent：tracker 的共享 `store` | I159 | no | no（已实现，未测） | 同一轮 A/B：有无 `store`（回环上的 Redis）时 tracker 每秒的 announce 数，以及两个实例共享一个真实 Redis 6.2+ 时一次往返的开销。 |
+| 可选 crate 从核心拆出（只改结构） | I215 | 否 | 否（只改结构） | 没有改动数据路径的代码；在 crate 之间移动代码会改变函数在可执行文件中的位置。HttpArena HTTP/1 与 `ddab0aa5`（之前的提交）的 A/B，轮次交替。 |
 | 监听器的调度：akio 的默认（epoll 上的工作窃取）对比事件循环 | —（akio 的 A303，决定 91） | 是（2026-11-28，`e3473df3`，[`bench/results/ab-scheduling-2026-11-28`](../bench/results/ab-scheduling-2026-11-28/report.md)） | 否 | 同一个二进制，`AKIO_DEFAULT_SCHEDULING=event-loops` 对比不设置，HTTP/1.1，交替 5 轮（`bench/ab.sh -env-a`）：工作窃取下 `static` 每秒请求少 6.0%（730k 对 776k，每一轮都如此），每个请求的 CPU 多 1.8%，p50 0.36 ms 对 0.16，但 p99 0.58 ms 对 1.25；代理每秒请求相当（+1.5%，在噪声内），每个请求的 CPU 多 18%（25.2 µs 对 21.4），p99 1.09 ms 对 3.83；匿名内存峰值相近（2.6–2.8 和 6.9–7.4 MiB）。akit 跟随 akio 的默认；这部分开销留给 akio 的工作窃取去降低，或由维护者选择事件循环。剩下：h2c 和 TLS，以及完整测试框架。 |
 
 ## M0 基础
@@ -3434,3 +3437,32 @@ PostgreSQL、MongoDB、SQL Server）也共用它；协议自己读取分帧，�
   `assistant/skills/change-review.md`；I243、I245、I246、4ba5bc0f、366cae11、59298825。
 - **不在此处**：fit 的 I244（模块代码只随模块链接）是 I215；WebDAV（fit 的 I237-I242）是 I216-I221。
 - **状态**：已完成（2026-12-03；决策 351-354）；见进度日志。
+### I215 模块的代码只随模块链接
+
+- **原因**：用户要求（2026-12-03）akit 跟随 fit 的 I244（fit 的决定 038）：挑选 fit 模块的
+  `main` 只链接这些模块。akit 的 `akit build -without` 把 crate 的模块排除在注册表之外，但
+  `akit` crate 和 `akit-admin` 直接依赖每个可选 crate（它们的 Admin API 端点、控制台接线和命令），
+  所以只有静态文件和代理的 akit 也链接了全部代码（[决定 045](decisions/045-optional-modules-link-alone.zh-CN.md)）。
+- **做什么**：核心 crate `akit-module` 中的注册表：`Package`（角色、列在 `akit help` 中的
+  `Command`、`akit validate`、`run` 和重载所做的配置检查、`GET /node` 的能力、拿到 `AdminSetup`
+  并返回它所启动之物 `Running` 的 `admin` 钩子，如 fit 的 `cli.RegisterRunHook`），包之间的
+  `Extras`，以及命令共享的东西（`flags`、`adminclient`）。akit-admin 自己的扩展点：
+  `Options::json_endpoints`（立即应答，请求体按配置读取）、`drift`（`/config/check`）、
+  `capabilities`、`assistant`（构造器，`akit_admin::assistant`）。按 Rust 的方式移动（没有
+  `init`：`akit::standard()` 列出各包，每个都在 `akit` crate 以其 crate 命名的 Cargo feature
+  之后）：`akit bt` 和端点移到 akit-bittorrent；`akit sync` 移到 akit-sync（带连接器的角色在
+  akit 的 `standard` 中）；`akit media-token` 和媒体端点移到 akit-media；`akit cluster`、管理端和
+  成员的链接移到 akit-cluster；`/cache`、`/cache/purge` 和缓存区的漂移移到 akit-cache；助手移到
+  `akit_assistant::attach`；隧道、LLM 和 WebRTC 角色的包移到各自的 crate。`akit build -without`
+  关闭这些 feature。
+- **完成标准**：`akit` 的核心（无 feature）、akit-admin 和 akit-module 不链接可选 crate
+  （`tests/no_optional_deps.rs`）；标准 akit 的行为与之前相同；不带某个 crate 的构建对它的路径
+  回答 404，不认识它的命令，并拒绝需要它的配置且指出其名；`docs/modules.md` 的 `-without` 只有
+  一行。
+- **涉及**：`crates/akit-module`（新）、`crates/akit`（`standard.rs`、`main.rs`、`build.rs`、
+  feature）、`crates/akit-admin`（`assistant.rs`、`check.rs`、`node.rs`、`server.rs`），以及各
+  可选 crate 的包。
+- **fit**：`module/admin.go`、`module/command.go`、`module/console.go`、`module/adminapi`、
+  `cli/adminclient`、`cli/runhook.go`、`cli/deps_test.go`；I244。
+- **状态**：done（2026-12-03；决定 355–365）；见进度日志。
+

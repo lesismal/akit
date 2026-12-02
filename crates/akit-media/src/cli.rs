@@ -6,9 +6,9 @@
 use std::process::ExitCode;
 use std::time::Duration;
 
-use akit_media::auth::{Grant, Policy};
+use crate::auth::{Grant, Policy};
 
-use crate::flags::{self, Spec};
+use akit_module::flags::{self, Spec};
 
 const FLAGS: &[Spec] = &[
     Spec {
@@ -103,7 +103,7 @@ pub(crate) fn media_token(args: &[String]) -> ExitCode {
         );
         return ExitCode::from(2);
     }
-    let paths = crate::config_paths(&flags);
+    let paths = akit_module::config_paths(&flags);
     let name = paths.join(", ");
     let config = match akit_config::read_config_files(&paths)
         .and_then(|files| akit_config::load_config_files(&files))

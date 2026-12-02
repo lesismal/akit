@@ -1,16 +1,32 @@
 //! The cluster manager as the console's assistant reaches it (I169): `akit_cluster`'s
 //! [`AssistantApi`](akit_cluster::assistant::AssistantApi) as the assistant's
 //! [`Cluster`](akit_assistant::cluster::Cluster), fit's `Manager.Assistant()` handed to the
-//! assistant's `Options.Cluster`. Neither crate depends on the other: the binary joins them.
+//! assistant's `Options.Cluster`. Neither crate depends on the other: the binary joins them, a
+//! package of its own between the cluster's and the assistant's (I215), which takes the manager
+//! the cluster hands over and hands the assistant its [`Cluster`].
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use akit_assistant::ApiAnswer;
 use akit_assistant::cluster::{Cluster, LogQuery, MemberAnswer};
 use akit_cluster::assistant::AssistantApi;
 
+/// What joins the cluster and the assistant.
+pub(crate) const PACKAGE: akit_module::Package = akit_module::Package {
+    admin: Some(|s| {
+        use akit_module::extras;
+        if let Some(api) = s.extras.get::<AssistantApi>(extras::CLUSTER_ASSISTANT_API) {
+            let c: Arc<dyn Cluster> = Arc::new(Manager(api));
+            s.extras.put(extras::ASSISTANT_CLUSTER, Arc::new(c));
+        }
+        Ok(None)
+    }),
+    ..akit_module::Package::new("akit-cluster+akit-assistant")
+};
+
 /// The manager, for the assistant.
-pub(crate) struct Manager(pub(crate) AssistantApi);
+struct Manager(Arc<AssistantApi>);
 
 impl Cluster for Manager {
     fn members(

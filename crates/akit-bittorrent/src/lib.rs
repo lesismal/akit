@@ -14,6 +14,7 @@
 //! fill this crate in.
 
 pub mod admin;
+mod cli;
 pub mod client;
 pub mod tracker;
 
@@ -43,3 +44,21 @@ pub static MODULES: &[Info<HandlerParams>] = &[
 pub use client::CLIENT;
 /// The `bittorrent.tracker` role.
 pub use tracker::TRACKER;
+
+/// What the BitTorrent roles add to akit (I215): the roles, `akit bt`, and their Admin API
+/// endpoints below `/bittorrent/` ([`admin`]), whose `.torrent` uploads stream their bodies in.
+pub const PACKAGE: akit_module::Package = akit_module::Package {
+    capabilities: &["bittorrent", "bittorrent.tracker_api"],
+    roles: &[TRACKER, CLIENT],
+    commands: &[akit_module::Command {
+        name: "bt",
+        help: "  bt         see and steer a running akit's BitTorrent client, through its\n             Admin API\n",
+        run: cli::bt,
+    }],
+    admin: Some(|s| {
+        s.opts.endpoints.push(admin::endpoint(s.apis.clone()));
+        s.opts.streamed.push(admin::PREFIX);
+        Ok(None)
+    }),
+    ..akit_module::Package::new("akit-bittorrent")
+};

@@ -1,0 +1,25 @@
+[package]
+name = "akit-module"
+description = "What an optional part of akit adds to its command line and Admin API, from its own crate (I215)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# The engine the Admin API's client goes out on (adminclient), the listeners' engine packages
+# keep.
+akio = { workspace = true }
+akio-http = { workspace = true }
+# The Admin API's options a package adds to, its server and configs.
+akit-admin = { workspace = true }
+akit-config = { workspace = true }
+# The time zones a config names, loaded as `akit run` loads them (read_config).
+akit-observe = { workspace = true }
+# The roles a package runs.
+akit-roles = { workspace = true }
+
+[lints]
+workspace = true

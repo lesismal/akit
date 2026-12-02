@@ -52,3 +52,11 @@ pub static MODULES: &[Info<HandlerParams>] = &[
         proxy_http::webrtc_proxy,
     ),
 ];
+
+/// fit's WebRTC roles, as a package of akit (I215): the TURN server (I111), the media server of
+/// whip and whep (I113), and the media proxy of webrtc_proxy (I114); their handlers are
+/// [`MODULES`].
+pub const PACKAGE: akit_module::Package = akit_module::Package {
+    roles: &[TURN, MEDIA, PROXY],
+    ..akit_module::Package::new("akit-webrtc")
+};

@@ -59,6 +59,30 @@ complete module, the one `akit build`'s test builds in. Its parts:
 - **No panics** on what a client or a config sends (rule 15): an error is a value, as in akit.
   akit forbids `unsafe` in its own crates; a module should too.
 
+## What a build leaves out
+
+Each of akit's own optional crates is a feature of the `akit` crate of the same name, all of them
+in its default feature `standard` (decision 045). A build `-without` one depends on akit with the
+others only, so that the binary links none of its code: its modules are unknown to the registry,
+its Admin API paths answer 404, its command is unknown (`akit: unknown command`), and a config
+that needs it is refused, naming it, by `akit validate`, `akit run` and every reload (a role's
+member: `tunnel.hub: this akit was built without akit-tunnel, which runs this role`;
+`admin.cluster`). An akit of the static files and the proxy alone:
+
+```bash
+akit build -without akit-middleware -without akit-cache -without akit-plugin \
+  -without akit-webrtc -without akit-bittorrent -without akit-media -without akit-sync \
+  -without akit-sync-http -without akit-tunnel -without akit-llm -without akit-cluster \
+  -without akit-assistant -o akit-small
+```
+
+or, in a checkout, `cargo build --release -p akit --no-default-features --features
+akit-handler,akit-proxy`. A crate that registers more than modules does so from its own crate, as
+an `akit_module::Package` that `akit::standard()` lists ([`crates/akit-module`](../crates/akit-module)).
+`crates/akit/tests/no_optional_deps.rs` fails when akit's core links an optional crate again.
+
+## Names
+
 A module may not take a name fit has and akit does not support yet (`vod`, `media_tokens` and the rest):
 akit's config model refuses those as "not supported yet". A name akit's binary has no module for
 is reported when the config is compiled, as fit reports it: `routes[0].handler.module: there is no
@@ -72,17 +96,14 @@ akit build -with akit-hello=crates/akit/tests/testdata/hello-module -o akit-hell
 
 This generates a Cargo package (a `main.rs` and a `Cargo.toml`), builds it in release mode with
 the `cargo` found on `PATH` (or named by `CARGO`), and writes the binary to `-o`. The binary is akit,
-with every command, and its registry has the modules of the crates named with `-with` besides
-akit's own; `akit version` says the version it was built as.
+and its registry has the modules of the crates named with `-with` besides akit's own; `akit
+version` says the version it was built as.
 
 | Flag | |
 | --- | --- |
 | `-o file` | the binary to write; `akit` when left out |
 | `-with crate` | a crate to build in, repeated for each: `name`, `name@version` (crates.io), `name=dir` for one whose source is in `dir`, or `name=git+url#reference` for one in a git repository (a commit, a tag `v…` or a branch; its default branch without `#`) |
-| `-without crate` | leave out one of akit's own module crates, repeated for each: `akit-handler` (`respond`, `static`, `fastcgi`, `forward_proxy`), `akit-middleware` (every middleware but `cache`), `akit-cache` (`cache`), `akit-proxy` (`proxy`), `akit-webrtc` (`whip`, `whep`, `webrtc_proxy`), `akit-media` (`httpflv`, `hls`, `stream_whip`, `stream_whep`, `media_pages`) or `akit-sync-http` (`sync_ingest`) |
-| `-without crate` | leave out one of akit's own module crates, repeated for each: `akit-handler` (`respond`, `static`, `fastcgi`, `forward_proxy`), `akit-middleware` (every middleware but `cache`), `akit-cache` (`cache`), `akit-proxy` (`proxy`), `akit-webrtc` (`whip`, `whep`, `webrtc_proxy`) or `akit-media` (`httpflv`, `hls`, `stream_whip`, `stream_whep`) |
-| `-without crate` | leave out one of akit's own module crates, repeated for each: `akit-handler` (`respond`, `static`, `fastcgi`, `forward_proxy`), `akit-middleware` (every middleware but `cache`), `akit-cache` (`cache`), `akit-proxy` (`proxy`), `akit-webrtc` (`whip`, `whep`, `webrtc_proxy`) or `akit-media` (`httpflv`, `hls`) |
-| `-without crate` | leave out one of akit's own module crates, repeated for each: `akit-handler` (`respond`, `static`, `fastcgi`, `forward_proxy`), `akit-middleware` (every middleware but `cache`), `akit-cache` (`cache`), `akit-proxy` (`proxy`), `akit-webrtc` (`whip`, `whep`, `webrtc_proxy`) or `akit-bittorrent` (`bt_tracker`) |
+| `-without crate` | leave out one of akit's own optional crates, repeated for each, so that the binary links none of its code (I215): `akit-handler` (`respond`, `static`, `fastcgi`, `forward_proxy`), `akit-middleware` (every middleware but `cache`), `akit-cache` (`cache`, `/cache`), `akit-plugin` (`wasm`), `akit-proxy` (`proxy`), `akit-webrtc` (`whip`, `whep`, `webrtc_proxy`, the `webrtc` roles), `akit-bittorrent` (`bt_tracker`, the `bittorrent` roles, `akit bt`), `akit-media` (`httpflv`, `hls`, `stream_whip`, `stream_whep`, `media_pages`, `media_auth`, `media_library`, `streaming`, `akit media-token`), `akit-sync` (the `sync` role and its connectors, `akit sync`, `/sync`), `akit-sync-http` (`sync_ingest`, and the connector `http`), `akit-tunnel` (the `tunnel` roles), `akit-llm` (the `llm` roles), `akit-cluster` (`admin.cluster`, `admin.cluster_member`, `akit cluster`) or `akit-assistant` (the console's assistant) |
 | `-akit v` | the akit to build on: a revision of `github.com/lesismal/akit` (a commit, or a tag `v…`), `git+url#reference` for another repository of it, or a directory holding its source (a checkout's root or its `crates/akit`); the source this akit was built from when left out |
 | `-keep dir` | generate the package in `dir` and keep it there; otherwise a temporary directory is used and removed |
 
@@ -98,6 +119,8 @@ say why), 2 when the flags were wrong.
 ## What is not here yet
 
 - Modules of other kinds: providers, layer 4 handlers, matchers. akit's providers are built in,
-  and `-without` leaves out module crates only (fit's `-without` takes its provider and app
+  and `-without` leaves out akit's own optional crates only (fit's `-without` takes its provider
   packages too).
+- A crate of your own adds modules only: an [`akit_module::Package`](../crates/akit-module) of
+  its own (roles, commands, Admin API endpoints) is not passed by `akit build` yet.
 - WebAssembly plugins (I71, I72), which load modules without a build.

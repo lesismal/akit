@@ -173,11 +173,8 @@ fn import(admin: Option<&str>, spec: &boot::Spec, files: &[String]) -> Result<()
         None => data.clone(),
     };
     let checked = akit_config::from_json(&full, None).and_then(|c| {
-        let modules = super::BUILD
-            .get()
-            .map_or(crate::STANDARD, |(_, m)| m.as_slice());
         let registry: akit_runtime::Registry<akit_runtime::HandlerParams> =
-            akit_runtime::Registry::new(modules).map_err(|e| {
+            akit_runtime::Registry::new(&super::build().modules).map_err(|e| {
                 akit_config::Errors(vec![akit_config::Error {
                     file: None,
                     path: String::new(),

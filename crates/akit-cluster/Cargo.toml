@@ -17,6 +17,10 @@ akio-crypto = { workspace = true }
 # console module answers.
 akio-http = { workspace = true }
 akit-config = { workspace = true }
+# `akit cluster`, and the manager and a member's link `akit run` starts beside the Admin API,
+# added to akit from here (I215).
+akit-admin = { workspace = true }
+akit-module = { workspace = true }
 akit-observe = { workspace = true }
 # The console module the manager is served as (akit_roles::pages::Module).
 akit-roles = { workspace = true }

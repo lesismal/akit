@@ -324,7 +324,7 @@ impl Console {
         let max_body = OTHER_BODY_BYTES.max(opts.cluster_max_body);
         // The assistant's settings and keys come whole (I160).
         let max_body = if assistant.is_some() {
-            max_body.max(akit_assistant::settings::MAX_BODY_BYTES)
+            max_body.max(crate::assistant::MAX_BODY_BYTES)
         } else {
             max_body
         };
@@ -775,8 +775,8 @@ impl Pages {
         let path = ctx.path().to_owned();
         // The assistant's MCP server (I166): its clients carry a token of their own, which it
         // checks, not the console's session.
-        if path == akit_assistant::mcp::PATH {
-            if let Some(ai) = self.module(akit_assistant::MODULE_ID) {
+        if path == crate::assistant::MCP_PATH {
+            if let Some(ai) = self.module(crate::assistant::MODULE_ID) {
                 ctx.add_response_header("Cache-Control", "no-store");
                 if let Some(authed) = ai.serve_outside(ctx, &path) {
                     self.conns.authenticated(conn.as_ref(), authed);

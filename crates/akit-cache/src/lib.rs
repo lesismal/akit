@@ -12,6 +12,7 @@
 //! Part of [akit](https://github.com/lesismal/akit); see `docs/dev-plan.md` for the iterations that
 //! fill this crate in.
 
+pub mod admin;
 mod cache;
 mod disk;
 #[cfg(any(test, feature = "fuzzing"))]

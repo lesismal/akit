@@ -81,6 +81,7 @@ few crates as it can. fit's package of the same role is given for reference.
 | `akit-l4` | TCP and UDP proxying, SNI routing, PROXY protocol | `l4` |
 | `akit-tls` | certificates: files, ACME, storage, OCSP, on-demand | `tlsmgr` |
 | `akit-admin` | the Admin API, the console and its logins (I89–I91), the file provider | `admin`, `app/console`, `login`, `app/workbench` |
+| `akit-module` | what an optional crate adds to the command line and the Admin API, the commands' flags and Admin API client (I215) | `module`, `cli/adminclient` |
 | `akit-provider` | Docker, Kubernetes, Consul, etcd | `provider` |
 | `akit-observe` | logs, metrics, tracing | `observe`, `logs` |
 | `akit-cache` | the response cache | `handler/cache` |
@@ -348,6 +349,7 @@ Tunnel and LLM track; I110–I114 are the WebRTC track, and I115–I119 are rese
 | I213 | Sync: the second round in the matrix and the docs (fit's I222) | I199, I202-I212 | done |
 | **After 1.0: following fit's console** | | | |
 | I214 | The console at fit 352b70dc: the redesign, reviewed saves, `page_fill`, common settings first, `built` (fit's I243, I245, I246 and the workbench's redesign) | I91, I167 | done |
+| I215 | A module's code links only with the module (fit's I244) | I70 | done |
 
 Status: `todo`, `doing` or `done`. The next free iteration number is I127 (I84 and I88, reserved for the
 ## Benchmark and optimization status
@@ -419,6 +421,7 @@ commit and result.
 | akio requests moved off their stopgaps (A12, A79, A45, A117, A30, A54, A29, A75, A78, A22, A170, A24, A49, A35, A148) | — (akio requests) | no | no (built, not measured) | Same-run A/B of the fixed and proxy scenarios, HTTP/1.1, h2c and h3, against main before these commits: the access log and metrics through the listener's response observer (`set_observed`, no allocation) against the boxed filter, and `limit_body` called on every request; the proxy's downloads framed by their length on HTTP/1.1 against chunked; layer 4 relays timed out by akio's per-connection idle timeout against akit's sweep (many idle connections); the sockmap relay through `akio::ebpf::Tunnel` (TCP throughput as root, as I51b's row); a health-check probe load on `akio::timer::after_send` against akit's old timer thread. |
 | BitTorrent: client and tracker, `bt_stream` | I151, I152, I154b, I155 | no | no (built, not measured) | Against fit's roles (fit with fit, akit with akit, and mixed), on loopback and between two hosts: one torrent's download in MiB a second from one seeder and from several (TCP and uTP, encrypted and plain), the disk pool's queue under a slow disk, a restart's time to seeding with resume data and without, memory per torrent and per peer; the tracker's announces a second over HTTP and UDP with 100,000 torrents and 500,000 peers, and its memory; fit's `bench/bt.sh` against anacrolix and libtorrent as fit's I205 ran it. `bt_stream` (I155): a downloaded torrent's file streamed whole and by ranges, in MiB a second and requests a second, against fit's `bt_stream` and nginx serving the same file; a file streamed while it downloads (time to first byte of a range whose pieces are missing, from one seeder); the memory and slots held by 1,000 slow clients. |
 | BitTorrent: the tracker's shared `store` | I159 | no | no (built, not measured) | Same-run A/B of the tracker's announces a second with and without `store` (Redis on loopback), and the cost of one round trip against a real Redis 6.2+, two instances sharing it. |
+| Optional crates split from the core (structure only) | I215 | no | no (structure only) | No data-path code changed; code moved between crates changes where functions sit in the binary. HttpArena HTTP/1 A/B against `ddab0aa5` (the commit before), alternating rounds. |
 | Listener scheduling: akio's default (work stealing on epoll) against event loops | — (akio's A303, decision 91) | yes (2026-11-28, `e3473df3`, [`bench/results/ab-scheduling-2026-11-28`](../bench/results/ab-scheduling-2026-11-28/report.md)) | no | One binary, `AKIO_DEFAULT_SCHEDULING=event-loops` against unset, HTTP/1.1, 5 alternating rounds (`bench/ab.sh -env-a`): under work stealing `static` served 6.0% fewer requests a second (730k against 776k, every round), 1.8% more CPU a request, p50 0.36 ms against 0.16 but p99 0.58 ms against 1.25; the proxy served as many (+1.5%, within noise) at 18% more CPU a request (25.2 µs against 21.4), p99 1.09 ms against 3.83; peak anonymous memory alike (2.6–2.8 and 6.9–7.4 MiB). akit follows akio's default; the cost is for akio's work stealing to bring down, or for the maintainer to choose event loops. Left: h2c and TLS, and the full harness. |
 
 ## M0, foundations
@@ -4257,3 +4260,34 @@ framing or begins TLS after a clear exchange (akio's `BlockingTls`, A328).
 - **Not here**: fit's I244 (a module's code links only with the module) is I215; WebDAV
   (fit's I237-I242) is I216-I221.
 - **Status**: done (2026-12-03; decisions 351-354); see the progress log.
+### I215 A module's code links only with the module
+
+- **Why**: the person asked (2026-12-03) that akit follow fit's I244 (fit's decision 038): a
+  `main` that picks fit's modules links only them. akit's `akit build -without` left a crate's
+  modules out of the registry, but the `akit` crate and `akit-admin` depended on every optional
+  crate directly (their Admin API endpoints, console wiring and commands), so a static and proxy
+  akit linked everything ([decision 045](decisions/045-optional-modules-link-alone.md)).
+- **Do**: registries in a core crate, `akit-module`: `Package` (roles, `Command`s listed in `akit
+  help`, a config check `akit validate`, `run` and reloads make, `GET /node` capabilities, an
+  `admin` hook given `AdminSetup` and returning what it starts, `Running`, as fit's
+  `cli.RegisterRunHook`), `Extras` between packages, and what commands share (`flags`,
+  `adminclient`). akit-admin's own extension points: `Options::json_endpoints` (answered at once,
+  bodies read as a config's), `drift` (`/config/check`), `capabilities`, `assistant` (a maker,
+  `akit_admin::assistant`). Move, Rust's way (no `init`: `akit::standard()` lists the packages,
+  each behind a Cargo feature of the `akit` crate named after its crate): `akit bt` and the
+  endpoints to akit-bittorrent; `akit sync` to akit-sync (its role with the connectors in akit's
+  `standard`); `akit media-token` and the media endpoints to akit-media; `akit cluster`, the
+  manager and a member's link to akit-cluster; `/cache`, `/cache/purge` and the zones' drift to
+  akit-cache; the assistant to `akit_assistant::attach`; the tunnel's, LLM's and WebRTC roles'
+  packages to their crates. `akit build -without` turns the features off.
+- **Done when**: `akit`'s core (no features), akit-admin and akit-module link no optional crate
+  (`tests/no_optional_deps.rs`); the standard akit behaves as before; a build without a crate
+  answers its paths 404, does not know its command and refuses a config that needs it, naming
+  it; `docs/modules.md`'s `-without` row is one row.
+- **Touches**: `crates/akit-module` (new), `crates/akit` (`standard.rs`, `main.rs`, `build.rs`,
+  features), `crates/akit-admin` (`assistant.rs`, `check.rs`, `node.rs`, `server.rs`), and each
+  optional crate's package.
+- **fit**: `module/admin.go`, `module/command.go`, `module/console.go`, `module/adminapi`,
+  `cli/adminclient`, `cli/runhook.go`, `cli/deps_test.go`; I244.
+- **Status**: done (2026-12-03; decisions 355–365); see the progress log.
+

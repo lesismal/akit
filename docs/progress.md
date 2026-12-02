@@ -57,6 +57,49 @@ done and where the work differs from the plan.
   `change-review`. Tests: `page_fill_checked`, `page_tools_offered` with a form page, the skill's
   run; `console` tests check `built`.
 - Not benchmarked (no data path; rule 30). The guide's console page says what changed.
+### 2026-12-03: I215 a module's code links only with the module
+
+- fit's I244 (its decision 038) in akit's terms ([decision 045](decisions/045-optional-modules-link-alone.md)):
+  akit's core (the `akit` crate without features, akit-admin, the new akit-module and the crates
+  under them) links no optional crate; each optional crate is a feature of the `akit` crate named
+  after it, all in its default `standard`, and adds to akit what it needs from its own crate, as
+  an `akit_module::Package` that `akit::standard()` lists: roles, commands listed in `akit help`,
+  a config check, `GET /node` capabilities, and an `admin` hook adding to the Admin API's
+  `Options` and returning what it starts beside it (`Running`).
+- Moved: `akit bt` and the `/bittorrent` endpoints to akit-bittorrent; `akit sync` (`run` and the
+  Admin API commands) and the `/sync` endpoints to akit-sync, the role with its connectors in
+  akit's `standard`; `akit media-token` and the media endpoints, local endpoints and the
+  console's media origins to akit-media; `akit cluster`, the manager and a member's link to
+  akit-cluster; `/cache`, `/cache/purge` and the cache zones' drift check from akit-admin to
+  akit-cache (`json_endpoints`, `drift`); the assistant behind `akit_admin::assistant`'s maker,
+  made by `akit_assistant::attach`; the tunnel's, LLM's and WebRTC roles as packages of their
+  crates. The flags and the Admin API client the commands share are `akit_module::flags` and
+  `adminclient`. Between two optional crates, values go by name through `akit_module::Extras`
+  (the LLM proxy's address, a manager's level bound and its setter); the cluster's
+  `AssistantApi` as the assistant's `Cluster` stays in akit's `standard`, behind both features.
+- `akit build -without` takes the new names (`akit-sync`, `akit-tunnel`, `akit-llm`,
+  `akit-cluster`, `akit-assistant`) and turns the features off; the generated `main` is
+  `akit::standard()` with the `-with` crates' modules. `docs/modules.md`'s `-without` row, four
+  copies of older versions, is one row again, with a section on what a build leaves out.
+- Behaviour with every crate built in: the same endpoints, answers, commands, flags and metric
+  names, but `akit help` lists `media-token`, `bt`, `sync` and `cluster` after `store`, and `GET
+  /node` gains `bittorrent`, `bittorrent.tracker_api` and `media`; a member's link starts once
+  the Admin API listens, before the providers. Without a crate: its paths answer 404, its command
+  is unknown, `akit validate`, `run` and reloads refuse a config that needs it, naming it, and
+  the console's `built` (I214), now `Build::built()`, the packages' roles and capabilities, does
+  not list it, so the workbench hides its pages.
+- Binary sizes (release, macOS arm64, `ls -l`): before, 42,793,840 bytes for any build (a
+  `-without` build linked everything); after, the standard akit 42,830,400 and one of `static`
+  and `proxy` alone (`--no-default-features --features akit-handler,akit-proxy`) 17,564,416, 41%
+  of it.
+- Tests: `crates/akit/tests/no_optional_deps.rs` (`cargo tree` of the core against the core's
+  crates), the command line's `a_build_without_a_package` (refusals and `akit help` of a build
+  with no package), akit-admin's `without_a_package_its_endpoints_are_not_found`, akit-assistant's
+  check that the Admin API knows the assistant by its names; akit-admin's cache test moved to
+  akit-cache's `tests/admin.rs`.
+- Benchmark: none run (rule 30). What should be measured: HttpArena HTTP/1, an A/B against
+  `ddab0aa5`, since moving code changes where functions sit in the binary.
+- Decisions waiting for review: rows 355–365.
 
 ### 2026-12-02: akit-proxy's h2c stand-in gives its window back as servers do
 

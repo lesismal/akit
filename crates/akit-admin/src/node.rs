@@ -63,10 +63,6 @@ pub const CAP_CHECK: &str = "config.check";
 pub const CAP_STATUS_REQUESTS: &str = "status.requests";
 /// `GET /metrics`.
 pub const CAP_METRICS: &str = "metrics";
-/// `GET /cache` and `POST /cache/purge`.
-pub const CAP_CACHE: &str = "cache";
-/// `POST /cache/purge` takes `prefixes`.
-pub const CAP_CACHE_PREFIX: &str = "cache.prefix";
 /// `GET /logs`, `POST /logs/rotate` and `/logs/cleanup`.
 pub const CAP_LOGS: &str = "logs";
 /// `GET /logs/recent`: the latest messages of akit's own log, after a number (I139c).
@@ -75,8 +71,6 @@ pub const CAP_LOGS_RECENT: &str = "logs.recent";
 pub const CAP_TOKENS: &str = "tokens";
 /// `GET /schema`.
 pub const CAP_SCHEMA: &str = "schema";
-/// The sync role's pipelines, `/sync/...` (I195): served whether or not the role runs, as fit's.
-pub const CAP_SYNC: &str = "sync";
 /// `admin.store` keeps the config and the console users.
 pub const CAP_STORE: &str = "store";
 /// `admin.console` runs: its login answers `{"user", "csrf"}`, and every request but a read
@@ -313,7 +307,12 @@ fn time(b: &mut String, t: SystemTime) {
 }
 
 /// The capabilities this akit's API serves, sorted.
-fn capabilities(configs: &Configs, live: &NodeLive, metrics: bool) -> Vec<&'static str> {
+fn capabilities(
+    configs: &Configs,
+    live: &NodeLive,
+    metrics: bool,
+    extra: &[&'static str],
+) -> Vec<&'static str> {
     let mut caps = vec![
         CAP_NODE,
         CAP_IF_MATCH,
@@ -325,15 +324,14 @@ fn capabilities(configs: &Configs, live: &NodeLive, metrics: bool) -> Vec<&'stat
         CAP_RELOAD,
         CAP_STATUS,
         CAP_CHECK,
-        CAP_CACHE,
-        CAP_CACHE_PREFIX,
         CAP_LOGS,
         CAP_LOGS_RECENT,
         CAP_TOKENS,
         CAP_SCHEMA,
-        CAP_SYNC,
         crate::managed::CAP_MANAGED,
     ];
+    // The packages akit is built with (I215).
+    caps.extend_from_slice(extra);
     if metrics {
         caps.push(CAP_METRICS);
     }
@@ -352,7 +350,12 @@ fn capabilities(configs: &Configs, live: &NodeLive, metrics: bool) -> Vec<&'stat
 
 /// `GET /node`'s answer: who this akit is, what config runs and what the API offers, with the
 /// running config's ETag and version in its headers.
-pub(crate) fn answer(configs: &Configs, live: Option<&NodeView>, metrics: bool) -> Response {
+pub(crate) fn answer(
+    configs: &Configs,
+    live: Option<&NodeView>,
+    metrics: bool,
+    extra: &[&'static str],
+) -> Response {
     let n = configs.node();
     let v = configs.current();
     let live = live.map(|f| f()).unwrap_or_default();
@@ -399,7 +402,10 @@ pub(crate) fn answer(configs: &Configs, live: Option<&NodeView>, metrics: bool) 
     ));
     write_string(&mut b, schema_digest());
     b.push_str(",\"capabilities\":[");
-    for (i, c) in capabilities(configs, &live, metrics).iter().enumerate() {
+    for (i, c) in capabilities(configs, &live, metrics, extra)
+        .iter()
+        .enumerate()
+    {
         if i > 0 {
             b.push(',');
         }

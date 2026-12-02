@@ -57,3 +57,9 @@ pub const PROXY: Info = Info {
     set: |c| c.tunnel.as_ref().is_some_and(|t| t.proxy.is_some()),
     new: proxy::new,
 };
+
+/// The tunnel's roles, as a package of akit (I215).
+pub const PACKAGE: akit_module::Package = akit_module::Package {
+    roles: &[HUB, NODE, PROXY],
+    ..akit_module::Package::new("akit-tunnel")
+};

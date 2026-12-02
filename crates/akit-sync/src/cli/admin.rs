@@ -10,9 +10,8 @@ use std::time::Duration;
 use akio_http::Method;
 use akit_config::value::{Value, write_string};
 
-use crate::cli::bt::table;
-use crate::cli::token::{Api, Given};
-use crate::flags::{self, Spec};
+use akit_module::adminclient::{Api, Given, table};
+use akit_module::flags::{self, Spec};
 
 pub(crate) const USAGE: &str = "\
 Usage: akit sync <command> [flags] [<pipeline>]
@@ -269,7 +268,7 @@ pub(crate) fn run(cmd: &str, args: &[String]) -> ExitCode {
             None => return usage_error(cmd, &format!("invalid value {t:?} for flag -timeout")),
         },
     };
-    let paths = crate::config_paths(&given.0);
+    let paths = akit_module::config_paths(&given.0);
     let api = match Api::new(&paths, &given, timeout) {
         Ok(a) => a,
         Err(e) => {

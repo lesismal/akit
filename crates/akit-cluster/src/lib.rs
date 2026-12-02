@@ -42,6 +42,8 @@
 //! endpoints.
 
 pub use adminapi::ADMIN_API_PREFIX;
+pub use package::PACKAGE;
+mod cli;
 pub mod json;
 pub mod jv;
 pub mod member;
@@ -58,6 +60,7 @@ mod insight;
 pub mod link;
 pub mod linkmember;
 pub mod ops;
+mod package;
 pub mod pass;
 pub mod roles;
 pub mod rollouts;

@@ -27,6 +27,8 @@ akio-regex = { workspace = true }
 akio-sys = { workspace = true }
 akit-access = { workspace = true }
 akit-config = { workspace = true }
+# What the roles add to akit, as a package of it (I215).
+akit-module = { workspace = true }
 akit-observe = { workspace = true }
 akit-roles = { workspace = true }
 

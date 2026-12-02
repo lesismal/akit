@@ -23,6 +23,9 @@ akio-http = { workspace = true }
 # Magnet links, read as the BitTorrent client reads them, for bt_add_propose (I158).
 akio-bittorrent = { workspace = true }
 akit-config = { workspace = true }
+# The assistant attached to the Admin API's console (attach, I215), as a package of akit.
+akit-admin = { workspace = true }
+akit-module = { workspace = true }
 # akit's own log's latest messages, for log_tail (I162b).
 akit-observe = { workspace = true }
 # Secrets found in what the tools hand a model (fit's patterns), and data.redact's in Go's

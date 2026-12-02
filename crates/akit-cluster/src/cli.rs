@@ -1,7 +1,7 @@
 //! `akit cluster` (I139c), as fit's `fit cluster` (`cli/cluster.go`, its I150): a running
 //! manager's members, states, groups, diffs, certificates, series and logs, and its rollouts
 //! planned, started, followed and steered, through the manager's Admin API (`/cluster/...`). It
-//! reaches the API as `akit token` does ([`crate::cli::token::Api`]): the bootstrap config's
+//! reaches the API as `akit token` does ([`akit_module::adminclient::Api`]): the bootstrap config's
 //! `admin`, its token and its TLS. The Admin API acts as a cluster-wide admin, and the manager's
 //! audit log records its actions as "Admin API".
 //!
@@ -13,13 +13,12 @@ use std::io::{BufRead, Write as _};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
+use crate::rollouts as ro;
 use akio_http::Method;
-use akit_cluster::rollouts as ro;
 use akit_config::value::{Value, write_string};
 
-use crate::cli::bt::table;
-use crate::cli::token::{Api, Given};
-use crate::flags::{self, Spec};
+use akit_module::adminclient::{Api, Given, parse_rfc3339, table};
+use akit_module::flags::{self, Spec};
 
 const USAGE: &str = "Usage: akit cluster <command> [flags]
 
@@ -473,7 +472,7 @@ impl Client {
                 }
             },
         };
-        let paths = crate::config_paths(&given.0);
+        let paths = akit_module::config_paths(&given.0);
         match Api::new(&paths, given, timeout) {
             Ok(api) => Some(Client {
                 api,
@@ -497,11 +496,9 @@ impl Client {
         path: &str,
         body: Option<String>,
     ) -> Result<(String, Value), String> {
-        let (status, out) = self.api.call(
-            method,
-            &format!("{}{path}", akit_cluster::ADMIN_API_PREFIX),
-            body,
-        )?;
+        let (status, out) =
+            self.api
+                .call(method, &format!("{}{path}", crate::ADMIN_API_PREFIX), body)?;
         if status == 404 && out.contains("admin.cluster is not set") {
             return Err(
                 "the akit the config names manages no members: its admin sets no cluster"
@@ -769,11 +766,10 @@ impl Client {
         let certs = list(&v, "certificates");
         let mut code = ExitCode::SUCCESS;
         if let Some(w) = within {
-            let now = crate::cli::token::parse_rfc3339(&sv(&v, "now")).unwrap_or(0);
+            let now = parse_rfc3339(&sv(&v, "now")).unwrap_or(0);
             let limit = i64::try_from(w.as_secs()).unwrap_or(i64::MAX);
             if certs.iter().any(|c| {
-                crate::cli::token::parse_rfc3339(&sv(c, "not_after"))
-                    .is_some_and(|t| t.saturating_sub(now) < limit)
+                parse_rfc3339(&sv(c, "not_after")).is_some_and(|t| t.saturating_sub(now) < limit)
             }) {
                 code = ExitCode::from(1);
             }

@@ -27,9 +27,14 @@ use crate::pointer;
 use crate::server::{Live, VERSION_HEADER, json};
 
 /// A difference to act on.
-pub(crate) const DRIFT: &str = "drift";
+pub const DRIFT: &str = "drift";
 /// A difference that is a known fact, not an inconsistency.
-pub(crate) const INFO: &str = "info";
+pub const INFO: &str = "info";
+
+/// A package's check of what runs against the running config (I215, fit's
+/// `module.RegisterDriftCheck`): the differences it finds in the config's effective JSON, added
+/// to `GET /config/check`'s.
+pub type DriftCheck = std::sync::Arc<dyn Fn(&Value, &mut Vec<Difference>) + Send + Sync>;
 
 /// The categories, in the order the check answers them.
 const CATEGORIES: &[&str] = &[
@@ -54,7 +59,7 @@ pub(crate) struct Patch {
 
 /// A way to act on a drift: fit's `Fix`.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Fix {
+pub struct Fix {
     action: &'static str,
     label: &'static str,
     patch: Option<Patch>,
@@ -62,15 +67,19 @@ pub(crate) struct Fix {
 
 /// One difference: fit's `Difference`.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Difference {
+pub struct Difference {
     id: String,
     category: &'static str,
     kind: &'static str,
     name: String,
-    detail: String,
-    config: Option<Value>,
-    running: Option<Value>,
-    fixes: Vec<Fix>,
+    /// What it is, in words.
+    pub detail: String,
+    /// The config's side.
+    pub config: Option<Value>,
+    /// What runs.
+    pub running: Option<Value>,
+    /// The ways to act on it.
+    pub fixes: Vec<Fix>,
     /// Where its values are in a config, for their secrets to be redacted (decision 035).
     at: String,
 }
@@ -87,7 +96,9 @@ fn s(v: &str) -> Value {
     Value::String(v.to_owned())
 }
 
-fn reapply(label: &'static str) -> Fix {
+/// The fix that applies the running config again.
+#[must_use]
+pub fn reapply(label: &'static str) -> Fix {
     Fix {
         action: "reapply",
         label,
@@ -108,7 +119,10 @@ fn delete(path: String, label: &'static str) -> Fix {
 }
 
 impl Difference {
-    fn new(id: String, category: &'static str, kind: &'static str, name: &str) -> Difference {
+    /// A difference `id` of `category` (one of `GET /config/check`'s: `cache`, ...), of `kind`
+    /// ([`DRIFT`] or [`INFO`]), about `name`.
+    #[must_use]
+    pub fn new(id: String, category: &'static str, kind: &'static str, name: &str) -> Difference {
         Difference {
             id,
             category,
@@ -649,55 +663,13 @@ fn check_upstreams(
     }
 }
 
-fn check_cache(effective: &Value, diffs: &mut Vec<Difference>) {
-    let mut in_use = BTreeSet::new();
-    for r in arr(effective.get("routes")) {
-        for m in arr(r.get("middleware")) {
-            if str_of(m, "module") == "cache" {
-                let z = m.get("params").map_or("", |p| str_of(p, "zone"));
-                in_use.insert(if z.is_empty() { "default" } else { z }.to_owned());
-            }
-        }
-    }
-    let zones = akit_cache::zones();
-    for name in &in_use {
-        if zones.iter().any(|z| &z.zone == name) {
-            continue;
-        }
-        let mut d = Difference::new(format!("cache:zone:{name}:missing"), "cache", DRIFT, name);
-        d.detail = format!("a route uses cache zone {name}, but no zone of that name is running");
-        d.config = Some(s(name));
-        d.fixes = vec![reapply("apply the config again to open the zone")];
-        diffs.push(d);
-    }
-    for z in &zones {
-        if in_use.contains(&z.zone) {
-            continue;
-        }
-        let mut d = Difference::new(
-            format!("cache:zone:{}:kept", z.zone),
-            "cache",
-            INFO,
-            &z.zone,
-        );
-        d.detail = format!(
-            "cache zone {} is kept, though no route uses it now: a config applied before still \
-             holds it",
-            z.zone
-        );
-        let n = |v: u64| Value::Number(v.to_string());
-        d.running = Some(Value::Object(vec![
-            ("keys".to_owned(), n(z.keys as u64)),
-            ("bytes".to_owned(), n(z.bytes)),
-            ("disk_entries".to_owned(), n(z.disk_entries)),
-            ("disk_bytes".to_owned(), n(z.disk_bytes)),
-        ]));
-        diffs.push(d);
-    }
-}
-
 /// The differences between what runs and `cur`, the running config.
-fn differences(configs: &Configs, cur: &Version, run: &Running) -> Vec<Difference> {
+fn differences(
+    configs: &Configs,
+    cur: &Version,
+    run: &Running,
+    drift: &[DriftCheck],
+) -> Vec<Difference> {
     let mut diffs = Vec::new();
     check_settings(&configs.first(), cur, &mut diffs);
     let cfg = akit_config::from_json(cur.effective(), None).ok();
@@ -711,8 +683,12 @@ fn differences(configs: &Configs, cur: &Version, run: &Running) -> Vec<Differenc
         check_tls(cfg, &base, status, &mut diffs);
         check_upstreams(cfg, &base, status, &mut diffs);
     }
-    if let Ok(eff) = akit_config::value::parse(cur.effective()) {
-        check_cache(&eff, &mut diffs);
+    if !drift.is_empty() {
+        if let Ok(eff) = akit_config::value::parse(cur.effective()) {
+            for d in drift {
+                d(&eff, &mut diffs);
+            }
+        }
     }
     diffs.sort_by(|a, b| {
         let pos = |c: &str| {
@@ -742,9 +718,14 @@ fn running(status: Option<&Live>, node: Option<&NodeView>) -> Running {
 }
 
 /// `GET /config/check`.
-pub(crate) fn check(configs: &Configs, status: Option<&Live>, node: Option<&NodeView>) -> Response {
+pub(crate) fn check(
+    configs: &Configs,
+    status: Option<&Live>,
+    node: Option<&NodeView>,
+    drift: &[DriftCheck],
+) -> Response {
     let cur = configs.current();
-    let diffs = differences(configs, &cur, &running(status, node));
+    let diffs = differences(configs, &cur, &running(status, node), drift);
     let drift = diffs.iter().filter(|d| d.kind == DRIFT).count();
     let mut b = format!("{{\"version\":{},\"etag\":", cur.number);
     write_string(&mut b, &cur.etag);
@@ -784,6 +765,7 @@ pub(crate) fn fixes(
     configs: &Configs,
     status: Option<&Live>,
     node: Option<&NodeView>,
+    drift: &[DriftCheck],
     body: &Value,
 ) -> Result<Vec<Patch>, String> {
     let named = arr(body.get("fixes"));
@@ -791,7 +773,7 @@ pub(crate) fn fixes(
         return Err("name at least one fix".to_owned());
     }
     let cur = configs.current();
-    let diffs = differences(configs, &cur, &running(status, node));
+    let diffs = differences(configs, &cur, &running(status, node), drift);
     let mut seen = BTreeSet::new();
     let mut out = Vec::new();
     for f in named {

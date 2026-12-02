@@ -106,6 +106,10 @@ fn start(doc: &str, settings: akit_config::Admin) -> Fixture {
 }
 
 fn start_with(doc: &str, settings: akit_config::Admin, mut opts: Options) -> Fixture {
+    // The cache's endpoints and capabilities, as the standard akit adds them (I215).
+    akit_cache::admin::add(&mut opts);
+    opts.capabilities
+        .extend_from_slice(akit_cache::admin::PACKAGE.capabilities);
     let mut config = akit_config::from_json(doc, None).unwrap();
     // Two I/O threads, not one a core: the tests run at once, and each thread holds an epoll or
     // io_uring and an eventfd. Only the engine's: what is applied and read back is the text, and
@@ -2768,4 +2772,48 @@ fn tokens_issued_listed_changed_and_revoked() {
     assert_eq!((r.status, r.body.as_str()), (200, r#"{"ok":true}"#));
     assert!(!f.configs.current().data().contains(&secret.hash()));
     assert_eq!(f.get("/tokens/tunnel.hub").body, r#"{"tokens":[]}"#);
+}
+
+/// An Admin API without a package's endpoints answers their paths 404 and lists none of its
+/// capabilities (I215): an akit built without akit-cache has no /cache.
+#[test]
+fn without_a_package_its_endpoints_are_not_found() {
+    let doc = r#"{"listeners": [{"name": "web", "address": "127.0.0.1:0"}],
+        "routes": [{"handler": {"module": "respond", "params": {"status": 204}}}]}"#;
+    let f = start(doc, admin(|_| {}));
+    let node = f.get("/node").body;
+    assert!(node.contains("\"cache\""), "{node}");
+    assert_eq!(f.get("/cache").status, 200);
+    drop(f);
+    let configs = Configs::new(
+        akit_config::value::standardize(doc).unwrap(),
+        SOURCE_FILE,
+        1,
+    );
+    let mut opts = Options::default();
+    opts.backend = Some(backend());
+    let settings = admin(|_| {});
+    let api = Server::start(&settings, configs, Box::new(|_| Ok(())), &opts).unwrap();
+    let addr: SocketAddr = api.address().parse().unwrap();
+    for (method, path) in [("GET", "/cache"), ("POST", "/cache/purge")] {
+        let r = raw(addr, method, path);
+        assert!(r.starts_with("HTTP/1.1 404"), "{method} {path}: {r}");
+    }
+    let r = raw(addr, "GET", "/node");
+    assert!(!r.contains("\"cache\""), "{r}");
+    api.shutdown();
+}
+
+/// `method` on `path`, the whole answer as text.
+fn raw(addr: SocketAddr, method: &str, path: &str) -> String {
+    let mut s = TcpStream::connect(addr).unwrap();
+    s.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+    write!(
+        s,
+        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{{}}"
+    )
+    .unwrap();
+    let mut out = String::new();
+    let _ = s.read_to_string(&mut out);
+    out
 }

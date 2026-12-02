@@ -38,3 +38,4 @@
 | [042](042-bittorrent.zh-CN.md) | BitTorrent：基于 akio-bittorrent 的 fit 角色，所缺内容向 akio 提出 | 待审阅 |
 | [043](043-media-library.zh-CN.md) | 媒体库：fit 的成员、akio-media 的 MP4 读取器和 HLS、fit 的格式 | 待审阅 |
 | [044](044-assistant.zh-CN.md) | 助手：控制台中的 fit 助手、fit 的线上协议、akit 的名字 | 待审阅 |
+| [045](045-optional-modules-link-alone.zh-CN.md) | 模块的代码只随模块链接：akit 的核心、每个可选 crate 一个 feature、各包从自己的 crate 注册 | 待审阅 |

@@ -31,3 +31,24 @@ pub mod role;
 mod stand_ins;
 pub mod tls;
 pub mod wire;
+
+/// The LLM feature's roles (I105-I107), as a package of akit (I215); it hands the assistant
+/// where `llm.proxy`'s agents' API is bound ([`akit_module::extras::LLM_PROXY_ADDR`]), which its
+/// `llm_proxy` providers call (I161).
+pub const PACKAGE: akit_module::Package = akit_module::Package {
+    roles: &[hub::HUB, node::NODE, proxy::PROXY],
+    admin: Some(|s| {
+        let apis = s.apis.clone();
+        let addr: akit_module::extras::ProxyAddr = std::sync::Arc::new(move || {
+            akit_roles::host::api_in(&apis, "llm.proxy")?
+                .downcast_ref::<local::Local>()?
+                .api_addr()
+        });
+        s.extras.put(
+            akit_module::extras::LLM_PROXY_ADDR,
+            std::sync::Arc::new(addr),
+        );
+        Ok(None)
+    }),
+    ..akit_module::Package::new("akit-llm")
+};

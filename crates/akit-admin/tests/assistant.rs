@@ -95,9 +95,15 @@ fn start_full(
     let submit: akit_admin::Submit = Box::new(Err);
     let mut opts = Options::default();
     opts.backend = Some(backend());
-    opts.assistant_store = store.map(|s| s as Arc<dyn akit_assistant::Store>);
-    opts.assistant_engine = Some(engine());
-    opts.assistant_proxy_addr = proxy;
+    // The assistant, as akit run attaches it (I215).
+    opts.assistant = Some(akit_assistant::attach::maker(
+        akit_assistant::attach::Attach {
+            store: store.map(|s| s as Arc<dyn akit_assistant::Store>),
+            engine: Some(engine()),
+            proxy_addr: proxy,
+            ..Default::default()
+        },
+    ));
     let api = Server::start(&settings, configs, submit, &opts).unwrap();
     let url = api.console_url().unwrap();
     let addr = url

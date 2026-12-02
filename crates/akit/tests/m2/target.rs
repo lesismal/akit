@@ -368,7 +368,7 @@ impl Drop for Inproc {
 
 fn graph(json: &str, slot: &EngineSlot, previous: Option<Previous>) -> Graph {
     let config = akit_config::from_json(json, None).unwrap();
-    let registry: Registry<HandlerParams> = Registry::new(akit::STANDARD).unwrap();
+    let registry: Registry<HandlerParams> = Registry::new(&akit::standard_modules()).unwrap();
     let env = Env::new(slot.clone()).with_previous(previous);
     compile(&config, &registry, &env).unwrap()
 }

@@ -33,7 +33,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let registry: Registry<HandlerParams> = match Registry::new(akit::STANDARD) {
+    let registry: Registry<HandlerParams> = match Registry::new(&akit::standard_modules()) {
         Ok(r) => r,
         Err(e) => {
             eprintln!("bench_serve: {e}");

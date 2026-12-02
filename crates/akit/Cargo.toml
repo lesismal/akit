@@ -18,6 +18,80 @@ path = "src/lib.rs"
 name = "akit"
 path = "src/bin/akit.rs"
 
+[features]
+# Every optional crate (I215): what akit's own binary is built with. `akit build -without <crate>`
+# builds with this list less the features it names, so that the binary links none of their code
+# (decision 045). The core, with none of them, is akit-admin, akit-module, akit-runtime and the
+# crates under them: `tests/no_optional_deps.rs` checks it.
+default = ["standard"]
+standard = [
+    "akit-handler",
+    "akit-middleware",
+    "akit-cache",
+    "akit-plugin",
+    "akit-proxy",
+    "akit-webrtc",
+    "akit-bittorrent",
+    "akit-media",
+    "akit-sync",
+    "akit-sync-http",
+    "akit-tunnel",
+    "akit-llm",
+    "akit-cluster",
+    "akit-assistant",
+]
+# The module crates: respond, static, fastcgi, forward_proxy; every middleware but cache; cache,
+# with /cache and its drift check; the WASM plugins; proxy.
+akit-handler = ["dep:akit-handler"]
+akit-middleware = ["dep:akit-middleware"]
+akit-cache = ["dep:akit-cache"]
+akit-plugin = ["dep:akit-plugin"]
+akit-proxy = ["dep:akit-proxy"]
+# fit's WebRTC: the TURN server, WHIP and WHEP, the media proxy (I110-I114).
+akit-webrtc = ["dep:akit-webrtc"]
+# fit's BitTorrent roles, the bt_tracker handler and akit bt (I151, I157).
+akit-bittorrent = ["dep:akit-bittorrent"]
+# media_auth's policies, the media libraries and the streaming role (I121-I149), akit
+# media-token.
+akit-media = ["dep:akit-media"]
+# fit's sync role (I170) with every connector of its own crate (I173-I212), akit sync.
+akit-sync = [
+    "dep:akit-sync",
+    "dep:akit-sync-file",
+    "dep:akit-sync-mongo",
+    "dep:akit-sync-mssql",
+    "dep:akit-sync-mysql",
+    "dep:akit-sync-elasticsearch",
+    "dep:akit-sync-kafka",
+    "dep:akit-sync-nats",
+    "dep:akit-sync-rabbitmq",
+    "dep:akit-sync-tidb",
+    "dep:akit-sync-mqtt",
+    "dep:akit-sync-pulsar",
+    "dep:akit-sync-redis",
+    "dep:akit-sync-clickhouse",
+    "dep:akit-sync-s3",
+    "dep:akit-sync-doris",
+    "dep:akit-sync-loki",
+    "dep:akit-sync-otlp",
+    "dep:akit-sync-postgres",
+    "dep:akit-sync-influxdb",
+    "dep:akit-sync-tdengine",
+    "dep:akit-sync-qdrant",
+    "dep:akit-sync-milvus",
+    "dep:akit-sync-embed",
+]
+# The handler sync_ingest (I178), and with akit-sync the connector http.
+akit-sync-http = ["dep:akit-sync-http"]
+# The tunnel's roles (I101).
+akit-tunnel = ["dep:akit-tunnel"]
+# The LLM feature's roles (I105-I107).
+akit-llm = ["dep:akit-llm"]
+# The cluster manager and a member's link (I132, I139b), akit cluster.
+akit-cluster = ["dep:akit-cluster"]
+# The console's assistant (I160).
+akit-assistant = ["dep:akit-assistant"]
+
 [dependencies]
 akio = { workspace = true }
 akio-crypto = { workspace = true }
@@ -25,73 +99,54 @@ akio-crypto = { workspace = true }
 akio-http = { workspace = true }
 akio-sys = { workspace = true }
 akit-admin = { workspace = true }
-# The cluster manager (I132): admin.cluster's members, served by the console.
-akit-cluster = { workspace = true }
-# The assistant's settings kept in the store (I160).
-akit-assistant = { workspace = true }
+# What the optional crates add to the command line and the Admin API (I215).
+akit-module = { workspace = true }
 akit-provider = { workspace = true }
-akit-cache = { workspace = true }
-akit-plugin = { workspace = true }
 akit-config = { workspace = true }
 akit-observe = { workspace = true }
-akit-handler = { workspace = true }
-akit-middleware = { workspace = true }
 akit-listener = { workspace = true }
-akit-proxy = { workspace = true }
 akit-runtime = { workspace = true }
 # The host of fit's roles (I100).
 akit-roles = { workspace = true }
-# The tunnel's roles (I101).
-akit-tunnel = { workspace = true }
-akit-llm = { workspace = true }
-# fit's WebRTC: the TURN server, WHIP and WHEP, the media proxy (I110-I114).
-akit-webrtc = { workspace = true }
-# fit's BitTorrent roles and the bt_tracker handler (I151).
-akit-bittorrent = { workspace = true }
-# media_auth's policies and the streaming role (I121-I124), and akit media-token.
-akit-media = { workspace = true }
-# fit's sync role (I170).
-akit-sync = { workspace = true }
-# The sync role's files (I173): the source and the sink `file`.
-akit-sync-file = { workspace = true }
-akit-sync-mongo = { workspace = true }
-akit-sync-mssql = { workspace = true }
-# The sync role's MySQL and MariaDB (I181): the source `mysql`.
-akit-sync-mysql = { workspace = true }
-# The sync role's Elasticsearch and OpenSearch (I175): the sink `elasticsearch`.
-akit-sync-elasticsearch = { workspace = true }
-akit-sync-kafka = { workspace = true }
-# The sync role's NATS (I203): the source and the sink `nats`.
-akit-sync-nats = { workspace = true }
-akit-sync-rabbitmq = { workspace = true }
-# The sync role's TiDB through TiCDC (I192b): the source `tidb`.
-akit-sync-tidb = { workspace = true }
-akit-sync-mqtt = { workspace = true }
-# The sync role's Apache Pulsar (I204): the source and the sink `pulsar`.
-akit-sync-pulsar = { workspace = true }
-akit-sync-redis = { workspace = true }
-# The sync role's ClickHouse (I177): the source and the sink `clickhouse`.
-akit-sync-clickhouse = { workspace = true }
-# The sync role's HTTP (I178): the source and the sink `http`, and the handler `sync_ingest`.
-akit-sync-http = { workspace = true }
-# The sync role's S3 and compatibles (I194): the source and the sink `s3`.
-akit-sync-s3 = { workspace = true }
-# The sync role's Apache Doris and StarRocks (I209): the source and the sink `doris`.
-akit-sync-doris = { workspace = true }
-# The sync role's Grafana Loki and OpenTelemetry logs (I210): the sinks `loki` and `otlp_logs`.
-akit-sync-loki = { workspace = true }
-akit-sync-otlp = { workspace = true }
-# The sync role's PostgreSQL (I185): the source `postgres`.
-akit-sync-postgres = { workspace = true }
-# The sync role's time series sinks (I211): `influxdb` and `tdengine`.
-akit-sync-influxdb = { workspace = true }
-akit-sync-tdengine = { workspace = true }
-# The sync role's vector databases (I212): the sinks `qdrant` and `milvus`.
-akit-sync-qdrant = { workspace = true }
-akit-sync-milvus = { workspace = true }
-# The sync role's transform `embed` (I212, fit's I221).
-akit-sync-embed = { workspace = true }
 akit-tls = { workspace = true }
+# The optional crates, each behind its feature.
+akit-handler = { workspace = true, optional = true }
+akit-middleware = { workspace = true, optional = true }
+akit-cache = { workspace = true, optional = true }
+akit-plugin = { workspace = true, optional = true }
+akit-proxy = { workspace = true, optional = true }
+akit-webrtc = { workspace = true, optional = true }
+akit-bittorrent = { workspace = true, optional = true }
+akit-media = { workspace = true, optional = true }
+akit-tunnel = { workspace = true, optional = true }
+akit-llm = { workspace = true, optional = true }
+akit-cluster = { workspace = true, optional = true }
+akit-assistant = { workspace = true, optional = true }
+akit-sync = { workspace = true, optional = true }
+akit-sync-file = { workspace = true, optional = true }
+akit-sync-mongo = { workspace = true, optional = true }
+akit-sync-mssql = { workspace = true, optional = true }
+akit-sync-mysql = { workspace = true, optional = true }
+akit-sync-elasticsearch = { workspace = true, optional = true }
+akit-sync-kafka = { workspace = true, optional = true }
+akit-sync-nats = { workspace = true, optional = true }
+akit-sync-rabbitmq = { workspace = true, optional = true }
+akit-sync-tidb = { workspace = true, optional = true }
+akit-sync-mqtt = { workspace = true, optional = true }
+akit-sync-pulsar = { workspace = true, optional = true }
+akit-sync-redis = { workspace = true, optional = true }
+akit-sync-clickhouse = { workspace = true, optional = true }
+akit-sync-http = { workspace = true, optional = true }
+akit-sync-s3 = { workspace = true, optional = true }
+akit-sync-doris = { workspace = true, optional = true }
+akit-sync-loki = { workspace = true, optional = true }
+akit-sync-otlp = { workspace = true, optional = true }
+akit-sync-postgres = { workspace = true, optional = true }
+akit-sync-influxdb = { workspace = true, optional = true }
+akit-sync-tdengine = { workspace = true, optional = true }
+akit-sync-qdrant = { workspace = true, optional = true }
+akit-sync-milvus = { workspace = true, optional = true }
+akit-sync-embed = { workspace = true, optional = true }
 
 [dev-dependencies]
 # The stand-ins of the model APIs the assistant's tests call (I161), for the assistant across a

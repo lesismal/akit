@@ -17,9 +17,15 @@ akio = { workspace = true }
 akio-crypto = { workspace = true }
 akio-http = { workspace = true }
 akit-config = { workspace = true }
+# `/cache`, `/cache/purge` and the zones' drift check, added to akit's Admin API from here (I215).
+akit-admin = { workspace = true }
+akit-module = { workspace = true }
 akit-runtime = { workspace = true }
 
 [dev-dependencies]
+# The Admin API's endpoints' tests (tests/admin.rs): a route behind the cache served by akit's
+# listener.
+akit-handler = { workspace = true }
 akio-deflate = { workspace = true }
 akit-listener = { workspace = true }
 akit-middleware = { workspace = true }

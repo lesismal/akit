@@ -1,7 +1,8 @@
 //! `GET /cache` and `POST /cache/purge` (I69), with fit's `admin/cache_test.go` ported: a route
 //! behind the `cache` middleware served by akit's listener, its responses purged through the
 //! Admin API by URL, by tag and by prefix, and what is refused. On the backend
-//! `AKIO_TEST_BACKEND` names (epoll by default, `uring`).
+//! `AKIO_TEST_BACKEND` names (epoll by default, `uring`). Moved from akit-admin's tests with the
+//! endpoints (I215).
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -118,6 +119,8 @@ fn cache_purge() {
     );
     let mut opts = Options::default();
     opts.backend = Some(backend());
+    // The cache's endpoints, as akit run adds them (I215).
+    akit_cache::admin::add(&mut opts);
     let server = Server::start(&settings, configs, Box::new(|_| Ok(())), &opts).unwrap();
     let api = server.addr();
 
@@ -244,6 +247,8 @@ fn cache_purge_guarded() {
     );
     let mut opts = Options::default();
     opts.backend = Some(backend());
+    // The cache's endpoints, as akit run adds them (I215).
+    akit_cache::admin::add(&mut opts);
     let server = Server::start(&settings, configs, Box::new(|_| Ok(())), &opts).unwrap();
     let api = server.addr();
     let token = "Bearer purge-s3cret";

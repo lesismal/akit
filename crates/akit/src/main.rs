@@ -41,18 +41,13 @@
 //! - `version`, `help`.
 
 mod adapt;
-mod assistant_cluster;
 mod boot;
-mod bt;
 mod build_cli;
-mod cluster_cli;
-pub(crate) mod flags;
 mod hash_password;
-mod media_token;
 mod store_cli;
-mod sync_admin;
-mod sync_cli;
 mod token;
+
+pub(crate) use akit_module::{config_paths, flags};
 
 use std::io::Read;
 use std::process::ExitCode;
@@ -68,11 +63,12 @@ use akit_observe::metrics::{ConfigStats, Metrics};
 use akit_observe::{AccessLog, Files, Format, LogFile, MetricsExporter, Otlp, Tracer, Zone};
 use akit_provider::{Kinds, Provider, Updates};
 use akit_runtime::upstream::EngineSlot;
-use akit_runtime::{Env, Graph, GraphCell, HandlerParams, Info, Previous, Registry, compile};
+use akit_runtime::{Env, Graph, GraphCell, HandlerParams, Previous, Registry, compile};
 use akit_tls::{FileWatcher, Report};
 use flags::{Spec, Usage};
 
-const USAGE: &str = "\
+/// `akit help`'s lines before the commands of the packages akit is built with.
+const USAGE_HEAD: &str = "\
 akit: a reverse proxy, load balancer and API gateway on akio
 
 Usage:
@@ -88,27 +84,35 @@ Commands:
   hash-password
              print the bcrypt hash of a password read from standard input, for
              admin.console's users and basic_auth
-  media-token
-             print a token a media_auth policy's secret signs, for a publisher
-             or player of the streaming role
   token      issue, list, change and revoke the link tokens of a running akit's
              tunnel hub and LLM roles, through its Admin API
-  bt         see and steer a running akit's BitTorrent client, through its
-             Admin API
-  cluster    see a running manager's members, their states, certificates,
-             metrics and logs, and plan, start and steer its rollouts, through
-             its Admin API
   store      print the config the encrypted store holds, or seal a config as
              the store (fit's fitstore files)
-  sync       run one pipeline of the config's sync on its own, a job to its
-             end (akit sync run)
-  version    print akit's version and the akio commit it is built on
+";
+
+/// `akit help`'s lines after the packages' commands.
+const USAGE_TAIL: &str = "  version    print akit's version and the akio commit it is built on
   help       print this help
 
 Run akit <command> -h for a command's flags.
 ";
 
-const CONFIG_USAGE: &str = "a config file, or a directory of them, to use; give -c again for more, which are merged (akit.json when none is given). A file ending in .conf is fit's .conf format, one ending in .yaml or .yml YAML, any other JSON (comments and trailing commas allowed); a directory's files are its .conf, .yaml, .yml and .json files, in its subdirectories too";
+/// `akit help`: akit's own commands, then those of the packages it is built with (I215).
+fn usage() -> String {
+    usage_of(build())
+}
+
+/// `akit help` of an akit built with `b`.
+fn usage_of(b: &crate::Build) -> String {
+    let mut u = String::from(USAGE_HEAD);
+    for c in b.packages.iter().flat_map(|p| p.commands) {
+        u.push_str(c.help);
+    }
+    u.push_str(USAGE_TAIL);
+    u
+}
+
+use akit_module::CONFIG_USAGE;
 
 const RUN_FLAGS: &[Spec] = &[
     Spec {
@@ -154,9 +158,18 @@ const VALIDATE_FLAGS: &[Spec] = &[Spec {
     usage: CONFIG_USAGE,
 }];
 
-/// The version [`main`] was given, and the module lists the registry is made from: set once,
+/// The version [`main`] was given, and the modules and packages akit is built with: set once,
 /// when the process starts, before any config is read.
-static BUILD: OnceLock<(String, Vec<&'static [Info<HandlerParams>]>)> = OnceLock::new();
+static BUILD: OnceLock<(String, crate::Build)> = OnceLock::new();
+
+/// The modules and packages akit is built with: [`crate::standard()`] before [`main`] sets them
+/// (the tests of this crate).
+pub(crate) fn build() -> &'static crate::Build {
+    static STANDARD: OnceLock<crate::Build> = OnceLock::new();
+    BUILD
+        .get()
+        .map_or_else(|| STANDARD.get_or_init(crate::standard), |(_, b)| b)
+}
 
 fn version() -> String {
     format!(
@@ -191,20 +204,6 @@ fn print_warnings(name: &str, w: &akit_config::Warnings) {
         } else {
             eprintln!("{name}: {e}");
         }
-    }
-}
-
-/// The config files the flags name, `akit.json` when none (fit's `fit.json`, renamed: decision 037).
-pub(crate) fn config_paths(flags: &[(&str, String)]) -> Vec<String> {
-    let paths: Vec<String> = flags
-        .iter()
-        .filter(|(n, _)| *n == "c")
-        .map(|(_, v)| v.clone())
-        .collect();
-    if paths.is_empty() {
-        vec!["akit.json".to_owned()]
-    } else {
-        paths
     }
 }
 
@@ -286,9 +285,8 @@ fn compile_config(
     tracer: Option<&Tracer>,
     previous: Option<Previous>,
 ) -> Result<Graph, Failure> {
-    let modules = BUILD.get().map_or(crate::STANDARD, |(_, m)| m.as_slice());
     let registry: Registry<HandlerParams> =
-        Registry::new(modules).map_err(|e| Failure::Registry(e.to_string()))?;
+        Registry::new(&build().modules).map_err(|e| Failure::Registry(e.to_string()))?;
     let env = Env::new(engine.clone())
         .with_access_log(log.cloned())
         .with_metrics(Some(metrics.clone()))
@@ -298,13 +296,37 @@ fn compile_config(
     compile(config, &registry, &env).map_err(Failure::Config)
 }
 
-/// Refuses a config that sets a member of fit's roles akit does not run ([`crate::ROLES`]):
-/// `akit validate` checks every role (I98), and the iterations after I100 run them; until a role
-/// runs, applying it would be a config that says more than akit does.
+/// The crate whose package runs the role of the member at `path` (I215): what a build without
+/// it lacks.
+fn role_crate(path: &str) -> &'static str {
+    match path.split('.').next().unwrap_or("") {
+        "tunnel" => "akit-tunnel",
+        "llm" => "akit-llm",
+        "webrtc" => "akit-webrtc",
+        "bittorrent" => "akit-bittorrent",
+        "sync" => "akit-sync",
+        _ => "akit-media",
+    }
+}
+
+/// Refuses a config that needs what this akit was built without (I215): a member of a role no
+/// package of it runs, `admin.cluster` or `admin.cluster_member` without akit-cluster, each
+/// naming the crate; and one that a package's check refuses (the sync role's modules, fit's
+/// `fitsync.Check`). `akit validate`, `run` and its reloads refuse it, before anything is
+/// applied.
 fn roles_not_running(config: &Config) -> Result<(), Failure> {
-    sync_modules(config)?;
-    let unknown = akit_roles::host::unknown(config, crate::ROLES);
-    let errs: Vec<Error> = unknown
+    needs(config, build())
+}
+
+/// [`roles_not_running`] for an akit built with `b`.
+fn needs(config: &Config, b: &crate::Build) -> Result<(), Failure> {
+    for p in &b.packages {
+        if let Some(check) = p.check {
+            check(config).map_err(Failure::Config)?;
+        }
+    }
+    let roles = b.roles();
+    let mut errs: Vec<Error> = akit_roles::host::unknown(config, &roles)
         .into_iter()
         .map(|path| Error {
             file: None,
@@ -312,15 +334,32 @@ fn roles_not_running(config: &Config) -> Result<(), Failure> {
             line: 0,
             col: 0,
             msg: format!(
-                "akit run does not run this role yet ({}); akit validate checks it",
-                match path {
-                    p if p.starts_with("tunnel.") => "I101-I103",
-                    _ => "I104-I109",
-                }
+                "this akit was built without {}, which runs this role",
+                role_crate(path)
             ),
         })
         .collect();
     // Cluster management (I130): the manager runs since I132, a member links out since I139b.
+    if !b.has("akit-cluster") {
+        let a = config.admin.as_ref();
+        for (path, set) in [
+            ("admin.cluster", a.is_some_and(|a| a.cluster.is_some())),
+            (
+                "admin.cluster_member",
+                a.is_some_and(|a| a.cluster_member.is_some()),
+            ),
+        ] {
+            if set {
+                errs.push(Error {
+                    file: None,
+                    path: path.to_owned(),
+                    line: 0,
+                    col: 0,
+                    msg: "this akit was built without akit-cluster, which runs it".to_owned(),
+                });
+            }
+        }
+    }
     if errs.is_empty() {
         Ok(())
     } else {
@@ -328,31 +367,12 @@ fn roles_not_running(config: &Config) -> Result<(), Failure> {
     }
 }
 
-/// Refuses a config whose `sync` names a module akit does not have, or whose params that module
-/// refuses (I170, fit's `fitsync.Check`): `akit validate` checks it, and so do `run` and its
-/// reloads, as fit's app check does, before anything is applied.
-fn sync_modules(config: &Config) -> Result<(), Failure> {
-    akit_sync::check(config.sync.as_ref(), &crate::sync_registry()).map_err(Failure::Config)
-}
+/// The store's sections, as the packages keep what they must in them (I215): the cluster
+/// manager its members (I132), its section `cluster`, written on the manager's pool; the
+/// assistant its settings and keys (I160), its section `assistant`, written on the assistant's.
+struct StoreSections(boot::Shared);
 
-/// The store, as the cluster manager keeps its members in it (I132), its section `cluster`,
-/// written on the manager's pool; and as the assistant keeps its settings and keys (I160), its
-/// section `assistant`, written on the assistant's.
-struct ClusterStore(boot::Shared);
-
-impl akit_assistant::Store for ClusterStore {
-    fn section(&self, name: &str) -> Option<Vec<u8>> {
-        boot::lock(&self.0).section(name).map(<[u8]>::to_vec)
-    }
-
-    fn set_section(&self, name: &str, data: &[u8]) -> Result<(), String> {
-        boot::lock(&self.0)
-            .set_section(name, data)
-            .map_err(|e| e.to_string())
-    }
-}
-
-impl akit_cluster::Store for ClusterStore {
+impl akit_module::Store for StoreSections {
     fn section(&self, name: &str) -> Option<Vec<u8>> {
         boot::lock(&self.0).section(name).map(<[u8]>::to_vec)
     }
@@ -1014,7 +1034,7 @@ fn validate(args: &[String]) -> ExitCode {
             None,
             None,
         )
-        .and_then(|g| sync_modules(&config).map(|()| g))
+        .and_then(|g| roles_not_running(&config).map(|()| g))
     });
     match checked.map_err(|f| f.print(&paths.join(", "))) {
         Ok(_) => {
@@ -1499,7 +1519,8 @@ fn run(args: &[String]) -> ExitCode {
             Err(_) => Ok(()),
         })
     };
-    let mut roles = akit_roles::host::Manager::new(crate::ROLES, Arc::clone(&engine), Some(editor));
+    let mut roles =
+        akit_roles::host::Manager::new(&build().roles(), Arc::clone(&engine), Some(editor));
     roles.set_drain(grace);
     // The roles' own consoles (I109), moved with their roles.
     roles.set_consoles(Box::new(akit_admin::console::RoleConsoles::new(
@@ -1521,7 +1542,10 @@ fn run(args: &[String]) -> ExitCode {
     }
     drop(start_config);
     acme.manage(&acme_names);
-    let mut cluster: Option<akit_cluster::Manager> = None;
+    // What the packages started with the Admin API (I215): the cluster's manager and a member's
+    // link among them, closed when akit stops.
+    let mut running: Vec<Box<dyn akit_module::Running>> = Vec::new();
+    let mut extras = akit_module::Extras::default();
     let api = match &admin {
         None => None,
         Some(a) => {
@@ -1548,7 +1572,7 @@ fn run(args: &[String]) -> ExitCode {
             .with_tracer(tracer.clone());
             let mut api_opts = akit_admin::Options::default();
             // What this binary was built with, for the workbench to hide the rest (I214).
-            api_opts.built = Some(crate::built());
+            api_opts.built = Some(build().built());
             // The running graph's `admin.access`, then its global access (I87).
             api_opts.access = cell.with(|g| g.admin_access().cloned());
             // And the console's: `admin.console.access`, then the global access (I90).
@@ -1571,236 +1595,72 @@ fn run(args: &[String]) -> ExitCode {
             }));
             // The running roles' modules, which the console serves beside the config's (I109).
             api_opts.modules = Some(roles.modules());
-            // The BitTorrent roles' endpoints, /bittorrent/... (I157).
-            api_opts
-                .endpoints
-                .push(akit_bittorrent::admin::endpoint(roles.apis()));
-            api_opts.streamed.push(akit_bittorrent::admin::PREFIX);
-            // The sync role's pipelines, /sync/... (I195): a pipeline's config posted to
-            // /sync/test and /sync/dry-run is loaded with akit's connectors, on the listeners'
-            // engine, when the role does not run.
-            api_opts.endpoints.push(akit_sync::admin::endpoint(
-                roles.apis(),
-                crate::sync_registry().engine(Arc::clone(&engine)),
-            ));
-            // A media library's uploads stream their bodies in, the reads held while each piece
-            // is written (I149); its other endpoints read theirs themselves.
-            api_opts.streamed.push(akit_media::library::admin::PREFIX);
-            // What GET /node reads of the running akit (I131): the roles running, and whether
-            // the running config counts requests.
-            let (modules, graph) = (roles.modules(), cell.clone());
-            api_opts.node = Some(Arc::new(move || akit_admin::node::NodeLive {
-                roles: modules.ids().iter().map(|s| (*s).to_owned()).collect(),
-                counts_requests: graph.with(|g| g.metrics().is_some()),
-            }));
-            // The assistant's settings and keys, kept in the store (I160); its model calls on
-            // the listeners' engine, https ones checked against the system's CAs, read now
-            // (I161).
-            if a.assistant.is_some() {
-                api_opts.assistant_engine = Some(Arc::clone(&engine));
-                let apis = roles.apis();
-                api_opts.assistant_proxy_addr = Some(Arc::new(move || {
-                    akit_roles::host::api_in(&apis, "llm.proxy")?
-                        .downcast_ref::<akit_llm::local::Local>()?
-                        .api_addr()
-                }));
-                api_opts.assistant_roots = match akio::tls::RootCerts::system() {
-                    Ok(r) => Some(r),
+            // What the packages akit is built with add (I215): the BitTorrent roles' endpoints
+            // (I157), the sync role's (I195), the media endpoints (I141-I149), the cache's
+            // (I69), the assistant (I160), the cluster manager (I132); each listed in GET /node.
+            api_opts.capabilities = build()
+                .packages
+                .iter()
+                .flat_map(|p| p.capabilities.iter().copied())
+                .collect();
+            let ports: akit_module::Ports = {
+                let (cell, engine) = (cell.clone(), Arc::clone(&engine));
+                Arc::new(move || {
+                    let listeners = cell.with(|g| g.listeners().to_vec());
+                    listeners
+                        .iter()
+                        .zip(akit_listener::addrs(&listeners, &engine))
+                        .filter_map(|(l, a)| a.addr().map(|a| (l.name.clone(), a.port())))
+                        .collect()
+                })
+            };
+            let store = boot.as_ref().map(|b| {
+                Arc::new(StoreSections(Arc::clone(&b.store))) as Arc<dyn akit_module::Store>
+            });
+            let beside = paths
+                .first()
+                .and_then(|p| akit_roles::host::beside_prefix(p));
+            for p in &build().packages {
+                let Some(hook) = p.admin else { continue };
+                let mut setup = akit_module::AdminSetup {
+                    admin: a,
+                    opts: &mut api_opts,
+                    engine: &engine,
+                    apis: roles.apis(),
+                    configs: &configs,
+                    store: store.clone(),
+                    beside: beside.clone(),
+                    ports: Arc::clone(&ports),
+                    extras: &mut extras,
+                };
+                match hook(&mut setup) {
+                    Ok(Some(r)) => running.push(r),
+                    Ok(None) => {}
                     Err(e) => {
-                        eprintln!("akit run: admin.assistant: the system's CAs: {e}");
-                        None
-                    }
-                };
-                api_opts.assistant_store = boot.as_ref().map(|b| {
-                    Arc::new(ClusterStore(Arc::clone(&b.store))) as Arc<dyn akit_assistant::Store>
-                });
-            }
-            // The cluster manager (I132), its members kept in the store, served by the console.
-            if let Some(c) = &a.cluster {
-                let Some(b) = &boot else {
-                    eprintln!(
-                        "akit run: admin.cluster keeps its members in the store: set admin.store, \
-                         or run with -admin"
-                    );
-                    akit_listener::shutdown(&engine, grace);
-                    return ExitCode::FAILURE;
-                };
-                let o = akit_cluster::Options {
-                    engine: Arc::clone(&engine),
-                    settings: c.clone(),
-                    store: Arc::new(ClusterStore(Arc::clone(&b.store))),
-                    log: Arc::new(|msg: String| {
-                        akit_observe::logger::log(
-                            akit_observe::logger::Logger::Admin,
-                            akit_observe::logger::Level::Info,
-                            format_args!("{msg}"),
-                        );
-                    }),
-                    system_roots: None,
-                    schema: akit_admin::node::schema(),
-                    node_id: configs.node().id.clone(),
-                    // The console's users, for the roles page (I139): admin.console's and
-                    // those the store keeps.
-                    console_users: Some({
-                        let (cs, written) = (configs.clone(), a.console.clone());
-                        Arc::new(move || {
-                            let mut names: Vec<String> = cs
-                                .console_users()
-                                .0
-                                .into_iter()
-                                .map(|u| u.username)
-                                .collect();
-                            if let Some(c) = &written {
-                                names.extend(c.users.iter().map(|u| u.username.clone()));
-                            }
-                            names.sort();
-                            names.dedup();
-                            names
-                        })
-                    }),
-                };
-                match akit_cluster::Manager::new(o) {
-                    Ok(m) => {
-                        api_opts.cluster = Some(m.module());
-                        // The assistant's cluster tools, and its level bounded by the users'
-                        // roles here (I169).
-                        api_opts.assistant_cluster =
-                            Some(Arc::new(assistant_cluster::Manager(m.assistant())));
-                        let roles = m.clone();
-                        api_opts.assistant_level_cap =
-                            Some(Arc::new(move |user: &str| roles.assistant_cap(user)));
-                        // Its endpoints for akit cluster, on the Admin API alone (I139c).
-                        let me = m.clone();
-                        api_opts.cluster_api =
-                            Some(Arc::new(move |ctx: &mut akio_http::Context| {
-                                me.serve_admin_api(ctx)
-                            }));
-                        api_opts.cluster_max_body =
-                            usize::try_from(c.response_bytes()).unwrap_or(usize::MAX);
-                        cluster = Some(m);
-                    }
-                    Err(e) => {
-                        eprintln!("akit run: admin.cluster: {e}");
+                        eprintln!("akit run: {e}");
+                        close_running(&mut running);
                         akit_listener::shutdown(&engine, grace);
                         return ExitCode::FAILURE;
                     }
                 }
             }
-            // The media libraries' endpoints, at /media/library (I141), what uses an item read
-            // from the running config (I149).
-            let key = akit_media::library::key(&engine);
-            let view: akit_media::workbench::ViewFn = {
-                let (configs, cell, engine) = (configs.clone(), cell.clone(), Arc::clone(&engine));
-                Arc::new(move || media_view(&configs, &cell, &engine))
-            };
-            {
-                let view = Arc::clone(&view);
-                api_opts.endpoints.push((
-                    akit_media::library::admin::PREFIX,
-                    Arc::new(move |ctx: &mut akio_http::Context| {
-                        akit_media::library::admin::serve_with(key, Some(&view), ctx)
-                    }),
-                ));
-            }
-            // The streaming role's channels, at /streaming/channels (I145).
-            api_opts.endpoints.push((
-                akit_media::channels::PREFIX,
-                Arc::new(move |ctx: &mut akio_http::Context| akit_media::channels::serve(key, ctx)),
-            ));
-            // Its push targets, at /streaming/push (I146).
-            api_opts.endpoints.push((
-                akit_media::channels::PUSH_PREFIX,
-                Arc::new(move |ctx: &mut akio_http::Context| {
-                    akit_media::channels::serve_push(key, ctx)
-                }),
-            ));
-            // The console's media pages' endpoints, at /media/preview, /media/auth and
-            // /media/stats (I149): they read the running config and the listeners' ports.
-            // The console may load media from their listeners: the origins are read again once
-            // the running config's version changes.
-            api_opts.media_origins = Some({
-                let view = Arc::clone(&view);
-                let configs = configs.clone();
-                let cached: Arc<std::sync::Mutex<Option<(u64, akit_media::workbench::View)>>> =
-                    Arc::default();
-                Arc::new(move |host: &str| {
-                    let n = configs.current().number;
-                    let mut g = cached
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner);
-                    if g.as_ref().is_none_or(|(m, _)| *m != n) {
-                        *g = Some((n, view()));
-                    }
-                    g.as_ref().map(|(_, v)| v.origins(host)).unwrap_or_default()
-                })
-            });
-            for prefix in akit_media::workbench::PREFIXES {
-                let view = Arc::clone(&view);
-                api_opts.endpoints.push((
-                    prefix,
-                    Arc::new(move |ctx: &mut akio_http::Context| {
-                        akit_media::workbench::serve(key, &view, ctx)
-                    }),
-                ));
-            }
-            // The same endpoints, made in process for the assistant's media tools and the media
-            // steps of its proposals (I168).
-            {
-                let view = Arc::clone(&view);
-                api_opts.local.push((
-                    akit_media::library::admin::PREFIX,
-                    Arc::new(move |r: akit_admin::LocalRequest, reply| {
-                        akit_media::library::admin::local(
-                            key,
-                            Some(&view),
-                            &r.method,
-                            &r.path,
-                            &r.query,
-                            &r.body,
-                            reply,
-                        );
-                    }),
-                ));
-            }
-            for prefix in [
-                akit_media::channels::PREFIX,
-                akit_media::channels::PUSH_PREFIX,
-            ] {
-                api_opts.local.push((
-                    prefix,
-                    Arc::new(move |r: akit_admin::LocalRequest, reply| {
-                        reply(
-                            akit_media::channels::local(key, &r.method, &r.path, &r.body)
-                                .unwrap_or_else(|| {
-                                    akio_http::Response::with_body(
-                                        404,
-                                        "application/json",
-                                        b"{\"error\":\"there is no such endpoint\"}\n".to_vec(),
-                                    )
-                                }),
-                        );
-                    }),
-                ));
-            }
-            for prefix in akit_media::workbench::PREFIXES {
-                let view = Arc::clone(&view);
-                api_opts.local.push((
-                    prefix,
-                    Arc::new(move |r: akit_admin::LocalRequest, reply| {
-                        akit_media::workbench::local(
-                            key, &view, &r.method, &r.path, &r.query, &r.user, &r.body, reply,
-                        );
-                    }),
-                ));
+            if a.assistant.is_some() && a.console.is_some() && api_opts.assistant.is_none() {
+                eprintln!(
+                    "akit run: admin.assistant: this akit was built without akit-assistant; the console has no assistant"
+                );
             }
             match akit_admin::Server::start(a, configs.clone(), submit, &api_opts) {
                 Ok(s) => {
-                    // The manager's Users page shows each user's level of the assistant (I169).
-                    if let (Some(m), Some(ai)) = (&cluster, s.assistant()) {
-                        let ai = ai.clone();
-                        m.set_assistant_level(Arc::new(move |user: &str| {
-                            ai.settings().level(user)
-                        }));
+                    // What needs the API runs now: a member's link to its manager (I139b), the
+                    // assistant's level on a manager's Users page (I169).
+                    for r in &mut running {
+                        if let Err(e) = r.started(&s, &extras) {
+                            eprintln!("akit run: {e}");
+                            close_running(&mut running);
+                            s.shutdown();
+                            akit_listener::shutdown(&engine, grace);
+                            return ExitCode::FAILURE;
+                        }
                     }
                     println!("akit: admin API on {}", s.address());
                     if let Some(url) = s.console_url() {
@@ -1810,6 +1670,7 @@ fn run(args: &[String]) -> ExitCode {
                 }
                 Err(e) => {
                     eprintln!("akit run: admin: {e}");
+                    close_running(&mut running);
                     akit_listener::shutdown(&engine, grace);
                     return ExitCode::FAILURE;
                 }
@@ -1835,64 +1696,10 @@ fn run(args: &[String]) -> ExitCode {
             if let Some(api) = &api {
                 api.shutdown();
             }
+            close_running(&mut running);
             akit_listener::shutdown(&engine, grace);
             return ExitCode::FAILURE;
         }
-    };
-    // A member that links out to its manager (I139b), the manager's calls answered by this
-    // akit's Admin API.
-    let member_link = match (admin.as_ref(), api.as_ref()) {
-        (Some(a), Some(s)) => match &a.cluster_member {
-            None => None,
-            Some(cm) => {
-                let keeper: Arc<dyn akit_cluster::linkmember::Keeper> = match &boot {
-                    Some(b) => Arc::new(akit_cluster::linkmember::StoreKeeper(Arc::new(
-                        ClusterStore(Arc::clone(&b.store)),
-                    ))),
-                    None => {
-                        let prefix = paths
-                            .first()
-                            .and_then(|p| akit_roles::host::beside_prefix(p))
-                            .unwrap_or_else(|| "akit".to_owned());
-                        Arc::new(akit_cluster::linkmember::FileKeeper(
-                            format!("{prefix}{}", akit_cluster::linkmember::FILE_SUFFIX).into(),
-                        ))
-                    }
-                };
-                let token = a
-                    .token_file
-                    .as_ref()
-                    .and_then(|f| std::fs::read_to_string(f).ok())
-                    .map(|t| t.trim().to_owned())
-                    .filter(|t| !t.is_empty());
-                let o = akit_cluster::linkmember::Options {
-                    engine: Arc::clone(&engine),
-                    settings: cm.clone(),
-                    api: akit_cluster::linkmember::local_api(s.local_call(), token),
-                    max_request_bytes: a.max_config_bytes.max(4 << 20),
-                    keeper,
-                    node_id: configs.node().id.clone(),
-                    hostname: akit_config::roles::host_name(),
-                    log: Arc::new(|msg: String| {
-                        akit_observe::logger::log(
-                            akit_observe::logger::Logger::Admin,
-                            akit_observe::logger::Level::Info,
-                            format_args!("{msg}"),
-                        );
-                    }),
-                };
-                match akit_cluster::linkmember::MemberLink::start(o) {
-                    Ok(l) => Some(l),
-                    Err(e) => {
-                        eprintln!("akit run: admin.cluster_member: {e}");
-                        s.shutdown();
-                        akit_listener::shutdown(&engine, grace);
-                        return ExitCode::FAILURE;
-                    }
-                }
-            }
-        },
-        _ => None,
     };
     // The metrics /metrics serves, exported every telemetry.metrics.interval (I64).
     let exporter = match (&otlp, telemetry.as_ref().and_then(|t| t.metrics.as_ref())) {
@@ -2068,14 +1875,9 @@ fn run(args: &[String]) -> ExitCode {
     if let Some(api) = &api {
         api.shutdown();
     }
-    // The cluster manager's members logged out, before the engine its calls go out on (I132);
-    // a member's link to its manager ended (I139b).
-    if let Some(m) = &cluster {
-        m.close();
-    }
-    if let Some(l) = &member_link {
-        l.close();
-    }
+    // What the packages started (I215): the cluster manager's members logged out, before the
+    // engine its calls go out on (I132); a member's link to its manager ended (I139b).
+    close_running(&mut running);
     updates.close();
     for p in &mut providers {
         p.stop();
@@ -2124,6 +1926,13 @@ fn run(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// Closes what the packages started with the Admin API, in the order they started it.
+fn close_running(running: &mut [Box<dyn akit_module::Running>]) {
+    for r in running {
+        r.close();
+    }
+}
+
 /// Lets go of akit's own log's files when `run` returns, last: what is logged afterwards goes to
 /// standard error, as fit's `Root.Close`.
 struct LogGuard(Arc<akit_observe::logger::Root>);
@@ -2146,17 +1955,27 @@ fn close_telemetry(exporter: Option<&MetricsExporter>, tracer: Option<&Tracer>) 
     }
 }
 
-/// Runs the command the process's arguments name, as an akit whose version is `akit_version` and
-/// whose registry has the modules of `modules` (the binary's: [`crate::STANDARD`]; one `akit
-/// build` makes adds its own, I70), and returns the exit code: 0 when it worked, 1 when it did
-/// not, 2 when it was used wrongly. Called once, by the binary's `main`.
-pub fn main(akit_version: &str, modules: &[&'static [Info<HandlerParams>]]) -> ExitCode {
-    let _ = BUILD.set((akit_version.to_owned(), modules.to_vec()));
+/// Runs the command the process's arguments name, as an akit whose version is `akit_version`,
+/// built with `build`: the modules its registry has and the packages that add roles, commands
+/// and Admin API endpoints (the binary's: [`crate::standard()`]; one `akit build` makes adds
+/// modules of its own, I70, or has fewer, I215), and returns the exit code: 0 when it worked, 1
+/// when it did not, 2 when it was used wrongly. Called once, by the binary's `main`.
+pub fn main(akit_version: &str, build: crate::Build) -> ExitCode {
+    let _ = BUILD.set((akit_version.to_owned(), build));
     let args: Vec<String> = std::env::args().skip(1).collect();
     let Some((cmd, rest)) = args.split_first() else {
-        eprint!("{USAGE}");
+        eprint!("{}", usage());
         return ExitCode::from(2);
     };
+    // The packages' commands (I215).
+    if let Some(c) = self::build()
+        .packages
+        .iter()
+        .flat_map(|p| p.commands)
+        .find(|c| c.name == cmd.as_str())
+    {
+        return (c.run)(rest);
+    }
     match cmd.as_str() {
         "run" => run(rest),
         "validate" => validate(rest),
@@ -2164,12 +1983,8 @@ pub fn main(akit_version: &str, modules: &[&'static [Info<HandlerParams>]]) -> E
         "fmt" => adapt::fmt(rest),
         "build" => build_cli::build(rest),
         "hash-password" => hash_password::hash_password(rest),
-        "media-token" => media_token::media_token(rest),
         "token" => token::token(rest),
-        "bt" => bt::bt(rest),
-        "cluster" => cluster_cli::cluster(rest),
         "store" => store_cli::store(rest),
-        "sync" => sync_cli::sync(rest),
         "version" | "-V" | "--version" => {
             if let Err(u) = flags::parse("version", rest, &[]) {
                 return usage_error(&u);
@@ -2178,38 +1993,65 @@ pub fn main(akit_version: &str, modules: &[&'static [Info<HandlerParams>]]) -> E
             ExitCode::SUCCESS
         }
         "help" | "-h" | "-help" | "--help" => {
-            print!("{USAGE}");
+            print!("{}", usage());
             ExitCode::SUCCESS
         }
         other => {
-            eprint!("akit: unknown command {other:?}\n\n{USAGE}");
+            eprint!("akit: unknown command {other:?}\n\n{}", usage());
             ExitCode::from(2)
         }
     }
 }
 
-/// What the console's media pages read of the running config and where its listeners listen
-/// (I149): the config as it was applied, parsed, and each listener's bound port by name.
-fn media_view(
-    configs: &Configs,
-    cell: &GraphCell,
-    engine: &Arc<akio::Engine>,
-) -> akit_media::workbench::View {
-    let cur = configs.current();
-    let config = akit_config::from_json(cur.effective(), None)
-        .ok()
-        .map(Arc::new);
-    let listeners = cell.with(|g| g.listeners().to_vec());
-    let ports: Vec<(String, u16)> = listeners
-        .iter()
-        .zip(akit_listener::addrs(&listeners, engine))
-        .filter_map(|(l, a)| a.addr().map(|a| (l.name.clone(), a.port())))
-        .collect();
-    akit_media::workbench::View::new(config, &ports)
-}
-
 #[cfg(test)]
 mod tests {
+    /// A build without the optional crates (I215) refuses a config that needs one, naming it,
+    /// and has none of their commands; the standard one has every command, after akit's own.
+    #[test]
+    fn a_build_without_a_package() {
+        let none = crate::Build::default();
+        let c = akit_config::from_json(
+            r#"{"sync": {"state_dir": "s", "pipelines": []}, "tunnel": {"hub": {}},
+                "admin": {"address": "127.0.0.1:0", "cluster": {},
+                    "console": {"users": [{"username": "a", "password_hash": "$2a$10$x"}]}}}"#,
+            None,
+        )
+        .unwrap();
+        let Err(super::Failure::Config(errs)) = super::needs(&c, &none) else {
+            panic!("a config that needs what the build lacks is refused");
+        };
+        let got: Vec<String> = errs.as_slice().iter().map(ToString::to_string).collect();
+        for want in [
+            "tunnel.hub: this akit was built without akit-tunnel",
+            "sync: this akit was built without akit-sync",
+            "admin.cluster: this akit was built without akit-cluster",
+        ] {
+            assert!(
+                got.iter().any(|g| g.starts_with(want)),
+                "{want:?} in {got:?}"
+            );
+        }
+        let plain = akit_config::from_json(r#"{"listeners": []}"#, None).unwrap();
+        assert!(super::needs(&plain, &none).is_ok());
+        let u = super::usage_of(&none);
+        assert!(
+            u.contains("\n  store ") && u.contains("\n  version "),
+            "{u}"
+        );
+        for cmd in ["bt", "sync", "cluster", "media-token"] {
+            assert!(!u.contains(&format!("\n  {cmd} ")), "{cmd} in\n{u}");
+        }
+        #[cfg(feature = "standard")]
+        {
+            let u = super::usage_of(&crate::standard());
+            let at = |c: &str| u.find(&format!("\n  {c}")).unwrap();
+            assert!(at("store") < at("media-token") && at("media-token") < at("bt"));
+            assert!(at("bt") < at("sync") && at("sync") < at("cluster"));
+            assert!(at("cluster") < at("version"));
+            assert!(super::needs(&c, &crate::standard()).is_ok());
+        }
+    }
+
     #[test]
     fn version_names_akit_akio_and_the_platform() {
         let v = super::version();
@@ -2226,6 +2068,7 @@ mod tests {
     /// A role akit validate checks is refused by akit run until its iteration runs it (I98):
     /// every role of fit's runs now (the tunnel's since I101, the LLM feature's since I105-I107).
     #[test]
+    #[cfg(feature = "standard")]
     fn roles_are_refused_until_they_run() {
         let c = akit_config::from_json(r#"{"tunnel": {"hub": {}}, "llm": {"proxy": {}}}"#, None)
             .unwrap();
@@ -2260,6 +2103,7 @@ mod tests {
 
     /// Every WebRTC role and handler runs (I111-I114): nothing of `webrtc` is refused.
     #[test]
+    #[cfg(feature = "standard")]
     fn webrtc_runs() {
         let c = akit_config::from_json(
             r#"{"listeners": [{"name": "web", "address": "127.0.0.1:0"}],
@@ -2276,6 +2120,7 @@ mod tests {
     /// Cluster management: akit run runs the manager (I132) and a member that links out
     /// (I139b): neither is refused.
     #[test]
+    #[cfg(feature = "standard")]
     fn cluster_member_runs() {
         let doc = r#"{"admin": {"node_id": "edge-1",
             "console": {"users": [{"username": "a", "password_hash": "$2a$10$x"}]},
@@ -2289,6 +2134,7 @@ mod tests {
     /// them), the LLM roles' (I109c), the tunnel's node's and proxy's (I109b); a proxy's
     /// web_proxies run (I103b).
     #[test]
+    #[cfg(feature = "standard")]
     fn role_pages_are_served() {
         let console = r#"{"address": "127.0.0.1:7100", "users": [{"username": "a", "password_hash": "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy"}]}"#;
         let doc = format!(

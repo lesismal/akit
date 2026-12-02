@@ -159,30 +159,31 @@ pub struct Options {
     /// running `vod` and `hls` routes, for the console's `Host` as the browser sent it; added to
     /// its Content-Security-Policy, as fit's console `Sources`. None without it.
     pub media_origins: Option<MediaOrigins>,
-    /// What keeps the assistant's settings and keys (I160), the encrypted store's section
-    /// `assistant`: with `admin.assistant`, the console's Settings page saves into it; without
-    /// it, the settings are `admin.assistant`'s and are not saved.
-    pub assistant_store: Option<Arc<dyn akit_assistant::Store>>,
-    /// The engine the assistant's model calls go out on (I161): the listeners'; without it,
-    /// the assistant calls nothing (its provider tests say so).
-    pub assistant_engine: Option<Arc<Engine>>,
-    /// The CAs the assistant's https providers are checked against, the system's, read once on
-    /// the control plane; akio's own read at the first call without them.
-    pub assistant_roots: Option<akio::tls::RootCerts>,
-    /// Where `llm.proxy`'s agents' API is bound, which the assistant's `llm_proxy` providers
-    /// call (I161).
-    pub assistant_proxy_addr: Option<akit_assistant::ProxyAddr>,
-    /// The cluster this akit manages, which the assistant's cluster tools read and plan on
-    /// (I169), and the bound its roles set on each user's level of the assistant.
-    pub assistant_cluster: Option<Arc<dyn akit_assistant::cluster::Cluster>>,
-    /// See [`assistant_cluster`](Options::assistant_cluster).
-    pub assistant_level_cap: Option<akit_assistant::LevelCap>,
+    /// What makes the console's assistant (I160) when `admin.assistant` and `admin.console` are
+    /// set: the assistant's crate's (`akit_assistant::attach`, I215); none without it, and an
+    /// `admin.assistant` is then not served.
+    pub assistant: Option<crate::assistant::Maker>,
+    /// The capabilities `GET /node` lists besides the API's own: those of the packages akit is
+    /// built with (I215).
+    pub capabilities: Vec<&'static str>,
+    /// Endpoints answered at once from the request, by prefix (I215: the cache's `/cache`),
+    /// their bodies (any method but GET and HEAD) read as a config's: JSON within
+    /// `max_config_bytes`. Called in process by the assistant too.
+    pub json_endpoints: Vec<(&'static str, JsonEndpoint)>,
+    /// The differences `GET /config/check` lists besides the API's own (I215: the cache zones'),
+    /// each found in the running config's effective JSON.
+    pub drift: Vec<crate::check::DriftCheck>,
     /// What this binary was built with (fit's `builtRoles`): the IDs of its roles and the
     /// capabilities of the Admin API's parts, which `GET /api/workbench` sends as `built` for the
     /// workbench to hide the pages of a feature built without. `None`: `null`, and every page
     /// shows, as a role's own console.
     pub built: Option<Vec<&'static str>>,
 }
+
+/// An endpoint of [`Options::json_endpoints`]: the answer to a request. Called with `false`
+/// before a body is read, it answers at once (a read, a method it does not take), or answers
+/// `None` to have the body read and be called again with it and `true`.
+pub type JsonEndpoint = Arc<dyn Fn(&LocalRequest, bool) -> Option<Response> + Send + Sync>;
 
 /// The origins of [`Options::media_origins`], for the console's `Host`.
 pub type MediaOrigins = Arc<dyn Fn(&str) -> Vec<String> + Send + Sync>;
@@ -215,9 +216,17 @@ impl fmt::Debug for Options {
             .field("console_grace", &self.console_grace)
             .field("node", &self.node.is_some())
             .field("cluster", &self.cluster.is_some())
-            .field("assistant_store", &self.assistant_store.is_some())
-            .field("assistant_engine", &self.assistant_engine.is_some())
-            .field("assistant_cluster", &self.assistant_cluster.is_some())
+            .field("assistant", &self.assistant.is_some())
+            .field("capabilities", &self.capabilities)
+            .field(
+                "json_endpoints",
+                &self
+                    .json_endpoints
+                    .iter()
+                    .map(|(p, _)| *p)
+                    .collect::<Vec<_>>(),
+            )
+            .field("drift", &self.drift.len())
             .field("built", &self.built)
             .finish()
     }
@@ -248,12 +257,10 @@ impl Default for Options {
             cluster_max_body: 0,
             cluster_api: None,
             media_origins: None,
-            assistant_store: None,
-            assistant_engine: None,
-            assistant_roots: None,
-            assistant_proxy_addr: None,
-            assistant_cluster: None,
-            assistant_level_cap: None,
+            assistant: None,
+            capabilities: Vec::new(),
+            json_endpoints: Vec::new(),
+            drift: Vec::new(),
             built: None,
         }
     }
@@ -607,7 +614,7 @@ pub struct Server {
     /// The TLS certificate's files, read again when they change (I94).
     certs: Option<Reloader>,
     /// The console's assistant, when `admin.assistant` is set (I160).
-    assistant: Option<akit_assistant::Assistant>,
+    assistant: Option<Arc<dyn crate::assistant::ConsoleAssistant>>,
     /// The API for requests made in process (I139b, A306).
     local: Arc<LocalApiCalls>,
 }
@@ -722,6 +729,9 @@ impl Server {
             streamed: opts.streamed.clone(),
             local: opts.local.clone(),
             cluster_api: opts.cluster_api.clone(),
+            capabilities: opts.capabilities.clone(),
+            json_endpoints: opts.json_endpoints.clone(),
+            drift: opts.drift.clone(),
             dashboard: !settings.disable_dashboard,
             token,
             deriving: Arc::new(std::sync::atomic::AtomicBool::new(false)),
@@ -731,32 +741,16 @@ impl Server {
         // stops akit before the API listens.
         // The assistant (I160), when admin.assistant is set: served by the console as the module
         // `ai`, its settings and keys kept in the store's section `assistant`.
-        let assistant = match (&settings.assistant, &settings.console) {
-            (Some(a), Some(c)) => {
+        let assistant = match (&settings.assistant, &settings.console, &opts.assistant) {
+            (Some(a), Some(c), Some(make)) => {
                 let configs = shared.configs.clone();
-                let o = akit_assistant::Options {
+                Some(make(crate::assistant::Host {
                     settings: a.clone(),
-                    console: Some(c.clone()),
-                    store: opts.assistant_store.clone(),
-                    running: Some(Arc::new(move || configs.current().effective().to_owned())),
-                    engine: opts.assistant_engine.clone(),
-                    roots: opts.assistant_roots.clone(),
-                    limits: akit_assistant::model::Limits::default(),
-                    proxy_addr: opts.assistant_proxy_addr.clone(),
+                    console: c.clone(),
+                    running: Arc::new(move || configs.current().effective().to_owned()),
                     // The read tools read the Admin API in process (I162).
-                    api: Some(Arc::new(LocalApi(shared.clone(), local_pool()))),
-                    // On a manager, the cluster tools and the roles' bound (I169).
-                    cluster: opts.assistant_cluster.clone(),
-                    level_cap: opts.assistant_level_cap.clone(),
-                    log: Arc::new(|msg: String| {
-                        akit_observe::logger::log(
-                            akit_observe::logger::Logger::Admin,
-                            akit_observe::logger::Level::Info,
-                            format_args!("{msg}"),
-                        );
-                    }),
-                };
-                Some(akit_assistant::Assistant::new(o))
+                    api: LocalApi(shared.clone(), local_pool()),
+                }))
             }
             _ => None,
         };
@@ -775,7 +769,7 @@ impl Server {
                     ..shared.clone()
                 },
                 opts,
-                assistant.as_ref().map(akit_assistant::Assistant::module),
+                assistant.as_ref().map(|a| a.module()),
             )?),
             None => None,
         };
@@ -875,7 +869,7 @@ impl Server {
     /// The console's assistant, when `admin.assistant` is set (I160): what a cluster manager's
     /// Users page reads each user's level of (I169).
     #[must_use]
-    pub fn assistant(&self) -> Option<&akit_assistant::Assistant> {
+    pub fn assistant(&self) -> Option<&Arc<dyn crate::assistant::ConsoleAssistant>> {
         self.assistant.as_ref()
     }
 
@@ -1037,6 +1031,12 @@ pub(crate) struct Shared {
     local: Vec<(&'static str, LocalEndpoint)>,
     /// The cluster manager's endpoints, `/cluster/...` (I139c): the Admin API's alone.
     cluster_api: Option<Endpoint>,
+    /// The packages' capabilities (I215).
+    capabilities: Vec<&'static str>,
+    /// The packages' endpoints answered at once (I215).
+    json_endpoints: Vec<(&'static str, JsonEndpoint)>,
+    /// The packages' drift checks (I215).
+    drift: Vec<crate::check::DriftCheck>,
     /// Whether the dashboard is served (I63): unless `disable_dashboard`.
     dashboard: bool,
     /// The token every request must carry, from `token_file`; none asked for without it.
@@ -1057,7 +1057,16 @@ impl Shared {
     /// itself, streamed in (I157).
     pub(crate) fn endpoint_streams(&self, method: &Method, path: &str) -> bool {
         !matches!(method, Method::Get | Method::Head)
-            && self.streamed.iter().any(|prefix| under(path, prefix))
+            && (self.streamed.iter().any(|prefix| under(path, prefix))
+                || self.json_endpoint(path).is_some())
+    }
+
+    /// The endpoint of [`Options::json_endpoints`] `path` is under, when one is.
+    fn json_endpoint(&self, path: &str) -> Option<&JsonEndpoint> {
+        self.json_endpoints
+            .iter()
+            .find(|(prefix, _)| under(path, prefix))
+            .map(|(_, e)| e)
     }
 }
 
@@ -1073,7 +1082,6 @@ pub(crate) fn takes_config(method: &Method, path: &str) -> bool {
                 || path == "/config/export"
                 || path == "/config/import"
                 || path == "/config/reconcile"
-                || path == "/cache/purge"
                 || path == "/logs/rotate"
                 || path == "/logs/cleanup"
         }
@@ -1204,15 +1212,16 @@ impl Api {
                 &self.0.configs,
                 self.0.node.as_ref(),
                 self.0.metrics.is_some(),
+                &self.0.capabilities,
             ),
             "/node" => not_allowed("GET, HEAD"),
             "/node/managed" => return crate::managed::serve(&self.0.configs, ctx),
             "/schema" if read => crate::node::schema_answer(),
             "/schema" => not_allowed("GET, HEAD"),
-            "/cache" if read => crate::cache::zones(),
-            "/cache" => not_allowed("GET, HEAD"),
-            "/cache/purge" if post => return crate::cache::purge(&self.0, ctx),
-            "/cache/purge" => not_allowed("POST"),
+            // I215: a package's endpoint answered at once, its body read as a config's.
+            p if self.0.json_endpoint(p).is_some() => {
+                return serve_json_endpoint(&self.0, ctx);
+            }
             // I83: the log files, on the pool.
             "/logs" if read => return crate::logs::list(&self.0, ctx),
             // I139c: the latest messages of akit's own log, which a manager tails.
@@ -1266,6 +1275,7 @@ impl Api {
                 &self.0.configs,
                 self.0.status.as_ref(),
                 self.0.node.as_ref(),
+                &self.0.drift,
             ),
             "/config/check" => not_allowed("GET, HEAD"),
             "/config/reconcile" if post => return reconcile(&self.0, ctx),
@@ -1377,6 +1387,16 @@ pub(crate) fn local_answer(
             .find(|(k, _)| *k == name)
             .map(|(_, v)| v.to_owned())
     };
+    if let Some(e) = shared.json_endpoint(path) {
+        let req = LocalRequest {
+            method: Method::parse(method),
+            path: path.to_owned(),
+            query: query.to_owned(),
+            user: String::new(),
+            body,
+        };
+        return e(&req, true).unwrap_or_else(|| error(404, "there is no such endpoint"));
+    }
     match (method, path) {
         ("POST", "/config/render") => crate::text::render_body(param("format").as_deref(), body),
         ("POST", "/config/validate") => local_validate(&shared.configs, &body),
@@ -1385,6 +1405,7 @@ pub(crate) fn local_answer(
             &shared.configs,
             shared.status.as_ref(),
             shared.node.as_ref(),
+            &shared.drift,
         ),
         ("GET", "/versions") => versions(&shared.configs),
         ("GET", p) if p.starts_with("/versions/") => {
@@ -1395,8 +1416,8 @@ pub(crate) fn local_answer(
             &shared.configs,
             shared.node.as_ref(),
             shared.metrics.is_some(),
+            &shared.capabilities,
         ),
-        ("GET", "/cache") => crate::cache::zones(),
         ("GET", "/schema") => crate::node::schema_answer(),
         ("GET", "/metrics") => match &shared.metrics {
             Some(write) => {
@@ -1467,8 +1488,25 @@ fn local_validate(configs: &Configs, body: &[u8]) -> Response {
 }
 
 /// The Admin API's reads, in process, for the assistant's tools (I162), and the pool of the
-/// roles' endpoints it calls through [`Endpoints`].
-struct LocalApi(Shared, Arc<akio::Pool>);
+/// roles' endpoints it calls through [`Endpoints`]: what [`crate::assistant::Host::api`] is.
+pub struct LocalApi(Shared, Arc<akio::Pool>);
+
+impl fmt::Debug for LocalApi {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("LocalApi").finish_non_exhaustive()
+    }
+}
+
+/// An answer of [`LocalApi`]: its status, header fields and body.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LocalAnswer {
+    /// Its status.
+    pub status: u16,
+    /// Its header fields.
+    pub headers: Vec<(String, String)>,
+    /// Its body.
+    pub body: Vec<u8>,
+}
 
 /// The roles' endpoints alone ([`Options::endpoints`]), past the API's guard: what the
 /// assistant's calls reach in process of a role that serves no [`LocalEndpoint`] (I158: the
@@ -1545,8 +1583,10 @@ impl LocalApi {
     }
 }
 
-impl akit_assistant::Api for LocalApi {
-    fn call(&self, method: &str, target: &str, body: Vec<u8>) -> akit_assistant::ApiAnswer {
+impl LocalApi {
+    /// A read of the Admin API, `method` on `target` (its path and query), as its read tools make
+    /// it (I162): the API's own reads, and the roles' endpoints, waited for here, within a bound.
+    pub fn call(&self, method: &str, target: &str, body: Vec<u8>) -> LocalAnswer {
         let (path, query) = target.split_once('?').unwrap_or((target, ""));
         if let Some(e) = self.local_endpoint(path) {
             // The role answers on its own pool, which never waits on the assistant's: this wait
@@ -1589,13 +1629,15 @@ impl akit_assistant::Api for LocalApi {
         answer_of(local_answer(&self.0, method, path, query, body))
     }
 
-    fn act(
+    /// An action on a role's endpoint, as the console's user `user` (I168): `done` is called
+    /// once, on whichever thread the answer is made.
+    pub fn act(
         &self,
         user: &str,
         method: &str,
         target: &str,
         body: Vec<u8>,
-        done: Box<dyn FnOnce(akit_assistant::ApiAnswer) + Send>,
+        done: Box<dyn FnOnce(LocalAnswer) + Send>,
     ) {
         let (path, query) = target.split_once('?').unwrap_or((target, ""));
         match self.local_endpoint(path) {
@@ -1625,20 +1667,22 @@ impl akit_assistant::Api for LocalApi {
         }
     }
 
-    fn change(
+    /// A change of the config a proposal applies (I163), with `If-Match` `if_match`: `done` is
+    /// called once, on the control thread or here.
+    pub fn change(
         &self,
         method: &str,
         target: &str,
         if_match: &str,
         body: Vec<u8>,
-        done: Box<dyn FnOnce(akit_assistant::ApiAnswer) + Send>,
+        done: Box<dyn FnOnce(LocalAnswer) + Send>,
     ) {
         local_change(&self.0, method, target, if_match, body, done);
     }
 }
 
-fn answer_of(r: Response) -> akit_assistant::ApiAnswer {
-    akit_assistant::ApiAnswer {
+fn answer_of(r: Response) -> LocalAnswer {
+    LocalAnswer {
         status: r.status,
         headers: r
             .headers
@@ -1660,7 +1704,7 @@ fn local_change(
     target: &str,
     if_match: &str,
     body: Vec<u8>,
-    done: Box<dyn FnOnce(akit_assistant::ApiAnswer) + Send>,
+    done: Box<dyn FnOnce(LocalAnswer) + Send>,
 ) {
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
     let op = match (method, path) {
@@ -1670,7 +1714,20 @@ fn local_change(
             "If-Match is needed: send the ETag GET /config/check answers with",
         )),
         ("POST", "/config/reconcile") => local_reconcile(shared, &body),
-        ("POST", "/cache/purge") => return done(answer_of(crate::cache::answer(&body))),
+        // I215: a package's endpoint answered at once (the cache's purges).
+        (m, p) if shared.json_endpoint(p).is_some() => {
+            let r = shared.json_endpoint(p).and_then(|e| {
+                let req = LocalRequest {
+                    method: Method::parse(m),
+                    path: p.to_owned(),
+                    query: query.to_owned(),
+                    user: String::new(),
+                    body,
+                };
+                e(&req, true)
+            });
+            return done(answer_of(r.unwrap_or_else(|| error(404, "no such change"))));
+        }
         ("POST", p) => match p.strip_prefix("/rollback/").map(str::parse::<u64>) {
             Some(Ok(n)) => Ok(Op::Rollback(n)),
             Some(Err(_)) => Err(error(400, "the version is not a number")),
@@ -1704,6 +1761,7 @@ fn local_reconcile(shared: &Shared, body: &[u8]) -> Result<Op, Response> {
         &shared.configs,
         shared.status.as_ref(),
         shared.node.as_ref(),
+        &shared.drift,
         &body,
     )
     .map(Op::Reconcile)
@@ -1797,6 +1855,7 @@ fn reconcile(shared: &Arc<Shared>, ctx: &mut Context) {
             &shared2.configs,
             shared2.status.as_ref(),
             shared2.node.as_ref(),
+            &shared2.drift,
             &body,
         ) {
             Ok(patches) => submit(&shared2, ctx, Op::Reconcile(patches), Mode::Apply),
@@ -1829,6 +1888,28 @@ fn change(shared: &Arc<Shared>, ctx: &mut Context, tokens: Option<Vec<String>>) 
 
 /// Streams in the body of a request sent as one of `types`, within `max_config_bytes`, and
 /// hands it to `done`; 415 for another type, 413 past the bound, as fit's `readBody`.
+/// A request to an endpoint of [`Options::json_endpoints`]: its body, any method's but GET's and
+/// HEAD's, read as a config's (JSON within the body limit), then answered at once.
+fn serve_json_endpoint(shared: &Arc<Shared>, ctx: &mut Context) {
+    let req = LocalRequest {
+        method: ctx.method().clone(),
+        path: ctx.path().to_owned(),
+        query: ctx.req().query().unwrap_or("").to_owned(),
+        user: String::new(),
+        body: Vec::new(),
+    };
+    let Some(e) = shared.json_endpoint(&req.path).cloned() else {
+        return ctx.respond(error(404, "there is no such endpoint"));
+    };
+    if let Some(r) = e(&req, false) {
+        return ctx.respond(r);
+    }
+    read_body(shared, ctx, &["application/json"], move |ctx, body| {
+        let r = e(&LocalRequest { body, ..req }, true);
+        ctx.respond(r.unwrap_or_else(|| error(404, "there is no such endpoint")));
+    });
+}
+
 pub(crate) fn read_body(
     shared: &Arc<Shared>,
     ctx: &mut Context,
@@ -2145,19 +2226,22 @@ fn not_applied(errs: &Errors) -> Response {
     json(400, b)
 }
 
-pub(crate) fn json(status: u16, body: String) -> Response {
+/// A JSON answer, as the API's own: `body` with `Content-Type: application/json`.
+pub fn json(status: u16, body: String) -> Response {
     Response::with_body(status, "application/json", body.into_bytes())
 }
 
 /// `{"error": msg}`, as fit's `writeError`.
-pub(crate) fn error(status: u16, msg: &str) -> Response {
+/// An error, as the API answers one: `{"error": msg}`.
+pub fn error(status: u16, msg: &str) -> Response {
     let mut b = String::from("{\"error\":");
     write_string(&mut b, msg);
     b.push_str("}\n");
     json(status, b)
 }
 
-pub(crate) fn not_allowed(allow: &str) -> Response {
+/// 405, with the methods `allow` names.
+pub fn not_allowed(allow: &str) -> Response {
     error(405, "method not allowed").header("Allow", allow)
 }
 

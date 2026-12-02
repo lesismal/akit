@@ -14,12 +14,9 @@ fuzzing = []
 
 [dependencies]
 akit-access = { workspace = true }
-# The console's assistant, served as the module ai (I160).
-akit-assistant = { workspace = true }
 akio = { workspace = true }
 akio-crypto = { workspace = true }
 akio-http = { workspace = true }
-akit-cache = { workspace = true }
 akit-config = { workspace = true }
 akit-observe = { workspace = true }
 akit-provider = { workspace = true }
@@ -35,6 +32,8 @@ akio-sys = { workspace = true }
 akit-assistant = { workspace = true, features = ["stand-ins"] }
 akio-x509 = { workspace = true }
 akit-handler = { workspace = true }
+# The cache's endpoints, as the standard akit adds them (I215).
+akit-cache = { workspace = true }
 akit-listener = { workspace = true }
 # The media libraries' endpoints, as akit run registers them (I141).
 akit-media = { workspace = true }

@@ -389,6 +389,7 @@ dependencies = [
  "akit-llm",
  "akit-media",
  "akit-middleware",
+ "akit-module",
  "akit-observe",
  "akit-plugin",
  "akit-provider",
@@ -468,9 +469,11 @@ dependencies = [
  "akio-regex",
  "akio-sys",
  "akio-x509",
+ "akit-admin",
  "akit-config",
  "akit-handler",
  "akit-middleware",
+ "akit-module",
  "akit-observe",
  "akit-proxy",
  "akit-roles",
@@ -492,6 +495,7 @@ dependencies = [
  "akit-admin",
  "akit-config",
  "akit-media",
+ "akit-module",
  "akit-observe",
  "akit-roles",
  "akit-runtime",
@@ -506,9 +510,12 @@ dependencies = [
  "akio-crypto",
  "akio-deflate",
  "akio-http",
+ "akit-admin",
  "akit-config",
+ "akit-handler",
  "akit-listener",
  "akit-middleware",
+ "akit-module",
  "akit-proxy",
  "akit-runtime",
 ]
@@ -521,7 +528,9 @@ dependencies = [
  "akio-crypto",
  "akio-http",
  "akio-x509",
+ "akit-admin",
  "akit-config",
+ "akit-module",
  "akit-observe",
  "akit-roles",
 ]
@@ -610,6 +619,7 @@ dependencies = [
  "akit-admin",
  "akit-assistant",
  "akit-config",
+ "akit-module",
  "akit-observe",
  "akit-roles",
 ]
@@ -625,9 +635,11 @@ dependencies = [
  "akio-sys",
  "akio-webrtc",
  "akit-access",
+ "akit-admin",
  "akit-config",
  "akit-listener",
  "akit-middleware",
+ "akit-module",
  "akit-observe",
  "akit-roles",
  "akit-runtime",
@@ -653,6 +665,18 @@ dependencies = [
  "akit-proxy",
  "akit-router",
  "akit-runtime",
+]
+
+[[package]]
+name = "akit-module"
+version = "0.0.1"
+dependencies = [
+ "akio",
+ "akio-http",
+ "akit-admin",
+ "akit-config",
+ "akit-observe",
+ "akit-roles",
 ]
 
 [[package]]
@@ -755,8 +779,10 @@ dependencies = [
  "akio-crypto",
  "akio-deflate",
  "akio-http",
+ "akio-sys",
  "akio-wasm",
  "akit-config",
+ "akit-module",
  "akit-observe",
  "akit-plugin",
  "akit-roles",
@@ -1145,6 +1171,7 @@ dependencies = [
  "akit-access",
  "akit-admin",
  "akit-config",
+ "akit-module",
  "akit-observe",
  "akit-roles",
 ]
@@ -1176,6 +1203,7 @@ dependencies = [
  "akit-config",
  "akit-listener",
  "akit-media",
+ "akit-module",
  "akit-observe",
  "akit-roles",
  "akit-runtime",
