@@ -34,12 +34,15 @@ const METHODS: [&str; 13] = [
     "other",
 ];
 
+/// The index of "other", the last.
+const OTHER: usize = 12;
+
 fn method_index(m: &str) -> usize {
     METHODS
         .iter()
-        .take(METHODS.len() - 1)
+        .take(OTHER)
         .position(|x| *x == m)
-        .unwrap_or(METHODS.len() - 1)
+        .unwrap_or(OTHER)
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -264,9 +267,9 @@ pub(crate) fn list_locks(root: &str) -> String {
             out.push_str(",\"owner\":");
             json_str(&mut out, o);
         }
-        if let Some(left) = l.remaining(now) {
+        if let Some(at) = l.remaining(now).and_then(|left| wall.checked_add(left)) {
             out.push_str(",\"expires\":");
-            json_str(&mut out, &rfc3339(wall + left));
+            json_str(&mut out, &rfc3339(at));
         }
         out.push('}');
     }

@@ -16,8 +16,8 @@ the gateway's features, providers, the cache and WebAssembly plugins ([progress]
 ## Docs
 
 - [Getting started](docs/guides/getting-started.md), and the [guides](docs/guides/README.md): the
-  reverse proxy, static files, HTTPS, the Admin API, caching, WebAssembly plugins, and moving from
-  fit, nginx, Caddy and Traefik.
+  reverse proxy, static files, HTTPS, the Admin API, caching, WebAssembly plugins,
+  [WebDAV](docs/guides/webdav.md), and moving from fit, nginx, Caddy and Traefik.
 - [Config reference](docs/reference/config.md): every field, its type and default, and where akit
   differs from fit.
 - [Roadmap](docs/roadmap.md): goals, design principles, milestones, the feature map against fit.

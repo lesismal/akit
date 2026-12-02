@@ -355,3 +355,6 @@
 | 363 | 2026-12-03 | akit，I218，`POST /hash-password` | bcrypt 哈希在 akio 的逻辑池上计算（`detach_to_pool`），从不在 API 的 I/O 线程上，同时最多两个（超过答 503 并带 `Retry-After`），使用 bcrypt 的默认代价；列为能力 `hash_password` | 控制台登录用的池 |
 | 364 | 2026-12-03 | akit，I218，下载字节数 | 取 GET 的 2xx 应答体长度（响应过滤器），在其完整发出后计入（`on_end` 收到 `End::Sent`），对应 fit 的完成回调 | 连接实际写出的字节数 |
 | 365 | 2026-12-03 | akit，I218，控制台页面 | fit 的 WebDAV 页面（`gateway/webdav.js`、`webdav.css`）在控制台文件取自 fit `352b70dc` 或更新版本时提供，即 I214 的重新同步；I218 提供它调用的端点 | 现在单独复制该页面 |
+| 366 | 2026-12-03 | akit，I219，真实客户端 | 在 CI 运行之前手工检查：litmus 所有套件，在 `/dav` 下和用户自己的目录中都是 104/104，在 Debian 容器中针对 macOS 上的 akit 运行；rclone 和 cadaver 在 macOS 上直接运行（该次运行的 `real_clients` 去掉了 litmus 循环）。CI 的 `webdav-clients` 任务在推送时运行三者，不在拉取请求上运行，同 fit 跳过拉取请求 | 在测试自己构建的容器中运行客户端 |
+| 367 | 2026-12-03 | akit，I219，慢磁盘 | fit 的 `TestSlowDisk`（所有工作线程被占住，其后的请求在到达后约 `disk_io_timeout` 答 503 并带 `Retry-After`）对应 akio-webdav 的 `a_held_pool_answers_503_past_the_wait`，使用测试自己的池；akit 的处理器按 `disk_io_timeout` 共享进程级的池，测试占住它会同时占住其他测试 | 在 akit-webdav 中加一个测试用的钩子来占住池的工作线程 |
+| 368 | 2026-12-03 | akit，I219，h2c 上传 | 12 MiB 的 h2c 上传整体发送并带长度（akio 的 `H2Client`）；fit 的不带长度。HTTP/1.1 两种都覆盖：按长度和 chunked | 流式的 h2c 请求体 |

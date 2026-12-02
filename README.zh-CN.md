@@ -14,7 +14,7 @@ Admin API 相同；没有垃圾回收，回调直接运行在每核一线程的 
 ## 文档
 
 - [入门](docs/guides/getting-started.zh-CN.md)和[指南](docs/guides/README.zh-CN.md)：反向代理、静态文件、HTTPS、
-  Admin API、缓存、WebAssembly 插件，以及从 fit、nginx、Caddy 和 Traefik 迁移。
+  Admin API、缓存、WebAssembly 插件、[WebDAV](docs/guides/webdav.zh-CN.md)，以及从 fit、nginx、Caddy 和 Traefik 迁移。
 - [配置参考](docs/reference/config.zh-CN.md)：每个字段、其类型和默认值，以及 akit 与 fit 的不同之处。
 - [路线图](docs/roadmap.zh-CN.md)：目标、设计原则、里程碑，以及与 fit 对照的功能地图。
 - [开发计划](docs/dev-plan.zh-CN.md)：拆分成迭代的里程碑，每个迭代一次会话。

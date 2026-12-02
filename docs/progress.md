@@ -22,7 +22,7 @@ done and where the work differs from the plan.
 | Sync | [I170](dev-plan.md#sync), fit's I163 (fit's decision 036): I170 (the records and their canonical JSON, `sync` in the config, the pipeline core and checkpoints, the role `sync`), I171 (the built-in transforms), I172 (WASM plugins for sync; its benchmark's harness, I172b, the run the maintainer's), I173 (files as a source and a sink, `akit-sync-file`, the first connector crate), I174 (batch jobs: chunked snapshots, parallel writers, schedules, `akit sync run`) I175 (Elasticsearch and OpenSearch as a sink, `akit-sync-elasticsearch`), I176 (Elasticsearch and OpenSearch as a source) and I177 (ClickHouse as a sink and a source, `akit-sync-clickhouse`) done; the connectors come by fit's order, on `akit-sync-net`: I179–I187 (MySQL, MariaDB and PostgreSQL, `akit-sync-mysql` and `akit-sync-postgres`), I191 and I192 (Kafka and Redpanda, `akit-sync-kafka`), I192b (its change-event codecs and TiDB, `akit-sync-tidb`), I203 (NATS, `akit-sync-nats`), I193 (Redis, `akit-sync-redis`), I188-I190b (MongoDB, `akit-sync-mongo`), I205 (MQTT 3.1.1 and 5, `akit-sync-mqtt`), I202 (RabbitMQ, `akit-sync-rabbitmq`), I206-I208 with I206b (SQL Server, `akit-sync-mssql`, its Windows and Entra ID logins too) and I204 (Apache Pulsar, `akit-sync-pulsar`) done, and I198 (exactly once into the MySQL, PostgreSQL and SQL Server sinks, `checkpoint: sink`) and I196 (metrics, logs and dead letters) done; I199 (the interoperability and recovery matrix, `tests/sync-matrix`), I213 (the interop's families, `tests/sync/run.sh`, and CI's `Sync interop`), I200 (the benchmarks' harness, `bench/sync`; the runs the maintainer's) and I201 (the [Sync guide](guides/sync.md)) done; I195 and I195b (the Admin API's `/sync/...`, `akit sync`, the connectors' connection tests) and I197 (the console's Sync pages, the assistant's sync tools) done |
 | AI assistant | [I160–I169](dev-plan.md#ai-assistant), fit's I124–I130 and I152–I154 (decision 044): I160 (`admin.assistant`, the module `ai`, its settings and keys in the store) I161 (the model client, the provider test) I162 (the chat and the read tools), I162b (the logs' tools, the converter) and I163 (proposals, levels, the audit log), I164 (skills), I165 (the evaluation), I166 (the MCP server), I167 (edits on the page) I168 (the media library's tools) and I169 (across a cluster) done: the track is done |
 | BitTorrent | [I150–I159](dev-plan.md#bittorrent), fit's I196–I210 (decision 042): I150 (the roles in the config), I151 (the tracker), I152 (the client), I153 (adding, categories, the queue), I154 (schedules, per-torrent limits), I154b (the client's access and connection limits, on akio's A284), I155 (`bt_stream`, on akio's A287), I156 (publishing), I157 (the Admin API, events, `akit bt`, metrics) and I159 (passkeys, RSS auto-download, the tracker's shared store in Redis) and I158 (the pages: their endpoints behind the console, the assistant's BitTorrent tools) done, on akio's A283–A288 since `575ab8fe` |
-| WebDAV | [I216–I221](dev-plan.md#webdav), fit's I237–I242: I216 (the `webdav` handler, `akit-webdav`, on akio's A333) I217 (the lock principal, `user_dirs`, user lists) and I218 (the Admin API, metrics, shares across reloads) done; I219 (data-plane tests, real clients, the guide), I220 (`shared_locks`) and I221 (`library`) to come |
+| WebDAV | [I216–I221](dev-plan.md#webdav), fit's I237–I242: I216 (the `webdav` handler, `akit-webdav`, on akio's A333) I217 (the lock principal, `user_dirs`, user lists) I218 (the Admin API, metrics, shares across reloads) and I219 (data-plane tests, real clients, [the guide](guides/webdav.md)) done; I220 (`shared_locks`) and I221 (`library`) to come |
 
 ## Log
 
@@ -101,6 +101,21 @@ done and where the work differs from the plan.
 - Benchmark: none run (rule 30). What should be measured: HttpArena HTTP/1, an A/B against
   `ddab0aa5`, since moving code changes where functions sit in the binary.
 - Decisions waiting for review: rows 355–365.
+
+### 2026-12-03: I219, WebDAV: data-plane tests, real clients, the guide
+
+- `crates/akit/tests/webdav.rs`, through the akit binary behind `basic_auth`, as fit's
+  `test/e2e/webdav_test.go`: 12 MiB uploads by length and chunked over HTTP/1.1 and whole over
+  h2c (decision 368), a range read, uploads past `max_upload_bytes` 413 by length and chunked with
+  the target unchanged, a copy and a Depth-infinity PROPFIND (`large_bodies`); a slow uploader and
+  a slow downloader while PROPFINDs are answered within 2 s (`slow_clients`); uploads cut after
+  1 MiB by length and chunked, a download and a PROPFIND of 3000 entries cut after 32 KiB, no
+  temporary file left and akit serving on (`cut_connections`); `user_dirs` behind `basic_auth`
+  (`user_dirs_through_akit`). fit's `TestSlowDisk` is akio-webdav's held-pool test (decision 367).
+- `real_clients` (`AKIT_WEBDAV_CLIENTS=1`): litmus (every suite), rclone and cadaver, under a prefix
+  and in a user's own directory; CI's `webdav-clients` job. Checked by hand: litmus 104/104 in both,
+  rclone and cadaver pass (decision 366).
+- The guide, [WebDAV](guides/webdav.md), linked from both READMEs and the guides' index.
 
 ### 2026-12-03: I218, WebDAV: the Admin API, metrics, a share per root
 

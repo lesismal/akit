@@ -1,0 +1,119 @@
+# WebDAV
+
+[English](webdav.md) | [简体中文](webdav.zh-CN.md)
+
+akit's `webdav` handler serves a directory over WebDAV (RFC 4918, classes 1 and 2) with akio's
+`akio-webdav`, as fit's `webdav` handler does with fib's: a network drive for macOS Finder,
+Windows Explorer and Linux file managers, a target rclone, Cyberduck and sync apps write to. It
+answers every WebDAV method over HTTP/1.1, HTTP/2 and HTTP/3, and passes litmus, the WebDAV
+conformance suite, through akit: 104 tests of 104, behind `basic_auth`, under a prefix and in a
+user's own directory. Its config is fit's, field for field.
+
+The handler authenticates nobody itself: the route's middleware does (`basic_auth`,
+`forward_auth`, `jwt` or `client_cert`), and the handler serves the user it let in. Every
+parameter is in [the configuration reference](../reference/config.md) under `webdav`.
+
+## A share
+
+```json
+{
+  "match": {"path": ["/dav", "/dav/*"]},
+  "middleware": [{"module": "basic_auth", "params": {
+    "users": [{"username": "alice", "password_hash": "$2a$14$..."},
+              {"username": "guest", "password_hash": "$2a$14$..."}]
+  }}],
+  "handler": {"module": "webdav", "params": {"root": "/srv/dav", "read_only_users": ["guest"]}}
+}
+```
+
+`akit hash-password` makes the hashes. The URL path the share is served under is the route's,
+`/dav` here, or `prefix` when the route matches otherwise. A writable share on a route no
+middleware authenticates is legal, for a trusted network, and is loaded with a warning (`akit
+validate`, `akit run`, the Admin API).
+
+## Who may do what
+
+- **Locks are the user's**: a lock is taken in the name of the user the middleware let in, and
+  another user can neither unlock it nor write under it with its token.
+- **`read_only`** serves OPTIONS, GET, HEAD and PROPFIND and answers every other method 405, and
+  reports WebDAV class 1, with which Finder and Explorer mount the share read-only.
+  **`read_only_users`** are served so; with **`write_users`**, only they may write, and everyone
+  else, a request no middleware authenticated included, reads only.
+- **`user_dirs`** gives each user `root/<user>` as the whole share, made on their first request:
+  they reach nothing of anyone else's, locks included. A request with no user is answered 403, as
+  is a user whose name cannot be a directory's on every platform (empty, starting with a dot,
+  holding `/`, `\`, a control character or one of `<>:"|?*`, a device name), or differs only in
+  case from one served before. At most 10000 users are given a directory for the life of a config.
+- **`dotfiles`** is `allow` by default, since Finder writes `._` and `.DS_Store` files beside those
+  it copies; `deny` hides names starting with a dot (404, and left out of listings). Names
+  starting with `.~akio-put-`, the temporary files of uploads, are the handler's own and answered
+  403 either way.
+- **`browse: false`** answers a browser's GET of a directory 403; WebDAV clients list with
+  PROPFIND, which it leaves alone.
+
+## Clients
+
+| Client | Address | Notes |
+| --- | --- | --- |
+| macOS Finder | Go → Connect to Server, `https://host/dav/` | Writes `._` and `.DS_Store` files: keep `dotfiles: allow` |
+| Windows Explorer | Map network drive, `\\host@SSL\dav` | Basic auth over HTTPS only; files over 50 MB need the client's `FileSizeLimitInBytes` registry value raised |
+| GNOME Files, KDE Dolphin | `davs://host/dav/` | |
+| davfs2 | `mount -t davfs https://host/dav/ /mnt/dav` | Takes a lock for each file it opens: keep `max_locks` (10000) high enough |
+| rclone | `rclone config create dav webdav url=https://host/dav/ vendor=other` | Relies on ETags and modification times, which the handler gives |
+| cadaver, Cyberduck, sync apps | `https://host/dav/` | |
+
+## The disk and the limits
+
+Nothing waits on an akio I/O thread for the disk: every file system call a request makes runs on
+a pool of threads bounded in size and queue, one pool for each `disk_io_timeout`. A request whose
+work the pool cannot take up within `disk_io_timeout` (30s), its queue full or its workers held by
+a disk that hangs, is answered 503 with `Retry-After`. An upload is written as it arrives, into a
+temporary file beside its target that replaces it only once the body is whole, so a failed or cut
+upload leaves the old content; a client faster than the disk is held back. The directory is
+served so that no request gets outside it, by `..` or by a symbolic link.
+
+An upload is bounded by `limits.max_body_bytes` (16 MiB by default), which applies to every
+listener: raise it for larger files, and bound this handler's alone with `max_upload_bytes`. A
+PROPFIND of a whole tree (Depth infinity) is refused unless `allow_propfind_infinity` is set, and
+answers at most `max_propfind_responses`; an XML body past `max_xml_bytes` (1 MiB) is 413.
+
+## Locks and properties
+
+Locks and dead properties are kept in memory, by the directory served: the routes that serve one
+directory share them, and they outlive a config reload while a config still serves it, but not a
+restart (fit keeps dead properties in `.davprops` files beside the files). At most `max_locks` are
+held, each for at most `max_lock_timeout` (1h) without a refresh.
+
+Each instance keeps its own locks; with several instances serving one directory, send a client's
+writes to one instance, with sticky sessions. Locks shared through Redis (`shared_locks`) and a
+media library served read-only (`library`) are fit's too and come with I220 and I221; akit refuses
+them as not supported yet until then.
+
+## Operating
+
+The Admin API, behind its token:
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /webdav` | The directories served: their handlers, locks and bound (`locks_in`: `memory`), requests by method, bytes uploaded and downloaded, uploads that replaced their target and those that failed, requests refused for the disk, and the pool's queue |
+| `GET /webdav/locks[?root=]` | The locks held: path, token, depth, scope, user, owner and expiry |
+| `DELETE /webdav/locks/{token}` | Remove a lock, whoever holds it |
+| `POST /hash-password` | The bcrypt hash of a password, as the console's share wizard asks for |
+
+`GET /node` lists the capabilities `webdav` and `hash_password`. The metrics, by `root`:
+`fit_webdav_requests_total` (by `method`), `fit_webdav_bytes_total` (by `direction`, `upload` and
+`download`), `fit_webdav_puts_total` (by `result`, `ok` and `failed`), `fit_webdav_locks`,
+`fit_webdav_overloaded_total`; and `fit_webdav_pool_queued`, by the pool's `disk_io_timeout`.
+
+## Tested
+
+akio-webdav's tests drive the options akit uses (a held pool answered 503 past the wait, read-only,
+hidden names, the bounds, locks that are their user's, a lock store out of reach). akit-webdav's
+drive every method under a prefix, users, user directories, read-only users, the limits, a share
+kept across a reload and the Admin API. Through the akit binary (`crates/akit/tests/webdav.rs`):
+12 MiB uploads by length and chunked over HTTP/1.1, and whole over h2c; uploads past the limit
+answered 413, the target left as it was; a slow uploader and a slow downloader while others are
+served; uploads, downloads and a PROPFIND of 3000 entries cut midway, with no temporary file left;
+`user_dirs` behind `basic_auth`. CI's `webdav-clients` job runs litmus (every suite), rclone and
+cadaver against the binary (`AKIT_WEBDAV_CLIENTS=1 cargo test -p akit --test webdav real_clients`,
+with them on the `PATH`).

@@ -21,7 +21,7 @@
 | 数据同步 | [I170](dev-plan.zh-CN.md#数据同步)，fit 的 I163（fit 的决定 036）：I170（记录及其规范 JSON、配置中的 `sync`、流水线核心和检查点、角色 `sync`）、I171（内置转换）、I172（同步的 WASM 插件；其基准的测试框架 I172b，运行属于维护者）、I173（文件作为源和目标，`akit-sync-file`，第一个连接器 crate）、I174（批处理作业：分块快照、并行写入者、调度、`akit sync run`）、I175（Elasticsearch 和 OpenSearch 作为目标，`akit-sync-elasticsearch`）、I176（Elasticsearch 和 OpenSearch 作为源）和 I177（ClickHouse 作为目标和源，`akit-sync-clickhouse`）已完成；连接器按 fit 的顺序随后到来；I179–I187（MySQL、MariaDB 和 PostgreSQL，`akit-sync-mysql` 和 `akit-sync-postgres`）、I191 和 I192（Kafka 和 Redpanda，`akit-sync-kafka`）、I192b（其变更事件编解码器和 TiDB，`akit-sync-tidb`）、I203（NATS，`akit-sync-nats`）、I193（Redis，`akit-sync-redis`）、I188-I190b（MongoDB，`akit-sync-mongo`）、I205（MQTT 3.1.1 和 5，`akit-sync-mqtt`）、I202（RabbitMQ，`akit-sync-rabbitmq`）、I206-I208 以及 I206b（SQL Server，`akit-sync-mssql`，含其 Windows 与 Entra ID 登录）和 I204（Apache Pulsar，`akit-sync-pulsar`）已完成，I198（写入 MySQL、PostgreSQL 和 SQL Server 目标的恰好一次，`checkpoint: sink`）和 I196（指标、日志和死信）已完成；I199（互操作和恢复矩阵，`tests/sync-matrix`）、I213（互操作的家族 `tests/sync/run.sh` 和 CI 的 `Sync interop`）、I200（基准的测试框架，`bench/sync`；运行属于维护者）和 I201（[Sync 指南](guides/sync.zh-CN.md)）已完成；I195 和 I195b（Admin API 的 `/sync/...`、`akit sync`、各连接器的连接测试）以及 I197（控制台的同步页面、助手的同步工具）已完成 |
 | AI 助手 | [I160–I169](dev-plan.zh-CN.md#ai-助手)，fit 的 I124–I130 和 I152–I154（决定 044）：I160（`admin.assistant`、模块 `ai`、存储中的设置和密钥）、I161（模型客户端、提供方测试）、I162（对话和读取工具）、I162b（日志工具、转换器）和 I163（提案、级别、审计日志）、I164（技能）、I165（评测）、I166（MCP 服务器）、I167（在页面上编辑）I168（媒体库工具）和 I169（跨集群）已完成：该路线已完成 |
 | BitTorrent | [I150–I159](dev-plan.zh-CN.md#bittorrent)，fit 的 I196–I210（决定 042）：I150（配置中的角色）、I151（tracker）、I152（客户端）、I153（添加、分类、队列）、I154（时间表、单个种子的限制）、I154b（客户端的访问控制和连接限制，基于 akio 的 A284）、I155（`bt_stream`，基于 akio 的 A287）、I156（发布）、I157（Admin API、事件、`akit bt`、指标）和 I159（passkey、RSS 自动下载、Redis 中 tracker 的共享存储）以及 I158（页面：控制台后面的端点、助手的 BitTorrent 工具）已完成，自 `575ab8fe` 起基于 akio 的 A283–A288 |
-| WebDAV | [I216–I221](dev-plan.zh-CN.md#webdav)，fit 的 I237–I242：I216（`webdav` 处理器，`akit-webdav`，基于 akio 的 A333）、I217（锁的持有者、`user_dirs`、用户列表）和 I218（Admin API、指标、跨重载的共享）已完成；I219（数据面测试、真实客户端、指南）、I220（`shared_locks`）和 I221（`library`）待做 |
+| WebDAV | [I216–I221](dev-plan.zh-CN.md#webdav)，fit 的 I237–I242：I216（`webdav` 处理器，`akit-webdav`，基于 akio 的 A333）、I217（锁的持有者、`user_dirs`、用户列表）、I218（Admin API、指标、跨重载的共享）和 I219（数据面测试、真实客户端、[指南](guides/webdav.zh-CN.md)）已完成；I220（`shared_locks`）和 I221（`library`）待做 |
 
 ## 日志
 
@@ -85,6 +85,18 @@
 - 基准：未运行（规则 30）。应当测量的：HttpArena HTTP/1，与 `ddab0aa5` 做 A/B，因为移动代码会
   改变函数在可执行文件中的位置。
 - 待审阅的决定：第 355–365 行。
+
+### 2026-12-03：I219，WebDAV：数据面测试、真实客户端、指南
+
+- `crates/akit/tests/webdav.rs`，经 akit 二进制、位于 `basic_auth` 之后，对应 fit 的 `test/e2e/webdav_test.go`：经 HTTP/1.1
+  按长度和 chunked、经 h2c 整体上传 12 MiB（决策 368），范围读取，超过 `max_upload_bytes` 的上传按长度和 chunked 都答 413
+  且目标不变，复制和 Depth infinity 的 PROPFIND（`large_bodies`）；慢上传者和慢下载者存在时 PROPFIND 在 2 秒内应答
+  （`slow_clients`）；按长度和 chunked 的上传在 1 MiB 后中断，下载和 3000 个条目的 PROPFIND 在 32 KiB 后中断，不留临时文件，
+  akit 继续服务（`cut_connections`）；`basic_auth` 之后的 `user_dirs`（`user_dirs_through_akit`）。fit 的 `TestSlowDisk` 对应
+  akio-webdav 中占住池的测试（决策 367）。
+- `real_clients`（`AKIT_WEBDAV_CLIENTS=1`）：litmus（所有套件）、rclone 和 cadaver，在前缀下和用户自己的目录中；CI 的
+  `webdav-clients` 任务。手工检查：两处 litmus 均为 104/104，rclone 和 cadaver 通过（决策 366）。
+- 指南 [WebDAV](guides/webdav.zh-CN.md)，两个 README 和指南索引都链接它。
 
 ### 2026-12-03：I218，WebDAV：Admin API、指标、每个根目录一个共享
 

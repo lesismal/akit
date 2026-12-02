@@ -155,6 +155,33 @@ jobs:
             grep -q 'kind: GatewayClass' "$RUNNER_TEMP/chart.yaml"
           done
 
+  # I219, fit's webdav-clients: litmus, rclone and cadaver against akit's webdav handler.
+  webdav-clients:
+    name: WebDAV clients (litmus, rclone, cadaver)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install litmus, rclone and cadaver
+        timeout-minutes: 15
+        run: |
+          ok=
+          for i in 1 2 3; do
+            if timeout 120 sudo apt-get update &&
+              timeout 120 sudo apt-get install -y --no-install-recommends litmus rclone cadaver; then
+              ok=1
+              break
+            fi
+            sleep 10
+          done
+          test -n "$ok"
+      - name: The clients against akit
+        env:
+          AKIT_WEBDAV_CLIENTS: "1"
+        run: cargo test -p akit --test webdav real_clients -- --nocapture
+
   conformance:
     # The Gateway API's conformance suite, the GATEWAY-HTTP profile akit claims (M4's exit
     # criterion), as fit's CI job of the same name runs it: fit's suite module, akit outside a

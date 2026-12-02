@@ -20,6 +20,8 @@ by a test that runs `akit validate` on it.
 - [Managing many akits](cluster.md): a manager of akit and fit members, their state and
   credentials (`admin.cluster`).
 - [Caching](caching.md): the `cache` middleware, its disk tier and purges.
+- [WebDAV](webdav.md): a directory served over WebDAV, users and their directories, locks, the
+  Admin API's `/webdav`.
 - [WebAssembly plugins](wasm.md): fit's and Proxy-Wasm plugins, their bounds and cost.
 - [Media library and a video site](media-library.md): films served on demand and as channels,
   playback URLs that expire, encrypted segments, the library and player pages.

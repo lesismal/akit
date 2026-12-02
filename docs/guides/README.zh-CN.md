@@ -13,6 +13,7 @@
 - [控制台](console.zh-CN.md)：需要登录的网页，从中读取和修改运行中的配置；`akit hash-password`。
 - [管理多个 akit](cluster.zh-CN.md)：管理 akit 和 fit 成员的管理端、成员的状态和凭据（`admin.cluster`）。
 - [缓存](caching.zh-CN.md)：`cache` 中间件、磁盘层和清除。
+- [WebDAV](webdav.zh-CN.md)：经 WebDAV 提供目录、用户及其目录、锁、Admin API 的 `/webdav`。
 - [WebAssembly 插件](wasm.zh-CN.md)：fit 的插件和 Proxy-Wasm 插件、它们的上限和开销。
 - [媒体库与视频网站](media-library.zh-CN.md)：以点播和频道提供影片、会过期的播放地址、加密分片、片库和播放器页面。
 - [同步](sync.zh-CN.md)：从文件、数据库的变更、队列和存储到其他系统的数据流水线，每个连接器、检查点与恰好一次、批处理作业、
