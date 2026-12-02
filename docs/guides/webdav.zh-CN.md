@@ -67,9 +67,24 @@ litmus：104 个测试全部通过，位于 `basic_auth` 之后，在前缀之�
 但不跨重启（fit 把死属性放在文件旁的 `.davprops` 文件中）。最多持有 `max_locks` 把锁，不刷新时每把最多持续
 `max_lock_timeout`（1h）。
 
-每个实例保存自己的锁；多个实例服务同一目录时，用会话粘滞把一个客户端的写请求发往同一实例。经 Redis 共享锁
-（`shared_locks`）和以只读方式提供媒体库（`library`）也是 fit 的功能，随 I220 和 I221 提供；在此之前 akit 以“尚不支持”
-拒绝它们。
+除非共享，每个实例保存自己的锁。多个实例在负载均衡之后服务同一目录（例如在 NFS 上）时，用 `shared_locks` 把锁放在
+Redis 中，这样客户端经一个实例锁住的文件不能经另一个实例修改（同一名字上的 fit 实例也共享它们：脚本是 fit 的）：
+
+```json
+{"module": "webdav", "params": {"root": "/mnt/nfs/dav", "shared_locks": {
+  "name": "team-dav", "redis": {"address": "10.0.0.5:6379", "password_file": "/etc/akit/redis.pw"}
+}}}
+```
+
+- **Redis 6.2 或更新版本，或 Valkey**，单机或主节点，不支持 Redis Cluster。每个锁操作是一次 Lua 脚本运行，跨实例原子，
+  锁按 Redis 的时钟到期。其 `maxmemory-policy` 必须是 `noeviction`；`max_locks` 限制所有实例的锁总数。
+- **`name`** 说明是哪个目录的锁：服务该目录的每个实例设置同一个名字。省略时为根目录的绝对路径。键以 `prefix`
+  （`fit/webdav/`）开头，然后是名字。
+- **Redis 在 `request_timeout`（2s）内不可达时**，修改、LOCK、UNLOCK 和刷新答 503 并带 `Retry-After`，绝不当作没有锁来
+  服务；GET 和 PROPFIND 照常。失败后实例等一秒再访问 Redis。
+
+不使用 `shared_locks` 时，用会话粘滞把一个客户端的写请求发往同一实例。以只读方式提供媒体库（`library`）也是 fit 的功能，
+随 I221 提供；在此之前 akit 以“尚不支持”拒绝它。
 
 ## 运维
 
@@ -77,7 +92,7 @@ Admin API，需要其令牌：
 
 | 方法与路径 | 作用 |
 | --- | --- |
-| `GET /webdav` | 所服务的目录：其处理器、锁及上限（`locks_in`：`memory`）、按方法的请求数、上传和下载的字节数、替换了目标的上传与失败的上传、因磁盘被拒的请求，以及池的队列 |
+| `GET /webdav` | 所服务的目录：其处理器、锁及上限（`locks_in`：`memory` 或 `redis`，后者的计数为所有实例的）、按方法的请求数、上传和下载的字节数、替换了目标的上传与失败的上传、因磁盘被拒的请求，以及池的队列 |
 | `GET /webdav/locks[?root=]` | 持有的锁：路径、令牌、深度、范围、用户、所有者和到期时间 |
 | `DELETE /webdav/locks/{token}` | 删除一把锁，无论谁持有 |
 | `POST /hash-password` | 密码的 bcrypt 哈希，供控制台的共享向导使用 |

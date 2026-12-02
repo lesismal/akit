@@ -15,7 +15,60 @@ use std::time::{Duration, Instant, SystemTime};
 
 use akio_http::{Context, End, Method, Response};
 use akio_pool::Pool;
-use akio_webdav::{DavState, MemLocks};
+use akio_webdav::{DavState, Lock, LockError, LockSystem, MemLocks};
+
+use crate::redislocks::RedisLocks;
+
+/// A share's locks: in this instance's memory, or in Redis with `shared_locks`.
+pub(crate) enum ShareLocks {
+    Mem(Arc<MemLocks>),
+    Redis(Arc<RedisLocks>),
+}
+
+impl ShareLocks {
+    /// The locks as akio-webdav takes them.
+    pub(crate) fn system(&self) -> Arc<dyn LockSystem> {
+        match self {
+            ShareLocks::Mem(m) => m.clone(),
+            ShareLocks::Redis(r) => r.clone(),
+        }
+    }
+
+    fn len(&self) -> usize {
+        match self {
+            ShareLocks::Mem(m) => m.len(),
+            ShareLocks::Redis(r) => r.len(),
+        }
+    }
+
+    fn set_max(&self, n: usize) {
+        match self {
+            ShareLocks::Mem(m) => m.set_max(n),
+            ShareLocks::Redis(r) => r.set_max(n),
+        }
+    }
+
+    fn list(&self) -> Result<Vec<Lock>, LockError> {
+        match self {
+            ShareLocks::Mem(m) => Ok(m.list()),
+            ShareLocks::Redis(r) => r.list(),
+        }
+    }
+
+    fn remove(&self, token: &str) -> Result<bool, LockError> {
+        match self {
+            ShareLocks::Mem(m) => Ok(m.remove(token)),
+            ShareLocks::Redis(r) => r.remove(token),
+        }
+    }
+
+    fn kind(&self) -> &'static str {
+        match self {
+            ShareLocks::Mem(_) => "memory",
+            ShareLocks::Redis(_) => "redis",
+        }
+    }
+}
 
 /// The methods counted apart, as fit's; the last counts the others.
 const METHODS: [&str; 13] = [
@@ -52,10 +105,12 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 /// A root served, and what every handler of it shares.
 pub(crate) struct Share {
     pub(crate) root: String,
+    /// What the share is kept by: the root and where its locks are.
+    key: String,
     /// The handlers holding it, and the latest config's `max_locks`; under [`SHARES`].
     refs: Mutex<(usize, usize)>,
     /// Every lock of the root, the homes' among them under each home's name.
-    pub(crate) locks: Arc<MemLocks>,
+    pub(crate) locks: ShareLocks,
     /// The state of the root served whole (dead properties, holds), once a handler made it.
     pub(crate) state: Mutex<Option<DavState>>,
     /// The state of each home with `user_dirs`, by the user's name in lower case.
@@ -76,17 +131,43 @@ fn shares() -> &'static Mutex<HashMap<String, Arc<Share>>> {
     SHARES.get_or_init(Mutex::default)
 }
 
-/// The share of `root`, made when no config serves it yet, with `max_locks` as its bound: the
-/// latest config's.
-pub(crate) fn take(root: &str, max_locks: usize, pool: Arc<Pool>, wait: Duration) -> Arc<Share> {
+/// The share of `root` with its locks where `store` says (in memory without it), made when no
+/// config serves it so yet, with `max_locks` as its bound: the latest config's. An error is a TLS
+/// file of `shared_locks` that does not read.
+pub(crate) fn take(
+    root: &str,
+    store: Option<&akit_config::SharedLocks>,
+    max_locks: usize,
+    pool: Arc<Pool>,
+    wait: Duration,
+) -> Result<Arc<Share>, String> {
+    // A config that changes shared_locks starts a share of its own.
+    let key = match store {
+        None => root.to_owned(),
+        Some(s) => format!(
+            "{root}\0{}\0{}{}\0{}\0{}\0{}\0{:?}",
+            s.redis.address,
+            s.prefix,
+            s.name_of(root),
+            s.redis.db,
+            s.redis.username,
+            s.redis.tls,
+            s.request_timeout
+        ),
+    };
     let mut all = lock(shares());
-    let st = all
-        .entry(root.to_owned())
-        .or_insert_with(|| {
+    if !all.contains_key(&key) {
+        let locks = match store {
+            None => ShareLocks::Mem(Arc::new(MemLocks::new(max_locks))),
+            Some(s) => ShareLocks::Redis(Arc::new(RedisLocks::new(s, root, max_locks)?)),
+        };
+        all.insert(
+            key.clone(),
             Arc::new(Share {
                 root: root.to_owned(),
+                key: key.clone(),
                 refs: Mutex::new((0, max_locks)),
-                locks: Arc::new(MemLocks::new(max_locks)),
+                locks,
                 state: Mutex::default(),
                 homes: Mutex::default(),
                 pool: Mutex::default(),
@@ -96,9 +177,12 @@ pub(crate) fn take(root: &str, max_locks: usize, pool: Arc<Pool>, wait: Duration
                 puts: AtomicU64::new(0),
                 puts_failed: AtomicU64::new(0),
                 overloaded: AtomicU64::new(0),
-            })
-        })
-        .clone();
+            }),
+        );
+    }
+    let Some(st) = all.get(&key).cloned() else {
+        return Err("the share went".to_owned());
+    };
     {
         let mut r = lock(&st.refs);
         r.0 = r.0.saturating_add(1);
@@ -106,7 +190,7 @@ pub(crate) fn take(root: &str, max_locks: usize, pool: Arc<Pool>, wait: Duration
     }
     st.locks.set_max(max_locks);
     *lock(&st.pool) = Some((pool, wait));
-    st
+    Ok(st)
 }
 
 /// Gives back a hold on `st`; once none is left, the share, its locks and counters go.
@@ -115,7 +199,10 @@ pub(crate) fn give(st: &Arc<Share>) {
     let mut r = lock(&st.refs);
     r.0 = r.0.saturating_sub(1);
     if r.0 == 0 {
-        all.remove(&st.root);
+        all.remove(&st.key);
+        if let ShareLocks::Redis(r) = &st.locks {
+            r.close();
+        }
     }
 }
 
@@ -188,7 +275,8 @@ pub(crate) fn list_shares() -> String {
         json_str(&mut out, &st.root);
         let _ = write!(
             out,
-            ",\"locks_in\":\"memory\",\"handlers\":{handlers},\"locks\":{},\"max_locks\":{max_locks},\"requests\":{{",
+            ",\"locks_in\":\"{}\",\"handlers\":{handlers},\"locks\":{},\"max_locks\":{max_locks},\"requests\":{{",
+            st.locks.kind(),
             st.locks.len()
         );
         let mut first = true;
@@ -226,7 +314,7 @@ fn rfc3339(t: SystemTime) -> String {
 
 /// `GET /webdav/locks[?root=]`: the locks of the shares, of `root`'s when it is not empty, by
 /// root and path.
-pub(crate) fn list_locks(root: &str) -> String {
+pub(crate) fn list_locks(root: &str) -> Result<String, String> {
     let now = Instant::now();
     let wall = SystemTime::now();
     let mut all = Vec::new();
@@ -234,7 +322,11 @@ pub(crate) fn list_locks(root: &str) -> String {
         if !root.is_empty() && st.root != root {
             continue;
         }
-        for l in st.locks.list() {
+        let locks = st
+            .locks
+            .list()
+            .map_err(|e| format!("the locks of {}: {e}", st.root))?;
+        for l in locks {
             all.push((st.root.clone(), l));
         }
     }
@@ -274,23 +366,34 @@ pub(crate) fn list_locks(root: &str) -> String {
         out.push('}');
     }
     out.push(']');
-    out
+    Ok(out)
 }
 
 /// `DELETE /webdav/locks/{token}`: removes the lock `token` from whichever share holds it;
 /// whether one did.
-pub(crate) fn force_unlock(token: &str) -> bool {
+pub(crate) fn force_unlock(token: &str) -> Result<bool, String> {
+    let mut failed = None;
     for st in engine_shares() {
-        if st.locks.remove(token) {
+        let removed = match st.locks.remove(token) {
+            Ok(r) => r,
+            Err(e) => {
+                failed.get_or_insert(e.to_string());
+                false
+            }
+        };
+        if removed {
             akit_observe::info!(
                 Webdav,
                 "webdav {}: lock {token} removed through the Admin API",
                 st.root
             );
-            return true;
+            return Ok(true);
         }
     }
-    false
+    match failed {
+        Some(e) => Err(e),
+        None => Ok(false),
+    }
 }
 
 fn escape_label(v: &str) -> String {
@@ -438,46 +541,62 @@ fn go_duration(d: Duration) -> String {
     }
 }
 
+fn json(status: u16, body: String) -> Response {
+    Response::with_body(status, "application/json", body.into_bytes())
+}
+
+fn err(status: u16, msg: &str) -> Response {
+    let mut b = String::from("{\"error\":");
+    json_str(&mut b, msg);
+    b.push('}');
+    json(status, b)
+}
+
+/// Answers `ctx` with what `work` makes, on akio's logical pool: the locks of a share in Redis
+/// are a round trip away, which no I/O thread waits for (rule 1).
+fn on_pool(ctx: &mut Context, work: impl FnOnce() -> Response + Send + 'static) {
+    if ctx.executor().is_some() {
+        let _queued = ctx.detach_to_pool(move |d| d.respond(work()));
+    } else {
+        ctx.respond(work());
+    }
+}
+
 /// The Admin API's `/webdav` endpoints: answers a request under `/webdav`, and returns false
-/// for a path that is not its own. They answer on the API's thread: the locks and counters are
-/// in memory.
+/// for a path that is not its own. The shares' counters are in memory and answered at once;
+/// their locks, which may be in Redis, from akio's logical pool.
 pub fn serve_admin(ctx: &mut Context) -> bool {
     let path = ctx.path().to_owned();
-    let json = |status: u16, body: String| {
-        Response::with_body(status, "application/json", body.into_bytes())
-    };
-    let err = |status: u16, msg: &str| {
-        let mut b = String::from("{\"error\":");
-        json_str(&mut b, msg);
-        b.push('}');
-        json(status, b)
-    };
     let read = matches!(ctx.method(), Method::Get | Method::Head);
-    let resp = match path.as_str() {
-        "/webdav" if read => json(200, list_shares()),
+    match path.as_str() {
+        "/webdav" if read => ctx.respond(json(200, list_shares())),
         "/webdav/locks" if read => {
             let root = ctx.req().query_param("root").unwrap_or("").to_owned();
-            json(200, list_locks(&root))
+            on_pool(ctx, move || match list_locks(&root) {
+                Ok(b) => json(200, b),
+                Err(e) => err(503, &e),
+            });
         }
-        "/webdav" | "/webdav/locks" => err(405, "method not allowed").header("Allow", "GET, HEAD"),
+        "/webdav" | "/webdav/locks" => {
+            ctx.respond(err(405, "method not allowed").header("Allow", "GET, HEAD"));
+        }
         p => match p.strip_prefix("/webdav/locks/") {
             Some(token) if !token.is_empty() && !token.contains('/') => {
-                if *ctx.method() != Method::Delete {
-                    err(405, "method not allowed").header("Allow", "DELETE")
-                } else {
+                if *ctx.method() == Method::Delete {
                     let token = akio_http::message::percent_decode(token)
                         .unwrap_or_else(|| token.to_owned());
-                    if force_unlock(&token) {
-                        Response::new(204)
-                    } else {
-                        err(404, "no webdav lock has that token")
-                    }
+                    on_pool(ctx, move || match force_unlock(&token) {
+                        Ok(true) => Response::new(204),
+                        Ok(false) => err(404, "no webdav lock has that token"),
+                        Err(e) => err(503, &e),
+                    });
+                } else {
+                    ctx.respond(err(405, "method not allowed").header("Allow", "DELETE"));
                 }
             }
             _ => return false,
         },
-    };
-    ctx.respond(resp);
+    }
     true
 }
 

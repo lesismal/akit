@@ -142,8 +142,10 @@ pub use wasm::{
     WasmOnError, WasmProperty, WasmResponse,
 };
 pub use webdav::{
-    DEFAULT_WEBDAV_DISK_IO_TIMEOUT, DEFAULT_WEBDAV_MAX_LOCK_TIMEOUT, DEFAULT_WEBDAV_MAX_LOCKS,
-    DEFAULT_WEBDAV_MAX_PROPFIND_RESPONSES, DEFAULT_WEBDAV_MAX_XML_BYTES, WebDav, route_prefix,
+    DEFAULT_SHARED_LOCKS_PREFIX, DEFAULT_SHARED_LOCKS_TIMEOUT, DEFAULT_WEBDAV_DISK_IO_TIMEOUT,
+    DEFAULT_WEBDAV_MAX_LOCK_TIMEOUT, DEFAULT_WEBDAV_MAX_LOCKS,
+    DEFAULT_WEBDAV_MAX_PROPFIND_RESPONSES, DEFAULT_WEBDAV_MAX_XML_BYTES, SharedLocks, WebDav,
+    route_prefix,
 };
 
 /// The largest config document read, in bytes: fit's own configs are kilobytes; this bounds

@@ -188,7 +188,7 @@ fn config_error(params: &str) -> String {
     }
 }
 
-/// fit's TestProvisionErrors (but `shared_locks`, I220's).
+/// fit's TestProvisionErrors (`library`, I221's, not supported yet).
 #[test]
 fn provision_errors() {
     let d = dir("errors");
@@ -218,8 +218,33 @@ fn provision_errors() {
             "dotfiles",
         ),
         (format!(r#"{{"root": {r}, "max_locks": -1}}"#), "max_locks"),
+        (format!(r#"{{"root": {r}, "shared_locks": {{}}}}"#), "redis"),
         (
-            format!(r#"{{"root": {r}, "shared_locks": {{}}}}"#),
+            format!(r#"{{"root": {r}, "shared_locks": {{"redis": {{"address": "nowhere"}}}}}}"#),
+            "not a host and port",
+        ),
+        (
+            format!(r#"{{"root": {r}, "shared_locks": {{"redis": {{"username": "u"}}}}}}"#),
+            "password_file",
+        ),
+        (
+            format!(r#"{{"root": {r}, "shared_locks": {{"redis": {{"ca_file": "x"}}}}}}"#),
+            "needs tls",
+        ),
+        (
+            format!(
+                r#"{{"root": {r}, "shared_locks": {{"redis": {{"tls": true, "cert_file": "x"}}}}}}"#
+            ),
+            "cert_file needs key_file",
+        ),
+        (
+            format!(
+                r#"{{"root": {r}, "shared_locks": {{"redis": {{}}, "request_timeout": "0s"}}}}"#
+            ),
+            "more than 0",
+        ),
+        (
+            format!(r#"{{"root": {r}, "library": "films"}}"#),
             "not supported yet",
         ),
     ] {

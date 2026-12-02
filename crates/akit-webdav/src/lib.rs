@@ -33,6 +33,7 @@ use akio_pool::{Pool, PoolConfig};
 use akio_webdav::{DavPath, LocalFs, WebDav};
 use akit_config::Dotfiles;
 
+mod redislocks;
 mod share;
 mod users;
 
@@ -230,10 +231,12 @@ fn new(p: &Provision<'_, HandlerParams>) -> Result<Provisioned<dyn Handler>, Pro
     let pool = shared_pool(w.disk_io_timeout);
     let share = share::take(
         &root.to_string_lossy(),
+        w.shared_locks.as_ref(),
         w.max_locks,
         pool.clone(),
         w.disk_io_timeout,
-    );
+    )
+    .map_err(|e| ProvisionError::field("shared_locks", e))?;
     let settings = Arc::new(Settings {
         params: params.clone(),
         pool,
@@ -253,7 +256,10 @@ fn new(p: &Provision<'_, HandlerParams>) -> Result<Provisioned<dyn Handler>, Pro
         let rw = settings.build(fs).read_only(w.read_only);
         let rw = match kept {
             Some(state) => rw.with_state(state),
-            None => rw.mem_locks(share.locks.clone()),
+            None => match &share.locks {
+                share::ShareLocks::Mem(m) => rw.mem_locks(m.clone()),
+                share::ShareLocks::Redis(r) => rw.lock_system(r.clone()),
+            },
         };
         *share.state.lock().unwrap_or_else(PoisonError::into_inner) = Some(rw.state());
         let fs_ro = LocalFs::new(&root).map_err(|e| ProvisionError::field("root", e))?;

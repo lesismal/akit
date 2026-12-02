@@ -345,7 +345,7 @@ I01 建立、后续迭代逐步填充的结构。名字可以调整，但每个�
 | I217 | WebDAV：锁的持有者、`user_dirs`、`read_only_users` 与 `write_users`（fit 的 I238） | I216、I42 | done |
 | I218 | WebDAV：Admin API、指标与控制台的 WebDAV 页面（fit 的 I239） | I217、I214 | done |
 | I219 | WebDAV：数据面测试、CI 中的真实客户端、指南（fit 的 I240） | I218 | done |
-| I220 | WebDAV：经 Redis 在实例间共享锁，`shared_locks`（fit 的 I241） | I219 | todo |
+| I220 | WebDAV：经 Redis 在实例间共享锁，`shared_locks`（fit 的 I241） | I219 | done |
 | I221 | WebDAV：以只读方式提供媒体库，`library`（fit 的 I242） | I219、I142 | todo |
 
 状态：`todo`、`doing` 或 `done`。下一个可用的迭代编号是 I127（为日志路线和访问控制列表路线预留的 I84 和 I88 未使用；I95 和 I96 为控制台路线预留；I97 改名了 fit 的对外名字；I98–I109、I102b、I102c、I102d、I103b、I109b、I109c 和 I109d 是隧道与 LLM 路线；I110–I114 是 WebRTC 路线，I115–I119 为它预留；I120–I126 是流媒体与媒体认证路线）。
@@ -3575,7 +3575,7 @@ schema 之后（I214 升级到 fit `352b70dc`），兼容性门禁会检查配�
   `shared_locks` 的错误作为 akit 的测试通过（Redis 在 Docker 中，没有 Docker 时跳过）。
 - **涉及**：`crates/akit-webdav`、`crates/akit-config`。
 - **fit**：`handler/webdav/redislocks.go`、`redislocks_test.go`；I241。
-- **状态**：todo。
+- **状态**：已完成（2026-12-03；决策 369-372）；见进度日志。
 
 ### I221 WebDAV：以只读方式提供媒体库
 

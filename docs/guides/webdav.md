@@ -84,10 +84,31 @@ directory share them, and they outlive a config reload while a config still serv
 restart (fit keeps dead properties in `.davprops` files beside the files). At most `max_locks` are
 held, each for at most `max_lock_timeout` (1h) without a refresh.
 
-Each instance keeps its own locks; with several instances serving one directory, send a client's
-writes to one instance, with sticky sessions. Locks shared through Redis (`shared_locks`) and a
-media library served read-only (`library`) are fit's too and come with I220 and I221; akit refuses
-them as not supported yet until then.
+Each instance keeps its own locks unless they are shared. When several instances serve one
+directory, on NFS say, behind a load balancer, keep the locks in Redis with `shared_locks`, so
+that a file a client locked through one instance cannot be changed through another (fit's
+instances on the same name share them too: the script is fit's):
+
+```json
+{"module": "webdav", "params": {"root": "/mnt/nfs/dav", "shared_locks": {
+  "name": "team-dav", "redis": {"address": "10.0.0.5:6379", "password_file": "/etc/akit/redis.pw"}
+}}}
+```
+
+- **Redis 6.2 or later, or Valkey**, a standalone server or a primary, not Redis Cluster. Each
+  lock operation is one Lua script run, atomic across instances, and a lock expires on Redis's
+  clock. Its `maxmemory-policy` must be `noeviction`; `max_locks` bounds every instance's locks
+  together.
+- **`name`** says which directory's locks these are: every instance serving the directory sets
+  the same one. It is the root's absolute path when left out. Keys start with `prefix`
+  (`fit/webdav/`), then the name.
+- **When Redis cannot be reached** within `request_timeout` (2s), a change, LOCK, UNLOCK and a
+  refresh are answered 503 with `Retry-After`, never served as if nothing were locked; GET and
+  PROPFIND go on. After a failure the instance waits a second before it asks Redis again.
+
+Without `shared_locks`, send a client's writes to one instance, with sticky sessions. A media
+library served read-only (`library`) is fit's too and comes with I221; akit refuses it as not
+supported yet until then.
 
 ## Operating
 
@@ -95,7 +116,7 @@ The Admin API, behind its token:
 
 | Method and path | What it does |
 | --- | --- |
-| `GET /webdav` | The directories served: their handlers, locks and bound (`locks_in`: `memory`), requests by method, bytes uploaded and downloaded, uploads that replaced their target and those that failed, requests refused for the disk, and the pool's queue |
+| `GET /webdav` | The directories served: their handlers, locks and bound (`locks_in`, `memory` or `redis`, whose count is every instance's), requests by method, bytes uploaded and downloaded, uploads that replaced their target and those that failed, requests refused for the disk, and the pool's queue |
 | `GET /webdav/locks[?root=]` | The locks held: path, token, depth, scope, user, owner and expiry |
 | `DELETE /webdav/locks/{token}` | Remove a lock, whoever holds it |
 | `POST /hash-password` | The bcrypt hash of a password, as the console's share wizard asks for |

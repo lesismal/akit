@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use akio_http::{Context, Response, Suspended};
-use akio_webdav::{DavPath, LocalFs, Lock, LockError, LockSystem, MemLocks, NewLock, WebDav};
+use akio_webdav::{DavPath, LocalFs, Lock, LockError, LockSystem, NewLock, WebDav};
 
 use crate::Settings;
 
@@ -154,7 +154,7 @@ impl Homes {
             None => {
                 let home = DavPath::root().join(user).unwrap_or_else(DavPath::root);
                 dav.lock_system(Arc::new(Scoped {
-                    locks: share.locks.clone(),
+                    locks: share.locks.system(),
                     home,
                 }))
             }
@@ -227,7 +227,7 @@ fn device(name: &str) -> bool {
 /// front, so that each home reaches its own alone and `max_locks` bounds them all together, as
 /// fit's `scopedLocks`.
 pub(crate) struct Scoped {
-    pub(crate) locks: Arc<MemLocks>,
+    pub(crate) locks: Arc<dyn LockSystem>,
     pub(crate) home: DavPath,
 }
 
@@ -312,6 +312,7 @@ impl LockSystem for Scoped {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use akio_webdav::MemLocks;
 
     fn p(s: &str) -> DavPath {
         DavPath::parse(s, "").unwrap_or_else(|_| DavPath::root())
@@ -333,11 +334,11 @@ mod tests {
     fn scoped_locks() {
         let ls = Arc::new(MemLocks::default());
         let a = Scoped {
-            locks: ls.clone(),
+            locks: ls.clone() as Arc<dyn LockSystem>,
             home: p("/a"),
         };
         let b = Scoped {
-            locks: ls.clone(),
+            locks: ls.clone() as Arc<dyn LockSystem>,
             home: p("/ab"),
         };
         let la = a.lock(new_lock("/")).unwrap();

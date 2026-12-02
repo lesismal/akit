@@ -18,6 +18,37 @@ pub const DEFAULT_WEBDAV_MAX_XML_BYTES: u64 = 1 << 20;
 /// fit's default `disk_io_timeout`.
 pub const DEFAULT_WEBDAV_DISK_IO_TIMEOUT: Duration = Duration::from_secs(30);
 
+/// fit's default `shared_locks.prefix`.
+pub const DEFAULT_SHARED_LOCKS_PREFIX: &str = "fit/webdav/";
+/// fit's default `shared_locks.request_timeout`.
+pub const DEFAULT_SHARED_LOCKS_TIMEOUT: Duration = Duration::from_secs(2);
+
+/// `shared_locks` (I220): a share's locks kept in Redis, for the instances serving one
+/// directory to see each other's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SharedLocks {
+    /// `redis`, required.
+    pub redis: crate::RedisStorage,
+    /// `prefix`: what the keys start with, before the name.
+    pub prefix: String,
+    /// `name`: which directory's locks these are; empty for the root's absolute path.
+    pub name: String,
+    /// `request_timeout`.
+    pub request_timeout: Duration,
+}
+
+impl SharedLocks {
+    /// The name of `root`'s locks: `name`, or the root's absolute path without its leading slash.
+    #[must_use]
+    pub fn name_of<'a>(&'a self, root: &'a str) -> &'a str {
+        if self.name.is_empty() {
+            root.strip_prefix('/').unwrap_or(root)
+        } else {
+            &self.name
+        }
+    }
+}
+
 /// The `webdav` handler's params.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WebDav {
@@ -53,6 +84,8 @@ pub struct WebDav {
     pub read_only_users: Vec<String>,
     /// `write_users`: when not empty, the only users who may write.
     pub write_users: Vec<String>,
+    /// `shared_locks`: the locks in Redis rather than in this instance's memory.
+    pub shared_locks: Option<SharedLocks>,
 }
 
 impl WebDav {
@@ -132,9 +165,64 @@ pub(crate) const WEBDAV_FIELDS: &[&str] = &[
     "user_dirs",
     "read_only_users",
     "write_users",
+    "shared_locks",
 ];
+const SHARED_LOCKS_FIELDS: &[&str] = &["redis", "prefix", "name", "request_timeout"];
 /// fit's fields of a `webdav` handler that akit refuses as not supported yet.
-pub(crate) const WEBDAV_FIT_ONLY: &[&str] = &["library", "shared_locks"];
+pub(crate) const WEBDAV_FIT_ONLY: &[&str] = &["library"];
+
+/// Reads `shared_locks`, with fit's checks.
+fn shared_locks(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<SharedLocks> {
+    let mut o = d.object(n, path)?;
+    let redis = match o.take("redis") {
+        Some(v) => crate::shared_storage::redis(d, v, &o.at("redis")),
+        None => {
+            d.error(
+                n.off,
+                &o.at("redis"),
+                "required: the Redis the locks are kept in",
+            );
+            None
+        }
+    };
+    let prefix = o
+        .take("prefix")
+        .and_then(|v| d.string(v, &o.at("prefix")))
+        .filter(|p| !p.is_empty())
+        .unwrap_or_else(|| DEFAULT_SHARED_LOCKS_PREFIX.to_owned());
+    let name = match o.take("name") {
+        None => String::new(),
+        Some(v) => {
+            let p = o.at("name");
+            let s = d.string(v, &p).unwrap_or_default();
+            if s.contains(['\0', '\r', '\n']) {
+                d.error(v.off, &p, "holds a control character");
+            }
+            s
+        }
+    };
+    let request_timeout = match o.take("request_timeout") {
+        None => DEFAULT_SHARED_LOCKS_TIMEOUT,
+        Some(v) => {
+            let p = o.at("request_timeout");
+            match d.duration(v, &p) {
+                Some(t) if t.is_zero() => {
+                    d.error(v.off, &p, "must be more than 0");
+                    DEFAULT_SHARED_LOCKS_TIMEOUT
+                }
+                Some(t) => t,
+                None => DEFAULT_SHARED_LOCKS_TIMEOUT,
+            }
+        }
+    };
+    o.finish(d, SHARED_LOCKS_FIELDS, &[]);
+    Some(SharedLocks {
+        redis: redis?,
+        prefix,
+        name,
+        request_timeout,
+    })
+}
 
 fn boolean(d: &mut Decoder<'_>, o: &mut Obj<'_>, key: &str, default: bool) -> bool {
     let Some(v) = o.take(key) else {
@@ -302,6 +390,9 @@ pub(crate) fn webdav(
             d.error(*off, &p, format!("{u:?} is in read_only_users too"));
         }
     }
+    let shared_locks = o
+        .take("shared_locks")
+        .and_then(|v| shared_locks(d, v, &o.at("shared_locks")));
     o.finish(d, WEBDAV_FIELDS, WEBDAV_FIT_ONLY);
     Some(WebDav {
         root: root?,
@@ -320,6 +411,7 @@ pub(crate) fn webdav(
         user_dirs,
         read_only_users: read_only_users.into_iter().map(|(_, u)| u).collect(),
         write_users: write_users.into_iter().map(|(_, u)| u).collect(),
+        shared_locks,
     })
 }
 
