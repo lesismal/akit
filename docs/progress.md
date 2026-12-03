@@ -26,6 +26,20 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-12-03: akio pinned at 78d9e2fc: the static file cache in shards
+
+- akio moves from `78e11e30` to `78d9e2fc`. For the `static` handler: akio's ADR-236, fit's I229
+  in `Files` (the cache in shards, 8 with akit's defaults of 64 MiB and `max_file_bytes` 1 MiB, each with its own CLOCK ring and share of
+  `max_cache_bytes`, a doorkeeper keeping a path only on its second read once a shard is full,
+  and a hit on the I/O thread never waiting for a shard's lock). Also in the range: ADR-230 (work
+  stealing hands a connection back to its last worker), ADR-233 (io_uring provided buffers
+  filled in pieces), ADR-235 (no QPACK dynamic table for the peer's encoder by default).
+- akio sizes the shards so each holds eight files of `max_file_bytes`: a file (with its twins and
+  copies) larger than a share (8 MiB by default) is served and not kept. A larger `max_file_bytes`
+  gives fewer shards, a larger `max_cache_bytes` more, up to 32.
+- Tests: the workspace on macOS and on Linux (aarch64, Docker) with epoll and io_uring.
+  Benchmark: none (rule 30); akio's DEV-PLAN section 4 says what to measure, as fit's I229.
+
 ### 2026-12-03: I221, WebDAV: a media library served read-only
 
 - `webdav`'s `library`, in `root`'s place (`library.rs`): an akio-webdav `FileSystem` of the
@@ -119,7 +133,9 @@ done and where the work differs from the plan.
 - Benchmark: none in the task (rule 30); then, at the maintainer's request, a same-run A/B
   against `34c83777` (the commit before), HTTP/1.1, fixed, static and proxy, 5 alternating
   rounds: -0.1%, -0.7% and -0.3% requests a second, all within noise
-  ([`bench/results/ab-i215-2026-12-03`](../bench/results/ab-i215-2026-12-03/report.md)).
+  ([`bench/results/ab-i215-2026-12-03`](../bench/results/ab-i215-2026-12-03/report.md)); over h2c,
+  HTTPS/1.1 and h2 the same, from -0.5% to +0.1%
+  ([`ab-i215-h2c-https-2026-12-03`](../bench/results/ab-i215-h2c-https-2026-12-03/report.md)).
 - Decisions waiting for review: rows 355–365.
 
 ### 2026-12-03: I220, WebDAV: locks shared across instances

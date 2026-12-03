@@ -25,6 +25,17 @@
 
 ## 日志
 
+### 2026-12-03：akio 固定到 78d9e2fc：静态文件缓存分片
+
+- akio 从 `78e11e30` 升到 `78d9e2fc`。对 `static` 处理器而言：akio 的 ADR-236，即 fit I229 在 `Files` 上的
+  对应改动（缓存分片，akit 默认的 64 MiB 与 `max_file_bytes` 1 MiB 下为 8 片，每片有自己的 CLOCK 环和 `max_cache_bytes` 份额；分片满后，路径第二次被读取才
+  保存的 doorkeeper；I/O 线程上的命中从不等待分片锁）。区间内还有：ADR-230（工作窃取把连接交回其上一轮的
+  worker）、ADR-233（io_uring 预留缓冲分段填充）、ADR-235（默认不给对端编码器 QPACK 动态表）。
+- akio 按每片能放下 8 个 `max_file_bytes` 大小的文件来定分片数：比份额（默认 8 MiB）更大的文件（连同同名压缩文件与
+  压缩副本）照常返回但不保存。`max_file_bytes` 越大分片越少，`max_cache_bytes` 越大分片越多，最多 32。
+- 测试：workspace 在 macOS 和 Linux（aarch64，Docker）上 epoll 与 io_uring 各跑一遍。基准：无（规则 30）；
+  akio DEV-PLAN 第 4 节写了测量方式，同 fit I229。
+
 ### 2026-12-03：I221，WebDAV：以只读方式提供媒体库
 
 - `webdav` 的 `library`，代替 `root`（`library.rs`）：基于媒体库目录的 akio-webdav `FileSystem`，可提供的条目文件（各版本、
@@ -96,7 +107,9 @@
   助手；akit-admin 的缓存测试移到 akit-cache 的 `tests/admin.rs`。
 - 基准：任务中未运行（规则 30）；之后应维护者要求，与 `34c83777`（之前的提交）做同轮 A/B，
   HTTP/1.1，fixed、static 和 proxy，5 轮交替：每秒请求数 -0.1%、-0.7% 和 -0.3%，全部在噪声之内
-  （[`bench/results/ab-i215-2026-12-03`](../bench/results/ab-i215-2026-12-03/report.md)）。
+  （[`bench/results/ab-i215-2026-12-03`](../bench/results/ab-i215-2026-12-03/report.md)）；h2c、HTTPS/1.1
+  和 h2 上同样，在 -0.5% 到 +0.1% 之间
+  （[`ab-i215-h2c-https-2026-12-03`](../bench/results/ab-i215-h2c-https-2026-12-03/report.md)）。
 - 待审阅的决定：第 355–365 行。
 
 ### 2026-12-03：I220，WebDAV：实例间共享的锁
