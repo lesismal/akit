@@ -1,0 +1,139 @@
+{
+  "started": "2026-12-03T03:52:32.043031865Z",
+  "finished": "2026-12-03T03:53:13.273667056Z",
+  "host": {
+    "architecture": "x86_64",
+    "cores": "8",
+    "cpu(s)": "16",
+    "docker_arch": "x86_64",
+    "docker_cpus": "16",
+    "file_max": "2000500",
+    "kernel": "Linux 7.0.0-42-generic",
+    "max_mhz": "5053",
+    "memory": "64953076 kB",
+    "model_name": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "nr_open": "2000500",
+    "numa_nodes": "1",
+    "os": "linux",
+    "port_range": "1024-65535",
+    "rmem_max": "16777216",
+    "somaxconn": "32768",
+    "tcp_mem_pressure_bytes": "1073741824",
+    "threads_per_core": "2"
+  },
+  "params": {
+    "duration": "10s",
+    "warmup": "2s",
+    "connections": 256,
+    "h2_connections": 64,
+    "h2_streams": 32,
+    "idle_connections": 10000,
+    "idle_settle": "5s",
+    "network": "host",
+    "server_cpus": "0-6",
+    "client_cpus": "7-13",
+    "backend_cpus": "14-15",
+    "aligned": {
+      "backend_conns": 16384,
+      "backend_idle_per_worker": 2341,
+      "backlog": 32768,
+      "nginx_worker_connections": 65536
+    }
+  },
+  "versions": {
+    "akit": "akit 0.0.1",
+    "docker": "29.1.3",
+    "h2load": "h2load nghttp2/1.59.0",
+    "wrk": "wrk debian/4.1.0-4build2 [epoll] Copyright (C) 2012 Will Glozer"
+  },
+  "images": {
+    "akit": "akit-bench@sha256:2efd3169295706b2c26fb6fdeac0324057fc9cd677398e2cebfedafecb52ed43"
+  },
+  "results": [
+    {
+      "server": "akit",
+      "scenario": "fixed",
+      "protocol": "http/1.1",
+      "tool": "wrk",
+      "requests_per_sec": 804519.9280833544,
+      "requests": 8071528,
+      "errors": 0,
+      "latency_ms": {
+        "p50": 0.161,
+        "p90": 0.194,
+        "p99": 0.329,
+        "p99.9": 0.434,
+        "mean": 0.16575,
+        "stdev": 0.06537000000000001,
+        "max": 4.344
+      },
+      "cpu_cores": 6.78880849885436,
+      "memory_bytes": 6258688,
+      "anon_bytes": 2510848,
+      "anon_start_bytes": 1466368,
+      "anon_peak_bytes": 2510848,
+      "in_flight": 252,
+      "cpu_us_per_request": 8.438334790572133,
+      "requests_per_sec_per_mib": 335982.22118978587,
+      "bytes_per_in_flight": 4144.761904761905
+    },
+    {
+      "server": "akit",
+      "scenario": "static",
+      "protocol": "http/1.1",
+      "tool": "wrk",
+      "requests_per_sec": 742230.2251044823,
+      "requests": 7448071,
+      "errors": 0,
+      "latency_ms": {
+        "p50": 0.346,
+        "p90": 0.43,
+        "p99": 0.504,
+        "p99.9": 2.755,
+        "mean": 0.31554000000000004,
+        "stdev": 0.1635,
+        "max": 5.375
+      },
+      "cpu_cores": 6.264868450152301,
+      "memory_bytes": 4575232,
+      "anon_bytes": 2666496,
+      "anon_start_bytes": 1462272,
+      "anon_peak_bytes": 2666496,
+      "in_flight": 252,
+      "cpu_us_per_request": 8.440600016349924,
+      "requests_per_sec_per_mib": 291875.4802254185,
+      "bytes_per_in_flight": 4778.666666666667
+    },
+    {
+      "server": "akit",
+      "scenario": "proxy",
+      "protocol": "http/1.1",
+      "tool": "wrk",
+      "requests_per_sec": 256530.45671101037,
+      "requests": 2571646,
+      "errors": 0,
+      "latency_ms": {
+        "p50": 0.978,
+        "p90": 0.999,
+        "p99": 1.04,
+        "p99.9": 1.241,
+        "mean": 0.97727,
+        "stdev": 0.03332,
+        "max": 1.908
+      },
+      "cpu_cores": 6.491792200062432,
+      "backend_cpu_cores": 1.9854676060228875,
+      "memory_bytes": 10948608,
+      "anon_bytes": 7180288,
+      "anon_start_bytes": 1458176,
+      "anon_peak_bytes": 7180288,
+      "in_flight": 252,
+      "cpu_us_per_request": 25.306126544559348,
+      "requests_per_sec_per_mib": 37462.51963378132,
+      "bytes_per_in_flight": 22706.79365079365
+    }
+  ],
+  "startup_anon_bytes": {
+    "akit": 1466368
+  }
+}

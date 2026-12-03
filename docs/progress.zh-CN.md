@@ -94,8 +94,9 @@
   命令行的 `a_build_without_a_package`（不带任何包的构建的拒绝和 `akit help`）、akit-admin 的
   `without_a_package_its_endpoints_are_not_found`、akit-assistant 检查 Admin API 按其名字认识
   助手；akit-admin 的缓存测试移到 akit-cache 的 `tests/admin.rs`。
-- 基准：未运行（规则 30）。应当测量的：HttpArena HTTP/1，与 `ddab0aa5` 做 A/B，因为移动代码会
-  改变函数在可执行文件中的位置。
+- 基准：任务中未运行（规则 30）；之后应维护者要求，与 `34c83777`（之前的提交）做同轮 A/B，
+  HTTP/1.1，fixed、static 和 proxy，5 轮交替：每秒请求数 -0.1%、-0.7% 和 -0.3%，全部在噪声之内
+  （[`bench/results/ab-i215-2026-12-03`](../bench/results/ab-i215-2026-12-03/report.md)）。
 - 待审阅的决定：第 355–365 行。
 
 ### 2026-12-03：I220，WebDAV：实例间共享的锁

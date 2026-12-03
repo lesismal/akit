@@ -115,8 +115,10 @@ done and where the work differs from the plan.
   with no package), akit-admin's `without_a_package_its_endpoints_are_not_found`, akit-assistant's
   check that the Admin API knows the assistant by its names; akit-admin's cache test moved to
   akit-cache's `tests/admin.rs`.
-- Benchmark: none run (rule 30). What should be measured: HttpArena HTTP/1, an A/B against
-  `ddab0aa5`, since moving code changes where functions sit in the binary.
+- Benchmark: none in the task (rule 30); then, at the maintainer's request, a same-run A/B
+  against `34c83777` (the commit before), HTTP/1.1, fixed, static and proxy, 5 alternating
+  rounds: -0.1%, -0.7% and -0.3% requests a second, all within noise
+  ([`bench/results/ab-i215-2026-12-03`](../bench/results/ab-i215-2026-12-03/report.md)).
 - Decisions waiting for review: rows 355–365.
 
 ### 2026-12-03: I220, WebDAV: locks shared across instances
