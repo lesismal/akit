@@ -252,7 +252,9 @@ done and where the work differs from the plan.
   config, epoll and io_uring ([`bench/results/webdav-2026-12-03`](../bench/results/webdav-2026-12-03/report.md); the benchmark table's row): GET and PUT on par but
   64 MiB PUTs (0.71-0.85, bound by the disk: io_uring's 3.5-8 times was the disk's too, and on
   `/dev/shm` akit's PUTs are 1.2-2.1 times fit's, epoll and io_uring on par), PROPFIND 2.8-3.1 times fit's,
-  peak RSS 595 MB against 269 from PROPFIND of 10,000 entries.
+  peak RSS 595 MB against 269 from PROPFIND of 10,000 entries; since akio's ADR-239 (pinned at
+  `5ac4ae9f`) a multistatus past 256 entries is streamed, and that PROPFIND peaks at 79 MB (116 MB
+  64 at a time, against 313 and 495).
 
 ### 2026-12-02: akit-proxy's h2c stand-in gives its window back as servers do
 

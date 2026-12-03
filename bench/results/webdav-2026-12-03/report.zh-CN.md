@@ -79,7 +79,9 @@ akit 设 `AKIO_DEFAULT_BACKEND=uring` 跑两轮，用例相同，对比上面的
   Redis 客户端（akit-tls 的，决策 384）。
 - **内存**：epoll 上 akit 的峰值 RSS 595 MB，fit 269 MB（io_uring 上 730 MB）。单独运行 akit、每个用例后
   读取 VmHWM，峰值出现在 10,000 项、8 个并发的 PROPFIND Depth 1：之前 175 MB，之后 570 MB，且不归还
-  （那次 fit 的峰值 335 MB 来自其 PUT）。multistatus 每个请求整体构建；流式输出或分配器的保留是后续工作。
+  （那次 fit 的峰值 335 MB 来自其 PUT）。multistatus 每个请求整体构建。akio 的 ADR-239（akit 固定于
+  `5ac4ae9f`）在超过 256 项时流式输出 multistatus；同样三个 PROPFIND 用例的峰值从 55、313、495 MB 降到
+  29、79、116 MB，吞吐持平（1,000 项低 3.7%）。上表是此前测得的。
 - **媒体库的首次扫描**（5,000 项）：二者都在 0.52 秒内就绪。
 
 ## 不经磁盘的 PUT

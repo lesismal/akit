@@ -87,6 +87,9 @@ above. Every PUT left complete files (64 MiB of the body's bytes, checked after 
 - **Memory**: akit's peak RSS 595 MB against fit's 269 MB on epoll (730 MB on io_uring). A run of
   akit alone reading VmHWM after each case put it at PROPFIND Depth 1 of 10,000 entries, 8 at once:
   175 MB before, 570 MB after, and not given back (fit's peak, 335 MB in that run, is its PUTs').
+  akio's ADR-239 (akit pinned at `5ac4ae9f`) streams a multistatus past 256 entries; on the same
+  three PROPFIND cases the peak went 55, 313 and 495 MB to 29, 79 and 116 MB, throughput level
+  (1,000 entries 3.7% lower). The table above is from before it.
   The multistatus is built whole per request; streaming it, or the allocator's retention, is the
   follow-up.
 - **The library's first scan** (5,000 items): ready in 0.52 s for both.
