@@ -17,7 +17,7 @@ akit 用 fit 的测试框架测量，而不是它的副本：相同的场景、�
 | [`configs/akit/wasm.json`](configs/akit/wasm.json)、[`configs/akit/fit-wasm.conf`](configs/akit/fit-wasm.conf) | `wasm` 场景的路由，分别给 akit 和 fit，都是服务器自己的配置之外的第二个配置文件 |
 | [`stampede.sh`](stampede.sh)、[`stampede`](stampede) | 击穿检查：许多客户端、一个冷键、一个计数自己被取了几次的慢源站，测 nginx、fit 和 akit |
 | [`sync-transform.sh`](sync-transform.sh) | WASM 同步转换对照内置转换，按每条记录，akit 的基准和 fit 的（I172b） |
-| [`webdav`](webdav) | WebDAV 对比 fit（I216-I221）：`setup.sh`（数据、构建、Redis）、`run.sh`（同一配置，先 fit 后 akit，在 `quiet.sh run` 下）、`loadgen`（GET、按长度和 chunked 的 PUT、PROPFIND、LOCK/UNLOCK，两边用同一个 Go 客户端）、`summary.py` |
+| [`webdav`](webdav) | WebDAV 对比 fit（I216-I221）：`setup.sh`（数据、构建、Redis）、`run.sh`（同一配置，先 fit 后 akit，在 `quiet.sh run` 下）、`loadgen`（GET、按长度和 chunked 的 PUT、PROPFIND、LOCK/UNLOCK，两边用同一个 Go 客户端）、`summary.py`、`put-shm.sh`（PUT 写到 `/dev/shm`，不经磁盘） |
 | [`lib.sh`](lib.sh) | 各脚本共用的部署代码 |
 | [`run.sh`](run.sh) | 一次框架运行 |
 | [`ab.sh`](ab.sh)、[`abreport.py`](abreport.py) | 两个 akit 构建在同一次运行中的对比 |

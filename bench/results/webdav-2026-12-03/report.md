@@ -77,10 +77,9 @@ above. Every PUT left complete files (64 MiB of the body's bytes, checked after 
   0.9). akit's `static` is 0.91 of fit's at 1 KiB and 1 MiB on epoll; on io_uring it serves 389k a second at 1 KiB, fit's 387k.
 - **PUT on epoll**: 1 KiB on par; 1 MiB by length 1.67 but fit's rounds differ by 167% (its p99
   597 ms; the disk's writeback); 1 MiB chunked on par (705 against 699); 64 MiB 0.71 and 0.85, about
-  730-800 MB/s against fit's 950-1,020. **On io_uring the same PUTs are 3.5-8 times faster** (1 MiB
-  5,300-5,600 a second, 64 MiB 66-68 a second, 4.4 GB/s): on epoll the upload's writes on akio's
-  file pool are the bottleneck, not the disk. A lead for akio-webdav's upload path (`upload.rs`:
-  a job at a time on the logical pool, reads held past 4 MiB queued).
+  730-800 MB/s against fit's 950-1,020. The io_uring rounds' 3.5-8 times faster PUTs were the
+  disk's, not the backend's: see [PUT without the disk](#put-without-the-disk) below. PUTs of
+  1 MiB and more are bound by this disk here, for both servers.
 - **PROPFIND**: akit 3.1 and 2.8 times fit's at 1,000 and 10,000 entries; `library` 10.7 times
   (akit's tree is built once a catalog; p99 9 ms against 69).
 - **LOCK/UNLOCK**: in memory 0.93; with Redis 0.80 (12,058 against 15,131 a second, p99 8.6 ms
@@ -91,6 +90,31 @@ above. Every PUT left complete files (64 MiB of the body's bytes, checked after 
   The multistatus is built whole per request; streaming it, or the allocator's retention, is the
   follow-up.
 - **The library's first scan** (5,000 items): ready in 0.52 s for both.
+
+## PUT without the disk
+
+A follow-up the same day ([`put-followup.txt`](put-followup.txt), raw): akit at `c2da38cf`'s tree
+(akio `78d9e2fc`), fit `0c02dbdf`, 2 s warm-up, 6 s measured, one round.
+
+- **On the disk** (the dav root under `/root`, ext4 on the NVMe, 84% full), akit alone: 64 MiB by
+  length at 8 connections ran 12 a second on epoll and 10.7 on io_uring, then 24.3 on epoll and
+  12.0 on io_uring with perf on: the same binary twice as fast from one run to the next. vmstat
+  showed 600-800 MB/s written and 5-34% iowait with the CPUs 60-90% idle, and perf the same
+  profile on both backends (memmove, the kernel's copies and page allocation). The disk sets the
+  rate, and which backend gets the better minute of it is chance.
+- **On `/dev/shm`** ([`put-shm.sh`](../../webdav/put-shm.sh)): no disk under the files.
+
+| case | fit ops/s | akit epoll | akit io_uring | epoll/fit | io_uring/epoll | p99 ms fit / epoll / io_uring |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| put-len-1m (c 32) | 4,682 | 9,803 | 8,629 | 2.09 | 0.88 | 20.4 / 22.8 / 18.3 |
+| put-chk-1m (c 32) | 4,326 | 7,644 | 7,610 | 1.77 | 1.00 | 23.1 / 19.6 / 18.4 |
+| put-len-64m (c 8) | 95.3 | 132.3 | 129.7 | 1.39 | 0.98 | 112.7 / 82.3 / 88.7 |
+| put-chk-64m (c 8) | 97.8 | 116.7 | 125.0 | 1.19 | 1.07 | 108.0 / 97.3 / 85.2 |
+
+  akit's upload path is 1.2-2.1 times fit's with the disk out of the way (8.9 GB/s at 64 MiB on
+  epoll, fit's 6.4), and epoll and io_uring are on par: nothing in akio-webdav's upload path to fix
+  for epoll. The server's CPU over the four cases: fit 211 s, akit 246 s on epoll, 241 s on io_uring,
+  for 1.2-2.1 times the bytes.
 
 ## Not measured
 

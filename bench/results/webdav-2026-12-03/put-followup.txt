@@ -1,0 +1,56 @@
+# PUT follow-up, 2026-12-03: akit c2da38cf's tree on akio 78d9e2fc, fit 0c02dbdf; gpu51, quiet.sh run.
+# 1) dav root on the disk (/root, ext4 on NVMe, 84% full): akit alone, epoll then io_uring, then again with perf
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-len-1m","ops_s":983.3962212133791,"p50_ms":5.016,"p99_ms":111.061,"up_MB_s":1031.1656760550402}
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-chk-1m","ops_s":720.6076890107647,"p50_ms":6.778,"p99_ms":106.359,"up_MB_s":755.6119281121516}
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-len-64m","ops_s":11.99918060595437,"p50_ms":635.042,"p99_ms":749.785,"up_MB_s":805.2513793964295}
+VmHWM:	   87668 kB
+Threads:	46
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-len-1m","ops_s":708.622090203564,"p50_ms":7.017,"p99_ms":107.786,"up_MB_s":743.0441168572922}
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-chk-1m","ops_s":720.9665636135181,"p50_ms":7.18,"p99_ms":106.366,"up_MB_s":755.9882354076084}
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-len-64m","ops_s":10.665289317430798,"p50_ms":689.94,"p99_ms":737.163,"up_MB_s":715.7354503241162}
+VmHWM:	  170704 kB
+Threads:	46
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-len-64m","ops_s":12.16607907546252,"p50_ms":690.932,"p99_ms":866.303,"up_MB_s":816.4517460884599}
+
+[exited with code 143]
+0
+ 0  1      0 15735064 3353892 40341252    0    0  1392 2629632 35707 29520  5 18 73  5  0  0
+ 0  1      0 15910700 3353892 40210692    0    0     0 679936 10126 5851  1  3 90  6  0  0
+16  0      0 15531064 3353892 40475092    0    0     0 615508 11083 8500  2  6 86  6  0  0
+Dirty:            419124 kB
+Writeback:             0 kB
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-len-64m","ops_s":24.33184729009194,"p50_ms":135.878,"p99_ms":858.1,"up_MB_s":1632.8826306595486}
+VmHWM:	   66968 kB
+Threads:	25
+8
+ 0  9      0 15605556 3353892 40472336    0    0     0 794624 14299 9345  3  8 60 30  0  0
+ 0  9      0 15856576 3353892 40275728    0    0     0 729088 9169 3957  1  3 62 34  0  0
+ 0  9      0 15535612 3353892 40537268    0    0     0 802816 12730 9931  2  6 59 34  0  0
+Dirty:            416036 kB
+Writeback:         57216 kB
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-len-64m","ops_s":11.999149348304966,"p50_ms":647.249,"p99_ms":735.039,"up_MB_s":805.2492817310866}
+VmHWM:	   83084 kB
+Threads:	23
+
+[exited with code 0]
+# 2) dav root on /dev/shm (no disk): fit, akit epoll, akit io_uring; cpu_ticks = the server's utime+stime over the four cases
+== fit io_uring fds: 0
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-len-1m","ops_s":4681.811560568671,"p50_ms":6.149,"p99_ms":20.362,"up_MB_s":4909.235238934854}
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-chk-1m","ops_s":4325.996306320154,"p50_ms":6.534,"p99_ms":23.131,"up_MB_s":4536.135902895961}
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-len-64m","ops_s":95.32921916255734,"p50_ms":83.782,"p99_ms":112.744,"up_MB_s":6397.435604006254}
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-chk-64m","ops_s":97.8262353062651,"p50_ms":81.557,"p99_ms":107.979,"up_MB_s":6565.0075208001435}
+cpu_ticks 21111
+== epoll io_uring fds: 0
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-len-1m","ops_s":9802.496988999676,"p50_ms":1.198,"p99_ms":22.835,"up_MB_s":10278.663082737325}
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-chk-1m","ops_s":7643.597527513079,"p50_ms":2.904,"p99_ms":19.599,"up_MB_s":8014.892921009554}
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-len-64m","ops_s":132.31611863140373,"p50_ms":59.925,"p99_ms":82.284,"up_MB_s":8879.584410242738}
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-chk-64m","ops_s":116.65443086118326,"p50_ms":67.831,"p99_ms":97.304,"up_MB_s":7828.5463356605505}
+cpu_ticks 24581
+== uring io_uring fds: 8
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-len-1m","ops_s":8628.932658641897,"p50_ms":2.255,"p99_ms":18.313,"up_MB_s":9048.091691468086}
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-chk-1m","ops_s":7609.478791114363,"p50_ms":2.807,"p99_ms":18.426,"up_MB_s":7979.116832871534}
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-len-64m","ops_s":129.65815925459566,"p50_ms":60.107,"p99_ms":88.683,"up_MB_s":8701.211775907}
+{"down_MB_s":0,"errors":0,"first_err":"","label":"put-chk-64m","ops_s":124.9938254091863,"p50_ms":63.15,"p99_ms":85.18,"up_MB_s":8388.193630224829}
+cpu_ticks 24093
+
+[exited with code 0]

@@ -190,7 +190,7 @@
   fit 的 `TestOffloadRefuses` 对应 akio-webdav 的 `a_held_pool_answers_503_past_the_wait`。
 - 兼容性门禁的 `supported.txt`、配置参考和 v1 新增清单列出 `webdav` 的字段（除 `library` 外），基于 fit `352b70dc` 的夹具
   （I214）；fit 模板中的 `webdav` 路由通过，只有 `library` 以“尚不支持”被拒。
-- 基准：任务中未运行（规则 30）；之后应维护者要求，与 fit 用同一配置对比，epoll 与 io_uring（[`bench/results/webdav-2026-12-03`](../bench/results/webdav-2026-12-03/report.zh-CN.md)；即基准表中的行）：GET 与 PUT 持平，但 epoll 上 64 MiB PUT 为 0.71-0.85（io_uring 上快 3.5-8 倍），PROPFIND 为 fit 的 2.8-3.1 倍，峰值 RSS 595 MB 对 269，来自 10,000 项的 PROPFIND。
+- 基准：任务中未运行（规则 30）；之后应维护者要求，与 fit 用同一配置对比，epoll 与 io_uring（[`bench/results/webdav-2026-12-03`](../bench/results/webdav-2026-12-03/report.zh-CN.md)；即基准表中的行）：GET 与 PUT 持平，但 64 MiB PUT 为 0.71-0.85，受磁盘限制（io_uring 上快 3.5-8 倍同样来自磁盘；在 `/dev/shm` 上 akit 的 PUT 为 fit 的 1.2-2.1 倍，epoll 与 io_uring 持平），PROPFIND 为 fit 的 2.8-3.1 倍，峰值 RSS 595 MB 对 269，来自 10,000 项的 PROPFIND。
 
 ### 2026-12-02：akit-proxy 的 h2c 替身像服务器那样归还窗口
 

@@ -71,9 +71,8 @@ akit 设 `AKIO_DEFAULT_BACKEND=uring` 跑两轮，用例相同，对比上面的
   `static` 在 epoll 上 1 KiB 和 1 MiB 为 fit 的 0.91；io_uring 上 1 KiB 每秒 389k，fit 为 387k。
 - **epoll 上的 PUT**：1 KiB 持平；1 MiB 带长度为 1.67，但 fit 两轮相差 167%（其 p99 597 ms；磁盘回写）；
   1 MiB chunked 持平（705 对 699）；64 MiB 为 0.71 和 0.85，约 730-800 MB/s 对 fit 的 950-1,020。
-  **io_uring 上同样的 PUT 快 3.5-8 倍**（1 MiB 每秒 5,300-5,600，64 MiB 每秒 66-68，4.4 GB/s）：epoll 上
-  瓶颈是上传在 akio 文件池上的写，不是磁盘。这是 akio-webdav 上传路径（`upload.rs`：逻辑池上一次一个作业，
-  排队超过 4 MiB 时暂停读取）的优化线索。
+  io_uring 两轮中 PUT 快 3.5-8 倍，来自磁盘而不是后端：见下文[不经磁盘的 PUT](#不经磁盘的-put)。
+  这里 1 MiB 及以上的 PUT 受这块磁盘限制，两个服务器都是。
 - **PROPFIND**：1,000 和 10,000 项时 akit 为 fit 的 3.1 和 2.8 倍；`library` 为 10.7 倍（akit 的树每份
   目录清单（catalog）只建一次；p99 9 ms 对 69）。
 - **LOCK/UNLOCK**：内存锁 0.93；Redis 0.80（每秒 12,058 对 15,131，p99 8.6 ms 对 4.7）：应查 akit 的
@@ -82,6 +81,28 @@ akit 设 `AKIO_DEFAULT_BACKEND=uring` 跑两轮，用例相同，对比上面的
   读取 VmHWM，峰值出现在 10,000 项、8 个并发的 PROPFIND Depth 1：之前 175 MB，之后 570 MB，且不归还
   （那次 fit 的峰值 335 MB 来自其 PUT）。multistatus 每个请求整体构建；流式输出或分配器的保留是后续工作。
 - **媒体库的首次扫描**（5,000 项）：二者都在 0.52 秒内就绪。
+
+## 不经磁盘的 PUT
+
+同日的跟进（原始输出见 [`put-followup.txt`](put-followup.txt)）：akit 为 `c2da38cf` 的源码树（akio
+`78d9e2fc`），fit `0c02dbdf`，预热 2 s，测量 6 s，一轮。
+
+- **在磁盘上**（dav 根目录在 `/root` 下，NVMe 上的 ext4，已用 84%），只跑 akit：8 个连接按长度 PUT 64 MiB，
+  epoll 每秒 12 个、io_uring 10.7 个；再开着 perf 跑一次，epoll 24.3 个、io_uring 12.0 个：同一个二进制
+  前后两次差一倍。vmstat 显示写盘 600-800 MB/s、iowait 5-34%，CPU 空闲 60-90%；perf 在两个后端上剖面
+  相同（memmove、内核的拷贝和页分配）。速率由磁盘决定，哪个后端碰上磁盘较好的那一分钟是偶然的。
+- **在 `/dev/shm` 上**（[`put-shm.sh`](../../webdav/put-shm.sh)）：文件下面没有磁盘。
+
+| 用例 | fit ops/s | akit epoll | akit io_uring | epoll/fit | io_uring/epoll | p99 ms fit / epoll / io_uring |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| put-len-1m（c 32） | 4,682 | 9,803 | 8,629 | 2.09 | 0.88 | 20.4 / 22.8 / 18.3 |
+| put-chk-1m（c 32） | 4,326 | 7,644 | 7,610 | 1.77 | 1.00 | 23.1 / 19.6 / 18.4 |
+| put-len-64m（c 8） | 95.3 | 132.3 | 129.7 | 1.39 | 0.98 | 112.7 / 82.3 / 88.7 |
+| put-chk-64m（c 8） | 97.8 | 116.7 | 125.0 | 1.19 | 1.07 | 108.0 / 97.3 / 85.2 |
+
+  去掉磁盘后 akit 的上传路径是 fit 的 1.2-2.1 倍（epoll 上 64 MiB 为 8.9 GB/s，fit 6.4），epoll 与
+  io_uring 持平：akio-webdav 的上传路径在 epoll 上没有要修的。四个用例中服务器的 CPU：fit 211 s，akit
+  epoll 246 s、io_uring 241 s，传的字节是 fit 的 1.2-2.1 倍。
 
 ## 未测量
 
