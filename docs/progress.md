@@ -40,8 +40,9 @@ done and where the work differs from the plan.
   sidecar, non-media file or broken item, GET, Range, the ETag as PROPFIND's, 304, every change
   405, `DAV: 1`, a changed poster 404 until a rescan then its new bytes, a removed directory gone
   after the next scan; `TestLibraryNotReady`; `TestLibraryParams`).
-- Benchmark: none run (rule 30). What should be measured: GET of a library file through `library`
-  against the `vod` handler's file route, and a PROPFIND of a large library.
+- Benchmark: none in the task (rule 30); then, at the maintainer's request, against fit on one
+  config ([`bench/results/webdav-2026-12-03`](../bench/results/webdav-2026-12-03/report.md)): `library` PROPFIND of 1,000 items 10.7 times fit's, GET of an item 1.28.
+  `library` against the `vod` handler's file route not measured.
 
 ### 2026-12-03: the matrix kills a source whose load ends early
 
@@ -140,8 +141,9 @@ done and where the work differs from the plan.
   through the other, the holder's token only, lockdiscovery, UNLOCK 403 and 204, a deep collection
   lock, DELETE, the Admin API listing and removing the other's; `TestSharedLocksRedisDown` with
   `docker pause`), the `shared_locks` errors (decision 385). Redis in Docker, skipped without it.
-- Benchmark: none run (rule 30). What should be measured: WebDAV PUT and LOCK/UNLOCK rates with
-  `shared_locks` against in-memory locks, Redis on the same host and across a link.
+- Benchmark: none in the task (rule 30); then, at the maintainer's request ([`bench/results/webdav-2026-12-03`](../bench/results/webdav-2026-12-03/report.md)):
+  LOCK/UNLOCK with Redis on loopback 12,058 a second against fit's 15,131 (0.80), in memory 0.93.
+  Redis across a link not measured.
 
 ### 2026-12-03: I219, WebDAV: data-plane tests, real clients, the guide
 
@@ -228,9 +230,10 @@ done and where the work differs from the plan.
 - The compat gate's `supported.txt`, the config reference and the v1 additions list the `webdav`
   fields (all but `library`), on the fixtures of fit `352b70dc` (I214); fit's templates' `webdav`
   routes pass but for `library`, refused as not supported yet.
-- Benchmark: none run (rule 30). What should be measured, the row in the benchmark table: WebDAV
-  GET and PUT throughput and latency against the `static` handler and against fit's `webdav`, and
-  PROPFIND Depth 1 of a large collection.
+- Benchmark: none in the task (rule 30); then, at the maintainer's request, against fit on one
+  config, epoll and io_uring ([`bench/results/webdav-2026-12-03`](../bench/results/webdav-2026-12-03/report.md); the benchmark table's row): GET and PUT on par but
+  64 MiB PUTs on epoll (0.71-0.85; 3.5-8 times faster on io_uring), PROPFIND 2.8-3.1 times fit's,
+  peak RSS 595 MB against 269 from PROPFIND of 10,000 entries.
 
 ### 2026-12-02: akit-proxy's h2c stand-in gives its window back as servers do
 

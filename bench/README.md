@@ -18,6 +18,7 @@ the harness does). The results come only from the benchmark host
 | [`configs/akit/wasm.json`](configs/akit/wasm.json), [`configs/akit/fit-wasm.conf`](configs/akit/fit-wasm.conf) | the `wasm` scenario's route, for akit and for fit, each a second config file beside the server's own |
 | [`stampede.sh`](stampede.sh), [`stampede`](stampede) | the stampede check: many clients, one cold key, a slow origin counting its fetches, for nginx, fit and akit |
 | [`sync-transform.sh`](sync-transform.sh) | the WASM sync transform against the built-in, per record, akit's benchmark and fit's (I172b) |
+| [`webdav`](webdav) | WebDAV against fit's (I216-I221): `setup.sh` (data, builds, Redis), `run.sh` (one config, fit then akit, under `quiet.sh run`), `loadgen` (GET, PUT by length and chunked, PROPFIND, LOCK/UNLOCK, one Go client for both), `summary.py` |
 | [`lib.sh`](lib.sh) | staging, shared by the scripts |
 | [`run.sh`](run.sh) | a run of the harness |
 | [`ab.sh`](ab.sh), [`abreport.py`](abreport.py) | a same-run comparison of two akit builds |

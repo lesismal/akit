@@ -35,7 +35,7 @@
 - 测试：`crates/akit-webdav/tests/library.rs`（fit 的 `TestLibraryView`：两个根合并，不含附属文件、非媒体文件和损坏条目，
   GET、Range、与 PROPFIND 一致的 ETag、304，每个修改 405，`DAV: 1`，改动过的海报在重新扫描前 404、之后为新内容，删除的
   目录在下次扫描后消失；`TestLibraryNotReady`；`TestLibraryParams`）。
-- 基准：未运行（规则 30）。应测量：经 `library` GET 媒体库文件对比 `vod` 处理器的文件路由，以及大媒体库的 PROPFIND。
+- 基准：任务中未运行（规则 30）；之后应维护者要求，与 fit 用同一配置对比（[`bench/results/webdav-2026-12-03`](../bench/results/webdav-2026-12-03/report.zh-CN.md)）：`library` 1,000 项的 PROPFIND 为 fit 的 10.7 倍，GET 一项为 1.28 倍。`library` 对比 `vod` 处理器的文件路由未测。
 
 ### 2026-12-03：矩阵测试也能杀掉负载很早就写完的源
 
@@ -112,7 +112,7 @@
   （`TestSharedLocksAcrossInstances`：同一目录上的两个处理器，经另一个答 423，只认持有者的令牌，lockdiscovery，UNLOCK 403 与
   204，集合上的深锁，DELETE，Admin API 列出并删除另一个的锁；`TestSharedLocksRedisDown` 用 `docker pause`），`shared_locks`
   的错误（决策 385）。Redis 在 Docker 中运行，没有 Docker 时跳过。
-- 基准：未运行（规则 30）。应测量：使用 `shared_locks` 与内存锁时 WebDAV PUT 和 LOCK/UNLOCK 的速率，Redis 在同一主机和跨链路时。
+- 基准：任务中未运行（规则 30）；之后应维护者要求（[`bench/results/webdav-2026-12-03`](../bench/results/webdav-2026-12-03/report.zh-CN.md)）：Redis 在回环上时 LOCK/UNLOCK 每秒 12,058，fit 15,131（0.80）；内存锁 0.93。跨网络的 Redis 未测。
 
 ### 2026-12-03：I219，WebDAV：数据面测试、真实客户端、指南
 
@@ -177,8 +177,7 @@
   fit 的 `TestOffloadRefuses` 对应 akio-webdav 的 `a_held_pool_answers_503_past_the_wait`。
 - 兼容性门禁的 `supported.txt`、配置参考和 v1 新增清单列出 `webdav` 的字段（除 `library` 外），基于 fit `352b70dc` 的夹具
   （I214）；fit 模板中的 `webdav` 路由通过，只有 `library` 以“尚不支持”被拒。
-- 基准：未运行（规则 30）。应测量的内容见基准表中的行：WebDAV GET 和 PUT 的吞吐与延迟，对比 `static` 处理器和 fit 的
-  `webdav`，以及大集合的 Depth 1 PROPFIND。
+- 基准：任务中未运行（规则 30）；之后应维护者要求，与 fit 用同一配置对比，epoll 与 io_uring（[`bench/results/webdav-2026-12-03`](../bench/results/webdav-2026-12-03/report.zh-CN.md)；即基准表中的行）：GET 与 PUT 持平，但 epoll 上 64 MiB PUT 为 0.71-0.85（io_uring 上快 3.5-8 倍），PROPFIND 为 fit 的 2.8-3.1 倍，峰值 RSS 595 MB 对 269，来自 10,000 项的 PROPFIND。
 
 ### 2026-12-02：akit-proxy 的 h2c 替身像服务器那样归还窗口
 

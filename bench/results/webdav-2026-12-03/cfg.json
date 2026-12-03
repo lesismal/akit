@@ -1,0 +1,84 @@
+{
+ "listeners": [
+  {
+   "name": "web",
+   "address": "127.0.0.1:18800"
+  }
+ ],
+ "media_library": [
+  {
+   "name": "films",
+   "roots": [
+    "/root/wdbench/data/media"
+   ]
+  }
+ ],
+ "routes": [
+  {
+   "match": {
+    "path": [
+     "/dav",
+     "/dav/*"
+    ]
+   },
+   "handler": {
+    "module": "webdav",
+    "params": {
+     "root": "/root/wdbench/data/dav"
+    }
+   }
+  },
+  {
+   "match": {
+    "path": [
+     "/rdav",
+     "/rdav/*"
+    ]
+   },
+   "handler": {
+    "module": "webdav",
+    "params": {
+     "root": "/root/wdbench/data/rdav",
+     "shared_locks": {
+      "name": "bench",
+      "redis": {
+       "address": "127.0.0.1:16379"
+      }
+     }
+    }
+   }
+  },
+  {
+   "match": {
+    "path": [
+     "/media",
+     "/media/*"
+    ]
+   },
+   "handler": {
+    "module": "webdav",
+    "params": {
+     "library": "films"
+    }
+   }
+  },
+  {
+   "match": {
+    "path": [
+     "/static",
+     "/static/*"
+    ]
+   },
+   "handler": {
+    "module": "static",
+    "params": {
+     "root": "/root/wdbench/data/dav",
+     "strip_prefix": "/static"
+    }
+   }
+  }
+ ],
+ "limits": {
+  "max_body_bytes": 1073741824
+ }
+}

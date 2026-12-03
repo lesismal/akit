@@ -1,0 +1,4 @@
+akit 0ed68f7e
+fit 85a71a95
+akio 78e11e30
+host gpu51 (16 CPUs; servers on 0-7, loadgen on 8-15), quiet.sh run, /root/bench.lock exclusive
