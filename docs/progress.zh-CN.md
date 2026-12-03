@@ -33,7 +33,9 @@
   worker）、ADR-233（io_uring 预留缓冲分段填充）、ADR-235（默认不给对端编码器 QPACK 动态表）。
 - akio 按每片能放下 8 个 `max_file_bytes` 大小的文件来定分片数：比份额（默认 8 MiB）更大的文件（连同同名压缩文件与
   压缩副本）照常返回但不保存。`max_file_bytes` 越大分片越少，`max_cache_bytes` 越大分片越多，最多 32。
-- 测试：workspace 在 macOS 和 Linux（aarch64，Docker）上 epoll 与 io_uring 各跑一遍。基准：无（规则 30）；
+- 测试：workspace 在 macOS 和 Linux（aarch64，Docker）上 epoll 与 io_uring 各跑一遍；Docker 中只有
+  akit-proxy 的 `h3_backpressure` 失败，旧 pin 同样失败（积压 22 MB，上限 19.9 MB；新 pin 24 MB）；
+  gpu51 上新旧各跑三次均通过。基准：无（规则 30）；
   akio DEV-PLAN 第 4 节写了测量方式，同 fit I229。
 
 ### 2026-12-03：I221，WebDAV：以只读方式提供媒体库

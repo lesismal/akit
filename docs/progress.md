@@ -37,7 +37,9 @@ done and where the work differs from the plan.
 - akio sizes the shards so each holds eight files of `max_file_bytes`: a file (with its twins and
   copies) larger than a share (8 MiB by default) is served and not kept. A larger `max_file_bytes`
   gives fewer shards, a larger `max_cache_bytes` more, up to 32.
-- Tests: the workspace on macOS and on Linux (aarch64, Docker) with epoll and io_uring.
+- Tests: the workspace on macOS and on Linux (aarch64, Docker) with epoll and io_uring; in Docker
+  only akit-proxy's `h3_backpressure` fails, on the old pin as well (22 MB held against a 19.9 MB
+  bound, 24 MB on the new); on gpu51 it passes three times out of three on both.
   Benchmark: none (rule 30); akio's DEV-PLAN section 4 says what to measure, as fit's I229.
 
 ### 2026-12-03: I221, WebDAV: a media library served read-only
