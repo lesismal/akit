@@ -37,6 +37,45 @@ pub(crate) struct Member {
     pub(crate) value: Node,
 }
 
+impl Node {
+    /// Where a problem at `rel`, a path below this value written as the decoders write one
+    /// (`.field`, `[index]`), is reported: at the value it names, or, where that is missing, at
+    /// the last value on the way that is there, as fit's `config.Value` anchors an absent field.
+    pub(crate) fn anchor(&self, rel: &str) -> usize {
+        let mut n = self;
+        let mut rest = rel;
+        loop {
+            let next = if let Some(r) = rest.strip_prefix('.') {
+                let end = r.find(['.', '[']).unwrap_or(r.len());
+                let (key, r) = r.split_at(end);
+                rest = r;
+                match &n.kind {
+                    Kind::Object(members) => {
+                        members.iter().find(|m| m.key == key).map(|m| &m.value)
+                    }
+                    _ => None,
+                }
+            } else if let Some((i, r)) = rest
+                .strip_prefix('[')
+                .and_then(|r| r.split_once(']'))
+                .and_then(|(i, r)| Some((i.parse::<usize>().ok()?, r)))
+            {
+                rest = r;
+                match &n.kind {
+                    Kind::Array(elems) => elems.get(i),
+                    _ => None,
+                }
+            } else {
+                None
+            };
+            match next {
+                Some(v) => n = v,
+                None => return n.off,
+            }
+        }
+    }
+}
+
 impl Kind {
     /// What the value is, for messages such as "expected an object, got a string".
     pub(crate) fn name(&self) -> &'static str {
@@ -396,6 +435,22 @@ mod tests {
 
     fn err(src: &str) -> String {
         parse(src).unwrap_err().msg
+    }
+
+    /// A path is placed at the value it names, or at the last one on the way that is there, as
+    /// fit's `config.Value` places an absent field.
+    #[test]
+    fn anchors() {
+        let src = r#"{"a": {"b": [10, {"c": "x"}]}, "d": 1}"#;
+        let v = parse(src).unwrap();
+        let at = |rel: &str| &src[v.anchor(rel)..];
+        assert!(at(".a.b[1].c").starts_with(r#""x""#));
+        assert!(at(".a.b[0]").starts_with("10"));
+        assert!(at(".a.b[1].missing").starts_with(r#"{"c""#));
+        assert!(at(".a.b[7]").starts_with("[10"));
+        assert!(at(".d.e").starts_with("1}"));
+        assert!(at(".a.b[x]").starts_with("[10"));
+        assert_eq!(v.anchor(""), 0);
     }
 
     #[test]

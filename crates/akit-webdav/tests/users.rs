@@ -440,19 +440,22 @@ fn principal() {
 #[test]
 fn route_authentication_warning() {
     let root = quote(&dir("warning"));
-    let warnings = |route: &str| -> Vec<String> {
-        let json = format!(
+    let doc = |route: &str| {
+        format!(
             r#"{{"listeners": [{{"name": "web", "address": "127.0.0.1:0"}}], "routes": [{route}]}}"#
-        );
-        let c = akit_config::from_json(&json, None).unwrap();
+        )
+    };
+    let warnings = |route: &str| -> Vec<String> {
+        let c = akit_config::from_json(&doc(route), None).unwrap();
         c.warnings.0.iter().map(ToString::to_string).collect()
     };
-    let w = warnings(&format!(
-        r#"{{"handler": {{"module": "webdav", "params": {{"root": {root}}}}}}}"#
-    ));
+    let route = format!(r#"{{"handler": {{"module": "webdav", "params": {{"root": {root}}}}}}}"#);
+    let w = warnings(&route);
     assert_eq!(w.len(), 1, "{w:?}");
+    // At the module's name, as fit places it, not at the route.
+    let col = doc(&route).find(r#""webdav""#).unwrap() + 1;
     assert!(
-        w[0].contains("routes[0].handler.module")
+        w[0].starts_with(&format!("1:{col}: routes[0].handler.module: "))
             && w[0].contains("warning: http.handlers.webdav lets anyone who reaches it change the files it serves (read_only would not), and no middleware of its route authenticates: put jwt, basic_auth, forward_auth or client_cert before it"),
         "{w:?}"
     );

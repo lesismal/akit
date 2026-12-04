@@ -2785,7 +2785,9 @@ pub(crate) fn part(d: &mut Decoder<'_>, n: &Node, file: usize) -> Option<Part> {
         .take("routes")
         .map(|v| {
             d.array(v, "routes", |d, n, p| {
-                Some(At::new(file, p, n, route(d, n, p)?))
+                let mut r = At::new(file, p, n, route(d, n, p)?);
+                r.node = Some(n.clone());
+                Some(r)
             })
         })
         .unwrap_or_default();
@@ -3184,7 +3186,11 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
             None => {
                 let msg = format!("there is no media_auth policy named {name:?}");
                 if let Some(d) = ds.get_mut(r.file) {
-                    d.error(r.off, &format!("{}.handler.params.auth", r.path), msg);
+                    d.error(
+                        r.anchor(&format!("{}.handler.params.auth", r.path)),
+                        &format!("{}.handler.params.auth", r.path),
+                        msg,
+                    );
                 }
             }
         }
@@ -3203,7 +3209,7 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
         if let (false, Some(why)) = (authenticates, w.authentication_advised()) {
             if let Some(d) = ds.get_mut(r.file) {
                 d.warn(
-                    r.off,
+                    r.anchor(&format!("{}.handler.module", r.path)),
                     &format!("{}.handler.module", r.path),
                     format!(
                         "warning: http.handlers.webdav {why}, and no middleware of its route authenticates: put jwt, basic_auth, forward_auth or client_cert before it"
@@ -3239,7 +3245,7 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
         }
         if let Some(d) = ds.get_mut(r.file) {
             for (p, msg) in problems {
-                d.error(r.off, &p, msg);
+                d.error(r.anchor(&p), &p, msg);
             }
         }
     }
@@ -3252,7 +3258,8 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
                 if !media_library.iter().any(|l| l.name == *name) {
                     let msg = format!("there is no media_library named {name:?}");
                     if let Some(d) = ds.get_mut(r.file) {
-                        d.error(r.off, &format!("{}.handler.params.library", r.path), msg);
+                        let p = format!("{}.handler.params.library", r.path);
+                        d.error(r.anchor(&p), &p, msg);
                     }
                 }
             }
@@ -3264,7 +3271,8 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
             if !v.library.is_empty() && lib.is_none() {
                 let msg = format!("there is no media_library named {:?}", v.library);
                 if let Some(d) = ds.get_mut(r.file) {
-                    d.error(r.off, &format!("{}.handler.params.library", r.path), msg);
+                    let p = format!("{}.handler.params.library", r.path);
+                    d.error(r.anchor(&p), &p, msg);
                 }
             }
             // I147: the keys come from the library's secret.
@@ -3274,7 +3282,8 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
                     v.library
                 );
                 if let Some(d) = ds.get_mut(r.file) {
-                    d.error(r.off, &format!("{}.handler.params.encrypt", r.path), msg);
+                    let p = format!("{}.handler.params.encrypt", r.path);
+                    d.error(r.anchor(&p), &p, msg);
                 }
             }
         }
@@ -3303,7 +3312,7 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
             }
             if let Some(d) = ds.get_mut(r.file) {
                 for (p, msg) in problems {
-                    d.error(r.off, &p, msg);
+                    d.error(r.anchor(&p), &p, msg);
                 }
             }
         }
@@ -3697,6 +3706,9 @@ struct At<T> {
     /// For a listener whose `tls` asks for nothing, the position of its `tls`
     /// ([`crate::auto_https::empty_tls`]).
     empty_tls: Option<usize>,
+    /// For a route, its node: the checks across routes report a problem at the field it is
+    /// about ([`At::anchor`]), as fit does.
+    node: Option<Node>,
 }
 
 impl<T> At<T> {
@@ -3707,6 +3719,17 @@ impl<T> At<T> {
             off: n.off,
             v,
             empty_tls: None,
+            node: None,
+        }
+    }
+
+    /// Where a problem at `path`, this element's path or one below it, is reported: at the field
+    /// it names, or the last one on the way that is there ([`Node::anchor`]); the element itself
+    /// when its node was not kept.
+    fn anchor(&self, path: &str) -> usize {
+        match (&self.node, path.strip_prefix(self.path.as_str())) {
+            (Some(n), Some(rel)) => n.anchor(rel),
+            _ => self.off,
         }
     }
 
@@ -7754,6 +7777,49 @@ pub(crate) fn is_token(s: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The checks across routes place each problem at the field it is about, as fit does: the
+    /// lines and columns are those fit's `validate` prints for this document (fit stops at the
+    /// first problem of a handler, so it prints neither `libraries[1]` nor media_tokens' module).
+    #[test]
+    fn route_problems_at_their_fields() {
+        let src = r#"{
+ "listeners": [{"name": "web", "address": ":18080"}],
+ "routes": [
+  {"match": {"path": ["/w/*"]},
+   "handler": {"module": "webdav", "params": {"library": "nope"}}},
+  {"match": {"path": ["/v/*"]},
+   "handler": {
+     "module": "vod",
+     "params": {"library": "nolib"}}},
+  {"match": {"path": ["/p/*"]},
+   "handler": {"module": "media_pages",
+     "params": {"libraries": ["a",
+                              "b"]}}},
+  {"match": {"path": ["/t/*"]},
+   "handler": {"module": "media_tokens",
+     "params": {"auth": "nopolicy"}}}
+ ]
+}"#;
+        let errs = crate::from_json(src, None).unwrap_err();
+        let mut at: Vec<String> = errs
+            .0
+            .iter()
+            .map(|e| format!("{}:{} {}", e.line, e.col, e.path))
+            .collect();
+        at.sort();
+        assert_eq!(
+            at,
+            [
+                "12:31 routes[2].handler.params.libraries[0]",
+                "13:31 routes[2].handler.params.libraries[1]",
+                "15:26 routes[3].handler.module",
+                "16:25 routes[3].handler.params.auth",
+                "5:58 routes[0].handler.params.library",
+                "9:28 routes[1].handler.params.library",
+            ]
+        );
+    }
 
     #[test]
     fn addresses() {
