@@ -75,8 +75,10 @@ akit 设 `AKIO_DEFAULT_BACKEND=uring` 跑两轮，用例相同，对比上面的
   这里 1 MiB 及以上的 PUT 受这块磁盘限制，两个服务器都是。
 - **PROPFIND**：1,000 和 10,000 项时 akit 为 fit 的 3.1 和 2.8 倍；`library` 为 10.7 倍（akit 的树每份
   目录清单（catalog）只建一次；p99 9 ms 对 69）。
-- **LOCK/UNLOCK**：内存锁 0.93；Redis 0.80（每秒 12,058 对 15,131，p99 8.6 ms 对 4.7）：应查 akit 的
-  Redis 客户端（akit-tls 的，决策 384）。
+- **LOCK/UNLOCK**：内存锁 0.93；Redis 0.80（每秒 12,058 对 15,131，p99 8.6 ms 对 4.7）。原因不在客户端：每次
+  LOCK 加 UNLOCK，akit 执行 fit 的锁脚本 4 次，fit 3 次（UNLOCK 查了两次锁），而两者都受 Redis 单线程限制。自 akio 的
+  `LockSystem::release`（固定于 `bcc7879e`）起 akit 执行 3 次：之后单独跑这两个用例，每秒 15,204 对 fit 的 15,192
+  （此前 12,083），p99 6.5 ms 对 4.6。那次内存锁 akit 为 1.03。
 - **内存**：epoll 上 akit 的峰值 RSS 595 MB，fit 269 MB（io_uring 上 730 MB）。单独运行 akit、每个用例后
   读取 VmHWM，峰值出现在 10,000 项、8 个并发的 PROPFIND Depth 1：之前 175 MB，之后 570 MB，且不归还
   （那次 fit 的峰值 335 MB 来自其 PUT）。multistatus 每个请求整体构建。akio 的 ADR-239（akit 固定于

@@ -161,7 +161,9 @@ done and where the work differs from the plan.
   `docker pause`), the `shared_locks` errors (decision 385). Redis in Docker, skipped without it.
 - Benchmark: none in the task (rule 30); then, at the maintainer's request ([`bench/results/webdav-2026-12-03`](../bench/results/webdav-2026-12-03/report.md)):
   LOCK/UNLOCK with Redis on loopback 12,058 a second against fit's 15,131 (0.80), in memory 0.93.
-  Redis across a link not measured.
+  Redis across a link not measured. The 0.80 was a fourth run of the lock script (UNLOCK looked the
+  lock up twice); since akio's `LockSystem::release` (pinned at `bcc7879e`) akit's `release` removes
+  the token alone, and the two are level: 15,204 against 15,192 a second.
 
 ### 2026-12-03: I219, WebDAV: data-plane tests, real clients, the guide
 

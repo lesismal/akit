@@ -1,0 +1,23 @@
+# LOCK/UNLOCK, fit 85a71a95 vs akit 2da61ddf (akit) vs akit 2da61ddf + akio LockSystem::release (akit-new)
+# gpu51, server CPUs 0-7, loadgen 8-15, 64 clients, 2 s warm-up, 8 s, quiet.sh exclusive; Redis 7.4 on loopback
+# per200cycles: EVALSHA calls for 200 LOCK+UNLOCK cycles of an existing file, by curl
+fit per200cycles: cmdstat_evalsha:calls=600 
+fit round1 mem   {"down_MB_s":47.48225179377186,"errors":0,"first_err":"","label":"","ops_s":109697.48966072213,"p50_ms":0.519,"p99_ms":1.323,"up_MB_s":0}
+fit round1 redis {"down_MB_s":6.647768263606996,"errors":0,"first_err":"","label":"","ops_s":15322.57950917676,"p50_ms":4.181,"p99_ms":4.585,"up_MB_s":0}
+akit per200cycles: cmdstat_evalsha:calls=800 
+akit round1 mem   {"down_MB_s":51.10376626319317,"errors":0,"first_err":"","label":"","ops_s":115661.28534804619,"p50_ms":0.448,"p99_ms":1.698,"up_MB_s":0}
+akit round1 redis {"down_MB_s":5.367365920877591,"errors":0,"first_err":"","label":"","ops_s":12121.587557931232,"p50_ms":5.123,"p99_ms":8.625,"up_MB_s":0}
+akit-new per200cycles: cmdstat_evalsha:calls=600 
+akit-new round1 mem   {"down_MB_s":51.01198981880826,"errors":0,"first_err":"","label":"","ops_s":115453.03883902002,"p50_ms":0.447,"p99_ms":1.705,"up_MB_s":0}
+akit-new round1 redis {"down_MB_s":6.722301781986073,"errors":0,"first_err":"","label":"","ops_s":15180.856441403002,"p50_ms":4.149,"p99_ms":6.535,"up_MB_s":0}
+akit-new per200cycles: cmdstat_evalsha:calls=600 
+akit-new round2 mem   {"down_MB_s":50.30959522252436,"errors":0,"first_err":"","label":"","ops_s":113863.193922377,"p50_ms":0.457,"p99_ms":1.705,"up_MB_s":0}
+akit-new round2 redis {"down_MB_s":6.743066738132559,"errors":0,"first_err":"","label":"","ops_s":15227.862834841078,"p50_ms":4.136,"p99_ms":6.51,"up_MB_s":0}
+akit per200cycles: cmdstat_evalsha:calls=800 
+akit round2 mem   {"down_MB_s":51.66029635535106,"errors":0,"first_err":"","label":"","ops_s":116921.1517862325,"p50_ms":0.439,"p99_ms":1.714,"up_MB_s":0}
+akit round2 redis {"down_MB_s":5.334607388649962,"errors":0,"first_err":"","label":"","ops_s":12045.36853916545,"p50_ms":5.165,"p99_ms":8.61,"up_MB_s":0}
+fit per200cycles: cmdstat_evalsha:calls=600 
+fit round2 mem   {"down_MB_s":48.57175032725866,"errors":0,"first_err":"","label":"","ops_s":112215.29216160797,"p50_ms":0.505,"p99_ms":1.296,"up_MB_s":0}
+fit round2 redis {"down_MB_s":6.534496671629513,"errors":0,"first_err":"","label":"","ops_s":15061.365887873637,"p50_ms":4.251,"p99_ms":4.695,"up_MB_s":0}
+
+[exited with code 0]

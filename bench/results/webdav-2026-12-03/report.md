@@ -83,7 +83,11 @@ above. Every PUT left complete files (64 MiB of the body's bytes, checked after 
 - **PROPFIND**: akit 3.1 and 2.8 times fit's at 1,000 and 10,000 entries; `library` 10.7 times
   (akit's tree is built once a catalog; p99 9 ms against 69).
 - **LOCK/UNLOCK**: in memory 0.93; with Redis 0.80 (12,058 against 15,131 a second, p99 8.6 ms
-  against 4.7): akit's Redis client (akit-tls's, decision 384) is the place to look.
+  against 4.7). Not the client: akit ran fit's lock script 4 times a LOCK and UNLOCK, fit 3
+  (UNLOCK looked the lock up twice), and Redis's one thread bounds both. Since akio's
+  `LockSystem::release` (pinned at `bcc7879e`) akit runs it 3 times: 15,204 a second against fit's
+  15,192 on a later run of the two cases alone (12,083 before it), p99 6.5 ms against 4.6. In memory
+  akit was 1.03 that run.
 - **Memory**: akit's peak RSS 595 MB against fit's 269 MB on epoll (730 MB on io_uring). A run of
   akit alone reading VmHWM after each case put it at PROPFIND Depth 1 of 10,000 entries, 8 at once:
   175 MB before, 570 MB after, and not given back (fit's peak, 335 MB in that run, is its PUTs').

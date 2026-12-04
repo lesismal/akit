@@ -341,6 +341,11 @@ impl LockSystem for RedisLocks {
         }
     }
 
+    /// `UNLOCK` has looked the lock up already: one round trip, as fit's `Unlock`.
+    fn release(&self, lock: &Lock) -> Result<bool, LockError> {
+        self.remove(&lock.token)
+    }
+
     fn get(&self, token: &str) -> Result<Option<Lock>, LockError> {
         let (status, payload) = self.run("get", &[token.as_bytes()])?;
         Self::one(&status, &payload)

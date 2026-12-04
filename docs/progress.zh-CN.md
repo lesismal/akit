@@ -127,7 +127,7 @@
   （`TestSharedLocksAcrossInstances`：同一目录上的两个处理器，经另一个答 423，只认持有者的令牌，lockdiscovery，UNLOCK 403 与
   204，集合上的深锁，DELETE，Admin API 列出并删除另一个的锁；`TestSharedLocksRedisDown` 用 `docker pause`），`shared_locks`
   的错误（决策 385）。Redis 在 Docker 中运行，没有 Docker 时跳过。
-- 基准：任务中未运行（规则 30）；之后应维护者要求（[`bench/results/webdav-2026-12-03`](../bench/results/webdav-2026-12-03/report.zh-CN.md)）：Redis 在回环上时 LOCK/UNLOCK 每秒 12,058，fit 15,131（0.80）；内存锁 0.93。跨网络的 Redis 未测。
+- 基准：任务中未运行（规则 30）；之后应维护者要求（[`bench/results/webdav-2026-12-03`](../bench/results/webdav-2026-12-03/report.zh-CN.md)）：Redis 在回环上时 LOCK/UNLOCK 每秒 12,058，fit 15,131（0.80）；内存锁 0.93。跨网络的 Redis 未测。0.80 来自多执行的一次锁脚本（UNLOCK 查了两次锁）；自 akio 的 `LockSystem::release`（固定于 `bcc7879e`）起 akit 的 `release` 只删除令牌，两者持平：每秒 15,204 对 15,192。
 
 ### 2026-12-03：I219，WebDAV：数据面测试、真实客户端、指南
 
