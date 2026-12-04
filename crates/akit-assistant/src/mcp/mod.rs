@@ -72,6 +72,9 @@ struct Live {
     allowance: u64,
     at: Option<i64>,
     sessions: HashMap<String, Session>,
+    /// Counts the uses of the token's sessions: the order in which they were last used, which
+    /// milliseconds do not give (two requests can land in one).
+    uses: u64,
     proposing: bool,
     queue: VecDeque<Box<dyn FnOnce() + Send>>,
 }
@@ -80,7 +83,10 @@ struct Live {
 #[derive(Debug, Clone)]
 struct Session {
     version: String,
+    /// When it was last used, for `session_idle`.
     last: i64,
+    /// [`Live::uses`] at its last use: the least recently used session ends first.
+    used: u64,
 }
 
 /// The MCP server's own state: the tokens, and what each holds while it is used.
@@ -763,8 +769,11 @@ impl Exchange {
             {
                 lv.sessions.remove(&sid);
             }
+            lv.uses = lv.uses.wrapping_add(1);
+            let uses = lv.uses;
             lv.sessions.get_mut(&sid).map(|s| {
                 s.last = now;
+                s.used = uses;
                 s.version.clone()
             })
         };
@@ -818,18 +827,21 @@ impl Exchange {
                 let oldest = lv
                     .sessions
                     .iter()
-                    .min_by_key(|(_, s)| s.last)
+                    .min_by_key(|(_, s)| s.used)
                     .map(|(k, _)| k.clone());
                 match oldest {
                     Some(k) => lv.sessions.remove(&k),
                     None => break,
                 };
             }
+            lv.uses = lv.uses.wrapping_add(1);
+            let used = lv.uses;
             lv.sessions.insert(
                 sid.clone(),
                 Session {
                     version: v.to_owned(),
                     last: now,
+                    used,
                 },
             );
         }

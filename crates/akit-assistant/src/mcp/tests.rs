@@ -945,6 +945,32 @@ fn legacy() {
     assert_eq!(f.send("POST", &tok, &body, &h).status, 200);
 }
 
+/// The session a third ends is the one used least recently, whatever the clock says: two uses
+/// in one millisecond, or a clock set back, do not reorder them.
+#[test]
+fn legacy_sessions_end_in_the_order_of_use() {
+    let f = start(&settings(r#"{"max_sessions": 2}"#, ""), None);
+    let tok = f.token("old", "read");
+    let first = f.legacy(&tok, "2025-06-18");
+    assert_eq!(
+        f.in_session(&tok, &first, "2025-06-18", "ping", "").status,
+        200
+    );
+    // The clock goes back a minute: the second session's last use reads earlier than the
+    // first's.
+    f.a.0.mcp.skew.store(-60_000, Ordering::SeqCst);
+    let second = f.legacy(&tok, "2025-06-18");
+    let _third = f.legacy(&tok, "2025-06-18");
+    assert_eq!(
+        f.in_session(&tok, &first, "2025-06-18", "ping", "").status,
+        404
+    );
+    assert_eq!(
+        f.in_session(&tok, &second, "2025-06-18", "ping", "").status,
+        200
+    );
+}
+
 /// fit's `TestPropose`: a propose token's `config_propose` adds steps to its one pending
 /// proposal, kept in a conversation of its user's, which the console lists; the result links to
 /// the console and applies nothing. A read token gets no propose tools; calls made at once take
