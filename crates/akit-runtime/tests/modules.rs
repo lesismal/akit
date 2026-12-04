@@ -377,3 +377,20 @@ fn a_provisioned_chain_serves_on_akio() {
         ["http.handlers.respond cleaned", "tag outer cleaned"]
     );
 }
+
+/// A failed file-system call is said in fit's words, Go's `*fs.PathError`: `op path: what`, with
+/// the system's text lowered and without Rust's error number.
+#[test]
+fn path_errors_in_fits_words() {
+    let p = std::path::Path::new("/nonexistent/akit-path-error");
+    let e = std::fs::metadata(p).unwrap_err();
+    assert_eq!(
+        akit_runtime::path_error("stat", p, &e),
+        "stat /nonexistent/akit-path-error: no such file or directory"
+    );
+    let other = std::io::Error::other("Something else");
+    assert_eq!(
+        akit_runtime::path_error("open", p, &other),
+        "open /nonexistent/akit-path-error: Something else"
+    );
+}

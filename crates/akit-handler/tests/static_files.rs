@@ -1155,8 +1155,15 @@ fn config_errors() {
         let err = compile_err(params);
         assert!(err.contains(want), "{params}: {err}, want {want}");
     }
+    // fit's words: Go's `stat path: what`.
+    let none = root.join("none");
+    let err = compile_err(&format!(r#"{{"root": {}}}"#, quote(&none)));
     assert!(
-        compile_err(&format!(r#"{{"root": {}}}"#, quote(&root.join("none")))).contains("os error")
+        err.contains(&format!(
+            "routes[0].handler.params.root: stat {}: no such file or directory",
+            std::path::absolute(&none).unwrap().display()
+        )),
+        "{err}"
     );
     // fit's TestDefaultType's refusal.
     let err = compile_err(&format!(r#"{{"root": {r}, "default_type": "not a type"}}"#));

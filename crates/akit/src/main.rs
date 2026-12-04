@@ -216,6 +216,18 @@ enum Failure {
 }
 
 impl Failure {
+    /// The failure, its problems found as the config was compiled placed in `files`, where the
+    /// config was read from ([`akit_config::place_errors`]), as fit reports them.
+    fn placed(self, files: &[ConfigFile]) -> Failure {
+        match self {
+            Failure::Config(mut errs) => {
+                akit_config::place_errors(files, &mut errs);
+                Failure::Config(errs)
+            }
+            f => f,
+        }
+    }
+
     /// Prints the errors, as fit prints them; `name` names the files.
     fn print(&self, name: &str) {
         match self {
@@ -812,8 +824,9 @@ fn apply_files(name: &str, files: &[ConfigFile], configs: &Configs, runner: &mut
             print_applied(&o);
             println!("akit: reloaded {name} (config version {})", o.version);
         }
-        Err(Refused::Apply(ApplyError::Config(errs))) => {
+        Err(Refused::Apply(ApplyError::Config(mut errs))) => {
             eprintln!("akit: reload failed; the running config stays");
+            akit_config::place_errors(files, &mut errs);
             print_errors(name, &errs);
         }
         Err(Refused::Apply(ApplyError::Failed(e))) => {
@@ -1020,7 +1033,7 @@ fn validate(args: &[String]) -> ExitCode {
     };
     let paths = config_paths(&flags);
     // No engine: an upstream's pool is made, and never dials.
-    let checked = read_config(&paths).and_then(|((config, json, _), _)| {
+    let checked = read_config(&paths).and_then(|((config, json, _), files)| {
         print_warnings(&paths.join(", "), &config.warnings);
         for w in akit_config::hardening::warnings(&config, &json) {
             eprintln!("{}: {w}", paths.join(", "));
@@ -1035,6 +1048,7 @@ fn validate(args: &[String]) -> ExitCode {
             None,
         )
         .and_then(|g| roles_not_running(&config).map(|()| g))
+        .map_err(|f| f.placed(&files))
     });
     match checked.map_err(|f| f.print(&paths.join(", "))) {
         Ok(_) => {
@@ -1367,6 +1381,9 @@ fn run(args: &[String]) -> ExitCode {
     }) {
         Ok(g) => g,
         Err(f) => {
+            // A config read from the files has its problems placed in them; one from the store
+            // is not the files'.
+            let f = if boot.is_none() { f.placed(&files) } else { f };
             f.print(&name);
             return ExitCode::FAILURE;
         }

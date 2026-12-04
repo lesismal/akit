@@ -69,6 +69,33 @@ fn validate_merges_files_and_reports_errors() {
     );
     assert!(out.stdout.is_empty());
 
+    // A problem found as the config is compiled is placed as fit places it: in the file the
+    // route came from, at its index there, line and column, in fit's words.
+    let d2 = dir("validate-compile");
+    let a2 = write(
+        &d2,
+        "a.json",
+        &LISTENER.replace(
+            "}]",
+            "}], \"routes\": [{\"handler\": {\"module\": \"respond\"}}]",
+        ),
+    );
+    let b2 = write(
+        &d2,
+        "b.json",
+        "{\"routes\": [\n {\"handler\": {\"module\": \"static\",\n   \"params\": {\"root\": \"/nonexistent/akit-cli\"}}}]}",
+    );
+    let out = akit(&["validate", "-c", s(&a2), "-c", s(&b2)]);
+    assert_eq!(out.status.code(), Some(1));
+    let err = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(
+        err,
+        format!(
+            "{}:3:23: routes[0].handler.params.root: stat /nonexistent/akit-cli: no such file or directory\n",
+            b2.display()
+        )
+    );
+
     // A directory is its files, merged.
     let out = akit(&["validate", &format!("-c={}", d.display())]);
     assert_eq!(

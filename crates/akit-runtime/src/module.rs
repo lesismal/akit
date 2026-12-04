@@ -456,6 +456,27 @@ impl ProvisionError {
     }
 }
 
+/// A failed file-system call, in fit's words: Go's `*fs.PathError`, `op path: what`, where
+/// `what` is the system's text for the error as Go writes it (`no such file or directory`), not
+/// Rust's (`No such file or directory (os error 2)`).
+#[must_use]
+pub fn path_error(op: &str, path: &std::path::Path, e: &std::io::Error) -> String {
+    let text = e.to_string();
+    let what = match e.raw_os_error() {
+        Some(code) => {
+            let t = text
+                .strip_suffix(&format!(" (os error {code})"))
+                .unwrap_or(&text);
+            let mut c = t.chars();
+            c.next().map_or_else(String::new, |f| {
+                f.to_lowercase().chain(c).collect::<String>()
+            })
+        }
+        None => text,
+    };
+    format!("{op} {}: {what}", path.display())
+}
+
 impl fmt::Display for ProvisionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.message)

@@ -535,38 +535,101 @@ pub fn from_json_file(path: &Path) -> Result<Config, Errors> {
 /// fit's adapter maps errors). `None` when the text does not parse.
 #[must_use]
 pub fn position_of(src: &Source<'_>, path: &str) -> Option<(u32, u32)> {
-    let root = match src.format {
-        Format::Json => json::parse(src.src).ok()?,
-        Format::Yaml => yaml::parse(src.src).ok()?,
-        Format::Conf => conf::parse(src.src, &|name| std::env::var(name).ok()).ok()?,
+    let root = parse_source(src).ok()?;
+    Some(json::position(src.src, root.anchor(&dotted(path))))
+}
+
+/// `src` parsed, in its format.
+fn parse_source(src: &Source<'_>) -> Result<json::Node, json::ParseError> {
+    match src.format {
+        Format::Json => json::parse(src.src),
+        Format::Yaml => yaml::parse(src.src),
+        Format::Conf => conf::parse(src.src, &|name| std::env::var(name).ok()),
+    }
+}
+
+/// An error path from the document's root (`listeners[0].address`) as one below a value
+/// ([`json::Node::anchor`]: `.listeners[0].address`).
+fn dotted(path: &str) -> String {
+    if path.is_empty() || path.starts_with('[') {
+        path.to_owned()
+    } else {
+        format!(".{path}")
+    }
+}
+
+/// The lists at the top of a config that its files' lists are joined into, in the files' order
+/// ([`from_sources`]).
+const JOINED: &[&str] = &["listeners", "routes", "upstreams", "services", "providers"];
+
+/// Places each problem in `errs` that has no file or position (one found once the config was
+/// read, as it was compiled) in the file of `files` it is about, at its line and column, with
+/// its path in that file, as fit reports it: an element of a list the files are joined into
+/// (`routes[3]`) in the file it came from, at its index there; any other field in the file
+/// that gives it. Within the file it is at the value its path names, or the last one on the way
+/// that is there. A problem no file holds (an element added once the files were read, a field
+/// none gives) is left as it is.
+pub fn place_errors(files: &[ConfigFile], errs: &mut Errors) {
+    if errs.0.iter().all(|e| e.file.is_some() || e.line > 0) {
+        return;
+    }
+    let Ok(srcs) = sources(files) else {
+        return;
     };
-    let mut cur = &root;
-    let mut off = root.off;
-    'walk: for seg in path.split('.').filter(|s| !s.is_empty()) {
-        let (name, rest) = seg.split_once('[').unwrap_or((seg, ""));
-        if !name.is_empty() {
-            let json::Kind::Object(ms) = &cur.kind else {
-                break 'walk;
-            };
-            let Some(m) = ms.iter().find(|m| m.key == name) else {
-                break 'walk;
-            };
-            cur = &m.value;
-            off = cur.off;
-        }
-        for idx in rest.split('[').map(|s| s.trim_end_matches(']')) {
-            let Ok(i) = idx.parse::<usize>() else {
-                continue;
-            };
-            let json::Kind::Array(items) = &cur.kind else {
-                break 'walk;
-            };
-            let Some(item) = items.get(i) else {
-                break 'walk;
-            };
-            cur = item;
-            off = cur.off;
+    let roots: Vec<Option<json::Node>> = srcs.iter().map(|s| parse_source(s).ok()).collect();
+    for e in errs
+        .0
+        .iter_mut()
+        .filter(|e| e.file.is_none() && e.line == 0)
+    {
+        let Some((i, path)) = file_of(&roots, &e.path) else {
+            continue;
+        };
+        let (Some(Some(root)), Some(src)) = (roots.get(i), srcs.get(i)) else {
+            continue;
+        };
+        let (line, col) = json::position(src.src, root.anchor(&dotted(&path)));
+        e.file = src.name.map(str::to_owned);
+        e.path = path;
+        e.line = line;
+        e.col = col;
+    }
+}
+
+/// The file of `roots` that `path` of the merged config is in, and its path in that file.
+fn file_of(roots: &[Option<json::Node>], path: &str) -> Option<(usize, String)> {
+    fn member<'a>(root: &'a json::Node, key: &str) -> Option<&'a json::Node> {
+        match &root.kind {
+            json::Kind::Object(ms) => ms.iter().find(|m| m.key == key).map(|m| &m.value),
+            _ => None,
         }
     }
-    Some(json::position(src.src, off))
+    let end = path.find(['.', '[']).unwrap_or(path.len());
+    let (key, rest) = path.split_at(end);
+    if key.is_empty() {
+        return (roots.len() == 1).then(|| (0, path.to_owned()));
+    }
+    let index = rest
+        .strip_prefix('[')
+        .and_then(|r| r.split_once(']'))
+        .and_then(|(i, r)| Some((i.parse::<usize>().ok()?, r)));
+    match index {
+        Some((mut i, after)) if JOINED.contains(&key) => {
+            for (f, root) in roots.iter().enumerate() {
+                let len = match root.as_ref().and_then(|r| member(r, key)).map(|v| &v.kind) {
+                    Some(json::Kind::Array(items)) => items.len(),
+                    _ => 0,
+                };
+                if i < len {
+                    return Some((f, format!("{key}[{i}]{after}")));
+                }
+                i = i.saturating_sub(len);
+            }
+            None
+        }
+        _ => roots
+            .iter()
+            .position(|r| r.as_ref().and_then(|r| member(r, key)).is_some())
+            .map(|f| (f, path.to_owned())),
+    }
 }

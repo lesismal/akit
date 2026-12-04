@@ -195,3 +195,55 @@ fn missing_and_empty() {
         "{errs:?}"
     );
 }
+
+/// A problem found as the config was compiled, with its path in the merged config and no
+/// position, is placed as fit places it: in the file it came from, at its line and column, with
+/// its path in that file; one no file holds is left as it is.
+#[test]
+fn compile_problems_are_placed_in_their_files() {
+    use akit_config::{ConfigFile, Error, Errors, place_errors};
+    let file = |path: &str, text: &str| ConfigFile {
+        path: path.to_owned(),
+        data: text.as_bytes().to_vec(),
+    };
+    let files = [
+        file(
+            "a.json",
+            "{\n \"listeners\": [{\"name\": \"web\", \"address\": \":1\"}],\n \"routes\": [\n  {\"handler\": {\"module\": \"static\", \"params\": {\"root\": \"/a\"}}}\n ]\n}",
+        ),
+        file(
+            "b.yaml",
+            "routes:\n  - handler:\n      module: webdav\n      params:\n        root: /b\n  - handler:\n      module: static\n",
+        ),
+    ];
+    let problem = |path: &str| Error {
+        file: None,
+        path: path.to_owned(),
+        line: 0,
+        col: 0,
+        msg: "m".to_owned(),
+    };
+    let mut errs = Errors(vec![
+        problem("routes[0].handler.params.root"),
+        problem("routes[1].handler.params.root"),
+        // Absent in its file: at the last value on the way, the handler, its path as it is.
+        problem("routes[2].handler.params.root"),
+        problem("listeners[0].address"),
+        // Added once the files were read, and a field no file gives.
+        problem("routes[3]"),
+        problem("admin.listen"),
+    ]);
+    place_errors(&files, &mut errs);
+    let got: Vec<String> = errs.as_slice().iter().map(ToString::to_string).collect();
+    assert_eq!(
+        got,
+        [
+            "a.json:4:55: routes[0].handler.params.root: m",
+            "b.yaml:5:15: routes[0].handler.params.root: m",
+            "b.yaml:7:7: routes[1].handler.params.root: m",
+            "a.json:2:43: listeners[0].address: m",
+            "routes[3]: m",
+            "admin.listen: m",
+        ]
+    );
+}

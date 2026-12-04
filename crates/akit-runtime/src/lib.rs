@@ -39,7 +39,9 @@ pub use graph::{
 };
 pub use tls::ListenerCerts;
 
-pub use module::{Env, Info, LoadError, Modules, Provision, ProvisionError, Provisioned, Registry};
+pub use module::{
+    Env, Info, LoadError, Modules, Provision, ProvisionError, Provisioned, Registry, path_error,
+};
 pub use request::{set_request_headers, set_request_path, set_user, user_of, with_path};
 pub use traits::{
     Handler, HandlerService, Listener, LogTarget, Matcher, Middleware, Router, Service, Upstream,

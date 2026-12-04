@@ -246,7 +246,8 @@ fn new(p: &Provision<'_, HandlerParams>) -> Result<Provisioned<dyn Handler>, Pro
     // Provisioning runs where the config is compiled, off the I/O threads: the root is looked at
     // once here, as fit's Provision does.
     let root = std::path::absolute(&w.root).map_err(|e| ProvisionError::field("root", e))?;
-    let md = std::fs::metadata(&root).map_err(|e| ProvisionError::field("root", e))?;
+    let md = std::fs::metadata(&root)
+        .map_err(|e| ProvisionError::field("root", akit_runtime::path_error("stat", &root, &e)))?;
     if !md.is_dir() {
         return Err(ProvisionError::field(
             "root",

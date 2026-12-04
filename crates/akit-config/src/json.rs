@@ -39,13 +39,24 @@ pub(crate) struct Member {
 
 impl Node {
     /// Where a problem at `rel`, a path below this value written as the decoders write one
-    /// (`.field`, `[index]`), is reported: at the value it names, or, where that is missing, at
-    /// the last value on the way that is there, as fit's `config.Value` anchors an absent field.
+    /// (`.field`, `[index]`, `["key"]`), is reported: at the value it names, or, where that is
+    /// missing, at the last value on the way that is there, as fit's `config.Value` anchors an
+    /// absent field.
     pub(crate) fn anchor(&self, rel: &str) -> usize {
         let mut n = self;
         let mut rest = rel;
         loop {
-            let next = if let Some(r) = rest.strip_prefix('.') {
+            let next = if let Some((key, r)) =
+                rest.strip_prefix("[\"").and_then(|r| r.split_once("\"]"))
+            {
+                rest = r;
+                match &n.kind {
+                    Kind::Object(members) => {
+                        members.iter().find(|m| m.key == key).map(|m| &m.value)
+                    }
+                    _ => None,
+                }
+            } else if let Some(r) = rest.strip_prefix('.') {
                 let end = r.find(['.', '[']).unwrap_or(r.len());
                 let (key, r) = r.split_at(end);
                 rest = r;
@@ -450,6 +461,7 @@ mod tests {
         assert!(at(".a.b[7]").starts_with("[10"));
         assert!(at(".d.e").starts_with("1}"));
         assert!(at(".a.b[x]").starts_with("[10"));
+        assert!(at(r#"["a"].b[1]["c"]"#).starts_with(r#""x""#));
         assert_eq!(v.anchor(""), 0);
     }
 
