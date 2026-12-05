@@ -1,4 +1,4 @@
-fit's media pages (handler/mediapages/web) at fit 352b70dc94cf37505df967bd4a4e36dbbe4b4e52,
+fit's media pages (handler/mediapages/web) at fit f76bc33b5e97074901de69625a2fb0af8d16460f,
 as akit's media_pages handler serves them: copied by tools/media-pages.py, which changed
 them as follows (akit's decision 037). fit's licence is LICENSE, beside this file.
 

@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3852 个字段，分属 122 个部分，对应 fit `352b70dc`；已支持 3785 个。
+共 3852 个字段，分属 122 个部分，对应 fit `f76bc33b`；已支持 3785 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |

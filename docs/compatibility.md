@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3852 fields in 122 sections, at fit `352b70dc`; 3785 supported.
+3852 fields in 122 sections, at fit `f76bc33b`; 3785 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |

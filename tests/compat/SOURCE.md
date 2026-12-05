@@ -9,7 +9,7 @@ in fit reaches akit only when the pin moves.
 
 | Repository | Commit | What is copied |
 | --- | --- | --- |
-| fit | `352b70dc94cf37505df967bd4a4e36dbbe4b4e52` | `templates/` (`.conf`, YAML and JSON, each as one file and as a `conf.d` directory), `schema/fit.schema.json`, `LICENSE` |
+| fit | `f76bc33b5e97074901de69625a2fb0af8d16460f` | `templates/` (`.conf`, YAML and JSON, each as one file and as a `conf.d` directory), `schema/fit.schema.json`, `LICENSE` |
 | fit-examples | `9659d7e4b30a6f97d908536c85c2b2cf5b75fe8d` | every `*/fit.conf`, `LICENSE` |
 
 `fixtures/PINS` holds the same two hashes for tools and tests. The console's pages, fit's

@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **3785** of the 3852 fields of fit's config (fit `352b70dc`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 546 objects akit reads, each has its table below.
+akit reads **3785** of the 3852 fields of fit's config (fit `f76bc33b`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 546 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:

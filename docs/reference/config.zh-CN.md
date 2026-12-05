@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3852 个字段（fit `352b70dc`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3785** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 546 个对象，下文各有一张表。
+fit 的配置共有 3852 个字段（fit `f76bc33b`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3785** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 546 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的

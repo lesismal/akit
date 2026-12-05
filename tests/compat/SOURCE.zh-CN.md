@@ -8,7 +8,7 @@
 
 | Repository | Commit | What is copied |
 | --- | --- | --- |
-| fit | `352b70dc94cf37505df967bd4a4e36dbbe4b4e52` | `templates/`（`.conf`、YAML 和 JSON，各有单文件和 `conf.d` 目录两种形式）、`schema/fit.schema.json`、`LICENSE` |
+| fit | `f76bc33b5e97074901de69625a2fb0af8d16460f` | `templates/`（`.conf`、YAML 和 JSON，各有单文件和 `conf.d` 目录两种形式）、`schema/fit.schema.json`、`LICENSE` |
 | fit-examples | `9659d7e4b30a6f97d908536c85c2b2cf5b75fe8d` | 每个 `*/fit.conf`、`LICENSE` |
 
 （表头保持英文，以便 `update-fixtures.sh` 在两种语言里用同一规则改写哈希。）`fixtures/PINS`
