@@ -149,9 +149,10 @@ fn validate_and_run_check_the_certificate_files() {
             .unwrap();
         assert_eq!(out.status.code(), Some(1), "{cmd}");
         let err = String::from_utf8(out.stderr).unwrap();
+        // Placed in the file at the certificate's entry, as fit's validate prints it.
         assert!(
             err.starts_with(&format!(
-                "{}: listeners[0].tls.certificates[1]: open {}: ",
+                "{}:5:7: listeners[0].tls.certificates[1]: open {}: ",
                 path.display(),
                 missing.0.display()
             )),
