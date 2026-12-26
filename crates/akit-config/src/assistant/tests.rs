@@ -308,6 +308,41 @@ fn load_kept_settings() {
         .is_err()
     );
     assert!(load(r#"{"users": [{"username": "bob", "level": "edit"}]}"#, None).is_err());
+
+    // I228 (fit's I260/I263): `write` level, and retired `confirm_writes` (bool/null loads with
+    // deprecation warning; other types refused).
+    let cfg = from_json(
+        r#"{
+            "admin": {
+                "console": {"users": [{"username": "ada", "password_hash": "$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234"}]},
+                "assistant": {
+                    "default_level": "write",
+                    "users": [{"username": "ada", "level": "write", "confirm_writes": false}]
+                }
+            }
+        }"#,
+        Some("t.json"),
+    )
+    .unwrap();
+    let warnings = cfg.warnings;
+    let ast = cfg.admin.unwrap().assistant.unwrap();
+    assert_eq!(ast.level("ada"), Level::Write);
+    assert!(ast.level("ada") > Level::Apply);
+    assert!(
+        warnings
+            .0
+            .iter()
+            .any(|w| w.path == "admin.assistant.users[0].confirm_writes"
+                && w.msg.contains("deprecated")),
+        "{warnings:?}"
+    );
+    assert!(
+        load(
+            r#"{"users": [{"username": "ada", "level": "write", "confirm_writes": "no"}]}"#,
+            Some(&console)
+        )
+        .is_err()
+    );
 }
 
 #[test]

@@ -313,7 +313,7 @@ impl Assistant {
         }
         o.str_omit("error", &p.error)
             .str("level", level.name())
-            .bool("can_apply", level == Level::Apply)
+            .bool("can_apply", level >= Level::Apply)
             .end()
     }
 
@@ -337,7 +337,7 @@ impl Assistant {
         if named.is_empty() || named == viewer {
             return (viewer.to_owned(), true);
         }
-        (named.to_owned(), self.level(viewer) == Level::Apply)
+        (named.to_owned(), self.level(viewer) >= Level::Apply)
     }
 
     /// `GET /api/proposals`: the pending proposals of the viewer's conversations, and, for a
@@ -348,7 +348,7 @@ impl Assistant {
         self.run_tools(d, move |d| {
             let level = me.level(&viewer);
             let mut users = vec![viewer.clone()];
-            if level == Level::Apply {
+            if level >= Level::Apply {
                 users.extend(me.console_users().into_iter().filter(|u| *u != viewer));
             }
             let mut list: Vec<(i64, String)> = Vec::new();
@@ -505,13 +505,13 @@ impl Assistant {
             ..Entry::default()
         };
         let level = self.level(&viewer);
-        if level != Level::Apply {
+        if level < Level::Apply {
             match self.pending(&user, &conv, &body.id) {
                 Err((status, msg)) => d.respond(pages::fail(status, &msg)),
                 Ok(p) => {
                     let msg = format!(
-                        "{viewer}'s level is {}: only a user whose level is apply applies a \
-                         proposal",
+                        "{viewer}'s level is {}: only a user whose level is apply or write applies \
+                         a proposal",
                         level.name()
                     );
                     self.refuse(d, entry, 403, &msg, &p, String::new());

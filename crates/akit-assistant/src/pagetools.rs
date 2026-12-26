@@ -27,6 +27,8 @@ pub const PAGE_EDIT: &str = "page_edit";
 pub const PAGE_REVERT: &str = "page_revert";
 /// See [`PAGE_GET`].
 pub const PAGE_FILL: &str = "page_fill";
+/// See [`PAGE_GET`]: saves the open page's draft through its own Save and apply review (I228).
+pub const PAGE_SAVE: &str = "page_save";
 
 /// The page tools' group.
 pub const GROUP_PAGE: &str = "page";
@@ -165,7 +167,7 @@ pub fn with_page(mut tools: Vec<Tool>, page: &str) -> Vec<Tool> {
     tools.retain(|t| match &ed {
         _ if t.kind != Kind::Page => true,
         None => false,
-        Some(ed) if t.name == PAGE_EDIT => !ed.members.is_empty(),
+        Some(ed) if t.name == PAGE_EDIT || t.name == PAGE_SAVE => !ed.members.is_empty(),
         Some(ed) if t.name == PAGE_FILL => !ed.fields.is_empty(),
         Some(_) => true,
     });
@@ -220,7 +222,40 @@ pub fn tools() -> Vec<Tool> {
             "Fill in the form the open page shows (its open dialog when there is one), as the person would: type into its fields, tick or untick its checkboxes, pick a select's option, by the ids page_context's editable.fields lists. Only those fields; never a secret or password field, which the person types. It never submits, saves or clicks a button: the person checks the marked fields, clicks Save, reviews the list of changes and confirms it.",
             FILL,
         ),
+        Tool {
+            name: PAGE_SAVE,
+            group: "change",
+            level: Level::Write,
+            description: "Save the draft the open page holds, through the page's own Save and apply: it applies the page's part of the config after the person confirms the changes it lists, and returns the new config version and its warnings, or the page's errors. Use it when the person asks you to save the page's draft; read the page first with page_get. It does nothing when no page edits the config, or the page has no unsaved changes.",
+            parameters: NONE,
+            max_bytes: 0,
+            kind: Kind::Page,
+            enabled: None,
+            run: None,
+        },
     ]
+}
+
+/// Checks a `page_save` call before the page receives it: the open page must edit config members,
+/// and the page is always told to confirm with its own review dialog (I228, fit's I263).
+///
+/// # Errors
+///
+/// When no open page edits the config.
+pub fn check_page_save(page: &str) -> Result<String, String> {
+    let Some(ed) = editable_of(page) else {
+        return Err(
+            "no open page edits the config to save: open the page whose draft you want saved, or the person saves it there"
+                .to_owned(),
+        );
+    };
+    if ed.members.is_empty() {
+        return Err(
+            "no open page edits the config to save: open the page whose draft you want saved, or the person saves it there"
+                .to_owned(),
+        );
+    }
+    Ok(r#"{"confirm":true}"#.to_owned())
 }
 
 fn bad_args(why: &str) -> String {

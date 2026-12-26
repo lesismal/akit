@@ -47,6 +47,8 @@ pub const WATERMARK: usize = 64 << 10;
 pub const REASON_ANSWER: &str = "answer";
 /// See [`REASON_ANSWER`].
 pub const REASON_ASK: &str = "ask";
+/// See [`REASON_ANSWER`]: a write tool waits for the person to confirm it (I228).
+pub const REASON_CONFIRM: &str = "confirm";
 /// See [`REASON_ANSWER`].
 pub const REASON_TOOL_CALLS: &str = "max_tool_calls";
 /// See [`REASON_ANSWER`].
@@ -78,6 +80,7 @@ pub(crate) struct Ev<'a> {
     pub(crate) revision: u64,
     pub(crate) skill: &'a str,
     pub(crate) reason: &'a str,
+    pub(crate) write: Option<&'a str>,
 }
 
 impl Ev<'_> {
@@ -116,6 +119,9 @@ impl Ev<'_> {
         }
         if self.revision > 0 {
             o = o.num("revision", self.revision);
+        }
+        if let Some(w) = self.write {
+            o = o.raw("write", w);
         }
         o.str_omit("skill", self.skill)
             .str_omit("reason", self.reason)
@@ -599,12 +605,16 @@ impl Chat {
                 .get_mut(&self.user)
                 .and_then(|u| u.get(&self.conv))
             {
-                Some(c) => (
-                    c.messages.clone(),
-                    c.folded,
-                    c.summary.clone(),
-                    crate::proposal::state(c.proposal.as_ref(), &c.proposal_note),
-                ),
+                Some(c) => {
+                    let mut p = crate::proposal::state(c.proposal.as_ref(), &c.proposal_note);
+                    if !c.write_note.is_empty() {
+                        if !p.is_empty() {
+                            p.push('\n');
+                        }
+                        p.push_str(&c.write_note);
+                    }
+                    (c.messages.clone(), c.folded, c.summary.clone(), p)
+                }
                 None => (Vec::new(), 0, String::new(), String::new()),
             }
         };
@@ -905,6 +915,34 @@ impl Chat {
                 let calls2 = Arc::clone(&calls);
                 self.run_page(&t, tc.clone(), move || me.run_calls(calls2, next, ask));
                 return;
+            } else if t.kind == Kind::Write {
+                self.calls.fetch_add(1, Ordering::SeqCst);
+                let next = i.saturating_add(1);
+                let me = Arc::clone(self);
+                let calls2 = Arc::clone(&calls);
+                self.run_write(&t, tc.clone(), move |staged| {
+                    if let Some(w) = staged {
+                        for rest_tc in calls2.get(next..).unwrap_or(&[]) {
+                            let rt = me.tool(&rest_tc.name);
+                            me.result(
+                                rt.as_ref(),
+                                rest_tc,
+                                "error: not run: the write waits for the person to confirm it",
+                                true,
+                            );
+                        }
+                        let view_json = w.redacted(&me.red).json();
+                        me.emit(&Ev {
+                            typ: "confirm",
+                            write: Some(&view_json),
+                            ..Ev::default()
+                        });
+                        me.finish(REASON_CONFIRM, "");
+                    } else {
+                        me.run_calls(calls2, next, ask);
+                    }
+                });
+                return;
             } else if t.kind == Kind::Ask {
                 self.calls.fetch_add(1, Ordering::SeqCst);
                 match parse_ask(&tc.arguments) {
@@ -1003,14 +1041,16 @@ impl Chat {
             })
         };
         let wait = self.a.page_timeout();
-        let d2 = Arc::clone(&deliver);
-        *lock(&timer) = akio::timer::after_send(wait, move || {
-            d2(Err(format!(
-                "the page did not answer within {}: it may have been left or closed; read it with page_get before you draft again",
-                akit_config::duration::format(wait)
-            )));
-        })
-        .ok();
+        if t.name != pagetools::PAGE_SAVE {
+            let d2 = Arc::clone(&deliver);
+            *lock(&timer) = akio::timer::after_send(wait, move || {
+                d2(Err(format!(
+                    "the page did not answer within {}: it may have been left or closed; read it with page_get before you draft again",
+                    akit_config::duration::format(wait)
+                )));
+            })
+            .ok();
+        }
         let send = {
             let (me, done, deliver, tc) = (
                 Arc::clone(self),
@@ -1032,16 +1072,22 @@ impl Chat {
                 });
             }
         };
-        if t.name != pagetools::PAGE_EDIT && t.name != pagetools::PAGE_FILL {
+        if t.name != pagetools::PAGE_EDIT
+            && t.name != pagetools::PAGE_FILL
+            && t.name != pagetools::PAGE_SAVE
+        {
             return send(tc.arguments.clone());
         }
-        let fill = t.name == pagetools::PAGE_FILL;
+        let is_fill = t.name == pagetools::PAGE_FILL;
+        let is_save = t.name == pagetools::PAGE_SAVE;
         let (me, d3) = (Arc::clone(self), Arc::clone(&deliver));
         let args = tc.arguments.clone();
         let job = Box::new(move || {
             let level = me.a.level(&me.user);
             let checked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                if fill {
+                if is_save {
+                    pagetools::check_page_save(&me.page)
+                } else if is_fill {
                     pagetools::check_page_fill(&args, &me.page)
                 } else {
                     pagetools::check_page_edit(&args, level, &me.page)
@@ -1050,9 +1096,111 @@ impl Chat {
             .unwrap_or_else(|_| Err("the check failed".to_owned()));
             match checked {
                 Ok(a) => send(a),
-                Err(e) if fill => d3(Err(format!("not filled: {e}"))),
+                Err(e) if is_save => d3(Err(format!("not saved: {e}"))),
+                Err(e) if is_fill => d3(Err(format!("not filled: {e}"))),
                 Err(e) => d3(Err(format!("not drafted: {e}"))),
             }
+        });
+        if self.a.0.tools_pool.try_execute(job).is_err() {
+            deliver(Err("the console is busy; try again shortly".to_owned()));
+        }
+    }
+
+    /// Runs a write tool's `prepare` on the tools' pool, stages the pending write on the
+    /// conversation, and calls `next(Some(w))` to emit `confirm` and end the turn (or
+    /// `next(None)` when `prepare` failed so the model can fix the error).
+    fn run_write(
+        self: &Arc<Self>,
+        t: &Tool,
+        tc: ToolCall,
+        next: impl FnOnce(Option<crate::write::Write>) + Send + 'static,
+    ) {
+        let done = Arc::new(AtomicBool::new(false));
+        let next = Arc::new(Mutex::new(Some(
+            Box::new(next) as Box<dyn FnOnce(Option<crate::write::Write>) + Send>
+        )));
+        let deliver = {
+            let (me, done, next, t, tc) = (
+                Arc::clone(self),
+                Arc::clone(&done),
+                Arc::clone(&next),
+                t.clone(),
+                tc.clone(),
+            );
+            Arc::new(move |out: Result<(String, crate::write::Write), String>| {
+                if done.swap(true, Ordering::SeqCst) {
+                    return;
+                }
+                let staged = match out {
+                    Ok((s, w)) => {
+                        me.result(Some(&t), &tc, &s, false);
+                        Some(w)
+                    }
+                    Err(e) => {
+                        me.result(Some(&t), &tc, &format!("error: {e}"), true);
+                        None
+                    }
+                };
+                if let Some(f) = lock(&next).take() {
+                    f(staged);
+                }
+            })
+        };
+        let d2 = Arc::clone(&deliver);
+        let timer = akio::timer::after_send(TOOL_TIMEOUT, move || {
+            d2(Err(format!(
+                "the write tool did not finish within {}s, and was not made",
+                TOOL_TIMEOUT.as_secs()
+            )));
+        })
+        .ok();
+        let (me, t, tc, done2, deliver2) = (
+            Arc::clone(self),
+            t.clone(),
+            tc,
+            Arc::clone(&done),
+            Arc::clone(&deliver),
+        );
+        let job = Box::new(move || {
+            let args = akit_config::value::parse(&tc.arguments)
+                .unwrap_or_else(|_| Value::Object(Vec::new()));
+            let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let call = Call {
+                    a: &me.a,
+                    args,
+                    user: &me.user,
+                    settings: &me.s,
+                    conv: &me.conv,
+                    expired: Some(&done2),
+                    chat: Some(&me),
+                    on_proposal: None,
+                };
+                if me.ended() {
+                    return Err("the chat was stopped, and the write was not made".to_owned());
+                }
+                let w = crate::write::prepare(t.name, &call)?;
+                if me.ended() || done2.load(Ordering::SeqCst) {
+                    return Err("the write took too long, and was not made".to_owned());
+                }
+                me.a.stage_write(&me.user, &me.conv, w.clone())?;
+                let note = format!(
+                    "The write is kept for {} to confirm or cancel in the panel: it has changed nothing yet.",
+                    me.user
+                );
+                let text = Obj::new()
+                    .str("write", &w.id)
+                    .str("status", crate::write::WRITE_PENDING)
+                    .num("revision", w.revision)
+                    .num("base_version", w.base_version)
+                    .str("note", &note)
+                    .end();
+                Ok((text, w))
+            }))
+            .unwrap_or_else(|_| Err("the write tool failed".to_owned()));
+            if let Some(t) = timer {
+                let _ = t.cancel();
+            }
+            deliver2(out);
         });
         if self.a.0.tools_pool.try_execute(job).is_err() {
             deliver(Err("the console is busy; try again shortly".to_owned()));

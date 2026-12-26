@@ -128,6 +128,8 @@ const BUILTIN: &[(&str, &str)] = &[
     ),
     // I214, fit's I243: the review of a save, from the review dialog's Ask AI.
     ("change-review", include_str!("../skills/change-review.md")),
+    // I228, fit's I260/I263: save a config change with confirmation.
+    ("save-config", include_str!("../skills/save-config.md")),
 ];
 
 /// An input a skill takes.

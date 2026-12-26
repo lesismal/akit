@@ -50,11 +50,11 @@ const ACTION_ACCESS_UPDATE: &str = "access.update";
 /// A console user's level of the assistant, as its settings give it (I169).
 pub type AssistantLevel = std::sync::Arc<dyn Fn(&str) -> Level + Send + Sync>;
 
-/// The highest level the assistant has for a user of the roles `rs`: apply for a cluster-wide
+/// The highest level the assistant has for a user of the roles `rs`: write for a cluster-wide
 /// admin, propose for an operator somewhere, read otherwise. fit's `capFor`.
 fn cap_for(rs: &RoleSet) -> Level {
     if rs.cluster == ADMIN {
-        Level::Apply
+        Level::Write
     } else if rank(&rs.top()) >= rank(OPERATOR) {
         Level::Propose
     } else {

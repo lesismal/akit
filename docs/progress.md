@@ -26,6 +26,26 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-12-26: I228, AI assistant `write` level and always-confirmed saves
+
+- Followed up on fit's I260 (`2190f2ae`..`af66cf16`) and I263 (`99046291`..`c203014f`):
+  - **`Level::Write` and retired `confirm_writes` (`akit-config`, `akit-cluster`,
+    `akit-assistant`)**: added `Level::Write` above `Level::Apply`, updated all apply gates
+    (`can_apply`, proposal visibility, MCP token page, cluster admin cap) to `>= Level::Apply` /
+    `Level::Write`, and accepted legacy `confirm_writes` booleans/nulls with a deprecation warning
+    while always requiring confirmation before saving.
+  - **Write confirmation flow, tools, and audit (`akit-assistant`)**: added `Kind::Write`,
+    `crates/akit-assistant/src/write.rs` (`Write`, `config_write`, `proposal_apply`,
+    `POST /api/writes/{id}/confirm` and `/cancel` serialized by `write_mu` with ETag/revision
+    checks, exactly-once execution, 412 expiry, and `audit::KIND_WRITE` entries), `page_save` in
+    `pagetools.rs` (always confirming via the page's own review dialog without a 30 s page
+    timeout), `confirm` SSE event (`REASON_CONFIRM`) in `chat.rs`, `WRITE_PROMPT` in `prompt.rs`,
+    and the `save-config` built-in skill (31 built-in skills).
+- Tests: `akit-config` (`assistant::tests::load_kept_settings`), `akit-assistant`
+  (`write::tests::*`, `skills::tests::builtin_skills_run`), `akit-cluster`, `akit-compat`,
+  `clippy`, and `cargo deny`.
+- Benchmarks: not run (rule 30); control-plane assistant write tools and confirmation flow only.
+
 ### 2026-12-26: I227, AI assistant WebDAV tools, `config_sources`, prompt update, and 7 new built-in skills
 
 - Followed up on fit's I252 (`b64bd414`, `dce0e512`):

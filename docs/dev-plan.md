@@ -4516,7 +4516,7 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
   `proposal_apply`, `page_save`), confirmation cards, `write` audit entries, and always-confirm
   saves (retiring `confirm_writes` with a deprecation warning on legacy configs/stores).
 - **fit**: I260 (`2190f2ae`..`af66cf16`), I263 (`99046291`..`c203014f`).
-- **Status**: planned.
+- **Status**: done (2026-12-26); see the progress log.
 
 ### I229 AI assistant: `admin_exec` and cluster member execution
 

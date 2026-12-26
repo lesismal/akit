@@ -466,7 +466,7 @@ pub(crate) fn is_redacted(s: &str) -> bool {
 }
 
 /// The running config, as `GET /config` answers it: the config, its ETag and its version.
-fn current(a: &Assistant) -> Result<(Value, String, u64), String> {
+pub(crate) fn current(a: &Assistant) -> Result<(Value, String, u64), String> {
     let ans = a.api_call("GET", "/config", Vec::new())?;
     if ans.status != 200 {
         return Err(format!(

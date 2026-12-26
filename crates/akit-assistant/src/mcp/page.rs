@@ -61,7 +61,7 @@ impl Assistant {
     pub(crate) fn mcp_view(&self, user: &str) -> String {
         let s = self.settings();
         let level = self.level_in(&s, user);
-        let all = level == Level::Apply;
+        let all = level >= Level::Apply;
         let m = s.mcp.clone().unwrap_or_default();
         let st = &self.0.mcp;
         let now = st.now();
@@ -165,7 +165,7 @@ impl Assistant {
     /// `DELETE /api/mcp/tokens/<id>`: the user's own token, or, for a user who applies, anyone's,
     /// removed from the store; its sessions end, and its next request is refused.
     pub(crate) fn mcp_revoke(&self, ctx: &mut Context, user: &str, id: &str) {
-        let anyone = self.level(user) == Level::Apply;
+        let anyone = self.level(user) >= Level::Apply;
         let Some(d) = ctx.detach() else { return };
         let me = self.clone();
         let user = user.to_owned();

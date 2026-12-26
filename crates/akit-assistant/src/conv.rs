@@ -184,6 +184,10 @@ pub struct Conversation {
     pub proposal: Option<crate::proposal::Proposal>,
     /// What the model is told of its last proposal: applied, or discarded.
     pub proposal_note: String,
+    /// Its pending or settled write (I228).
+    pub write: Option<crate::write::Write>,
+    /// What the model is told of its last decided write (I228).
+    pub write_note: String,
     /// The skill it runs (I164): set by `/name`, the panel's picker or `skill_load`.
     pub skill: String,
     /// The inputs the person gave the skill.
@@ -204,6 +208,8 @@ const OWN: &[&str] = &[
     "folded",
     "proposal",
     "proposal_note",
+    "write",
+    "write_note",
     "skill",
     "skill_inputs",
 ];
@@ -229,6 +235,10 @@ impl Conversation {
             o = o.raw("proposal", &p.json());
         }
         o = o.str_omit("proposal_note", &self.proposal_note);
+        if let Some(w) = &self.write {
+            o = o.raw("write", &w.json());
+        }
+        o = o.str_omit("write_note", &self.write_note);
         o = o.str_omit("skill", &self.skill);
         if !self.skill_inputs.is_empty() {
             let inputs = self
@@ -275,6 +285,8 @@ impl Conversation {
             summary: json::str_of(v, "summary").to_owned(),
             proposal: v.get("proposal").and_then(crate::proposal::Proposal::from),
             proposal_note: json::str_of(v, "proposal_note").to_owned(),
+            write: v.get("write").and_then(crate::write::Write::from),
+            write_note: json::str_of(v, "write_note").to_owned(),
             skill: json::str_of(v, "skill").to_owned(),
             skill_inputs: match v.get("skill_inputs") {
                 Some(Value::Object(ms)) => ms
@@ -311,6 +323,8 @@ impl Conversation {
             self.summary.len(),
             self.skill.len(),
             self.proposal_note.len(),
+            self.write_note.len(),
+            self.write.as_ref().map_or(0, crate::write::Write::bytes),
             self.skill_inputs.iter().fold(0usize, |n, (k, v)| {
                 n.saturating_add(k.len()).saturating_add(v.len())
             }),

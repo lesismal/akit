@@ -162,16 +162,19 @@ pub enum Level {
     Propose,
     /// Also applies them.
     Apply,
+    /// Also saves changes, always after the person confirms them (I228, fit's I260/I263).
+    Write,
 }
 
 impl Level {
     /// Every level, lowest first.
-    pub const ALL: [Level; 5] = [
+    pub const ALL: [Level; 6] = [
         Level::Off,
         Level::Read,
         Level::Edit,
         Level::Propose,
         Level::Apply,
+        Level::Write,
     ];
 
     /// The level as the config writes it.
@@ -183,6 +186,7 @@ impl Level {
             Level::Edit => "edit",
             Level::Propose => "propose",
             Level::Apply => "apply",
+            Level::Write => "write",
         }
     }
 
@@ -791,6 +795,21 @@ pub(crate) fn assistant(
             let level = u
                 .require(d, "level")
                 .and_then(|x| level(d, x, &join_field(ip, "level")));
+            // I228 (fit's I263): `confirm_writes` is retired; every write always waits for the
+            // person's confirmation. A boolean or null in an existing config or store loads with
+            // a deprecation warning; any other type is refused as unknown.
+            if let Some(cw) = u.take("confirm_writes") {
+                let at = join_field(ip, "confirm_writes");
+                if matches!(cw.kind, Kind::Bool(_) | Kind::Null) {
+                    d.warn(
+                        cw.off,
+                        &at,
+                        "deprecated: ignored; every write waits for the person to confirm it, and the setting goes in config version 2",
+                    );
+                } else {
+                    d.error(cw.off, &at, "unknown field");
+                }
+            }
             u.finish(d, ASSISTANT_USER_FIELDS, &[]);
             let (off, username) = name?;
             let at = join_field(ip, "username");

@@ -25,6 +25,22 @@
 
 ## 日志
 
+### 2026-12-26：I228，AI 助手 `write` 权限级别与保存前一律确认
+
+- 跟进 fit 的 I260（`2190f2ae`..`af66cf16`）与 I263（`99046291`..`c203014f`）：
+  - **`Level::Write` 与废弃 `confirm_writes`（`akit-config`、`akit-cluster`、`akit-assistant`）**：
+    新增高于 `Level::Apply` 的 `Level::Write`，更新全部 `apply` 权限门禁与集群管理员上限；对旧配置/存储中的
+    布尔或 null `confirm_writes` 发出废弃警告并忽略，所有写入一律等待人工确认。
+  - **写确认流程、写工具与审计（`akit-assistant`）**：新增 `Kind::Write`、`write.rs`（`Write`、
+    `config_write`、`proposal_apply`、`POST /api/writes/{id}/confirm` 与 `/cancel`，由 `write_mu`
+    串行化保证恰好执行一次，带 revision/ETag 校验、412 过期与 `audit::KIND_WRITE` 审计），在
+    `pagetools.rs` 新增 `page_save`（始终经页面自有审核框确认、不设 30 秒超时），在 `chat.rs` 发出
+    `confirm` SSE 事件（`REASON_CONFIRM`），在 `prompt.rs` 新增 `WRITE_PROMPT`，并新增内置技能
+    `save-config`（内置技能共 31 个）。
+- 测试：`akit-config`（`assistant::tests::load_kept_settings`）、`akit-assistant`（`write::tests::*`、
+  `skills::tests::builtin_skills_run`）、`akit-cluster`、`akit-compat`、`clippy` 与 `cargo deny`。
+- 基准：未运行（规则 30）；仅涉及控制面助手写工具与确认流程。
+
 ### 2026-12-26：I227，AI 助手 WebDAV 工具、`config_sources`、系统提示词与 7 个新内置技能
 
 - 跟进 fit 的 I252（`b64bd414`、`dce0e512`）：

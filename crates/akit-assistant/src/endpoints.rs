@@ -603,10 +603,21 @@ impl Assistant {
                     ));
                 }
                 let p = c.proposal.clone();
+                let w = c.write.clone();
                 u.convs.retain(|c| c.id != id);
                 drop(chats);
                 if let Some(p) = p {
                     me.deleted_with(&user, &id, &p);
+                }
+                if let Some(w) = w.filter(|w| w.status == crate::write::WRITE_PENDING) {
+                    me.audit_write(
+                        &user,
+                        &id,
+                        &w,
+                        crate::audit::CANCELLED,
+                        None,
+                        "deleted with its conversation",
+                    );
                 }
                 me.save_chats(&user);
                 return d.respond(pages::json(200, Obj::new().str("deleted", &id).end()));

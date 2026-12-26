@@ -23,6 +23,8 @@ pub enum Kind {
     /// A page tool (I167): the call runs in the open page, sent to the panel over the chat's
     /// stream and answered with `POST /api/chat/page`.
     Page,
+    /// A write tool (I228): prepares a change and ends the turn with a `confirm` event.
+    Write,
 }
 
 /// What hears of a propose tool's step outside a chat: the proposal, and the members it changes.
@@ -224,6 +226,7 @@ impl Tool {
         match self.kind {
             Kind::Ask => o = o.str("kind", "ask"),
             Kind::Page => o = o.str("kind", "page"),
+            Kind::Write => o = o.str("kind", "write"),
             Kind::Pool => {}
         }
         o = o

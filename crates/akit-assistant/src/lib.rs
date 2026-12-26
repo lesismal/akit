@@ -75,6 +75,7 @@ mod test;
 pub mod tools;
 pub mod tree;
 pub mod webdav;
+pub mod write;
 
 pub use test::{CALL_WAIT, MAX_TESTS, MODELS_WAIT};
 #[cfg(test)]
@@ -307,6 +308,8 @@ struct Inner {
     audit: Mutex<audit::Log>,
     /// The apply under way and those waiting their turn.
     applies: Mutex<apply::Applies>,
+    /// Serializes write confirmations so a pending write executes at most once (I228).
+    write_mu: Mutex<()>,
     /// The skills.
     skills: skills::Skills,
     /// When the assistant started.
@@ -413,6 +416,7 @@ impl Assistant {
         tools.extend(bt::tools());
         tools.extend(webdav::tools());
         tools.extend(sync::tools());
+        tools.extend(write::tools());
         tools.extend(pagetools::tools());
         tools.extend(extra);
         // On a manager, the read tools take member, and the cluster tools join them (I169).
@@ -433,6 +437,7 @@ impl Assistant {
             tools_pool: Pool::new(tc),
             audit: Mutex::new(log),
             applies: Mutex::new(apply::Applies::default()),
+            write_mu: Mutex::new(()),
             skills: skills::Skills::default(),
             started: Instant::now(),
             mcp,
@@ -932,6 +937,10 @@ impl Module for Assistant {
             (p, _) if p.starts_with("/api/proposals/") => {
                 let rest = p.trim_start_matches("/api/proposals/").to_owned();
                 self.proposal(ctx, user, &rest);
+            }
+            (p, _) if p.starts_with("/api/writes/") => {
+                let rest = p.trim_start_matches("/api/writes/").to_owned();
+                self.writes(ctx, user, &rest);
             }
             ("/api/skills", _) => self.skills_endpoint(ctx, user, ""),
             (p, _) if p.starts_with("/api/skills/") => {

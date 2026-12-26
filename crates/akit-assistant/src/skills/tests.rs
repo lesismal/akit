@@ -1126,6 +1126,7 @@ const RUNS: &[(&str, &str, &str)] = &[
         r#"{"members": ["listeners", "routes"]}"#,
         "",
     ),
+    ("save-config", r#"{"members": ["routes"]}"#, ""),
 ];
 
 /// fit's `TestBuiltinSkillsRun`: each built-in skill whose first tool akit has, run by `/name`

@@ -20,6 +20,8 @@ pub const KIND_CHAT: &str = "chat";
 pub const KIND_APPLY: &str = "apply";
 /// A proposal discarded.
 pub const KIND_DISCARD: &str = "discard";
+/// A write prepared by the assistant (I228): confirmed, cancelled, expired, or failed.
+pub const KIND_WRITE: &str = "write";
 
 /// The config and the purges were applied.
 pub const APPLIED: &str = "applied";
@@ -33,6 +35,10 @@ pub const STALE: &str = "stale";
 pub const REFUSED: &str = "refused";
 /// Discarded, or deleted with its conversation.
 pub const DISCARDED: &str = "discarded";
+/// A write the person cancelled: nothing changed.
+pub const CANCELLED: &str = "cancelled";
+/// A write whose config changed before confirmation: not saved.
+pub const EXPIRED: &str = "expired";
 
 /// The source of an entry from the panel; I166's MCP server adds its own.
 pub const SOURCE_PANEL: &str = "panel";
@@ -210,6 +216,10 @@ pub struct Entry {
     pub more_calls: usize,
     /// The proposal.
     pub proposal: Option<Prop>,
+    /// The write tool and top-level config members it writes (`KIND_WRITE`, I228).
+    pub tool: String,
+    /// See [`tool`](Entry::tool).
+    pub members: Vec<String>,
     /// How it ended: a chat's reason, or an apply's outcome.
     pub outcome: String,
     /// Why, when it failed.
@@ -242,6 +252,10 @@ impl Entry {
         if let Some(p) = &self.proposal {
             o = o.raw("proposal", &p.json());
         }
+        o = o.str_omit("tool", &self.tool);
+        if !self.members.is_empty() {
+            o = o.raw("members", &json::strings(&self.members));
+        }
         o = o
             .str("outcome", &self.outcome)
             .str_omit("detail", &self.detail);
@@ -271,6 +285,17 @@ impl Entry {
                 .get("proposal")
                 .filter(|p| **p != Value::Null)
                 .map(Prop::from),
+            tool: json::str_of(v, "tool").to_owned(),
+            members: match v.get("members") {
+                Some(Value::Array(a)) => a
+                    .iter()
+                    .filter_map(|x| match x {
+                        Value::String(s) => Some(s.clone()),
+                        _ => None,
+                    })
+                    .collect(),
+                _ => Vec::new(),
+            },
             outcome: json::str_of(v, "outcome").to_owned(),
             detail: json::str_of(v, "detail").to_owned(),
             version: uint(v, "version"),
@@ -470,6 +495,7 @@ mod tests {
             outcome: APPLIED.into(),
             detail: "d".into(),
             version: 5,
+            ..Entry::default()
         };
         let log = Log {
             entries: [e.clone()].into(),
