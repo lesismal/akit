@@ -4477,7 +4477,7 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
   tunnel hub/node/proxy links with shared bounded send queues, and support configuring multiple
   links per endpoint per protocol (`links`).
 - **fit**: I253, I255 (`659f336d`).
-- **Status**: planned.
+- **Status**: done (2026-12-26); see the progress log.
 
 ### I224 Admin API tokens in store and encrypted Admin API tunnel
 

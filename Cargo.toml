@@ -83,6 +83,8 @@ akio-crypto = { git = "https://github.com/lesismal/akio", tag = "v1.0.0" }
 # HTTP/3 listeners (akit-listener): akio-h3 serves akio-http's services over akio-quic.
 akio-h3 = { git = "https://github.com/lesismal/akio", tag = "v1.0.0" }
 akio-quic = { git = "https://github.com/lesismal/akio", tag = "v1.0.0" }
+# KCP tunnel transport (akit-tunnel, I223).
+akio-kcp = { git = "https://github.com/lesismal/akio", tag = "v1.0.0" }
 # BitTorrent: the client and tracker roles (akit-bittorrent, I151, decision 042).
 akio-bittorrent = { git = "https://github.com/lesismal/akio", tag = "v1.0.0" }
 # WebSockets: the LLM mesh's links (akit-llm, I104).

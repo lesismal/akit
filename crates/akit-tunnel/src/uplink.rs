@@ -40,9 +40,17 @@ pub const STATE_REGISTERED: &str = "registered";
 /// The last dial or registration failed.
 pub const STATE_FAILED: &str = "failed";
 
+struct LinkSlot {
+    link: Arc<Link>,
+    reg: Option<RegisterRsp>,
+    addr: String,
+    preferred: String,
+}
+
 struct UpState {
-    /// The links, by ID: each with the hub's answer once registered, and the address it dialed.
-    links: HashMap<u64, (Arc<Link>, Option<RegisterRsp>, String)>,
+    /// The links, by ID: each with the hub's answer once registered, the address it dialed, and
+    /// its assigned preferred endpoint (empty when using `pool_size`).
+    links: HashMap<u64, LinkSlot>,
     state: &'static str,
     last_err: String,
     hub: String,
@@ -69,6 +77,8 @@ pub struct Uplink {
     quic: Option<akio::tls::ClientConfig>,
     /// The TLS of `wss://` endpoints: the `tls://` check, ALPN `http/1.1`.
     wss: Option<akio::tls::ClientConfig>,
+    /// The TLS of `h2://` endpoints: the `tls://` check, ALPN `h2`.
+    h2: Option<akio::tls::ClientConfig>,
     proven: Arc<Mutex<HashSet<u64>>>,
     st: Mutex<UpState>,
     seq: AtomicU32,
@@ -96,6 +106,56 @@ pub fn dials(cfg: &TunnelUplink) -> Vec<String> {
         .filter(|e| !e.disabled && !e.address.is_empty())
         .map(|e| e.address.clone())
         .collect()
+}
+
+/// The preferred endpoint address for each link slot in the uplink's pool (fit's `assignments`):
+/// when any endpoint sets `links`, each enabled non-empty endpoint's address repeated `e.links`
+/// times; otherwise `cfg.pool()` empty strings (meaning try all enabled endpoints in order).
+#[must_use]
+pub fn assignments(cfg: &TunnelUplink) -> Vec<String> {
+    if !cfg.per_endpoint() {
+        return vec![String::new(); cfg.pool()];
+    }
+    let mut out = Vec::with_capacity(cfg.pool_total());
+    for e in &cfg.endpoints {
+        if e.disabled || e.address.is_empty() || e.links == 0 {
+            continue;
+        }
+        for _ in 0..e.links {
+            out.push(e.address.clone());
+        }
+    }
+    out
+}
+
+/// The order of endpoints a link slot with `preferred` dials (fit's `dialOrder`): when
+/// `cfg.per_endpoint()` is true, `preferred` first followed by other enabled endpoints with
+/// `links > 0` (endpoints with `links == 0` are never dialed, even as fallback); otherwise
+/// [`dials`].
+#[must_use]
+pub fn dial_order(cfg: &TunnelUplink, preferred: &str) -> Vec<String> {
+    if !cfg.per_endpoint() {
+        return dials(cfg);
+    }
+    let mut out = Vec::new();
+    let has_pref = !preferred.is_empty()
+        && cfg
+            .endpoints
+            .iter()
+            .any(|e| !e.disabled && e.links > 0 && e.address == preferred);
+    if has_pref {
+        out.push(preferred.to_owned());
+    }
+    for e in &cfg.endpoints {
+        if e.disabled || e.address.is_empty() || e.links == 0 {
+            continue;
+        }
+        if has_pref && e.address == preferred {
+            continue;
+        }
+        out.push(e.address.clone());
+    }
+    out
 }
 
 impl Uplink {
@@ -143,6 +203,14 @@ impl Uplink {
         } else {
             None
         };
+        let needs_h2 = dials(cfg)
+            .iter()
+            .any(|a| parse_endpoint(a).is_some_and(|e| e.protocol == TunnelProtocol::H2));
+        let h2 = if needs_h2 {
+            Some(crate::tls::client_config_alpn(&check, crate::h2::ALPN)?)
+        } else {
+            None
+        };
         let needs_quic = dials(cfg)
             .iter()
             .any(|a| parse_endpoint(a).is_some_and(|e| e.protocol == TunnelProtocol::Quic));
@@ -163,6 +231,7 @@ impl Uplink {
             tls,
             quic,
             wss,
+            h2,
             proven,
             st: Mutex::new(UpState {
                 links: HashMap::new(),
@@ -180,8 +249,8 @@ impl Uplink {
 
     /// Starts the pool's links and the pings.
     pub fn start(self: &Arc<Self>) {
-        for _ in 0..self.cfg.pool() {
-            self.keep(0);
+        for preferred in assignments(&self.cfg) {
+            self.keep(preferred, 0);
         }
         self.schedule_ping();
     }
@@ -192,7 +261,7 @@ impl Uplink {
         let links: Vec<Arc<Link>> = lock(&self.st)
             .links
             .values()
-            .map(|(l, _, _)| Arc::clone(l))
+            .map(|s| Arc::clone(&s.link))
             .collect();
         for l in links {
             l.close();
@@ -207,7 +276,7 @@ impl Uplink {
 
     fn fail(&self, msg: &str) {
         let mut st = lock(&self.st);
-        if !self.stopped() && st.links.values().all(|(_, r, _)| r.is_none()) {
+        if !self.stopped() && st.links.values().all(|s| s.reg.is_none()) {
             st.state = STATE_FAILED;
             msg.clone_into(&mut st.last_err);
         }
@@ -223,23 +292,23 @@ impl Uplink {
         }
     }
 
-    /// Dials the endpoint at `at` among the dials, falling back to the next; once every one has
-    /// failed, waits `retry_interval` and starts over.
-    fn keep(self: &Arc<Self>, at: usize) {
+    /// Dials the endpoint at `at` among the link's dial order, falling back to the next; once
+    /// every one has failed, waits `retry_interval` and starts over from `preferred`.
+    fn keep(self: &Arc<Self>, preferred: String, at: usize) {
         if self.stopped() {
             return;
         }
-        let ds = dials(&self.cfg);
+        let ds = dial_order(&self.cfg, &preferred);
         let Some(addr) = ds.get(at).cloned() else {
             if ds.is_empty() {
                 self.fail("no address to dial");
             }
-            self.retry();
+            self.retry(preferred);
             return;
         };
         let Some(ep) = parse_endpoint(&addr) else {
             self.fail(&format!("{addr}: not an address to dial"));
-            self.keep(at.saturating_add(1));
+            self.keep(preferred, at.saturating_add(1));
             return;
         };
         let me = Arc::clone(self);
@@ -249,11 +318,12 @@ impl Uplink {
         let router = Arc::clone(&self.router);
         let coder = self.coder.clone();
         let url = addr.clone();
-        let (at_tcp, at_tls, at_quic, at_ws) =
-            (addr.clone(), addr.clone(), addr.clone(), addr.clone());
+        let dialed_addr = addr.clone();
+        let pref_ok = preferred.clone();
+        let pref_err = preferred;
         let on_error = move |e: std::io::Error| {
             me2.fail(&format!("{addr}: {e}"));
-            me2.keep(at.saturating_add(1));
+            me2.keep(pref_err, at.saturating_add(1));
         };
         match ep.protocol {
             TunnelProtocol::Tcp => he.connect(
@@ -266,7 +336,7 @@ impl Uplink {
                         Arc::clone(&router),
                         coder.clone(),
                     );
-                    me.dialed(&l, &at_tcp);
+                    me.dialed(&l, &dialed_addr, pref_ok.clone());
                     LinkHandler(Some(l))
                 }),
                 on_error,
@@ -283,7 +353,7 @@ impl Uplink {
                         Arc::clone(&router),
                         coder.clone(),
                     );
-                    me.dialed(&l, &at_tls);
+                    me.dialed(&l, &dialed_addr, pref_ok.clone());
                     LinkHandler(Some(l))
                 });
                 match akio::tls::Tls::client(cfg, &ep.host, inner) {
@@ -304,7 +374,20 @@ impl Uplink {
                     router,
                     coder,
                     Box::new(move |r| match r {
-                        Ok(l) => me.dialed(&l, &at_quic),
+                        Ok(l) => me.dialed(&l, &dialed_addr, pref_ok),
+                        Err(e) => on_error(std::io::Error::other(e)),
+                    }),
+                );
+            }
+            TunnelProtocol::Kcp => {
+                crate::kcp::dial(
+                    &self.engine,
+                    &ep.host,
+                    ep.port,
+                    router,
+                    coder,
+                    Box::new(move |r| match r {
+                        Ok(l) => me.dialed(&l, &dialed_addr, pref_ok),
                         Err(e) => on_error(std::io::Error::other(e)),
                     }),
                 );
@@ -325,7 +408,7 @@ impl Uplink {
                         Arc::clone(&router),
                         coder.clone(),
                     );
-                    me.dialed(&l, &at_ws);
+                    me.dialed(&l, &dialed_addr, pref_ok);
                     Some(l)
                 });
                 akio_http::ws::client::dial(
@@ -336,29 +419,59 @@ impl Uplink {
                     move |e| on_error(std::io::Error::other(e.to_string())),
                 );
             }
+            TunnelProtocol::H2 | TunnelProtocol::H2c => {
+                let tls = if ep.protocol == TunnelProtocol::H2 {
+                    let Some(cfg) = self.h2.clone() else {
+                        return on_error(std::io::Error::other("no TLS configured"));
+                    };
+                    Some(cfg)
+                } else {
+                    None
+                };
+                crate::h2::dial(
+                    &self.engine,
+                    &ep.host,
+                    ep.port,
+                    &ep.path,
+                    tls,
+                    self.cfg.dial(),
+                    router,
+                    coder,
+                    Box::new(move |r| match r {
+                        Ok(l) => me.dialed(&l, &dialed_addr, pref_ok),
+                        Err(e) => on_error(std::io::Error::other(e)),
+                    }),
+                );
+            }
         }
     }
 
-    fn retry(self: &Arc<Self>) {
+    fn retry(self: &Arc<Self>, preferred: String) {
         if self.stopped() {
             return;
         }
         let weak = Arc::downgrade(self);
         let _ = akio::timer::after_send(self.cfg.retry(), move || {
             if let Some(u) = weak.upgrade() {
-                u.keep(0);
+                u.keep(preferred, 0);
             }
         });
     }
 
-    fn dialed(self: &Arc<Self>, l: &Arc<Link>, addr: &str) {
+    fn dialed(self: &Arc<Self>, l: &Arc<Link>, addr: &str, preferred: String) {
         if self.stopped() {
             l.close();
             return;
         }
-        lock(&self.st)
-            .links
-            .insert(l.id, (Arc::clone(l), None, addr.to_owned()));
+        lock(&self.st).links.insert(
+            l.id,
+            LinkSlot {
+                link: Arc::clone(l),
+                reg: None,
+                addr: addr.to_owned(),
+                preferred,
+            },
+        );
         let Some(owner) = self.owner.upgrade() else {
             l.close();
             return;
@@ -486,9 +599,9 @@ impl Uplink {
                 l.close();
                 return;
             }
-            let first = st.links.values().all(|(_, r, _)| r.is_none());
+            let first = st.links.values().all(|s| s.reg.is_none());
             if let Some(e) = st.links.get_mut(&l.id) {
-                e.1 = Some(rsp.clone());
+                e.reg = Some(rsp.clone());
             }
             st.state = STATE_REGISTERED;
             st.last_err.clear();
@@ -516,23 +629,27 @@ impl Uplink {
     /// A link of the uplink closed: forgotten, and dialed again after `retry_interval`.
     /// Returns whether it was the uplink's.
     pub fn lost(self: &Arc<Self>, l: &Arc<Link>) -> bool {
-        let was = {
+        let removed = {
             let mut st = lock(&self.st);
-            let was = st.links.remove(&l.id).is_some();
-            if was && st.links.values().all(|(_, r, _)| r.is_none()) && st.state == STATE_REGISTERED
+            let removed = st.links.remove(&l.id);
+            if removed.is_some()
+                && st.links.values().all(|s| s.reg.is_none())
+                && st.state == STATE_REGISTERED
             {
                 st.state = STATE_CONNECTING;
             }
-            was
+            removed
         };
         self.proven
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .remove(&l.id);
-        if was {
-            self.retry();
+        if let Some(slot) = removed {
+            self.retry(slot.preferred);
+            true
+        } else {
+            false
         }
-        was
     }
 
     /// Whether `l` is one of the uplink's links.
@@ -547,7 +664,7 @@ impl Uplink {
         lock(&self.st)
             .links
             .values()
-            .filter_map(|(l, r, _)| r.clone().map(|r| (Arc::clone(l), r)))
+            .filter_map(|s| s.reg.clone().map(|r| (Arc::clone(&s.link), r)))
             .collect()
     }
 
@@ -561,7 +678,7 @@ impl Uplink {
         let mut links: Vec<(i64, u32, String)> = st
             .links
             .values()
-            .filter_map(|(_, r, a)| r.as_ref().map(|r| (r.index, r.peer, a.clone())))
+            .filter_map(|s| s.reg.as_ref().map(|r| (r.index, r.peer, s.addr.clone())))
             .collect();
         links.sort_by_key(|(place, _, _)| *place);
         let mut addr = dials(cfg).into_iter().next().unwrap_or_default();
@@ -572,12 +689,15 @@ impl Uplink {
         }
         let scheme = |a: &str| a.split_once("://").map_or("tcp", |(s, _)| s).to_owned();
         let mut protos: Vec<(String, usize)> = Vec::new();
+        let mut conns_by_addr: HashMap<&str, usize> = HashMap::new();
         for (_, _, a) in &links {
             let p = scheme(a);
             match protos.iter_mut().find(|(q, _)| *q == p) {
                 Some((_, n)) => *n = n.saturating_add(1),
                 None => protos.push((p, 1)),
             }
+            let c = conns_by_addr.entry(a.as_str()).or_insert(0);
+            *c = c.saturating_add(1);
         }
         protos.sort();
         let mut protos_obj = msg::Obj::new();
@@ -601,7 +721,7 @@ impl Uplink {
             .num("tunnels", tunnels)
             .raw("rtt", &st.rtt.json())
             .bool("body_encrypted", !cfg.body_password.is_empty())
-            .num("pool_size", cfg.pool())
+            .num("pool_size", cfg.pool_total())
             .num("pool", links.len())
             .raw(
                 "places",
@@ -621,10 +741,13 @@ impl Uplink {
             .raw(
                 "endpoints",
                 &msg::array(&cfg.endpoints, |e| {
+                    let conns = conns_by_addr.get(e.address.as_str()).copied().unwrap_or(0);
                     msg::Obj::new()
                         .str("protocol", &scheme(&e.address))
                         .str("address", &e.address)
                         .bool("enabled", !e.disabled)
+                        .num_omit("links", i64::try_from(e.links).unwrap_or(0))
+                        .num_omit("conns", i64::try_from(conns).unwrap_or(0))
                         .end()
                 }),
             )
@@ -640,7 +763,7 @@ impl Uplink {
     /// Whether at least one link is registered.
     #[must_use]
     pub fn is_registered(&self) -> bool {
-        lock(&self.st).links.values().any(|(_, r, _)| r.is_some())
+        lock(&self.st).links.values().any(|s| s.reg.is_some())
     }
 
     /// The next sequence of a tunnel this side opens.
@@ -719,4 +842,71 @@ impl Uplink {
 #[must_use]
 pub fn clamp(d: Duration) -> Duration {
     d.max(Duration::from_millis(10))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use akit_config::roles::TunnelEndpoint;
+
+    fn ep(address: &str, links: usize, disabled: bool) -> TunnelEndpoint {
+        TunnelEndpoint {
+            address: address.to_owned(),
+            links,
+            disabled,
+        }
+    }
+
+    #[test]
+    fn assignments_and_dial_order_default_pool() {
+        let cfg = TunnelUplink {
+            endpoints: vec![
+                ep("h2://hub:7443/tunnel", 0, false),
+                ep("kcp://hub:7003", 0, true),
+                ep("127.0.0.1:7000", 0, false),
+            ],
+            pool_size: 3,
+            ..TunnelUplink::default()
+        };
+        assert!(!cfg.per_endpoint());
+        assert_eq!(cfg.pool_total(), 3);
+        assert_eq!(assignments(&cfg), vec!["", "", ""]);
+        assert_eq!(
+            dial_order(&cfg, ""),
+            vec!["h2://hub:7443/tunnel", "127.0.0.1:7000"]
+        );
+    }
+
+    #[test]
+    fn assignments_and_dial_order_per_endpoint() {
+        let cfg = TunnelUplink {
+            endpoints: vec![
+                ep("h2://hub:7443/tunnel", 2, false),
+                ep("kcp://hub:7003", 1, false),
+                ep("127.0.0.1:7000", 0, false),
+                ep("wss://hub:7444/tunnel", 3, true),
+            ],
+            pool_size: 0,
+            ..TunnelUplink::default()
+        };
+        assert!(cfg.per_endpoint());
+        assert_eq!(cfg.pool_total(), 3);
+        assert_eq!(
+            assignments(&cfg),
+            vec![
+                "h2://hub:7443/tunnel",
+                "h2://hub:7443/tunnel",
+                "kcp://hub:7003",
+            ]
+        );
+        // Preferred first, then other enabled endpoints with links > 0; links == 0 never dialed.
+        assert_eq!(
+            dial_order(&cfg, "kcp://hub:7003"),
+            vec!["kcp://hub:7003", "h2://hub:7443/tunnel"]
+        );
+        assert_eq!(
+            dial_order(&cfg, "h2://hub:7443/tunnel"),
+            vec!["h2://hub:7443/tunnel", "kcp://hub:7003"]
+        );
+    }
 }

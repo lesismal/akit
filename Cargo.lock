@@ -147,6 +147,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "akio-kcp"
+version = "1.0.0"
+source = "git+https://github.com/lesismal/akio?tag=v1.0.0#b773dac40be4351ea3468f47268ead826c5ed46e"
+dependencies = [
+ "akio-core",
+ "akio-crypto",
+ "akio-rs",
+]
+
+[[package]]
 name = "akio-log"
 version = "1.0.0"
 source = "git+https://github.com/lesismal/akio?tag=v1.0.0#b773dac40be4351ea3468f47268ead826c5ed46e"
@@ -1176,6 +1186,7 @@ version = "0.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
+ "akio-kcp",
  "akio-quic",
  "akio-rs",
  "akio-sys",

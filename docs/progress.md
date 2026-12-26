@@ -10,7 +10,7 @@ done and where the work differs from the plan.
 
 | | |
 | --- | --- |
-| Last updated | 2026-12-25 |
+| Last updated | 2026-12-26 |
 | Milestone | M0, foundations, done (I01–I08); M1, the proxy core, done (I09–I25, I17b, I18b; [the M1 report](../bench/results/m1-report-2026-11-25.md)); M2, dynamic config and TLS, done (I26–I38); M3, gateway features, done (I39–I56, I51b; [the M3 report](../bench/results/m3-report-2026-11-25.md)); M4, platform integration, done (I57–I66; [the M4 report](../bench/results/m4-report-2026-11-25.md)); M5, caching and extensions, done (I67–I76; [the M5 report](../bench/results/m5-report-2026-11-25.md)); 1.0, done: I77, I78, I79, I79b and I80; I80b doing (the threat model's akit limitations done, the review's findings to come); after 1.0, Logging done (I81–I83) and Access lists done (I85–I87); akit's names done (I97, decision 037: every external name that said "fit" says "akit"); Tunnel and LLM (I98–I109, decision 038) done to I103b and I102d (I102c's WebSocket links on akio's A236). |
 | akio | `v1.0.0` (`b773dac4` on akio's `main`, engine package `akio-rs`, MSRV 1.88), pinned by `tag = "v1.0.0"` in `Cargo.toml` |
 | fit | the specification; read at `7daee573` for this plan |
@@ -25,6 +25,36 @@ done and where the work differs from the plan.
 | WebDAV | [I216–I221](dev-plan.md#webdav), fit's I237–I242: I216 (the `webdav` handler, `akit-webdav`, on akio's A333) I217 (the lock principal, `user_dirs`, user lists) I218 (the Admin API, metrics, shares across reloads) and I219 (data-plane tests, real clients, [the guide](guides/webdav.md)) I220 (`shared_locks` in Redis) and I221 (`library`, a media library read-only) done: the track is done |
 
 ## Log
+
+### 2026-12-26: I223, tunnel KCP & HTTP/2 (`h2`/`h2c`) transports and per-endpoint `links`
+
+- Followed up on fit's I253 and I255 (`659f336d`):
+  - **Config & compat (`akit-config`, `tests/compat`)**: added `TunnelProtocol::{Kcp, H2, H2c}`,
+    `has_path()` / `listen_path()`, `TunnelEndpoint.links` (`0..=100`, `TUNNEL_ENDPOINT_POST_PIN`),
+    and `TunnelUplink::{per_endpoint, pool_total}`. Enforced clear-transport `body_password`
+    off-loopback for `kcp` and `h2c`, UDP bind tracking for `kcp`, and per-endpoint `links`
+    validation (rejecting `links` + `pool_size` together, sum > 100, or `links > 0` only on
+    disabled/empty endpoints).
+  - **KCP transport (`akit-tunnel::kcp`, `akio-kcp` v1.0.0)**: `fast3` stream mode (`nodelay = 1`,
+    10 ms interval, `resend = 2`, no congestion control, 256-segment windows), bounded overflow
+    queue (`LINK_QUEUE`) drained on `on_writable`, non-blocking `close_after_send` polling
+    `wait_send() == 0` up to `ACK_WAIT` (10 s), and off-thread `close` dispatch to preserve
+    async-close lock ordering.
+  - **HTTP/2 transport (`akit-tunnel::h2`, `akio-http` v1.0.0)**: full-duplex `POST <path>`
+    streaming over `h2` (TLS + ALPN `h2` + pin/CA verification) and `h2c` (prior knowledge),
+    mapping backpressure onto `BodyStream`/`BodyReads` (hub) and `H2Upload`/`H2Stream` (dialer),
+    answering 404 on wrong path and 405 on non-POST.
+  - **Per-endpoint `links` (`akit-tunnel::uplink`, `akit-tunnel::pages`)**: `assignments` and
+    `dial_order` assign each link slot to its preferred endpoint and fall back only to other
+    enabled endpoints with `links > 0`, returning to its preferred endpoint on redial; status JSON
+    reports `pool_size = pool_total()` plus per-endpoint `links` and `conns`, and console hub edits
+    preserve `links` while omitting `pool_size`.
+- Tests: `akit-config` (`roles::tests`), `akit-tunnel` unit tests (`uplink::tests`, `pages::tests`)
+  and e2e tests (`kcp_links_carry_tunnels`, `h2_and_h2c_links_carry_tunnels_and_check_the_pin`,
+  `per_endpoint_links_spread_and_report_conns`), plus `akit-compat`.
+- Benchmark: not run (rule 30); what should be measured on the benchmark host: tunnel throughput
+  and latency over `kcp`, `h2`, and `h2c` compared against `tcp`/`tls`/`quic`/`wss` and fit's
+  `kcp`/`h2` transports.
 
 ### 2026-12-25: I222, akio v1.0.0 upgrade and fit recent limits, resilience, cache & LLM key defaults
 

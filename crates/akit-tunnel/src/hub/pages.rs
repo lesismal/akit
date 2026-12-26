@@ -51,12 +51,12 @@ struct ListenerReq {
     path: String,
 }
 
-fn is_ws(protocol: &str) -> bool {
-    protocol == "ws" || protocol == "wss"
+fn has_path(protocol: &str) -> bool {
+    matches!(protocol, "ws" | "wss" | "h2" | "h2c")
 }
 
 fn takes_tls(protocol: &str) -> bool {
-    matches!(protocol, "tls" | "wss" | "quic")
+    matches!(protocol, "tls" | "wss" | "quic" | "h2")
 }
 
 impl ListenerReq {
@@ -65,7 +65,7 @@ impl ListenerReq {
         let protocol = b.str("protocol")?.trim().to_owned();
         let address = b.str("address")?.trim().to_owned();
         let mut path = b.str("path")?.trim().to_owned();
-        if !is_ws(&protocol) || path == akit_config::roles::DEFAULT_TUNNEL_WS_PATH {
+        if !has_path(&protocol) || path == akit_config::roles::DEFAULT_TUNNEL_WS_PATH {
             path.clear();
         }
         if !path.is_empty() && !path.starts_with('/') {
@@ -102,7 +102,7 @@ impl ListenerReq {
     /// What tells listeners apart (fit's `TunnelListener.Key`).
     fn key(&self) -> String {
         let mut k = format!("{} {}", self.protocol, self.address);
-        if is_ws(&self.protocol) {
+        if has_path(&self.protocol) {
             k.push(' ');
             k.push_str(self.ws_path());
         }
@@ -113,7 +113,7 @@ impl ListenerReq {
     fn url(&self) -> String {
         match self.protocol.as_str() {
             "tcp" => self.address.clone(),
-            p if is_ws(p) => format!("{p}://{}{}", self.address, self.ws_path()),
+            p if has_path(p) => format!("{p}://{}{}", self.address, self.ws_path()),
             p => format!("{p}://{}", self.address),
         }
     }

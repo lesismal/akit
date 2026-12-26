@@ -19,7 +19,9 @@
 
 pub mod crypt;
 pub mod end;
+pub mod h2;
 pub mod hub;
+pub mod kcp;
 pub mod link;
 pub mod msg;
 pub mod node;

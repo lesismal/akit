@@ -17,7 +17,9 @@ akio-crypto = { workspace = true }
 akio-x509 = { workspace = true }
 # QUIC links (I102b).
 akio-quic = { workspace = true }
-# WebSocket links (I102c): akio-http's upgrade on a hub's listener, its akio-ws client to dial.
+# KCP links over UDP (I223).
+akio-kcp = { workspace = true }
+# WebSocket and HTTP/2 links (I102c, I223): akio-http's server and clients.
 akio-http = { workspace = true }
 akit-access = { workspace = true }
 akit-config = { workspace = true }

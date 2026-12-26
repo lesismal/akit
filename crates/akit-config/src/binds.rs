@@ -125,7 +125,7 @@ fn binds(
         if let Some(h) = &t.hub {
             console(&mut add, "tunnel.hub.console", h.console.as_ref());
             for (i, l) in h.listeners.iter().enumerate() {
-                let network = if l.protocol == TunnelProtocol::Quic {
+                let network = if matches!(l.protocol, TunnelProtocol::Quic | TunnelProtocol::Kcp) {
                     "udp"
                 } else {
                     "tcp"

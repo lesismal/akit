@@ -98,6 +98,12 @@ pub enum TunnelProtocol {
     Wss,
     /// `quic`: QUIC.
     Quic,
+    /// `kcp`: KCP over UDP, wire compatible with kcp-go and kcptun.
+    Kcp,
+    /// `h2`: HTTP/2 over TLS, whose stream carries a link.
+    H2,
+    /// `h2c`: HTTP/2 in the clear.
+    H2c,
 }
 
 impl TunnelProtocol {
@@ -110,6 +116,9 @@ impl TunnelProtocol {
             TunnelProtocol::Ws => "ws",
             TunnelProtocol::Wss => "wss",
             TunnelProtocol::Quic => "quic",
+            TunnelProtocol::Kcp => "kcp",
+            TunnelProtocol::H2 => "h2",
+            TunnelProtocol::H2c => "h2c",
         }
     }
 
@@ -120,16 +129,19 @@ impl TunnelProtocol {
             "ws" => TunnelProtocol::Ws,
             "wss" => TunnelProtocol::Wss,
             "quic" => TunnelProtocol::Quic,
+            "kcp" => TunnelProtocol::Kcp,
+            "h2" => TunnelProtocol::H2,
+            "h2c" => TunnelProtocol::H2c,
             _ => return None,
         })
     }
 
-    /// Whether the protocol runs TLS: tls, wss and quic.
+    /// Whether the protocol runs TLS: tls, wss, quic and h2.
     #[must_use]
     pub fn takes_tls(self) -> bool {
         matches!(
             self,
-            TunnelProtocol::Tls | TunnelProtocol::Wss | TunnelProtocol::Quic
+            TunnelProtocol::Tls | TunnelProtocol::Wss | TunnelProtocol::Quic | TunnelProtocol::H2
         )
     }
 
@@ -138,9 +150,18 @@ impl TunnelProtocol {
     pub fn is_ws(self) -> bool {
         matches!(self, TunnelProtocol::Ws | TunnelProtocol::Wss)
     }
+
+    /// Whether the protocol takes a URL path: ws, wss, h2 and h2c.
+    #[must_use]
+    pub fn has_path(self) -> bool {
+        matches!(
+            self,
+            TunnelProtocol::Ws | TunnelProtocol::Wss | TunnelProtocol::H2 | TunnelProtocol::H2c
+        )
+    }
 }
 
-/// The path of a ws or wss listener when left out.
+/// The path of a ws, wss, h2 or h2c listener when left out.
 pub const DEFAULT_TUNNEL_WS_PATH: &str = "/tunnel";
 /// fit's defaults of the tunnel's roles.
 pub const DEFAULT_TUNNEL_POOL_SIZE: usize = 10;
@@ -255,9 +276,9 @@ pub struct TunnelListener {
 }
 
 impl TunnelListener {
-    /// A ws or wss listener's path, its default when left out.
+    /// A ws, wss, h2 or h2c listener's path, its default when left out.
     #[must_use]
-    pub fn ws_path(&self) -> &str {
+    pub fn listen_path(&self) -> &str {
         if self.path.is_empty() {
             DEFAULT_TUNNEL_WS_PATH
         } else {
@@ -265,13 +286,19 @@ impl TunnelListener {
         }
     }
 
+    /// A ws or wss listener's path, its default when left out; alias of [`Self::listen_path`].
+    #[must_use]
+    pub fn ws_path(&self) -> &str {
+        self.listen_path()
+    }
+
     /// What tells listeners apart: two with the same key are the same listener.
     #[must_use]
     pub fn key(&self) -> String {
         let mut k = format!("{} {}", self.protocol.as_str(), self.address);
-        if self.protocol.is_ws() {
+        if self.protocol.has_path() {
             k.push(' ');
-            k.push_str(self.ws_path());
+            k.push_str(self.listen_path());
         }
         k
     }
@@ -281,13 +308,8 @@ impl TunnelListener {
     pub fn url(&self) -> String {
         match self.protocol {
             TunnelProtocol::Tcp => self.address.clone(),
-            TunnelProtocol::Ws | TunnelProtocol::Wss => {
-                format!(
-                    "{}://{}{}",
-                    self.protocol.as_str(),
-                    self.address,
-                    self.ws_path()
-                )
+            p if p.has_path() => {
+                format!("{}://{}{}", p.as_str(), self.address, self.listen_path())
             }
             p => format!("{}://{}", p.as_str(), self.address),
         }
@@ -632,17 +654,41 @@ impl TunnelUplink {
         dur_or(Some(self.ping_timeout), DEFAULT_TUNNEL_PING_TIMEOUT)
     }
 
+    /// Whether the uplink sets its links on the endpoints rather than by `pool_size`: when any
+    /// endpoint's `links` is above zero.
+    #[must_use]
+    pub fn per_endpoint(&self) -> bool {
+        self.endpoints.iter().any(|e| e.links > 0)
+    }
+
+    /// How many links the uplink makes: the links of its endpoints that are not disabled when it
+    /// sets them there, and `pool_size` otherwise.
+    #[must_use]
+    pub fn pool_total(&self) -> usize {
+        if !self.per_endpoint() {
+            return self.pool();
+        }
+        self.endpoints
+            .iter()
+            .filter(|e| !e.disabled && !e.address.is_empty())
+            .fold(0usize, |acc, e| acc.saturating_add(e.links))
+    }
+
     /// Whether an endpoint at `address` would carry the uplink's links unauthenticated past
-    /// registration: tcp or ws to a host that is not a loopback one, without `body_password`.
+    /// registration: tcp, ws, h2c or kcp to a host that is not a loopback one, without
+    /// `body_password`.
     #[must_use]
     pub fn bare(&self, address: &str) -> bool {
         if !self.body_password.is_empty() {
             return false;
         }
         match endpoint_protocol(address) {
-            Some(TunnelProtocol::Tcp | TunnelProtocol::Ws) => {
-                parse_endpoint(address).is_none_or(|e| !loopback(&e.host))
-            }
+            Some(
+                TunnelProtocol::Tcp
+                | TunnelProtocol::Ws
+                | TunnelProtocol::H2c
+                | TunnelProtocol::Kcp,
+            ) => parse_endpoint(address).is_none_or(|e| !loopback(&e.host)),
             _ => false,
         }
     }
@@ -653,13 +699,15 @@ impl TunnelUplink {
 pub struct TunnelEndpoint {
     /// `address`.
     pub address: String,
+    /// `links`: how many of the uplink's links dial this endpoint (0..=100; 0 when unset).
+    pub links: usize,
     /// `disabled`.
     pub disabled: bool,
 }
 
 impl TunnelEndpoint {
-    /// The protocol of the endpoint's address: its scheme, or tcp for `host:port`; `None` for a
-    /// scheme that is none of the five.
+    /// The protocol of the endpoint's address: its scheme, or tcp for `host:port`; `None` for an
+    /// unknown scheme.
     #[must_use]
     pub fn protocol(&self) -> Option<TunnelProtocol> {
         endpoint_protocol(&self.address)
@@ -753,18 +801,25 @@ pub fn parse_endpoint(address: &str) -> Option<EndpointAddr> {
         Some(p) if !p.is_empty() => Some(p.parse::<u16>().ok()?),
         _ => None,
     };
-    let needs_port = matches!(protocol, TunnelProtocol::Quic | TunnelProtocol::Tls);
     let port = match (port, protocol) {
         (Some(p), _) => p,
         (None, TunnelProtocol::Wss) => 443,
         (None, TunnelProtocol::Ws) => 80,
         (None, _) => return None,
     };
-    if needs_port && !path.is_empty() && path != "/" {
+    let takes_path = protocol.has_path();
+    if !takes_path && !path.is_empty() && path != "/" {
         return None;
     }
     let path = if protocol.is_ws() {
         if path.is_empty() { "/" } else { path }.to_owned()
+    } else if matches!(protocol, TunnelProtocol::H2 | TunnelProtocol::H2c) {
+        if path.is_empty() {
+            DEFAULT_TUNNEL_WS_PATH
+        } else {
+            path
+        }
+        .to_owned()
     } else {
         String::new()
     };
@@ -790,8 +845,8 @@ pub fn check_tunnel_endpoint(address: &str) -> Option<String> {
     let Some(p) = endpoint_protocol(address) else {
         let scheme = address.split_once("://").map_or("", |(s, _)| s);
         return Some(format!(
-            "{address:?} has the scheme {scheme}: use tls://, wss://, quic://, or host:port and \
-             ws:// with body_password"
+            "{address:?} has the scheme {scheme}: use tls://, wss://, quic://, h2://, kcp://, or \
+             host:port and ws:// or h2c:// with body_password"
         ));
     };
     if parse_endpoint(address).is_some() {
@@ -801,7 +856,7 @@ pub fn check_tunnel_endpoint(address: &str) -> Option<String> {
         TunnelProtocol::Tcp => {
             format!("{address:?} is not a host and port to dial, as in \"hub.example:7000\"")
         }
-        TunnelProtocol::Tls | TunnelProtocol::Quic => {
+        TunnelProtocol::Tls | TunnelProtocol::Quic | TunnelProtocol::Kcp => {
             // A path where none goes, or no host and port.
             let rest = address.split_once("://").map_or("", |(_, r)| r);
             let has_path = rest.find('/').is_some_and(|i| {
@@ -823,7 +878,7 @@ pub fn check_tunnel_endpoint(address: &str) -> Option<String> {
                 )
             }
         }
-        TunnelProtocol::Ws | TunnelProtocol::Wss => {
+        TunnelProtocol::Ws | TunnelProtocol::Wss | TunnelProtocol::H2 | TunnelProtocol::H2c => {
             format!(
                 "{address:?} is not a {}:// URL with a host and port",
                 p.as_str()
@@ -1438,6 +1493,8 @@ const TUNNEL_UPLINK_FIELDS: &[&str] = &[
     "ping_timeout",
 ];
 const TUNNEL_ENDPOINT_FIELDS: &[&str] = &["address", "disabled"];
+// Post-pin fit fields (I223, fit I255): folded into TUNNEL_ENDPOINT_FIELDS when I230 moves PINS.
+const TUNNEL_ENDPOINT_POST_PIN: &[&str] = &["links"];
 const LINK_TOKEN_FIELDS: &[&str] = &[
     "id",
     "name",
@@ -1707,12 +1764,14 @@ fn tunnel_hub(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<TunnelHub> {
     h.allow_proxy_services = boolean(d, &mut o, "allow_proxy_services");
     h.console = role_console(d, &mut o);
     o.finish(d, TUNNEL_HUB_FIELDS, &[]);
-    // tcp and ws carry the frames after registration unauthenticated but for body_password:
-    // anyone who takes the hub's address could relay a node's registration and then send it
-    // what it likes.
+    // tcp, ws, kcp and h2c carry the frames after registration unauthenticated but for
+    // body_password: anyone who takes the hub's address could relay a node's registration and
+    // then send it what it likes.
     for (l, _, at) in &listeners {
-        if matches!(l.protocol, TunnelProtocol::Tcp | TunnelProtocol::Ws)
-            && h.body_password.is_empty()
+        if matches!(
+            l.protocol,
+            TunnelProtocol::Tcp | TunnelProtocol::Ws | TunnelProtocol::Kcp | TunnelProtocol::H2c
+        ) && h.body_password.is_empty()
             && host_of(&l.address).is_some_and(|h| !loopback(&h))
         {
             d.error(
@@ -1720,7 +1779,7 @@ fn tunnel_hub(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<TunnelHub> {
                 &join_field(at, "protocol"),
                 format!(
                     "a {} listener on {:?}, which is not a loopback address, carries the \
-                     links in the clear and unauthenticated: use tls or wss, with the hub's \
+                     links in the clear and unauthenticated: use tls, wss or h2, with the hub's \
                      certificate pinned by the nodes and proxies, or quic; or set the hub's \
                      body_password",
                     l.protocol.as_str(),
@@ -1764,7 +1823,7 @@ fn tunnel_listener(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<TunnelLi
                         d.error(
                             v.off,
                             &p,
-                            format!("{s:?} is not one of tcp, tls, ws, wss and quic"),
+                            format!("{s:?} is not one of tcp, tls, ws, wss, quic, kcp, h2 and h2c"),
                         );
                         ok = false;
                     }
@@ -1780,8 +1839,12 @@ fn tunnel_listener(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<TunnelLi
     }
     l.address = address;
     if let Some((p, off)) = text_at(d, &mut o, "path") {
-        if !p.is_empty() && ok && !l.protocol.is_ws() {
-            d.error(off, &o.at("path"), "only a ws or wss listener has a path");
+        if !p.is_empty() && ok && !l.protocol.has_path() {
+            d.error(
+                off,
+                &o.at("path"),
+                "only a ws, wss, h2 or h2c listener has a path",
+            );
         } else if !p.is_empty() && !p.starts_with('/') {
             d.error(off, &o.at("path"), format!("{p:?} does not start with '/'"));
         }
@@ -1793,7 +1856,7 @@ fn tunnel_listener(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<TunnelLi
         d.error(
             n.off,
             &o.at("cert_file"),
-            "only a tls, wss or quic listener has a certificate",
+            "only a tls, wss, quic or h2 listener has a certificate",
         );
     } else if l.cert_file.is_empty() != l.key_file.is_empty() {
         d.error(n.off, path, "cert_file and key_file go together");
@@ -2156,10 +2219,19 @@ fn uplink(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<TunnelUplink> {
             let eps = d.array(v, &ep, |d, n, p| {
                 let mut o = d.object(n, p)?;
                 let (address, off) = required(d, &mut o, "address");
+                let links = count(d, &mut o, "links", 100);
                 let disabled = boolean(d, &mut o, "disabled");
                 let at = o.at("address");
-                o.finish(d, TUNNEL_ENDPOINT_FIELDS, &[]);
-                Some((TunnelEndpoint { address, disabled }, off, at))
+                o.finish(d, TUNNEL_ENDPOINT_FIELDS, TUNNEL_ENDPOINT_POST_PIN);
+                Some((
+                    TunnelEndpoint {
+                        address,
+                        links,
+                        disabled,
+                    },
+                    off,
+                    at,
+                ))
             });
             if eps.is_empty() {
                 d.error(v.off, &ep, "list at least one endpoint");
@@ -2218,6 +2290,34 @@ fn o_endpoints_checks(
     let ca_file = text_at(d, o, "ca_file");
     u.quic_insecure = boolean(d, o, "quic_insecure");
     u.pool_size = count(d, o, "pool_size", 100);
+    let total_links: usize = eps
+        .iter()
+        .fold(0usize, |acc, (e, _, _)| acc.saturating_add(e.links));
+    let carriers: usize = eps
+        .iter()
+        .filter(|(e, _, _)| e.links > 0 && !e.disabled && !e.address.is_empty())
+        .fold(0usize, |acc, (e, _, _)| acc.saturating_add(e.links));
+    if total_links > 0 && u.pool_size != 0 {
+        d.error(
+            o.key_off("pool_size").unwrap_or(o.off),
+            &o.at("pool_size"),
+            "set pool_size or the endpoints' links, not both: the links say how many go over each \
+             protocol",
+        );
+    } else if total_links > 100 {
+        d.error(
+            o.off,
+            &o.at("endpoints"),
+            format!("the endpoints' links add up to {total_links}: at most 100"),
+        );
+    } else if total_links > 0 && carriers == 0 {
+        d.error(
+            o.off,
+            &o.at("endpoints"),
+            "every endpoint that sets links is disabled, or has no address: name an address, or \
+             set its links",
+        );
+    }
     u.dial_timeout = duration(d, o, "dial_timeout");
     u.call_timeout = duration(d, o, "call_timeout");
     u.retry_interval = duration(d, o, "retry_interval");
@@ -2290,7 +2390,7 @@ fn o_endpoints_checks(
                 at,
                 format!(
                     "{:?}, whose host is not a loopback one, carries the links in the clear and \
-                     unauthenticated: use tls:// or wss:// with pin (the fingerprint on the \
+                     unauthenticated: use tls://, wss:// or h2:// with pin (the fingerprint on the \
                      hub's pages) or ca_file, or quic://; or set body_password, as the hub has",
                     e.address
                 ),

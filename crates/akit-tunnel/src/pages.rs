@@ -21,6 +21,7 @@ use crate::uplink::Uplink;
 pub(crate) struct EndpointReq {
     pub protocol: String,
     pub address: String,
+    pub links: u32,
     pub enabled: bool,
 }
 
@@ -36,13 +37,13 @@ impl EndpointReq {
         }
         if !a.contains("://") {
             match self.protocol.as_str() {
-                "ws" | "wss" => {
+                "ws" | "wss" | "h2" | "h2c" => {
                     if !a.contains('/') {
                         a.push_str(DEFAULT_TUNNEL_WS_PATH);
                     }
                     a = format!("{}://{a}", self.protocol);
                 }
-                "quic" | "tls" => a = format!("{}://{a}", self.protocol),
+                "quic" | "tls" | "kcp" => a = format!("{}://{a}", self.protocol),
                 _ => {}
             }
         }
@@ -78,6 +79,7 @@ impl HubReq {
             endpoints.push(EndpointReq {
                 protocol: e.str("protocol")?,
                 address: e.str("address")?,
+                links: e.u32("links")?,
                 enabled: e.bool("enabled")?,
             });
         }
@@ -148,12 +150,17 @@ pub(crate) fn edit_hub(
         Some(_) => return Err(EditError::bad(format!("hub {name}: not an object"))),
     };
     let mut eps = Vec::new();
+    let mut per_endpoint = false;
     for e in &req.endpoints {
         let a = e.address()?;
         if a.is_empty() {
             continue;
         }
         let mut ep = vec![("address".to_owned(), Value::String(a))];
+        if e.links > 0 {
+            per_endpoint = true;
+            ep.push(("links".to_owned(), Value::Number(e.links.to_string())));
+        }
         if !e.enabled {
             ep.push(("disabled".to_owned(), Value::Bool(true)));
         }
@@ -177,11 +184,15 @@ pub(crate) fn edit_hub(
     } else if clear_body {
         u.retain(|(k, _)| k != "body_password");
     }
-    pages::set(
-        &mut u,
-        "pool_size",
-        Value::Number(req.pool_size.to_string()),
-    );
+    if per_endpoint {
+        u.retain(|(k, _)| k != "pool_size");
+    } else {
+        pages::set(
+            &mut u,
+            "pool_size",
+            Value::Number(req.pool_size.to_string()),
+        );
+    }
     // pin was quic_pin.
     u.retain(|(k, _)| k != "quic_pin");
     let pin = if req.pin.is_empty() {
@@ -322,6 +333,7 @@ mod tests {
         EndpointReq {
             protocol: p.into(),
             address: a.into(),
+            links: 0,
             enabled: true,
         }
     }
@@ -338,6 +350,10 @@ mod tests {
             (ep("tls", "h:1"), "tls://h:1"),
             (ep("wss", "h:1"), "wss://h:1/tunnel"),
             (ep("wss", "h:1/tun"), "wss://h:1/tun"),
+            (ep("h2", "h:1"), "h2://h:1/tunnel"),
+            (ep("h2", "h:1/tun"), "h2://h:1/tun"),
+            (ep("h2c", "h:1"), "h2c://h:1/tunnel"),
+            (ep("kcp", "h:1"), "kcp://h:1"),
             (ep("tcp", " h:1 "), "h:1"),
         ] {
             assert_eq!(e.address().unwrap(), want, "{e:?}");
@@ -584,6 +600,36 @@ mod tests {
         }
         let mut bad: Member = vec![("hubs".into(), parse("{}").unwrap())];
         assert!(edit_hub(&mut bad, "", HubReq::default(), false).is_err());
+
+        // Per-endpoint links omit pool_size and write links on each endpoint.
+        let mut m2 = Member::new();
+        let mut e1 = ep("h2", "h:443");
+        e1.links = 4;
+        let mut e2 = ep("kcp", "h:7003");
+        e2.links = 2;
+        edit_hub(
+            &mut m2,
+            "",
+            HubReq {
+                name: "multi".into(),
+                endpoints: vec![e1, e2],
+                password: "pw".into(),
+                pool_size: 10,
+                ..HubReq::default()
+            },
+            false,
+        )
+        .unwrap();
+        let got = hubs(&m2);
+        assert_eq!(got.len(), 1);
+        assert_eq!(s(&got[0], "pool_size"), None);
+        let Some(Value::Array(es)) = got[0].get("endpoints") else {
+            panic!()
+        };
+        assert_eq!(s(&es[0], "address").as_deref(), Some("h2://h:443/tunnel"));
+        assert_eq!(s(&es[0], "links").as_deref(), Some("4"));
+        assert_eq!(s(&es[1], "address").as_deref(), Some("kcp://h:7003"));
+        assert_eq!(s(&es[1], "links").as_deref(), Some("2"));
     }
 
     /// fit's `TestDeleteHub`.

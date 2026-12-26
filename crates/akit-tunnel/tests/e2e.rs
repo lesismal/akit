@@ -1289,3 +1289,163 @@ fn with_fits_node_and_proxy_over_quic() {
     e.shutdown();
     e.wait();
 }
+
+// I223: KCP, HTTP/2 (h2 / h2c), and per-endpoint links.
+
+#[test]
+fn kcp_links_carry_tunnels() {
+    let dir = tmp("kcp");
+    let e = quic_engine();
+    let svc = echo();
+    let (mut h, hub) = hub_alone(&e, &dir, r#"{"protocol": "kcp", "address": "127.0.0.1:0"}"#);
+    assert!(
+        !dir.join("akit.tunnel.hub.pem").exists(),
+        "a kcp listener needs no certificate"
+    );
+    let (mut p, fwd) = peers(&e, &format!("kcp://127.0.0.1:{hub}"), "", svc);
+    let mut s = tunnel(fwd);
+    round_trip(&mut s, 512 << 10);
+    p.stop(Duration::ZERO);
+    h.stop(Duration::ZERO);
+    e.shutdown();
+    e.wait();
+}
+
+#[test]
+fn h2_and_h2c_links_carry_tunnels_and_check_the_pin() {
+    let dir = tmp("h2");
+    let e = engine();
+    let svc = echo();
+
+    // h2c (clear HTTP/2) on a custom path.
+    let (mut h, hub) = hub_alone(
+        &e,
+        &dir,
+        r#"{"protocol": "h2c", "address": "127.0.0.1:0", "path": "/t"}"#,
+    );
+    assert!(
+        !dir.join("akit.tunnel.hub.pem").exists(),
+        "an h2c listener needs no certificate"
+    );
+    let (mut p, fwd) = peers(&e, &format!("h2c://127.0.0.1:{hub}/t"), "", svc);
+    let mut s = tunnel(fwd);
+    round_trip(&mut s, 2 << 20);
+    p.stop(Duration::ZERO);
+
+    // Wrong path on h2c does not link.
+    let (mut p, fwd) = peers(&e, &format!("h2c://127.0.0.1:{hub}/wrong"), "", svc);
+    std::thread::sleep(Duration::from_millis(600));
+    let mut s = TcpStream::connect(("127.0.0.1", fwd)).unwrap();
+    s.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let _ = s.write_all(b"x");
+    let mut b = [0u8; 1];
+    assert!(
+        !matches!(s.read(&mut b), Ok(1)),
+        "a tunnel opened on a wrong h2c path"
+    );
+    p.stop(Duration::ZERO);
+    h.stop(Duration::ZERO);
+
+    // h2 (HTTP/2 over TLS) with pin verification.
+    let (mut h, hub) = hub_alone(
+        &e,
+        &dir,
+        r#"{"protocol": "h2", "address": "127.0.0.1:0", "path": "/tun"}"#,
+    );
+    let pem = std::fs::read_to_string(dir.join("akit.tunnel.hub.pem")).unwrap();
+    let fp = akit_tunnel::tls::fingerprint(&pem);
+    let (mut p, fwd) = peers(
+        &e,
+        &format!("h2://127.0.0.1:{hub}/tun"),
+        &format!(r#", "pin": "{fp}""#),
+        svc,
+    );
+    let mut s = tunnel(fwd);
+    round_trip(&mut s, 2 << 20);
+    p.stop(Duration::ZERO);
+
+    // Wrong pin on h2 does not link.
+    let other = "cd".repeat(32);
+    let (mut p, fwd) = peers(
+        &e,
+        &format!("h2://127.0.0.1:{hub}/tun"),
+        &format!(r#", "pin": "{other}""#),
+        svc,
+    );
+    std::thread::sleep(Duration::from_millis(600));
+    let mut s = TcpStream::connect(("127.0.0.1", fwd)).unwrap();
+    s.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let _ = s.write_all(b"x");
+    let mut b = [0u8; 1];
+    assert!(
+        !matches!(s.read(&mut b), Ok(1)),
+        "a tunnel opened past a wrong h2 pin"
+    );
+    p.stop(Duration::ZERO);
+    h.stop(Duration::ZERO);
+    e.shutdown();
+    e.wait();
+}
+
+#[test]
+fn per_endpoint_links_spread_and_report_conns() {
+    let dir = tmp("per-ep-links");
+    let e = quic_engine();
+    let svc = echo();
+    let doc = r#"{"tunnel": {"hub": {"name": "hub", "password": "pw", "listeners": [
+        {"protocol": "tcp", "address": "127.0.0.1:0"},
+        {"protocol": "h2c", "address": "127.0.0.1:0", "path": "/tunnel"}
+    ]}}}"#;
+    let config = akit_config::from_json(doc, None).unwrap();
+    let mut h = Manager::new(&[akit_tunnel::HUB], Arc::clone(&e), None);
+    h.keep_beside(dir.join("akit.json").to_str().unwrap());
+    assert!(h.apply(&config).is_empty());
+    let ports = hub_ports(&h);
+    assert_eq!(ports.len(), 2);
+    let (tcp_port, h2c_port) = (ports[0], ports[1]);
+
+    let up = format!(
+        r#"{{"name": "hub", "password": "pw", "retry_interval": "100ms", "endpoints": [
+            {{"address": "127.0.0.1:{tcp_port}", "links": 2}},
+            {{"address": "h2c://127.0.0.1:{h2c_port}/tunnel", "links": 1}}
+        ]}}"#
+    );
+    let peer_doc = format!(
+        r#"{{"tunnel": {{
+            "node": {{"name": "lab", "hubs": [{up}], "services": [{{"name": "echo", "address": "127.0.0.1:{svc}"}}]}},
+            "proxy": {{"name": "alice", "hubs": [{up}], "forwards": [{{"listen": "127.0.0.1:0", "node": "lab", "service": "echo"}}]}}
+        }}}}"#
+    );
+    let peer_cfg = akit_config::from_json(&peer_doc, None).unwrap();
+    let mut p = Manager::new(
+        &[akit_tunnel::NODE, akit_tunnel::PROXY],
+        Arc::clone(&e),
+        None,
+    );
+    assert!(p.apply(&peer_cfg).is_empty());
+    let fwd = e.listeners().into_iter().last().unwrap().local_addr.port();
+
+    // Wait until the tunnel works and all 3 links (2 tcp + 1 h2c) are registered on the hub.
+    let mut s = tunnel(fwd);
+    round_trip(&mut s, 64 << 10);
+    let api = h.api("tunnel.hub").unwrap();
+    let hub_api = api.downcast_ref::<akit_tunnel::hub::HubApi>().unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let status = hub_api.status();
+        // Both lab and alice should each have 3 links registered (places 0, 1, 2).
+        if status.contains(r#""places":[0,1,2]"#) {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "expected 3 links registered: {status}"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+
+    p.stop(Duration::ZERO);
+    h.stop(Duration::ZERO);
+    e.shutdown();
+    e.wait();
+}

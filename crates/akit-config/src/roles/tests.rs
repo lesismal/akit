@@ -355,15 +355,15 @@ fn tunnel_config() {
         ("a hub in the clear with body_password", r#"{"tunnel": {"hub": {"password": "pw", "body_password": "b", "listeners": [{"protocol": "tcp", "address": ":7000"}, {"protocol": "ws", "address": ":7001"}]}}}"#.into(), ""),
         ("a listener's own certificate", r#"{"tunnel": {"hub": {"listeners": [{"protocol": "wss", "address": ":7001", "cert_file": "c.pem", "key_file": "k.pem"}]}}}"#.into(), ""),
         ("tcp on every address", listener("tcp", ":7000", ""), "a tcp listener on \":7000\", which is not a loopback address"),
-        ("ws on a public address", listener("ws", "0.0.0.0:7001", ""), "use tls or wss"),
+        ("ws on a public address", listener("ws", "0.0.0.0:7001", ""), "use tls, wss or h2"),
         ("tcp on IPv6's every address", listener("tcp", "[::]:7000", ""), "or set the hub's body_password"),
         ("tcp on the loopback", listener("tcp", "127.0.0.1:7000", ""), ""),
         ("ws on the loopback", listener("ws", "127.8.0.1:7000", ""), ""),
         ("tcp on IPv6's loopback", listener("tcp", "[::1]:7000", ""), ""),
         ("tcp on localhost", listener("tcp", "localhost:7000", ""), ""),
         ("tcp with body_password", listener("tcp", ":7000", r#", "body_password": "b""#), ""),
-        ("a tcp endpoint", bare("hub.example:7000", ""), "carries the links in the clear and unauthenticated: use tls:// or wss:// with pin"),
-        ("a tcp:// endpoint", bare("tcp://10.0.0.1:7000", ""), "use tls:// or wss://"),
+        ("a tcp endpoint", bare("hub.example:7000", ""), "carries the links in the clear and unauthenticated: use tls://, wss:// or h2:// with pin"),
+        ("a tcp:// endpoint", bare("tcp://10.0.0.1:7000", ""), "use tls://, wss:// or h2://"),
         ("a ws endpoint", bare("ws://hub.example/tunnel", ""), "or set body_password"),
         ("a disabled bare endpoint", r#"{"tunnel": {"node": {"hubs": [{"endpoints": [{"address": "h:1", "disabled": true}, {"address": "tls://h:2"}], "password": "pw"}]}}}"#.into(), "\"h:1\", whose host is not a loopback one"),
         ("a tcp endpoint on the loopback", bare("127.0.0.1:7000", ""), ""),
@@ -397,13 +397,25 @@ fn tunnel_config() {
         ("pin and ca_file", bare("tls://hub.example:7000", &format!(r#", "pin": "{pin}", "ca_file": "ca.pem""#)), "set one"),
         ("quic_pin, pin's old name", bare("quic://hub.example:7443", &format!(r#", "quic_pin": "{pin}""#)), ""),
         ("quic_pin and pin", bare("quic://hub.example:7443", &format!(r#", "quic_pin": "{pin}", "pin": "{pin}""#)), "old name"),
-        ("a certificate on tcp", r#"{"tunnel": {"hub": {"listeners": [{"protocol": "tcp", "address": "127.0.0.1:7000", "cert_file": "c", "key_file": "k"}]}}}"#.into(), "only a tls, wss or quic listener"),
+        ("a certificate on tcp", r#"{"tunnel": {"hub": {"listeners": [{"protocol": "tcp", "address": "127.0.0.1:7000", "cert_file": "c", "key_file": "k"}]}}}"#.into(), "only a tls, wss, quic or h2 listener"),
         ("half a listener's certificate", r#"{"tunnel": {"hub": {"listeners": [{"protocol": "tls", "address": ":7000", "cert_file": "c"}]}}}"#.into(), "cert_file and key_file go together"),
         ("a node", format!(r#"{{"tunnel": {{"node": {{"hubs": [{up}], "services": [{{"name": "ssh", "address": "10.0.0.5:22"}}]}}}}}}"#), ""),
         ("a proxy", format!(r#"{{"tunnel": {{"proxy": {{"hubs": [{up}], "forwards": [{{"listen": "127.0.0.1:2222", "node": "lab", "service": "ssh", "hub": "wss://hub.example/tunnel"}}]}}}}}}"#), ""),
         ("camelCase", r#"{"tunnel": {"hub": {"linkWsAddr": ":7001"}}}"#.into(), "unknown field"),
         ("an unknown protocol", r#"{"tunnel": {"hub": {"listeners": [{"protocol": "udp", "address": ":7000"}]}}}"#.into(), "listeners[0].protocol"),
-        ("a path on tcp", r#"{"tunnel": {"hub": {"listeners": [{"protocol": "tcp", "address": "127.0.0.1:7000", "path": "/x"}]}}}"#.into(), "only a ws or wss listener"),
+        ("a path on tcp", r#"{"tunnel": {"hub": {"listeners": [{"protocol": "tcp", "address": "127.0.0.1:7000", "path": "/x"}]}}}"#.into(), "only a ws, wss, h2 or h2c listener"),
+        ("kcp on loopback", r#"{"tunnel": {"hub": {"listeners": [{"protocol": "kcp", "address": "127.0.0.1:7003"}]}}}"#.into(), ""),
+        ("kcp on public without body_password", r#"{"tunnel": {"hub": {"listeners": [{"protocol": "kcp", "address": "0.0.0.0:7003"}]}}}"#.into(), "use tls, wss or h2"),
+        ("kcp on public with body_password", r#"{"tunnel": {"hub": {"body_password": "bp", "listeners": [{"protocol": "kcp", "address": "0.0.0.0:7003"}]}}}"#.into(), ""),
+        ("h2 on public", r#"{"tunnel": {"hub": {"listeners": [{"protocol": "h2", "address": "0.0.0.0:7443", "path": "/tun"}]}}}"#.into(), ""),
+        ("h2c on public without body_password", r#"{"tunnel": {"hub": {"listeners": [{"protocol": "h2c", "address": "0.0.0.0:7080"}]}}}"#.into(), "use tls, wss or h2"),
+        ("h2c on loopback", r#"{"tunnel": {"hub": {"listeners": [{"protocol": "h2c", "address": "127.0.0.1:7080", "path": "/tun"}]}}}"#.into(), ""),
+        ("path on kcp", r#"{"tunnel": {"hub": {"listeners": [{"protocol": "kcp", "address": "127.0.0.1:7003", "path": "/x"}]}}}"#.into(), "only a ws, wss, h2 or h2c listener"),
+        ("cert on kcp", r#"{"tunnel": {"hub": {"listeners": [{"protocol": "kcp", "address": "127.0.0.1:7003", "cert_file": "c", "key_file": "k"}]}}}"#.into(), "only a tls, wss, quic or h2 listener"),
+        ("links and pool_size together", r#"{"tunnel": {"node": {"hubs": [{"endpoints": [{"address": "127.0.0.1:1", "links": 2}], "pool_size": 4, "password": "x"}]}}}"#.into(), "not both"),
+        ("links sum over 100", r#"{"tunnel": {"node": {"hubs": [{"endpoints": [{"address": "127.0.0.1:1", "links": 60}, {"address": "127.0.0.1:2", "links": 41}], "password": "x"}]}}}"#.into(), "add up to 101"),
+        ("links only on disabled endpoint", r#"{"tunnel": {"node": {"hubs": [{"endpoints": [{"address": "127.0.0.1:1", "links": 2, "disabled": true}, {"address": "127.0.0.1:2"}], "password": "x"}]}}}"#.into(), "every endpoint that sets links is disabled"),
+        ("per-endpoint links valid", r#"{"tunnel": {"node": {"hubs": [{"endpoints": [{"address": "h2://hub.example:7443/tunnel", "links": 4}, {"address": "kcp://127.0.0.1:7003", "links": 2}], "password": "x"}]}}}"#.into(), ""),
         ("a socket without a console", r#"{"tunnel": {"hub": {"password": "pw", "console_socket": {"address": ":7002"}}}}"#.into(), "lacks"),
         ("half a certificate", r#"{"tunnel": {"hub": {"quic": {"cert": "x"}}}}"#.into(), "cert and key go together"),
         ("a bad certificate", r#"{"tunnel": {"hub": {"quic": {"cert": "x", "key": "y"}}}}"#.into(), "do not load"),
@@ -458,6 +470,23 @@ fn endpoints_are_taken_apart() {
     );
     let e = parse_endpoint("hub:7000").unwrap();
     assert_eq!(e.protocol, TunnelProtocol::Tcp);
+    let e = parse_endpoint("kcp://127.0.0.1:7003").unwrap();
+    assert_eq!(
+        (e.protocol, e.host_port(), e.path.as_str()),
+        (TunnelProtocol::Kcp, "127.0.0.1:7003".to_owned(), "")
+    );
+    assert!(parse_endpoint("kcp://127.0.0.1:7003/tun").is_none());
+    let e = parse_endpoint("h2://hub.example:7443").unwrap();
+    assert_eq!(
+        (e.protocol, e.host_port(), e.path.as_str()),
+        (TunnelProtocol::H2, "hub.example:7443".to_owned(), "/tunnel")
+    );
+    let e = parse_endpoint("h2c://127.0.0.1:7080/custom").unwrap();
+    assert_eq!(
+        (e.protocol, e.host_port(), e.path.as_str()),
+        (TunnelProtocol::H2c, "127.0.0.1:7080".to_owned(), "/custom")
+    );
+    assert!(parse_endpoint("h2://hub.example/tunnel").is_none());
     assert!(parse_endpoint("tls://hub.example:7000#?pin=x").is_none());
     assert_eq!(parse_pin(&"AB:".repeat(32)[..95]), Some([0xab; 32]));
     assert!(parse_pin("ab").is_none());

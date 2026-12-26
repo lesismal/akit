@@ -9,7 +9,7 @@
 
 | | |
 | --- | --- |
-| 最后更新 | 2026-12-25 |
+| 最后更新 | 2026-12-26 |
 | 里程碑 | M0 基础已完成（I01–I08）；M1 代理核心已完成（I09–I25、I17b、I18b；[M1 报告](../bench/results/m1-report-2026-11-25.zh-CN.md)）；M2 动态配置与 TLS 已完成（I26–I38）；M3 网关功能已完成（I39–I56、I51b；[M3 报告](../bench/results/m3-report-2026-11-25.zh-CN.md)）；M4 平台集成已完成（I57–I66；[M4 报告](../bench/results/m4-report-2026-11-25.zh-CN.md)）；M5 缓存与扩展已完成（I67–I76；[M5 报告](../bench/results/m5-report-2026-11-25.zh-CN.md)）；1.0 已完成：I77、I78、I79、I79b、I80；I80b 进行中（威胁模型中属于 akit 的局限已完成，等待审查的发现）；1.0 之后，日志已完成（I81–I83），访问控制列表已完成（I85–I87）；akit 的名字已完成（I97，决定 037：对外凡写 "fit" 的名字都改为 "akit"）；隧道与 LLM（I98–I109，决定 038）完成到 I103b 和 I102d（I102c 的 WebSocket 链路基于 akio 的 A236）。 |
 | akio | `v1.0.0`（akio `main` 上的 `b773dac4`，引擎包名 `akio-rs`，MSRV 1.88），在 `Cargo.toml` 中按 `tag = "v1.0.0"` 锁定 |
 | fit | 作为规格；本计划基于 `7daee573` 阅读 |
@@ -24,6 +24,27 @@
 | WebDAV | [I216–I221](dev-plan.zh-CN.md#webdav)，fit 的 I237–I242：I216（`webdav` 处理器，`akit-webdav`，基于 akio 的 A333）、I217（锁的持有者、`user_dirs`、用户列表）、I218（Admin API、指标、跨重载的共享）和 I219（数据面测试、真实客户端、[指南](guides/webdav.zh-CN.md)）、I220（Redis 中的 `shared_locks`）和 I221（`library`，以只读方式提供媒体库）已完成：该系列已完成 |
 
 ## 日志
+
+### 2026-12-26：I223，隧道 KCP 与 HTTP/2（`h2`/`h2c`）传输及每端点 `links`
+
+- 跟进 fit 的 I253 与 I255（`659f336d`）：
+  - **配置与兼容性门禁（`akit-config`、`tests/compat`）**：新增 `TunnelProtocol::{Kcp, H2, H2c}`、
+    `has_path()` / `listen_path()`、`TunnelEndpoint.links`（`0..=100`，`TUNNEL_ENDPOINT_POST_PIN`）与
+    `TunnelUplink::{per_endpoint, pool_total}`。对非回环 `kcp` 与 `h2c` 强制要求 `body_password`，
+    `kcp` 按 UDP 绑定检查端口冲突，并校验每端点 `links`（拒绝与 `pool_size` 共存、总和超 100 或仅在禁用/空地址端点设置 `links`）。
+  - **KCP 传输（`akit-tunnel::kcp`，`akio-kcp` v1.0.0）**：`fast3` 流模式（`nodelay = 1`、10 ms 间隔、
+    `resend = 2`、关闭拥塞控制、256 段窗口），基于 `LINK_QUEUE` 的有界溢出队列并在 `on_writable` 中排空，
+    `close_after_send` 通过定时器非阻塞轮询 `wait_send() == 0` 至多 `ACK_WAIT`（10 s），`close` 异步派发以保持锁序一致。
+  - **HTTP/2 传输（`akit-tunnel::h2`，`akio-http` v1.0.0）**：基于全双工 `POST <path>` 流支持 `h2`
+    （TLS + ALPN `h2` + pin/CA 校验）与 `h2c`（prior knowledge），背压直接映射至 `BodyStream`/`BodyReads`（hub）与
+    `H2Upload`/`H2Stream`（拨号侧），路径不匹配答 404、非 POST 答 405。
+  - **每端点 `links`（`akit-tunnel::uplink`、`akit-tunnel::pages`）**：`assignments` 与 `dial_order` 按端点分配首选链路槽位，
+    故障时仅回退至其他 `links > 0` 的启用端点并在重拨时回到首选端点；状态 JSON 上报 `pool_size = pool_total()` 及每端点的
+    `links` 与 `conns`，控制台编辑 hub 时保留 `links` 并省略 `pool_size`。
+- 测试：`akit-config`（`roles::tests`）、`akit-tunnel` 单元测试（`uplink::tests`、`pages::tests`）与端到端测试
+  （`kcp_links_carry_tunnels`、`h2_and_h2c_links_carry_tunnels_and_check_the_pin`、
+  `per_endpoint_links_spread_and_report_conns`）以及 `akit-compat`。
+- 基准：未运行（规则 30）；后续基准任务可在基准机上对比测量 `kcp`、`h2`、`h2c` 与 `tcp`/`tls`/`quic`/`wss` 以及 fit 同协议的隧道吞吐与延迟。
 
 ### 2026-12-25：I222，升级 akio 至 v1.0.0 并跟进 fit 近期限流、抗攻击、缓存与 LLM 密钥默认值改动
 

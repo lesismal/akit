@@ -1180,20 +1180,41 @@ fn listener_cert(
     Ok(Arc::new((cert, key)))
 }
 
-/// The TLS application protocol of a listener: `http/1.1` for `wss`, `fit-tunnel` otherwise.
+/// The TLS application protocol of a listener: `http/1.1` for `wss`, `h2` for `h2`,
+/// `fit-tunnel` otherwise.
 fn listener_alpn(l: &TunnelListener) -> &'static str {
     if l.protocol.is_ws() {
         crate::ws::ALPN
+    } else if l.protocol == TunnelProtocol::H2 {
+        crate::h2::ALPN
     } else {
         crate::tls::ALPN
     }
 }
 
 impl Hub {
-    /// How a WebSocket listener takes a link: as the TCP ones, by the hub's bounds.
+    /// How a WebSocket or HTTP/2 listener takes a link: as the TCP ones, by the hub's bounds.
     fn ws_accept(&self) -> crate::ws::Accept {
         let me = self.core.me.clone();
         Arc::new(move |peer, wire| me.upgrade().and_then(|h| h.accept_wire(peer, wire)))
+    }
+
+    /// A KCP listener: a UDP socket bound on the engine's UDP threads, served by akio-kcp.
+    fn bind_kcp(&self, addr: SocketAddr) -> Result<akio::UdpBinding, String> {
+        let c = &self.core;
+        let cfg = lock(&c.cfg).clone();
+        let me = c.me.clone();
+        let accept: crate::kcp::Accept =
+            Arc::new(move |peer, wire| me.upgrade().and_then(|h| h.accept_wire(peer, wire)));
+        let server = crate::kcp::server(cfg.links(), accept)?;
+        let bound = match lock(&c.access).clone() {
+            Some(p) => c
+                .host
+                .engine
+                .bind_udp_filtered(addr, server, move |peer: &SocketAddr| p.allows(peer.ip())),
+            None => c.host.engine.bind_udp(addr, server),
+        };
+        bound.map_err(|e| e.to_string())
     }
 
     /// A QUIC listener: a UDP socket bound on the engine's UDP threads, served by akio-quic.
@@ -1318,6 +1339,20 @@ impl Hub {
                     }
                     continue;
                 }
+                (TunnelProtocol::Kcp, _) => {
+                    match self.bind_kcp(addr) {
+                        Ok(b) => {
+                            link_on(l, b.local_addr());
+                            next.push(Open {
+                                cfg: l.clone(),
+                                bound: Bound::Udp(b),
+                                cert,
+                            });
+                        }
+                        Err(e) => errs.push(format!("listener kcp {}: {e}", l.address)),
+                    }
+                    continue;
+                }
                 (TunnelProtocol::Ws, _) => {
                     akio::Listener::tcp(addr)
                         .threads(1)
@@ -1337,7 +1372,32 @@ impl Hub {
                             ),
                         ))
                 }
-                (TunnelProtocol::Tls | TunnelProtocol::Quic | TunnelProtocol::Wss, None) => {
+                (TunnelProtocol::H2c, _) => {
+                    akio::Listener::tcp(addr)
+                        .threads(1)
+                        .serve(akio_http::serve_with(
+                            crate::h2::http_config(),
+                            crate::h2::service(l.listen_path().to_owned(), self.ws_accept()),
+                        ))
+                }
+                (TunnelProtocol::H2, Some(cfg)) => {
+                    akio::Listener::tcp(addr)
+                        .threads(1)
+                        .serve(akio::tls::Tls::server(
+                            cfg,
+                            akio_http::serve_with(
+                                crate::h2::http_config(),
+                                crate::h2::service(l.listen_path().to_owned(), self.ws_accept()),
+                            ),
+                        ))
+                }
+                (
+                    TunnelProtocol::Tls
+                    | TunnelProtocol::Quic
+                    | TunnelProtocol::Wss
+                    | TunnelProtocol::H2,
+                    None,
+                ) => {
                     errs.push(format!("listener {}: no certificate", l.address));
                     continue;
                 }
@@ -1371,7 +1431,11 @@ impl Hub {
 /// Says where listener `l` takes links, at `at`, the port it bound when its address said 0
 /// (fit's "nodes and proxies link on").
 fn link_on(l: &TunnelListener, at: SocketAddr) {
-    let path = if l.protocol.is_ws() { l.ws_path() } else { "" };
+    let path = if l.protocol.has_path() {
+        l.listen_path()
+    } else {
+        ""
+    };
     akit_observe::info!(
         Tunnel,
         "tunnel.hub: nodes and proxies link on {}",

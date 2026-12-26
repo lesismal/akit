@@ -68,8 +68,8 @@ pub(super) fn listener_url(
     }
     match protocol {
         P::Tcp => at.to_string(),
-        P::Ws | P::Wss => format!("{}://{at}{path}", protocol.as_str()),
-        P::Tls | P::Quic => format!("{}://{at}", protocol.as_str()),
+        P::Ws | P::Wss | P::H2 | P::H2c => format!("{}://{at}{path}", protocol.as_str()),
+        P::Tls | P::Quic | P::Kcp => format!("{}://{at}", protocol.as_str()),
     }
 }
 
@@ -195,7 +195,11 @@ impl HubApi {
                 super::Bound::Tcp(id) => tcp.iter().find(|i| i.id == *id).map(|i| i.local_addr),
                 super::Bound::Udp(u) => Some(u.local_addr()),
             };
-            let path = if l.protocol.is_ws() { l.ws_path() } else { "" };
+            let path = if l.protocol.has_path() {
+                l.listen_path()
+            } else {
+                ""
+            };
             let url = at
                 .map(|a| listener_url(l.protocol, a, path))
                 .unwrap_or_default();
@@ -207,7 +211,7 @@ impl HubApi {
                 Obj::new()
                     .str("protocol", l.protocol.as_str())
                     .str("address", &l.address)
-                    .str_omit("path", if l.protocol.is_ws() { &l.path } else { "" })
+                    .str_omit("path", if l.protocol.has_path() { &l.path } else { "" })
                     .str_omit("url", &url)
                     // What it serves: its own certificate's, or the hub's (fit's `ListenerView`).
                     .str_omit(
