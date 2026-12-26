@@ -113,4 +113,24 @@ impl Cluster for Manager {
             note: r.note,
         }
     }
+
+    fn member_exec(
+        &self,
+        user: &str,
+        member: &str,
+        method: &str,
+        path: &str,
+        ctype: &str,
+        if_match: &str,
+        body: Vec<u8>,
+        wait: Duration,
+    ) -> Result<ApiAnswer, String> {
+        self.0
+            .member_exec(user, member, method, path, ctype, if_match, body, wait)
+            .map(|(status, headers, body)| ApiAnswer {
+                status,
+                headers,
+                body,
+            })
+    }
 }

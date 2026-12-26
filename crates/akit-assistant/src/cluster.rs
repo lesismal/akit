@@ -126,6 +126,28 @@ pub trait Cluster: Send + Sync {
         body: Vec<u8>,
         wait: Duration,
     ) -> MemberAnswer;
+
+    /// `admin_exec` on a cluster member (I229, fit's `MemberExec`): `GET` needs viewer, any other
+    /// method needs admin and is recorded in the cluster audit log.
+    ///
+    /// # Errors
+    ///
+    /// When the user lacks permission, the member is unavailable, or the call fails.
+    #[allow(clippy::too_many_arguments)]
+    fn member_exec(
+        &self,
+        user: &str,
+        member: &str,
+        method: &str,
+        path: &str,
+        ctype: &str,
+        if_match: &str,
+        body: Vec<u8>,
+        wait: Duration,
+    ) -> Result<ApiAnswer, String> {
+        let _ = (user, member, method, path, ctype, if_match, body, wait);
+        Err("member_exec is not supported by this cluster".to_owned())
+    }
 }
 
 /// A member's answer to a read tool's call, or why there is none; with what the manager notes of
@@ -728,11 +750,11 @@ fn member_strings(t: &Tool) -> (&'static str, &'static str) {
     (d, p)
 }
 
-/// The tools of a manager's registry: `tools` with `member` on the read tools that take it, and
-/// the cluster tools.
+/// The tools of a manager's registry: `tools` with `member` on the read tools that take it and
+/// on `admin_exec` (I229), plus the cluster tools.
 pub(crate) fn on_manager(tools: &mut Vec<Tool>) {
     for t in tools.iter_mut() {
-        if MEMBER_TOOLS.contains(&t.name) {
+        if MEMBER_TOOLS.contains(&t.name) || t.name == crate::admin_exec::TOOL_ADMIN_EXEC {
             let (d, p) = member_strings(t);
             t.description = d;
             t.parameters = p;

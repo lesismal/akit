@@ -22,6 +22,8 @@ pub const KIND_APPLY: &str = "apply";
 pub const KIND_DISCARD: &str = "discard";
 /// A write prepared by the assistant (I228): confirmed, cancelled, expired, or failed.
 pub const KIND_WRITE: &str = "write";
+/// An `admin_exec` call (I229): direct GET or confirmed write against the Admin API.
+pub const KIND_EXEC: &str = "exec";
 
 /// The config and the purges were applied.
 pub const APPLIED: &str = "applied";
@@ -51,6 +53,10 @@ pub const MAX_ARGS: usize = 512;
 pub const MAX_DETAIL: usize = 1024;
 /// See [`MAX_CALLS`].
 pub const MAX_NAMES: usize = 64;
+/// Bounds an `admin_exec` audit entry's path/query and result.
+pub const MAX_AUDIT_PATH: usize = 256;
+/// See [`MAX_AUDIT_PATH`].
+pub const MAX_AUDIT_RESULT: usize = 2048;
 
 /// A page of the log, and the most of one.
 const DEFAULT_PAGE: usize = 100;
@@ -220,6 +226,18 @@ pub struct Entry {
     pub tool: String,
     /// See [`tool`](Entry::tool).
     pub members: Vec<String>,
+    /// `admin_exec` request & answer details (`KIND_EXEC`, I229).
+    pub method: String,
+    /// See [`method`](Entry::method).
+    pub path: String,
+    /// See [`method`](Entry::method).
+    pub query: String,
+    /// See [`method`](Entry::method).
+    pub member: String,
+    /// See [`method`](Entry::method).
+    pub status: u16,
+    /// See [`method`](Entry::method).
+    pub result: String,
     /// How it ended: a chat's reason, or an apply's outcome.
     pub outcome: String,
     /// Why, when it failed.
@@ -257,6 +275,15 @@ impl Entry {
             o = o.raw("members", &json::strings(&self.members));
         }
         o = o
+            .str_omit("method", &self.method)
+            .str_omit("path", &self.path)
+            .str_omit("query", &self.query)
+            .str_omit("member", &self.member);
+        if self.status > 0 {
+            o = o.num("status", self.status);
+        }
+        o = o
+            .str_omit("result", &self.result)
             .str("outcome", &self.outcome)
             .str_omit("detail", &self.detail);
         if self.version > 0 {
@@ -296,6 +323,12 @@ impl Entry {
                     .collect(),
                 _ => Vec::new(),
             },
+            method: json::str_of(v, "method").to_owned(),
+            path: json::str_of(v, "path").to_owned(),
+            query: json::str_of(v, "query").to_owned(),
+            member: json::str_of(v, "member").to_owned(),
+            status: u16::try_from(uint(v, "status")).unwrap_or(0),
+            result: json::str_of(v, "result").to_owned(),
             outcome: json::str_of(v, "outcome").to_owned(),
             detail: json::str_of(v, "detail").to_owned(),
             version: uint(v, "version"),

@@ -26,6 +26,25 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-12-26: I229, AI assistant `admin_exec` and cluster member execution
+
+- Followed up on fit's I261 (`16b25483`..`131760bf`):
+  - **`admin_exec` tool (`akit-assistant`)**: added `crates/akit-assistant/src/admin_exec.rs`
+    (`Level::Write`, `Kind::Write`, group `"admin"`): direct `GET` execution without staging,
+    panel confirmation card for `POST`/`PUT`/`PATCH`/`DELETE`, `audit::KIND_EXEC` entries
+    (`method`, `path`, `query`, `member`, `status`, `result`), protected-path refusal after
+    percent-decoding and normalization (`/tokens`, `/api-tokens`, `/admin-api`, `/config/import`,
+    `/config/export`, `/node/managed`, and console `/api`), and `config_get`-parity JSON redaction
+    (including `/config/<pointer>` hidden subtrees and secret paths). Updated `prompt.rs`.
+  - **Cluster member forwarding (`akit-cluster`, `akit-assistant`, `akit`)**: added
+    `AssistantApi::member_exec` in `akit-cluster` (viewer role for `GET`, admin role + writable
+    check + schema compatibility + `hold_audit`/`audited` cluster audit for writes), wired
+    `Cluster::member_exec` in `akit`'s `assistant_cluster.rs`, and added the `member` argument to
+    `admin_exec` on a cluster manager.
+- Tests: `akit-assistant` (`admin_exec::tests::*`), `akit-cluster`, `akit-compat`, `clippy`, and
+  `cargo deny`.
+- Benchmarks: not run (rule 30); control-plane assistant and cluster exec path only.
+
 ### 2026-12-26: I228, AI assistant `write` level and always-confirmed saves
 
 - Followed up on fit's I260 (`2190f2ae`..`af66cf16`) and I263 (`99046291`..`c203014f`):

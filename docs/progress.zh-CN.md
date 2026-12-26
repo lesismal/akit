@@ -25,6 +25,23 @@
 
 ## 日志
 
+### 2026-12-26：I229，AI 助手 `admin_exec` 与集群成员执行
+
+- 跟进 fit 的 I261（`16b25483`..`131760bf`）：
+  - **`admin_exec` 工具（`akit-assistant`）**：新增 `crates/akit-assistant/src/admin_exec.rs`
+    （`Level::Write`、`Kind::Write`、`"admin"` 分组）：`GET` 直接执行不挂确认卡，`POST`/`PUT`/
+    `PATCH`/`DELETE` 走确认卡并记录 `audit::KIND_EXEC` 审计（`method`、`path`、`query`、`member`、
+    `status`、`result`）；路径经百分号解码与规范化后拒绝受保护路径（`/tokens`、`/api-tokens`、
+    `/admin-api`、`/config/import`、`/config/export`、`/node/managed` 与控制台 `/api`）；响应按
+    `config_get` 规则脱敏（含 `/config/<pointer>` 隐藏子树与敏感路径）；同步更新 `prompt.rs`。
+  - **集群成员转发（`akit-cluster`、`akit-assistant`、`akit`）**：在 `akit-cluster` 新增
+    `AssistantApi::member_exec`（`GET` 需 `viewer`，写操作需 `admin`、可写、schema 兼容并经
+    `hold_audit`/`audited` 写入集群审计），在 `akit` 的 `assistant_cluster.rs` 对接
+    `Cluster::member_exec`，在管理端为 `admin_exec` 注入 `member` 参数。
+- 测试：`akit-assistant`（`admin_exec::tests::*`）、`akit-cluster`、`akit-compat`、`clippy` 与
+  `cargo deny`。
+- 基准：未运行（规则 30）；仅涉及控制面助手与集群转发路径。
+
 ### 2026-12-26：I228，AI 助手 `write` 权限级别与保存前一律确认
 
 - 跟进 fit 的 I260（`2190f2ae`..`af66cf16`）与 I263（`99046291`..`c203014f`）：

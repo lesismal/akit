@@ -320,11 +320,11 @@ impl Manager {
     }
 
     /// Takes a place for a write's audit entry: false when [`MAX_PASS_AUDIT`] wait for theirs.
-    fn hold_audit(&self) -> bool {
+    pub(crate) fn hold_audit(&self) -> bool {
         self.held_change(|h| (h < MAX_PASS_AUDIT).then_some(h.saturating_add(1)))
     }
 
-    fn unhold_audit(&self) {
+    pub(crate) fn unhold_audit(&self) {
         let _ = self.held_change(|h| Some(h.saturating_sub(1)));
     }
 
@@ -345,7 +345,7 @@ impl Manager {
     /// Records a write passed on to member `name`: in the log at once, in the audit log on the
     /// pool. The body sent is not kept, as a config holds secrets: its digest is.
     #[allow(clippy::too_many_arguments)]
-    fn audited(
+    pub(crate) fn audited(
         &self,
         user: &str,
         name: &str,

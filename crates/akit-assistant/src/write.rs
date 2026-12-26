@@ -308,14 +308,35 @@ pub struct Written {
 pub enum ExecError {
     /// Config moved on since `prepare` checked it (412, write expires).
     Stale(String),
+    /// `admin_exec` got a non-2xx status from the Admin API.
+    ExecFailed {
+        /// HTTP status answered by the Admin API.
+        status: u16,
+        /// Redacted and bounded result JSON.
+        result: String,
+        /// Model-facing error message.
+        msg: String,
+    },
     /// Execution failed (422, write marked failed).
     Failed(String),
 }
 
 impl ExecError {
-    fn msg(&self) -> &str {
+    pub(crate) fn msg(&self) -> &str {
         match self {
             ExecError::Stale(s) | ExecError::Failed(s) => s,
+            ExecError::ExecFailed { msg, .. } => msg,
+        }
+    }
+
+    pub(crate) fn written(&self) -> Option<Written> {
+        match self {
+            ExecError::ExecFailed { status, result, .. } => Some(Written {
+                version: 0,
+                text: result.clone(),
+                status: *status,
+            }),
+            _ => None,
         }
     }
 }
@@ -346,6 +367,7 @@ pub fn tools() -> Vec<Tool> {
             enabled: None,
             run: None,
         },
+        crate::admin_exec::tool(),
     ]
 }
 
@@ -354,6 +376,7 @@ pub(crate) fn prepare(name: &str, c: &Call<'_>) -> Result<Write, String> {
     let mut w = match name {
         TOOL_CONFIG_WRITE => prepare_config_write(c)?,
         TOOL_PROPOSAL_APPLY => prepare_proposal_apply(c)?,
+        crate::admin_exec::TOOL_ADMIN_EXEC => crate::admin_exec::prepare(c)?,
         other => return Err(format!("{other} is not a write tool")),
     };
     if w.tool.is_empty() {
@@ -384,6 +407,7 @@ pub(crate) fn execute(c: &Call<'_>, w: &Write) -> Result<Written, ExecError> {
     match w.tool.as_str() {
         TOOL_CONFIG_WRITE => execute_config_write(c, w),
         TOOL_PROPOSAL_APPLY => execute_proposal_apply(c, w),
+        crate::admin_exec::TOOL_ADMIN_EXEC => crate::admin_exec::execute(c, w),
         other => Err(ExecError::Failed(format!(
             "the tool {other} is not here any more, so the write was not made"
         ))),
@@ -394,11 +418,18 @@ pub(crate) fn execute(c: &Call<'_>, w: &Write) -> Result<Written, ExecError> {
 #[must_use]
 pub fn write_note_for(w: &Write) -> String {
     let who = write_name(w);
+    let is_exec = w.tool == crate::admin_exec::TOOL_ADMIN_EXEC;
     match w.status.as_str() {
+        WRITE_APPLIED if is_exec => format!(
+            "The {who} was confirmed and made: the Admin API answered {}. Its result: {}",
+            w.status_code,
+            clip(&w.result, MAX_WRITE_NOTE_RESULT)
+        ),
         WRITE_APPLIED => format!(
             "The write {who} was confirmed and saved as config version {}.",
             w.version
         ),
+        WRITE_CANCELLED if is_exec => format!("The {who} was cancelled: nothing was sent."),
         WRITE_CANCELLED => format!("The write {who} was cancelled: nothing changed."),
         WRITE_EXPIRED => format!("The write {who} was not saved: {}", w.error),
         WRITE_FAILED => format!(
@@ -410,7 +441,20 @@ pub fn write_note_for(w: &Write) -> String {
 }
 
 fn write_name(w: &Write) -> String {
-    let mut s = w.tool.clone();
+    let mut s = if w.tool == crate::admin_exec::TOOL_ADMIN_EXEC {
+        let mut t = format!("{} {} {}", w.tool, w.method, w.path);
+        if !w.query.is_empty() {
+            t.push('?');
+            t.push_str(&w.query);
+        }
+        if !w.member.is_empty() {
+            t.push_str(" on the member ");
+            t.push_str(&w.member);
+        }
+        t
+    } else {
+        w.tool.clone()
+    };
     if !w.summary.is_empty() {
         s.push_str(" (");
         s.push_str(&clip(&w.summary, MAX_SUMMARY_BYTES));
@@ -991,7 +1035,7 @@ impl Assistant {
         settled
     }
 
-    /// Writes a `KIND_WRITE` audit entry.
+    /// Writes a `KIND_WRITE` (or `KIND_EXEC` for `admin_exec`) audit entry.
     pub(crate) fn audit_write(
         &self,
         user: &str,
@@ -1001,7 +1045,7 @@ impl Assistant {
         out: Option<&Written>,
         detail: &str,
     ) {
-        self.audit(Entry {
+        let mut e = Entry {
             user: user.to_owned(),
             kind: audit::KIND_WRITE.to_owned(),
             conversation: conv.to_owned(),
@@ -1011,7 +1055,19 @@ impl Assistant {
             detail: detail.to_owned(),
             version: out.map_or(0, |o| o.version),
             ..Entry::default()
-        });
+        };
+        if w.tool == crate::admin_exec::TOOL_ADMIN_EXEC {
+            e.kind = audit::KIND_EXEC.to_owned();
+            e.method.clone_from(&w.method);
+            e.path = clip(&w.path, audit::MAX_AUDIT_PATH);
+            e.query = clip(&w.query, audit::MAX_AUDIT_PATH);
+            e.member.clone_from(&w.member);
+            if let Some(o) = out {
+                e.status = o.status;
+                e.result = clip(&o.text, audit::MAX_AUDIT_RESULT);
+            }
+        }
+        self.audit(e);
     }
 
     /// Looks up `id` in `user`'s conversations (or specifically `conv_id`).
@@ -1246,8 +1302,10 @@ impl Assistant {
             }
             Err(err) => {
                 let msg = err.msg().to_owned();
-                let settled = self.settle_write(user, &cid, &w, WRITE_FAILED, None, &msg);
-                self.audit_write(user, &cid, &w, audit::FAILED, None, &msg);
+                let failed = err.written();
+                let settled =
+                    self.settle_write(user, &cid, &w, WRITE_FAILED, failed.as_ref(), &msg);
+                self.audit_write(user, &cid, &w, audit::FAILED, failed.as_ref(), &msg);
                 (self.0.o.log)(format!(
                     "console: {user:?}: the write {} ({}) failed: {msg}",
                     w.id, w.tool

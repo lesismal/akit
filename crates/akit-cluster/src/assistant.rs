@@ -1167,6 +1167,143 @@ impl AssistantApi {
             ),
         }
     }
+
+    /// Calls `member`'s Admin API as the assistant's `admin_exec` tool (I229, fit's `MemberExec`):
+    /// `GET` needs `viewer`, any other method needs `admin`, a writable manager, schema
+    /// compatibility, and records an entry in the cluster audit log.
+    ///
+    /// # Errors
+    ///
+    /// When the method is invalid, the body exceeds `max_response_bytes`, the member is unknown,
+    /// the user lacks permission, the manager is read-only, the schema is incompatible, the audit
+    /// queue is full, or the member fails to answer in time.
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    pub fn member_exec(
+        &self,
+        user: &str,
+        member: &str,
+        method: &str,
+        target: &str,
+        ctype: &str,
+        if_match: &str,
+        body: Vec<u8>,
+        wait: Duration,
+    ) -> Result<(u16, Vec<(String, String)>, Vec<u8>), String> {
+        if !matches!(method, "GET" | "POST" | "PUT" | "PATCH" | "DELETE") {
+            return Err(format!(
+                "{method} is not a method a member's Admin API takes"
+            ));
+        }
+        let m = self.m();
+        let max_bytes = m.limits().max_bytes;
+        if body.len() > max_bytes {
+            return Err(format!(
+                "the request to the member {} is {} bytes; a request to a member is {max_bytes} at most (max_response_bytes)",
+                quoted(member),
+                body.len()
+            ));
+        }
+        let Some(node) = m.node(member) else {
+            return Err(format!("no member is named {}", quoted(member)));
+        };
+        let is_write = method != "GET";
+        let need_role = if is_write {
+            crate::roles::ADMIN
+        } else {
+            VIEWER
+        };
+        if let Err(e) = m.allow(user, &Need::on(need_role, vec![member.to_owned()])) {
+            return Err(text(e));
+        }
+        if is_write {
+            let ro = m.read_only();
+            if !ro.is_empty() {
+                return Err(format!(
+                    "the manager's members cannot be written ({ro}), so a change to the member {} through it could not be recorded",
+                    quoted(member)
+                ));
+            }
+            if let Some((_, why)) = m.compatible(&node.state().digest) {
+                return Err(format!(
+                    "the member {} is not written: {why}",
+                    quoted(member)
+                ));
+            }
+            if !m.hold_audit() {
+                return Err(
+                    "other changes to members are still being recorded; try again".to_owned(),
+                );
+            }
+        }
+        let before = if is_write {
+            node.state().config_version
+        } else {
+            0
+        };
+        let mut headers = Vec::new();
+        if !ctype.is_empty() {
+            headers.push(("Content-Type".to_owned(), ctype.to_owned()));
+        }
+        if !if_match.is_empty() {
+            headers.push(("If-Match".to_owned(), if_match.to_owned()));
+        }
+        let shown = target.split_once('?').map_or(target, |(p, _)| p).to_owned();
+        let (tx, rx) = mpsc::sync_channel(1);
+        let body_opt = if body.is_empty() {
+            None
+        } else {
+            Some(body.clone())
+        };
+        let m_cb = m.clone();
+        let (u_cb, mem_cb, meth_cb) = (user.to_owned(), member.to_owned(), method.to_owned());
+        m.call_member_raw(
+            member,
+            method,
+            target,
+            headers,
+            body_opt,
+            Box::new(move |r| {
+                if is_write {
+                    match &r {
+                        Ok(rep) => m_cb.audited(
+                            &u_cb,
+                            &mem_cb,
+                            &meth_cb,
+                            &shown,
+                            &body,
+                            before,
+                            Some(rep),
+                            None,
+                        ),
+                        Err(prob) => m_cb.audited(
+                            &u_cb,
+                            &mem_cb,
+                            &meth_cb,
+                            &shown,
+                            &body,
+                            before,
+                            None,
+                            Some(prob),
+                        ),
+                    }
+                }
+                let _ = tx.try_send(r);
+            }),
+        );
+        match rx.recv_timeout(wait) {
+            Ok(Ok(rep)) => Ok((rep.status, rep.headers, rep.body)),
+            Ok(Err(p)) => Err(format!(
+                "the member {}: {}: {}",
+                quoted(member),
+                p.kind,
+                p.message
+            )),
+            Err(_) => Err(format!(
+                "the member {} did not answer in time",
+                quoted(member)
+            )),
+        }
+    }
 }
 
 /// A member's answer as it gave it: its status, header fields and body.

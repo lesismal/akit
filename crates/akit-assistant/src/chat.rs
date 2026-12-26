@@ -1127,24 +1127,26 @@ impl Chat {
                 t.clone(),
                 tc.clone(),
             );
-            Arc::new(move |out: Result<(String, crate::write::Write), String>| {
-                if done.swap(true, Ordering::SeqCst) {
-                    return;
-                }
-                let staged = match out {
-                    Ok((s, w)) => {
-                        me.result(Some(&t), &tc, &s, false);
-                        Some(w)
+            Arc::new(
+                move |out: Result<(String, Option<crate::write::Write>), String>| {
+                    if done.swap(true, Ordering::SeqCst) {
+                        return;
                     }
-                    Err(e) => {
-                        me.result(Some(&t), &tc, &format!("error: {e}"), true);
-                        None
+                    let staged = match out {
+                        Ok((s, w)) => {
+                            me.result(Some(&t), &tc, &s, false);
+                            w
+                        }
+                        Err(e) => {
+                            me.result(Some(&t), &tc, &format!("error: {e}"), true);
+                            None
+                        }
+                    };
+                    if let Some(f) = lock(&next).take() {
+                        f(staged);
                     }
-                };
-                if let Some(f) = lock(&next).take() {
-                    f(staged);
-                }
-            })
+                },
+            )
         };
         let d2 = Arc::clone(&deliver);
         let timer = akio::timer::after_send(TOOL_TIMEOUT, move || {
@@ -1182,6 +1184,35 @@ impl Chat {
                 if me.ended() || done2.load(Ordering::SeqCst) {
                     return Err("the write took too long, and was not made".to_owned());
                 }
+                // `admin_exec` GET changes nothing: run it immediately and continue the turn.
+                if crate::admin_exec::is_read(&w) {
+                    return match crate::write::execute(&call, &w) {
+                        Ok(written) => {
+                            me.a.audit_write(
+                                &me.user,
+                                &me.conv,
+                                &w,
+                                audit::APPLIED,
+                                Some(&written),
+                                "",
+                            );
+                            Ok((written.text, None))
+                        }
+                        Err(err) => {
+                            let failed = err.written();
+                            let msg = err.msg().to_owned();
+                            me.a.audit_write(
+                                &me.user,
+                                &me.conv,
+                                &w,
+                                audit::FAILED,
+                                failed.as_ref(),
+                                &msg,
+                            );
+                            Err(msg)
+                        }
+                    };
+                }
                 me.a.stage_write(&me.user, &me.conv, w.clone())?;
                 let note = format!(
                     "The write is kept for {} to confirm or cancel in the panel: it has changed nothing yet.",
@@ -1194,7 +1225,7 @@ impl Chat {
                     .num("base_version", w.base_version)
                     .str("note", &note)
                     .end();
-                Ok((text, w))
+                Ok((text, Some(w)))
             }))
             .unwrap_or_else(|_| Err("the write tool failed".to_owned()));
             if let Some(t) = timer {

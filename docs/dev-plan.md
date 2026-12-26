@@ -4524,7 +4524,7 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
   protected path refusal, JSON redaction matching `config_get`, and cluster manager forwarding via
   `MemberExec` with cluster audit).
 - **fit**: I261 (`16b25483`..`131760bf`).
-- **Status**: planned.
+- **Status**: done (2026-12-26); see the progress log.
 
 ### I230 Workbench sync and compatibility gate pin to fit `6ddde2ca`
 

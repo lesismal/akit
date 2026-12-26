@@ -49,6 +49,7 @@
 //! Nothing here blocks an I/O thread (rule 1): what writes the store runs on a pool of the
 //! assistant's own, one write at a time.
 
+pub mod admin_exec;
 mod apply;
 pub mod attach;
 pub mod audit;
