@@ -189,6 +189,7 @@ pub fn is_propose(name: &str) -> bool {
 /// fit's list, of which akit has those its registry holds.
 pub const MEMBER_TOOLS: &[&str] = &[
     "config_get",
+    "config_sources",
     "versions_diff",
     "status_get",
     "metrics_query",
@@ -206,6 +207,8 @@ pub const MEMBER_TOOLS: &[&str] = &[
     "bt_torrent",
     "bt_tracker_stats",
     "bt_rss",
+    "webdav_shares",
+    "webdav_locks",
 ];
 
 /// The manager the assistant runs on, and its waits (the tests shorten them).

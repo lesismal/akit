@@ -114,6 +114,9 @@ pub(crate) struct MediaAction {
     pub(crate) category: String,
     pub(crate) paused: bool,
     pub(crate) sequential: bool,
+    /// A WebDAV step's (I227): the share whose locks it removes, and the locks.
+    pub(crate) root: String,
+    pub(crate) locks: Vec<crate::webdav::LockRef>,
 }
 
 impl MediaAction {
@@ -162,6 +165,15 @@ impl MediaAction {
         }
         if self.sequential {
             o = o.bool("sequential", true);
+        }
+        o = o.str_omit("root", &self.root);
+        if !self.locks.is_empty() {
+            let ls: Vec<String> = self
+                .locks
+                .iter()
+                .map(crate::webdav::LockRef::json)
+                .collect();
+            o = o.raw("locks", &format!("[{}]", ls.join(",")));
         }
         o.end()
     }
@@ -783,6 +795,9 @@ pub(crate) fn calls(m: &MediaAction) -> Vec<(&'static str, String, String)> {
     if let Some(c) = crate::bt::propose::calls(m) {
         return c;
     }
+    if let Some(c) = crate::webdav::calls(m) {
+        return c;
+    }
     let lib = format!("/media/library/{}", path_escape(&m.library));
     let force = m.usage.as_ref().is_some_and(|u| u.in_use);
     match m.op {
@@ -868,6 +883,9 @@ impl MediaResult {
 /// What the answers of `m`'s calls make of it.
 pub(crate) fn result(m: &MediaAction, answers: &[crate::ApiAnswer]) -> MediaResult {
     if let Some(r) = crate::bt::propose::result(m, answers) {
+        return r;
+    }
+    if let Some(r) = crate::webdav::result(m, answers) {
         return r;
     }
     let mut res = MediaResult::failed(m, "");

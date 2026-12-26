@@ -1110,6 +1110,17 @@ const RUNS: &[(&str, &str, &str)] = &[
     ),
     ("channel-scheduler", r#"{"members": ["streaming"]}"#, ""),
     ("sync-pipeline", r#"{"members": ["sync"]}"#, ""),
+    ("bittorrent-setup", r#"{"members": ["bittorrent"]}"#, ""),
+    ("torrent-troubleshoot", r#"{"members": ["bittorrent"]}"#, ""),
+    ("webdav-setup", r#"{"members": ["routes"]}"#, ""),
+    ("l4-proxy", r#"{"members": ["services", "listeners"]}"#, ""),
+    (
+        "forward-proxy",
+        r#"{"members": ["routes", "listeners"]}"#,
+        "",
+    ),
+    ("access-lists", r#"{"members": ["access"]}"#, ""),
+    ("service-discovery", r#"{"members": ["providers"]}"#, ""),
     (
         "change-review",
         r#"{"members": ["listeners", "routes"]}"#,

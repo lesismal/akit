@@ -25,6 +25,21 @@
 
 ## 日志
 
+### 2026-12-26：I227，AI 助手 WebDAV 工具、`config_sources`、系统提示词与 7 个新内置技能
+
+- 跟进 fit 的 I252（`b64bd414`、`dce0e512`）：
+  - **WebDAV 工具（`akit-assistant`）**：新增 `webdav_shares`、`webdav_locks`（锁 token 以 `id` 返回以
+    避免被脱敏，集群管理端支持 `member`）与 `webdav_unlock_propose`（挂在 `MediaAction` 下的提案步骤，
+    确认后经 `DELETE /webdav/locks/{token}` 执行），并新增 `"webdav"` 工具分组。
+  - **提供方来源工具（`akit-assistant`）**：新增 `config_sources`（读取 `GET /config/effective` 的
+    `precedence`、有界 `sources` 与 `shadowed`，集群管理端支持 `member`）。
+  - **提示词与 7 个新内置技能（`akit-assistant`）**：更新 `BASE_PROMPT` 与 `PROPOSE_PROMPT` 覆盖全部
+    功能与角色；新增 `bittorrent-setup`、`torrent-troubleshoot`、`webdav-setup`、`l4-proxy`、
+    `forward-proxy`、`access-lists` 与 `service-discovery`（内置技能共 30 个）。
+- 测试：`akit-assistant`（`webdav::tests::*` 及覆盖全部 30 个内置技能的
+  `skills::tests::builtin_skills_run`）、`akit-compat`、`clippy` 与 `cargo deny`。
+- 基准：未运行（规则 30）；仅涉及控制面助手工具与技能。
+
 ### 2026-12-26：I226，ACME CA 预设与 ZeroSSL External Account Binding（EAB）
 
 - 跟进 fit 的 I262（`ca9c5f63`）：

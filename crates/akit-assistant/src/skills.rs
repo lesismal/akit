@@ -108,6 +108,24 @@ const BUILTIN: &[(&str, &str)] = &[
     ),
     ("cluster-drift", include_str!("../skills/cluster-drift.md")),
     ("sync-pipeline", include_str!("../skills/sync-pipeline.md")),
+    // I227, fit's I252: seven skills for BitTorrent, WebDAV, L4, forward proxy, access lists and
+    // service discovery.
+    (
+        "bittorrent-setup",
+        include_str!("../skills/bittorrent-setup.md"),
+    ),
+    (
+        "torrent-troubleshoot",
+        include_str!("../skills/torrent-troubleshoot.md"),
+    ),
+    ("webdav-setup", include_str!("../skills/webdav-setup.md")),
+    ("l4-proxy", include_str!("../skills/l4-proxy.md")),
+    ("forward-proxy", include_str!("../skills/forward-proxy.md")),
+    ("access-lists", include_str!("../skills/access-lists.md")),
+    (
+        "service-discovery",
+        include_str!("../skills/service-discovery.md"),
+    ),
     // I214, fit's I243: the review of a save, from the review dialog's Ask AI.
     ("change-review", include_str!("../skills/change-review.md")),
 ];

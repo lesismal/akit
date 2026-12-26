@@ -16,6 +16,9 @@ const MAX_METRIC_LINES: u64 = 1000;
 const DEFAULT_METRIC_LINES: u64 = 200;
 /// The most changes `versions_diff` lists.
 const MAX_DIFF_ENTRIES: usize = 400;
+/// The most paths `config_sources` lists, and the most shadowed elements.
+const MAX_SOURCES: usize = 400;
+const MAX_SHADOWED: usize = 100;
 /// The most bytes of text `config_validate` takes.
 const MAX_TOOL_TEXT_BYTES: usize = 1 << 20;
 /// The most lines `log_tail` and `access_log_sample` give.
@@ -46,6 +49,13 @@ pub fn read_tools() -> Vec<Tool> {
             "Read akit's config: the base config (as written and kept) or the effective one (with what providers added), whole or only some top-level members (one it does not set is null), as JSON, akit's .conf or YAML. Secrets are redacted and the assistant's, the console's users and the Admin API's own settings are left out.",
             r#"{"type":"object","properties":{"source":{"type":"string","enum":["base","effective"],"description":"base (default) or effective"},"members":{"type":"array","items":{"type":"string"},"description":"top-level members to read, as routes or upstreams; all when left out"},"format":{"type":"string","enum":["json","conf","yaml"],"description":"json (default), conf or yaml"}}}"#,
             config_get,
+        ),
+        t(
+            "config_sources",
+            "config",
+            "Where the effective config's members and elements came from (GET /config/effective's sources and shadowed): providers merge listeners, routes, upstreams and services into the config from Docker labels, a Consul catalog or KV, etcd keys and Kubernetes Gateways and Ingresses, the config's own wins over every provider, and a provider over those after it. Each entry's path is a JSON pointer into the effective config, its source the provider or the base (file, store, admin, console, cluster), and its from the pointer in what the provider provided; shadowed lists a provider's elements left out because a source before it took the name, with that source (by). Read the effective config itself with config_get source=effective.",
+            r#"{"type":"object","properties":{}}"#,
+            config_sources,
         ),
         t(
             "schema_describe",
@@ -176,6 +186,69 @@ fn config_json(c: &Call<'_>, source: &str) -> Result<Value, String> {
     }
     let body = c.a.api_json("GET", "/config", Vec::new())?;
     akit_config::value::parse(&body).map_err(|_| "the config is not JSON".to_owned())
+}
+
+fn config_sources(c: &Call<'_>) -> Result<String, String> {
+    let body = c.a.api_json("GET", "/config/effective", Vec::new())?;
+    let v = akit_config::value::parse(&body)
+        .map_err(|_| "the effective config is not JSON".to_owned())?;
+    let version = match v.get("version") {
+        Some(Value::Number(n)) => n.parse::<u64>().unwrap_or(0),
+        _ => 0,
+    };
+    let precedence: Vec<String> = match v.get("precedence") {
+        Some(Value::Array(a)) => a
+            .iter()
+            .filter_map(|x| match x {
+                Value::String(s) => Some(s.clone()),
+                _ => None,
+            })
+            .collect(),
+        _ => Vec::new(),
+    };
+    let sources_all = match v.get("sources") {
+        Some(Value::Array(a)) => a.as_slice(),
+        _ => &[],
+    };
+    let total = sources_all.len();
+    let shown: Vec<String> = sources_all
+        .iter()
+        .take(MAX_SOURCES)
+        .map(json::compact)
+        .collect();
+    let shadowed_all = match v.get("shadowed") {
+        Some(Value::Array(a)) => a.as_slice(),
+        _ => &[],
+    };
+    let mut o = Obj::new();
+    if total > MAX_SOURCES {
+        o = o.str(
+            "more",
+            &format!(
+                "{} more paths are not shown",
+                total.saturating_sub(MAX_SOURCES)
+            ),
+        );
+    }
+    if precedence.len() == 1 {
+        o = o.str(
+            "note",
+            "no provider is configured: every part of the config is the base's, as config_get source=effective shows it",
+        );
+    }
+    o = o.raw("precedence", &json::strings(&precedence));
+    if !shadowed_all.is_empty() {
+        let sh: Vec<String> = shadowed_all
+            .iter()
+            .take(MAX_SHADOWED)
+            .map(json::compact)
+            .collect();
+        o = o.raw("shadowed", &format!("[{}]", sh.join(",")));
+    }
+    Ok(o.raw("sources", &format!("[{}]", shown.join(",")))
+        .num("total", total)
+        .num("version", version)
+        .end())
 }
 
 fn config_get(c: &Call<'_>) -> Result<String, String> {

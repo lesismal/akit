@@ -26,6 +26,24 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-12-26: I227, AI assistant WebDAV tools, `config_sources`, prompt update, and 7 new built-in skills
+
+- Followed up on fit's I252 (`b64bd414`, `dce0e512`):
+  - **WebDAV tools (`akit-assistant`)**: added `webdav_shares`, `webdav_locks` (returning lock
+    tokens as `id` to avoid secret redaction, member-aware on a manager), and
+    `webdav_unlock_propose` (a proposal step under `MediaAction` applied via
+    `DELETE /webdav/locks/{token}` after confirmation); added the `"webdav"` tool group.
+  - **Providers tool (`akit-assistant`)**: added `config_sources` (reading `GET /config/effective`
+    precedence, bounded `sources` and `shadowed`, member-aware on a manager).
+  - **Prompt and 7 new built-in skills (`akit-assistant`)**: updated `BASE_PROMPT` and
+    `PROPOSE_PROMPT` to cover every feature and role (listeners/L4/forward proxies, cache
+    defaults, tunnel KCP/H2/links, WebDAV, BitTorrent, Admin API/tunnel, providers, and
+    `webdav_unlock_propose`); added `bittorrent-setup`, `torrent-troubleshoot`, `webdav-setup`,
+    `l4-proxy`, `forward-proxy`, `access-lists`, and `service-discovery` (30 built-in skills).
+- Tests: `akit-assistant` (`webdav::tests::*`, `skills::tests::builtin_skills_run` across all 30
+  built-in skills), `akit-compat`, `clippy`, and `cargo deny`.
+- Benchmarks: not run (rule 30); control-plane assistant tools and skills only.
+
 ### 2026-12-26: I226, ACME CA presets and ZeroSSL External Account Binding (EAB)
 
 - Followed up on fit's I262 (`ca9c5f63`):

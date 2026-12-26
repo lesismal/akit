@@ -665,6 +665,16 @@ impl Built {
                     base: &self.base,
                 },
             ),
+            t if crate::webdav::is_webdav_tool(t) => crate::webdav::step(
+                &mut self.media,
+                a,
+                i,
+                &crate::media::propose::StepArgs {
+                    tool: t,
+                    v: &v,
+                    base: &self.base,
+                },
+            ),
             other => Err(format!("{other} is not a propose tool")),
         }
     }

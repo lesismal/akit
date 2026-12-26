@@ -4508,7 +4508,7 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
 - **Do**: fit's I252. Bring the assistant's prompt, WebDAV tools, `config_sources` tool, and the
   new built-in skills (`service-discovery`, etc.) in line with fit.
 - **fit**: I252 (`b64bd414`, `dce0e512`).
-- **Status**: planned.
+- **Status**: done (2026-12-26); see the progress log.
 
 ### I228 AI assistant: `write` level and always-confirmed saves
 

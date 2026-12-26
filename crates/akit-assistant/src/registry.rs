@@ -175,6 +175,7 @@ pub const GROUPS: &[&str] = &[
     "media",
     "sync",
     "bittorrent",
+    "webdav",
     "cluster",
     "logs",
     "page",

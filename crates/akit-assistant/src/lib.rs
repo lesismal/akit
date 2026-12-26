@@ -74,6 +74,7 @@ pub mod sync;
 mod test;
 pub mod tools;
 pub mod tree;
+pub mod webdav;
 
 pub use test::{CALL_WAIT, MAX_TESTS, MODELS_WAIT};
 #[cfg(test)]
@@ -410,6 +411,7 @@ impl Assistant {
         tools.extend(proposal::tools());
         tools.extend(media::tools());
         tools.extend(bt::tools());
+        tools.extend(webdav::tools());
         tools.extend(sync::tools());
         tools.extend(pagetools::tools());
         tools.extend(extra);
