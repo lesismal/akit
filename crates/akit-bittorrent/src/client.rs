@@ -516,13 +516,20 @@ fn peer_id() -> [u8; 20] {
 }
 
 /// The client's peer filter of `policy` (I154b, akio's A284): a lookup, on I/O threads.
+///
+/// With `akio-bittorrent` 1.0, `filter: None` refuses non-global addresses (loopback, private and
+/// link-local peers and trackers); akit's access policy allows every address when none is
+/// configured, so `None` maps to an explicit allow-all filter.
 fn filter_of(
     policy: Option<&Arc<akit_access::Policy>>,
 ) -> Option<akio_bittorrent::client::PeerFilter> {
-    policy.map(|p| {
-        let p = Arc::clone(p);
-        Arc::new(move |a: &SocketAddr| p.allows(a.ip())) as akio_bittorrent::client::PeerFilter
-    })
+    match policy {
+        Some(p) => {
+            let p = Arc::clone(p);
+            Some(Arc::new(move |a: &SocketAddr| p.allows(a.ip())))
+        }
+        None => Some(Arc::new(|_: &SocketAddr| true)),
+    }
 }
 
 /// The client `cfg` asks for, its events noted into `shared`, its peers filtered by `policy`.

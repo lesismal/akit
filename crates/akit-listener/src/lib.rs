@@ -121,8 +121,10 @@ pub struct Dispatcher {
     /// The `Alt-Svc` value every response gets, for the TCP side of a listener that also serves
     /// HTTP/3; made once, when the listener is set up.
     alt_svc: Option<String>,
-    /// The listener's `max_body_bytes`, which bounds a body that streams to its handler.
+    /// The listener's `max_body_bytes` (for buffered bodies).
     max_body_bytes: u64,
+    /// The listener's `max_streamed_body_bytes`, which bounds a body that streams to its handler.
+    max_streamed_body_bytes: u64,
 }
 
 impl Dispatcher {
@@ -137,6 +139,7 @@ impl Dispatcher {
             tls: false,
             alt_svc: None,
             max_body_bytes: akit_config::DEFAULT_MAX_BODY_BYTES,
+            max_streamed_body_bytes: akit_config::DEFAULT_MAX_STREAMED_BODY_BYTES,
         }
     }
 
@@ -164,12 +167,22 @@ impl Dispatcher {
         self
     }
 
-    /// The listener's `max_body_bytes`: a request body streamed to its handler is held to it
-    /// (akio's `Context::limit_body`), and one that declares a length past it is answered 413 by
-    /// akio before its handler runs. fit's 16 MiB unless set.
+    /// The listener's `max_body_bytes`: also updates `max_streamed_body_bytes` to `n` unless
+    /// [`max_streamed_body_bytes`](Self::max_streamed_body_bytes) is called after, matching fit's
+    /// backward-compatibility rule. fit's 16 MiB unless set.
     #[must_use]
     pub fn max_body_bytes(mut self, n: u64) -> Dispatcher {
         self.max_body_bytes = n;
+        self.max_streamed_body_bytes = n;
+        self
+    }
+
+    /// The listener's `max_streamed_body_bytes`: a request body streamed to its handler is held
+    /// to it (akio's `Context::limit_body`), and one that declares a length past it is answered
+    /// 413 before its handler runs. fit's 1 GiB unless set.
+    #[must_use]
+    pub fn max_streamed_body_bytes(mut self, n: u64) -> Dispatcher {
+        self.max_streamed_body_bytes = n;
         self
     }
 
@@ -553,19 +566,25 @@ impl akio_http::Service for Dispatcher {
                 ctx.set_local(TLS, "");
             }
             if ctx.req().method != Method::Connect {
-                // A body that streams (`body_mode`) is held to the limit by akio, whoever reads
-                // it. Never refused here: `body_mode` buffers a body declared past it, and a
-                // buffered one is within it already (`http_config`).
-                let _ = ctx.limit_body(self.max_body_bytes);
+                // A body that streams (`body_mode`) is held to `max_streamed_body_bytes` by akio,
+                // whoever reads it.
+                let _ = ctx.limit_body(self.max_streamed_body_bytes);
             }
             let slot = metrics.zip(listener.and_then(|i| g.request_slot(i, route.map(|(i, _)| i))));
             // The access lists (I85), when they decide per request: a refused request is
             // answered 403, logged and counted with its route, as fit's.
             let refused = self.refused(g, listener, route.map(|(i, _)| i), ctx.req().peer.ip());
-            // A request answered before its handler returns (fit's inline ones, the 404 and the
-            // 403) is counted then, with no hook; any other is counted by the hook on its
+            // A streamed request whose declared Content-Length exceeds `max_streamed_body_bytes`
+            // (when `max_streamed_body_bytes < max_body_bytes`, so `body_mode` kept it streamed)
+            // is answered 413 before the handler runs.
+            let too_large = !refused
+                && ctx.req().method != Method::Connect
+                && route.is_some_and(|(_, r)| r.handler.body_mode(ctx.req()) == BodyMode::Stream)
+                && declared_length(ctx.req()).is_some_and(|n| n > self.max_streamed_body_bytes);
+            // A request answered before its handler returns (fit's inline ones, the 404, the 403
+            // and the 413) is counted then, with no hook; any other is counted by the hook on its
             // response.
-            let inline = refused || route.is_none_or(|(_, r)| r.handler.inline());
+            let inline = refused || too_large || route.is_none_or(|(_, r)| r.handler.inline());
             // A request logged or traced has one hook for its line, its span and its count.
             let hook = log.is_some() || traced.is_some();
             let hooked = match slot {
@@ -577,6 +596,7 @@ impl akio_http::Service for Dispatcher {
                 self.track(ctx, g, log, hooked, route, traced);
                 match route {
                     _ if refused => ctx.text(403, FORBIDDEN),
+                    _ if too_large => ctx.text(413, "413 request body too large\n"),
                     Some((_, r)) => akit_observe::dispatch_logged(|| r.handler.call(ctx)),
                     None => unmatched(ctx, redirect_port(g, listener)),
                 }
@@ -586,6 +606,7 @@ impl akio_http::Service for Dispatcher {
                 }
                 match route {
                     _ if refused => ctx.text(403, FORBIDDEN),
+                    _ if too_large => ctx.text(413, "413 request body too large\n"),
                     Some((_, r)) => r.handler.call(ctx),
                     None => unmatched(ctx, redirect_port(g, listener)),
                 }
@@ -628,7 +649,9 @@ impl akio_http::Service for Dispatcher {
             }
             match route.handler.body_mode(req) {
                 BodyMode::Stream
-                    if declared_length(req).is_some_and(|n| n > self.max_body_bytes) =>
+                    if declared_length(req).is_some_and(|n| {
+                        n > self.max_streamed_body_bytes && n > self.max_body_bytes
+                    }) =>
                 {
                     BodyMode::Buffered
                 }
@@ -860,10 +883,42 @@ fn http_config(l: &Listener) -> Result<HttpConfig, Error> {
         Some(h2cfg) if h2c || h2 => {
             h2cfg.max_body_bytes = cfg.max_body_bytes;
             h2cfg.max_header_list = u32::try_from(cfg.max_header_bytes).unwrap_or(u32::MAX);
+            if l.max_http2_streams > 0 {
+                h2cfg.max_concurrent_streams = l.max_http2_streams;
+            }
+            apply_h2_reset_limits(h2cfg, l.http2_stream_reset_burst, l.http2_stream_reset_rate);
         }
         _ => cfg.h2 = None,
     }
     Ok(cfg)
+}
+
+/// Applies fit's `limits.http2_stream_reset_burst` and `limits.http2_stream_reset_rate` to akio's
+/// HTTP/2 window-based reset limit (`H2Config::max_resets` and `reset_window`).
+fn apply_h2_reset_limits(h2cfg: &mut akio_http::H2Config, burst: i32, rate: i32) {
+    if burst < 0 || rate < 0 {
+        h2cfg.max_resets = u32::MAX;
+        return;
+    }
+    match (u32::try_from(burst).ok(), u32::try_from(rate).ok()) {
+        (Some(b), Some(r)) if b > 0 && r > 0 => {
+            h2cfg.max_resets = b;
+            let ms = u64::from(b)
+                .saturating_mul(1000)
+                .checked_div(u64::from(r))
+                .unwrap_or(1000)
+                .max(1);
+            h2cfg.reset_window = Duration::from_millis(ms);
+        }
+        (Some(b), _) if b > 0 => {
+            h2cfg.max_resets = b;
+        }
+        (_, Some(r)) if r > 0 => {
+            h2cfg.max_resets = r;
+            h2cfg.reset_window = Duration::from_secs(1);
+        }
+        _ => {}
+    }
 }
 
 /// The listener's `limits.max_header_bytes` for akio, which answers a request head past it 431,
@@ -1262,7 +1317,8 @@ fn tcp_listener(
     let web = if serves_tcp(l) {
         let mut d = Dispatcher::new(cell.clone(), l.name.clone())
             .tls(l.tls.is_some())
-            .max_body_bytes(l.max_body_bytes);
+            .max_body_bytes(l.max_body_bytes)
+            .max_streamed_body_bytes(l.max_streamed_body_bytes);
         if let Some(port) = h3_port {
             d = d.with_alt_svc(alt_svc(port));
         }
@@ -1418,7 +1474,8 @@ fn h3_acceptor(
     // HTTP/3 is always over TLS; its peers are checked at akio's filter (`udp_listener`).
     let d = Dispatcher::new(cell.clone(), l.name.clone())
         .tls(true)
-        .max_body_bytes(l.max_body_bytes);
+        .max_body_bytes(l.max_body_bytes)
+        .max_streamed_body_bytes(l.max_streamed_body_bytes);
     let observer = d.observer();
     Ok(akio_h3::serve_with_observer(
         quic,
@@ -1558,5 +1615,38 @@ mod tests {
         ] {
             assert_eq!(l(host, target, port).as_deref(), want, "{host:?} {target}");
         }
+    }
+
+    /// fit's HTTP/2 stream and reset limits map onto akio's `H2Config`.
+    #[test]
+    fn http2_resilience_limits() {
+        let c = akit_config::from_json(
+            r#"{
+                "listeners": [{"name": "w", "address": "127.0.0.1:0", "protocols": ["http/1.1", "h2c"]}],
+                "limits": {
+                    "max_http2_streams": 32,
+                    "http2_stream_reset_burst": 50,
+                    "http2_stream_reset_rate": 20
+                }
+            }"#,
+            None,
+        )
+        .unwrap();
+        let h2 = super::http_config(&c.listeners[0]).unwrap().h2.unwrap();
+        assert_eq!(h2.max_concurrent_streams, 32);
+        assert_eq!(h2.max_resets, 50);
+        assert_eq!(h2.reset_window, std::time::Duration::from_millis(2500));
+
+        // Negative burst or rate disables the reset limit.
+        let c = akit_config::from_json(
+            r#"{
+                "listeners": [{"name": "w", "address": "127.0.0.1:0", "protocols": ["h2c"]}],
+                "limits": {"http2_stream_reset_burst": -1}
+            }"#,
+            None,
+        )
+        .unwrap();
+        let h2 = super::http_config(&c.listeners[0]).unwrap().h2.unwrap();
+        assert_eq!(h2.max_resets, u32::MAX);
     }
 }

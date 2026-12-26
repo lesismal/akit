@@ -359,18 +359,88 @@ fn key_view(id: &str, name: &str, prefix: &str, created: i64, last: i64, calls: 
         .int("calls", calls)
 }
 
+/// Request fields for `/proxy/keys/create`, as fit's `KeyCreateReq`: `name` is required; `id`,
+/// `created_at` and `hash` are optional defaults (when `hash` is set, registers a key the caller
+/// already holds and returns no secret).
+#[derive(Debug, Clone, Default)]
+pub struct KeyCreateReq {
+    /// Human-readable key name (required, at most 64 characters).
+    pub name: String,
+    /// Optional 16-hex-digit ID; generated randomly when empty.
+    pub id: String,
+    /// Optional Unix timestamp in seconds; current time when `<= 0`.
+    pub created_at: i64,
+    /// Optional 64-hex-digit SHA-256 hash of a key already held by the caller.
+    pub hash: String,
+}
+
 /// A key made (fit's `newKey`): its secret, shown once, and what the config keeps.
 ///
 /// # Errors
 ///
 /// A name that is empty or longer than 64 characters; no random bytes.
 pub fn new_key(name: &str) -> Result<(akit_config::roles::LlmProxyKey, String), Error> {
-    let name = name.trim();
+    new_key_from(
+        &KeyCreateReq {
+            name: name.to_owned(),
+            ..KeyCreateReq::default()
+        },
+        &[],
+    )
+}
+
+/// Makes or registers a key from `req` (fit's `newKey` with random/editable defaults), checking
+/// that a chosen `id` is not in `existing_ids`. When `req.hash` is given, keeps that lower-cased
+/// SHA-256 hash with an empty prefix and empty secret (nothing generated or shown).
+///
+/// # Errors
+///
+/// Invalid or missing `name`, malformed or duplicate `id`, malformed `hash`, or RNG failure.
+pub fn new_key_from(
+    req: &KeyCreateReq,
+    existing_ids: &[&str],
+) -> Result<(akit_config::roles::LlmProxyKey, String), Error> {
+    let name = req.name.trim();
     if name.is_empty() {
         return Err(bad_request("name is required"));
     }
     if name.chars().count() > 64 {
         return Err(bad_request("name is too long (64 characters at most)"));
+    }
+    let id = req.id.trim();
+    let id = if id.is_empty() {
+        let mut raw = [0u8; 8];
+        akio_crypto::rand::fill_random(&mut raw).map_err(|e| Error::Other(e.to_string()))?;
+        akit_roles::linktoken::hex(&raw)
+    } else if id.len() != 16 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(bad_request("the ID is 16 hex digits"));
+    } else {
+        let lower = id.to_ascii_lowercase();
+        if existing_ids.iter().any(|o| o.eq_ignore_ascii_case(&lower)) {
+            return Err(bad_request(format!("the ID {id:?} is already in use")));
+        }
+        id.to_owned()
+    };
+    let created_at = if req.created_at > 0 {
+        req.created_at
+    } else {
+        akit_roles::linktoken::unix_now()
+    };
+    let hash = req.hash.trim().to_ascii_lowercase();
+    if !hash.is_empty() {
+        if hash.len() != 64 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(bad_request("the hash is a SHA-256 in hex: 64 hex digits"));
+        }
+        return Ok((
+            akit_config::roles::LlmProxyKey {
+                id,
+                name: name.to_owned(),
+                prefix: String::new(),
+                hash,
+                created_at,
+            },
+            String::new(),
+        ));
     }
     let mut b = [0u8; 32];
     akio_crypto::rand::fill_random(&mut b).map_err(|e| Error::Other(e.to_string()))?;
@@ -378,16 +448,14 @@ pub fn new_key(name: &str) -> Result<(akit_config::roles::LlmProxyKey, String), 
         "{KEY_PREFIX}{}",
         akio_crypto::base64::URL_SAFE_NO_PAD.encode(b)
     );
-    let mut id = [0u8; 8];
-    akio_crypto::rand::fill_random(&mut id).map_err(|e| Error::Other(e.to_string()))?;
     let hash = akit_roles::linktoken::hex(&akio_crypto::hash::Sha256::digest(secret.as_bytes()));
     Ok((
         akit_config::roles::LlmProxyKey {
-            id: akit_roles::linktoken::hex(&id),
+            id,
             name: name.to_owned(),
             prefix: secret.get(..SHOWN_PREFIX).unwrap_or_default().to_owned(),
             hash,
-            created_at: akit_roles::linktoken::unix_now(),
+            created_at,
         },
         secret,
     ))
@@ -583,26 +651,60 @@ pub(super) fn register(r: &mut Router, me: &Weak<Core>) {
         EDIT_TIMEOUT,
         move |_, req, a| {
             let Some(rq) = parsed(req, &a) else { return };
-            let made = rq.str("name").and_then(|n| new_key(&n));
-            let (k, secret) = match made {
+            let create = (|| -> Result<KeyCreateReq, Error> {
+                Ok(KeyCreateReq {
+                    name: rq.str("name")?,
+                    id: rq.str("id")?,
+                    created_at: rq.int("created_at")?,
+                    hash: rq.str("hash")?,
+                })
+            })();
+            let create = match create {
                 Ok(v) => v,
                 Err(e) => return a.err(e),
             };
             with(&m, a, |c, a| {
-                let v = key_value(&k);
-                let answer = key_view(&k.id, &k.name, &k.prefix, k.created_at, 0, 0)
-                    .str("key", &secret)
-                    .end();
-                let (id, name) = (k.id.clone(), k.name.clone());
+                let out: Arc<Mutex<Option<(akit_config::roles::LlmProxyKey, String)>>> =
+                    Arc::new(Mutex::new(None));
+                let out_edit = Arc::clone(&out);
                 edit_keys(
                     c,
                     move |keys| {
-                        keys.push(v);
+                        let existing: Vec<String> = keys
+                            .iter()
+                            .map(|v| json::get_str(v, "id"))
+                            .filter(|s| !s.is_empty())
+                            .collect();
+                        let existing_refs: Vec<&str> =
+                            existing.iter().map(String::as_str).collect();
+                        let (k, secret) = new_key_from(&create, &existing_refs)?;
+                        keys.push(key_value(&k));
+                        *lock(&out_edit) = Some((k, secret));
                         Ok(())
                     },
                     move |r| match r {
                         Ok(()) => {
-                            akit_observe::info!(Llm, "llm.proxy: api key {id} ({name}) created");
+                            let Some((k, secret)) = lock(&out).take() else {
+                                return a.err(Error::Other("key missing after edit".into()));
+                            };
+                            let answer = key_view(&k.id, &k.name, &k.prefix, k.created_at, 0, 0)
+                                .str_omit("key", &secret)
+                                .end();
+                            if secret.is_empty() {
+                                akit_observe::info!(
+                                    Llm,
+                                    "llm.proxy: api key {} ({}) registered",
+                                    k.id,
+                                    k.name
+                                );
+                            } else {
+                                akit_observe::info!(
+                                    Llm,
+                                    "llm.proxy: api key {} ({}) created",
+                                    k.id,
+                                    k.name
+                                );
+                            }
                             a.ok(answer);
                         }
                         Err(e) => a.err(e),
@@ -810,7 +912,8 @@ mod tests {
         assert!(json::get_bool(&list[1], "ready"));
     }
 
-    /// fit's `newKey`: `ah-` and 43 characters, its prefix shown, its hash kept.
+    /// fit's `newKey` and `TestKeyCreateDefaults`: `ah-` and 43 characters, editable ID and
+    /// created_at, duplicate/shape validation, and hash registration without generating a secret.
     #[test]
     fn keys_made() {
         let (k, secret) = new_key(" a ").unwrap();
@@ -823,6 +926,62 @@ mod tests {
         assert_eq!(k.id.len(), 16);
         assert!(new_key(" ").is_err());
         assert!(new_key(&"n".repeat(65)).is_err());
+
+        // Custom ID and created_at are kept, and secret is generated.
+        let req = KeyCreateReq {
+            name: "own".into(),
+            id: "0f1e2d3c4b5a6978".into(),
+            created_at: 1_761_955_200,
+            hash: String::new(),
+        };
+        let (own, secret) = new_key_from(&req, &[]).unwrap();
+        assert_eq!(own.id, "0f1e2d3c4b5a6978");
+        assert_eq!(own.created_at, 1_761_955_200);
+        assert!(secret.starts_with(KEY_PREFIX));
+
+        // Duplicate ID, malformed ID, and malformed hash are refused.
+        assert!(new_key_from(&req, &["0f1e2d3c4b5a6978"]).is_err());
+        assert!(
+            new_key_from(
+                &KeyCreateReq {
+                    name: "x".into(),
+                    id: "zz".into(),
+                    ..KeyCreateReq::default()
+                },
+                &[]
+            )
+            .is_err()
+        );
+        assert!(
+            new_key_from(
+                &KeyCreateReq {
+                    name: "x".into(),
+                    hash: "abc".into(),
+                    ..KeyCreateReq::default()
+                },
+                &[]
+            )
+            .is_err()
+        );
+
+        // Registering a held key keeps the lower-cased SHA-256 hash and produces no secret.
+        let held_hash = akit_roles::linktoken::hex(&akio_crypto::hash::Sha256::digest(
+            b"ah-a-key-i-already-hold",
+        ));
+        let (reg, reg_secret) = new_key_from(
+            &KeyCreateReq {
+                name: "held".into(),
+                id: "aaaaaaaaaaaaaaaa".into(),
+                created_at: 0,
+                hash: held_hash.to_ascii_uppercase(),
+            },
+            &[],
+        )
+        .unwrap();
+        assert_eq!(reg.id, "aaaaaaaaaaaaaaaa");
+        assert_eq!(reg.hash, held_hash);
+        assert!(reg.prefix.is_empty());
+        assert!(reg_secret.is_empty());
     }
 
     /// fit's `setAPI` checks.

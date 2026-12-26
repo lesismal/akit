@@ -219,6 +219,11 @@ fn same(running: &Listener, next: &Listener) -> bool {
         && running.address == next.address
         && running.protocols == next.protocols
         && running.max_body_bytes == next.max_body_bytes
+        && running.max_streamed_body_bytes == next.max_streamed_body_bytes
+        && running.max_chunks == next.max_chunks
+        && running.max_http2_streams == next.max_http2_streams
+        && running.http2_stream_reset_burst == next.http2_stream_reset_burst
+        && running.http2_stream_reset_rate == next.http2_stream_reset_rate
         && running.max_header_bytes == next.max_header_bytes
         && running.proxy_protocol == next.proxy_protocol
         && running.socks == next.socks

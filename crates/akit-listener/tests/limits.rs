@@ -379,3 +379,98 @@ fn pending_bytes_budget() {
     e.wait();
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// fit's `TestLimitsStreamedBodyBytes`: `limits.max_streamed_body_bytes` bounds streamed bodies
+/// separately from `limits.max_body_bytes` (buffered bodies).
+#[test]
+fn streamed_body_limit_separate_from_buffered() {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+
+    use akio_http::{BodyEvent, BodyMode, Context, Request, Response, Service};
+    use akit_runtime::{Handler, Info, Provision, ProvisionError, Provisioned};
+
+    struct StreamSink;
+    impl Service for StreamSink {
+        fn body_mode(&self, _: &Request) -> BodyMode {
+            BodyMode::Stream
+        }
+        fn call(&self, ctx: &mut Context) {
+            let Some(reply) = ctx.detach() else { return };
+            let total = Arc::new(AtomicUsize::new(0));
+            let t2 = Arc::clone(&total);
+            let reply = Arc::new(std::sync::Mutex::new(Some(reply)));
+            let r2 = Arc::clone(&reply);
+            ctx.on_body(move |_, ev| match ev {
+                BodyEvent::Chunk(b) => {
+                    t2.fetch_add(b.len(), Ordering::Relaxed);
+                }
+                BodyEvent::End(_) => {
+                    if let Some(r) = r2.lock().unwrap().take() {
+                        r.respond(Response::text(
+                            200,
+                            total.load(Ordering::Relaxed).to_string(),
+                        ));
+                    }
+                }
+                BodyEvent::TooLarge => {
+                    if let Some(r) = r2.lock().unwrap().take() {
+                        r.respond(Response::text(413, "too large"));
+                    }
+                }
+            });
+        }
+    }
+    impl Handler for StreamSink {}
+
+    fn make_sink(
+        _: &Provision<'_, HandlerParams>,
+    ) -> Result<Provisioned<dyn Handler>, ProvisionError> {
+        Ok(Provisioned::new(Arc::new(StreamSink) as Arc<dyn Handler>))
+    }
+
+    const SINK: &[Info<HandlerParams>] = &[Info::handler("http.handlers.sink", "sink", make_sink)];
+    let doc = r#"{
+        "listeners": [{"name": "web", "address": "127.0.0.1:0", "protocols": ["http/1.1"]}],
+        "limits": {"max_body_bytes": 1024, "max_streamed_body_bytes": 8192},
+        "routes": [
+            {"match": {"path": ["/buf"]}, "handler": {"module": "respond", "params": {"body": "ok"}}},
+            {"match": {"path": ["/stream"]}, "handler": {"module": "sink"}}
+        ]
+    }"#;
+    let cfg = akit_config::from_json(doc, None).unwrap();
+    let reg: Registry<HandlerParams> = Registry::new(&[akit_handler::MODULES, SINK]).unwrap();
+    let cell = GraphCell::new(compile(&cfg, &reg, &Env::default()).unwrap());
+    let e = akit_listener::engine(&cell, &options()).unwrap();
+    e.start().unwrap();
+    let addr = e.local_addrs()[0];
+
+    let post = |path: &str, len: usize| -> u16 {
+        let mut s = TcpStream::connect(addr).unwrap();
+        s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        let req = format!(
+            "POST {path} HTTP/1.1\r\nHost: a.example\r\nContent-Length: {len}\r\nConnection: close\r\n\r\n"
+        );
+        let _ = s.write_all(req.as_bytes());
+        let _ = s.write_all(&vec![b'x'; len]);
+        let mut resp = String::new();
+        let _ = s.read_to_string(&mut resp);
+        resp.split(' ')
+            .nth(1)
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(0)
+    };
+
+    // Buffered route is capped at max_body_bytes (1024).
+    assert_eq!(post("/buf", 512), 200);
+    assert_eq!(post("/buf", 2048), 413);
+    // Streamed route accepts 4096 (> max_body_bytes, <= max_streamed_body_bytes) and rejects
+    // 16384 (> max_streamed_body_bytes).
+    assert_eq!(post("/stream", 4096), 200);
+    assert_eq!(post("/stream", 16384), 413);
+
+    e.shutdown();
+    e.wait();
+}

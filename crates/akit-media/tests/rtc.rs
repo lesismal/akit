@@ -402,7 +402,13 @@ fn whip_and_whep() {
     });
     let before = akit.sessions();
     assert!(before >= 1);
-    assert_eq!(request(a, "DELETE", &location, &[], "").status, 200);
+    // akio-media 1.0 binds session PATCH/DELETE to the creating request's Authorization header.
+    assert_eq!(request(a, "DELETE", &location, &[], "").status, 403);
+    let view_auth = format!("Bearer {VIEW}");
+    assert_eq!(
+        request(a, "DELETE", &location, &[("Authorization", &view_auth)], "").status,
+        200
+    );
     assert_eq!(akit.sessions(), before - 1);
     viewer.close();
 
@@ -490,8 +496,13 @@ fn whip_and_whep() {
         );
         r.status == 200 && String::from_utf8_lossy(&r.body).contains("seg-")
     });
-    // A DELETE of the publisher's session ends the stream.
-    assert_eq!(request(a, "DELETE", &location, &[], "").status, 200);
+    // A DELETE of the publisher's session ends the stream (needs the creating credential in
+    // akio-media 1.0).
+    let pub_auth = format!("Bearer {PUBLISH}");
+    assert_eq!(
+        request(a, "DELETE", &location, &[("Authorization", &pub_auth)], "").status,
+        200
+    );
     wait_for("the WHIP stream to end", || !akit.publishing("live/webrtc"));
     sending.store(false, Ordering::SeqCst);
     sender.join().unwrap();

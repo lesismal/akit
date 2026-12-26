@@ -259,13 +259,9 @@ struct EncWant {
 /// The keys of a channel's encrypted HLS (fit's `hlsShared.encrypt`): key `n` of a session
 /// derived from the library's secret, as fit derives it, of `<stream>/<session>` and `n`. A
 /// muxer that starts again starts a session of its own, so that its keys and IVs never repeat.
-///
-/// The MPEG-TS service's keys are named `key-<n>.key?format=ts`, so that a key request reaches
-/// the muxer that issued it: both formats mux the stream, each with keys of its own.
 struct ChannelKeys {
     keys: Arc<crate::library::keys::Keys>,
     sessions: Mutex<HashMap<String, String>>,
-    ts: bool,
 }
 
 impl ChannelKeys {
@@ -294,11 +290,7 @@ impl KeyProvider for ChannelKeys {
             &format!("{path}/{session}"),
             n,
         );
-        if self.ts {
-            HlsKey::with_uri(key, format!("key-{n}.key?format=ts"))
-        } else {
-            HlsKey::new(key)
-        }
+        HlsKey::new(key)
     }
 }
 
@@ -410,12 +402,20 @@ impl HlsShared {
         }
         let make = |format: SegmentFormat| {
             let mut c = self.cfg.clone();
-            c.format = format;
+            // Keep `self.def` as the default format; registering the non-default format in
+            // `formats` makes akio-media tag its playlist key URIs with `?format=...` while
+            // still serving them inline (akio-media 1.0 only serves keys with `uri: None`).
+            if format == self.def {
+                c.format = format;
+                c.formats = Vec::new();
+            } else {
+                c.format = self.def;
+                c.formats = vec![format];
+            }
             let mut e = HlsEncryption::new(NoKeys).rotate_every(rotation);
             e.keys = Arc::new(ChannelKeys {
                 keys: Arc::clone(&keys),
                 sessions: Mutex::new(HashMap::new()),
-                ts: format == SegmentFormat::MpegTs,
             });
             c.encryption = Some(e);
             AkioHls::new(hub.clone(), c)
@@ -489,9 +489,46 @@ fn new_hls(p: &Provision<'_, HandlerParams>) -> Result<Provisioned<dyn Handler>,
 }
 
 /// `uri` with `query` added, unless it has the query's first parameter already.
+/// Query parameters of a signed URL or grant, stripped from playlist URIs before appending fresh
+/// pass-on parameters (fit's `credentialParams`).
+const CREDENTIAL_PARAMS: &[&str] = &["exp", "kid", "ip", "sid", "sub", "g", "sig"];
+
+/// `uri` without signed-URL or grant query parameters, keeping all other query parameters.
+fn without_credentials(uri: &str) -> std::borrow::Cow<'_, str> {
+    let Some((base, q)) = uri.split_once('?') else {
+        return std::borrow::Cow::Borrowed(uri);
+    };
+    if q.is_empty() {
+        return std::borrow::Cow::Borrowed(uri);
+    }
+    let mut kept = Vec::new();
+    let mut stripped = false;
+    for kv in q.split('&') {
+        if kv.is_empty() {
+            continue;
+        }
+        let name = kv.split_once('=').map_or(kv, |(k, _)| k);
+        if CREDENTIAL_PARAMS.contains(&name) {
+            stripped = true;
+        } else {
+            kept.push(kv);
+        }
+    }
+    if !stripped {
+        return std::borrow::Cow::Borrowed(uri);
+    }
+    if kept.is_empty() {
+        std::borrow::Cow::Borrowed(base)
+    } else {
+        std::borrow::Cow::Owned(format!("{base}?{}", kept.join("&")))
+    }
+}
+
+/// `uri` with `query` appended (after stripping any signed-URL/grant credential params).
 fn add_query(uri: &str, query: &str, first: &str) -> String {
-    if uri.is_empty() || uri.contains(&format!("{first}=")) {
-        return uri.to_owned();
+    let uri = without_credentials(uri);
+    if query.is_empty() || uri.is_empty() || uri.contains(&format!("{first}=")) {
+        return uri.into_owned();
     }
     let sep = if uri.contains('?') { '&' } else { '?' };
     format!("{uri}{sep}{query}")
@@ -689,5 +726,16 @@ mod tests {
             "#EXTM3U\r\n#EXT-X-MAP:URI=\"init-0.mp4?token=a%2Bb\"\r\n#EXTINF:2.0,\r\nseg-1.m4s?token=a%2Bb\r\n#EXT-X-PRELOAD-HINT:TYPE=PART,URI=\"part-2.0.m4s?x=1&token=a%2Bb\"\r\nseg-2.m4s?token=old\r\n"
         );
         assert_eq!(query_escape("a+b /c"), "a%2Bb+%2Fc");
+        // Signed-URL / grant parameters carried onto playlist URIs are stripped before appending
+        // the new pass-on query (or stripped alone when query is empty).
+        let signed = "#EXTM3U\n#EXT-X-MAP:URI=\"init-0.mp4?exp=1&sig=old&format=fmp4\"\nseg-1.m4s?exp=1&kid=k&g=1&sig=old\n";
+        assert_eq!(
+            with_query(signed, "g=1&exp=2&sig=new"),
+            "#EXTM3U\n#EXT-X-MAP:URI=\"init-0.mp4?format=fmp4&g=1&exp=2&sig=new\"\nseg-1.m4s?g=1&exp=2&sig=new\n"
+        );
+        assert_eq!(
+            with_query(signed, ""),
+            "#EXTM3U\n#EXT-X-MAP:URI=\"init-0.mp4?format=fmp4\"\nseg-1.m4s\n"
+        );
     }
 }

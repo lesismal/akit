@@ -55,15 +55,22 @@ struct Static {
     /// `try_files` given as an empty list, which finds nothing: every request is answered 404.
     find_nothing: bool,
     hide_dotfiles: bool,
+    /// `max_ranges`: the most byte ranges one `Range` request may ask for; 0 for no extra limit.
+    max_ranges: usize,
     bad_request: Response,
     not_found: Response,
     method_not_allowed: Response,
+    range_not_satisfiable: Response,
 }
 
 impl akio_http::Service for Static {
     fn call(&self, ctx: &mut Context) {
         if !matches!(ctx.method(), Method::Get | Method::Head) {
             ctx.respond(self.method_not_allowed.clone());
+            return;
+        }
+        if self.max_ranges > 0 && range_count(&ctx.req().headers) > self.max_ranges {
+            ctx.respond(self.range_not_satisfiable.clone());
             return;
         }
         // The canonical path, what the route matched (akit-listener removes dot and empty
@@ -117,9 +124,11 @@ pub(crate) fn new(
         strip_prefix: s.strip_prefix.clone(),
         find_nothing: s.try_files.as_ref().is_some_and(Vec::is_empty),
         hide_dotfiles: s.dotfiles == Dotfiles::Deny,
+        max_ranges: s.max_ranges,
         bad_request: error(400, "400 Bad Request\n"),
         not_found: error(404, "404 Not Found\n"),
         method_not_allowed: error(405, "405 Method Not Allowed\n").header("Allow", "GET, HEAD"),
+        range_not_satisfiable: error(416, "416 Range Not Satisfiable\n"),
     }) as Arc<dyn Handler>))
 }
 
@@ -169,10 +178,28 @@ fn fit_text(status: u16) -> String {
         403 => "Forbidden",
         404 => "Not Found",
         405 => "Method Not Allowed",
+        416 => "Range Not Satisfiable",
         503 => "Service Unavailable",
         _ => "Internal Server Error",
     };
     format!("{status} {reason}\n")
+}
+
+/// How many byte ranges `headers`'s `Range` fields ask for, as fit's `rangeCount`. Other units
+/// are left to `Files` to ignore or refuse.
+fn range_count(headers: &akio_http::Headers) -> usize {
+    let mut n = 0usize;
+    for value in headers.get_all("range") {
+        let value = value.trim();
+        if value
+            .get(..6)
+            .is_some_and(|p| p.eq_ignore_ascii_case("bytes="))
+        {
+            let commas = value.bytes().filter(|&b| b == b',').count();
+            n = n.saturating_add(commas).saturating_add(1);
+        }
+    }
+    n
 }
 
 /// One of fit's short text answers, built once; each request sends a copy.

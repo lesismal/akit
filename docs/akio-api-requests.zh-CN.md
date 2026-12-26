@@ -3009,3 +3009,26 @@ akio 的 main，akio 的 ADR-202：`akio_crypto::hash::Md4`，形状与 `Md5` �
 **akit 将如何使用。** `webdav` 处理器按 fit 的参数构建 `WebDav`，每个 `disk_io_timeout` 一个池，设 `extensions(false)`；
 持有者是中间件放行的用户（I217）；每个根目录的共享在重载之间保留其状态和 `MemLocks`，交给该目录的每个处理器（I218）；
 `shared_locks` 是基于 Redis 的 `LockSystem`（I220）；`library` 是基于媒体库目录的 `FileSystem`（I221）。
+
+## A334 HTTP/1 `max_chunks` 与 HTTP/2 令牌桶重置限速
+
+**已提出**（2026-12-25），用于 I222（跟进 fit `d99a2126` 的抗攻击限流配置）。
+
+**问题。** fit 暴露了 `limits.max_chunks`（单个 HTTP/1 chunked 请求体允许的最大分块数，与解码后的字节数独立，
+超出时缓冲请求体答 413、流式请求体按过大终止）以及 `limits.http2_stream_reset_burst` /
+`limits.http2_stream_reset_rate`（基于令牌桶的 HTTP/2 流重置限速）。在 `akio` `v1.0.0`（`b773dac4`）中，
+`HttpConfig` 尚无 `max_chunks` 字段，且 `H2Config` 仅提供固定时间窗的 `max_resets` + `reset_window`。
+
+**证据。** 在 `akio` `v1.0.0` 中，`crates/akio-http/src/session.rs`（`HttpConfig`）只有 `max_header_bytes`
+与 `max_body_bytes`，没有总分块数上限（v1.0.0 之后的 `8c77c09fb` 增加了硬编码 1024 的极小分块上限，但非可配置
+总分块数）；`crates/akio-http/src/h2.rs`（`H2Config`）按 `reset_window` 固定窗口统计重置次数。
+
+**建议的 API。**
+- `HttpConfig::max_chunks: usize`（0 表示不限）：限制每个 HTTP/1 chunked 请求体的总分块数，缓冲模式答 413，
+  流式模式触发 `BodyEvent::TooLarge`。
+- `H2Config` 上提供令牌桶式流重置限速（突发容量 + 每秒补充速率），使 `http2_stream_reset_burst` 与
+  `http2_stream_reset_rate` 与 fit 的令牌桶语义一致，无需通过 `reset_window` 近似。
+
+**akit 将如何使用。** `akit-listener::http_config` 将 `Listener::max_chunks` 透传至 `HttpConfig::max_chunks`，
+并直接映射 `http2_stream_reset_burst` / `http2_stream_reset_rate`。在此之前，`limits.max_chunks` 已完成校验
+并在重载时触发监听器重建，HTTP/2 重置突发/速率暂通过 `H2Config::max_resets` 与 `reset_window` 近似映射。

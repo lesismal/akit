@@ -25,6 +25,9 @@ pub struct Config {
     /// `limits`: what clients can make akit hold for them. Each listener carries the ones fixed
     /// in its binding ([`Listener::max_body_bytes`]).
     pub limits: Limits,
+    /// `cache`: top-level defaults for every `cache` middleware zone (`max_size`, `default_ttl`,
+    /// `lru`), as fit's `config.Cache`; a route's own `cache` params win.
+    pub cache: Option<CacheDefaults>,
     /// `access_log`: where a line is written for each request; no access log when left out.
     pub access_log: Option<AccessLog>,
     /// `log` (I82): akit's own log, its loggers' levels, formats and outputs; fit's defaults
@@ -436,6 +439,9 @@ impl Default for Admin {
 /// fit's default `limits.max_body_bytes`: 16 MiB.
 pub const DEFAULT_MAX_BODY_BYTES: u64 = 16 << 20;
 
+/// fit's default `limits.max_streamed_body_bytes`: 1 GiB.
+pub const DEFAULT_MAX_STREAMED_BODY_BYTES: u64 = 1 << 30;
+
 /// fit's default `limits.write_stall_timeout`: 30s.
 pub const DEFAULT_WRITE_STALL_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -518,10 +524,26 @@ pub const DEFAULT_MAX_PENDING_BYTES: Memory = Memory::Share(5000);
 /// `limits`, as fit's `config.Limits`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {
-    /// `max_body_bytes`: the largest request body a listener takes, whether it arrives whole or
-    /// streams through; a larger one gets 413, or, once it has begun to stream, its connection
-    /// or stream is ended. [`DEFAULT_MAX_BODY_BYTES`] when left out or 0.
+    /// `max_body_bytes`: the largest request body a listener holds whole before its handler runs;
+    /// a larger one gets 413. [`DEFAULT_MAX_BODY_BYTES`] when left out or 0.
     pub max_body_bytes: u64,
+    /// `max_streamed_body_bytes`: the largest request body a listener lets stream through to its
+    /// handler (such as a proxied upload). When left out or 0: `max_body_bytes` if that was
+    /// explicitly written, else [`DEFAULT_MAX_STREAMED_BODY_BYTES`] (1 GiB).
+    pub max_streamed_body_bytes: u64,
+    /// `max_chunks`: the most chunks an HTTP/1 chunked request body may carry; 0 (no limit) when
+    /// left out.
+    pub max_chunks: usize,
+    /// `max_http2_streams`: the most HTTP/2 streams one connection may have open at once; 0 keeps
+    /// akio's default.
+    pub max_http2_streams: u32,
+    /// `http2_stream_reset_burst`: how many HTTP/2 streams a client may reset (or make the server
+    /// reset) in a burst before the connection closes with `GOAWAY ENHANCE_YOUR_CALM`; 0 keeps
+    /// akio's default, a negative number disables the limit.
+    pub http2_stream_reset_burst: i32,
+    /// `http2_stream_reset_rate`: sustained HTTP/2 stream resets allowed per second; 0 keeps
+    /// akio's default, a negative number disables the limit.
+    pub http2_stream_reset_rate: i32,
     /// `write_stall_timeout` (I17b): how long a response may wait for its client to take what
     /// it was sent before the client loses it. [`DEFAULT_WRITE_STALL_TIMEOUT`] when left out or
     /// 0. A reload applies it to the connections already open too.
@@ -552,6 +574,11 @@ impl Default for Limits {
     fn default() -> Limits {
         Limits {
             max_body_bytes: DEFAULT_MAX_BODY_BYTES,
+            max_streamed_body_bytes: DEFAULT_MAX_STREAMED_BODY_BYTES,
+            max_chunks: 0,
+            max_http2_streams: 0,
+            http2_stream_reset_burst: 0,
+            http2_stream_reset_rate: 0,
             write_stall_timeout: DEFAULT_WRITE_STALL_TIMEOUT,
             max_header_bytes: DEFAULT_MAX_HEADER_BYTES,
             max_conns: DEFAULT_LIMITS_MAX_CONNS,
@@ -1080,6 +1107,16 @@ pub struct Listener {
     /// The config's `limits.max_body_bytes`, which fit fixes in each listener's binding: a
     /// reload that changes it changes every listener, as fit's `binding.same` compares it.
     pub max_body_bytes: u64,
+    /// The config's `limits.max_streamed_body_bytes`, fixed in each listener's binding.
+    pub max_streamed_body_bytes: u64,
+    /// The config's `limits.max_chunks`, fixed in each listener's binding.
+    pub max_chunks: usize,
+    /// The config's `limits.max_http2_streams`, fixed in each listener's binding.
+    pub max_http2_streams: u32,
+    /// The config's `limits.http2_stream_reset_burst`, fixed in each listener's binding.
+    pub http2_stream_reset_burst: i32,
+    /// The config's `limits.http2_stream_reset_rate`, fixed in each listener's binding.
+    pub http2_stream_reset_rate: i32,
     /// The config's `limits.max_header_bytes` (I79), fixed in each listener's binding as
     /// `max_body_bytes` is.
     pub max_header_bytes: u64,
@@ -1689,6 +1726,34 @@ pub const DEFAULT_COMPRESS_MIN_BYTES: u64 = 1400;
 /// fit's default `compress` `max_in_flight`.
 pub const DEFAULT_COMPRESS_MAX_IN_FLIGHT: u64 = 1024;
 
+/// Top-level `cache` defaults for every `cache` middleware zone, as fit's `config.Cache`: what a
+/// zone keeps in memory, how long a response that gives no lifetime of its own stays fresh, and
+/// whether the least recently used responses go when a zone is full. A route's own `cache` params
+/// win over these.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CacheDefaults {
+    /// `max_size`: the most bytes a zone keeps in memory when its middleware names no `max_bytes`
+    /// or `max_size`; `None` uses [`DEFAULT_CACHE_MAX_BYTES`] (128 MiB).
+    pub max_size: Option<u64>,
+    /// `default_ttl`: how long a response without a lifetime stays fresh when its middleware
+    /// names no `default_ttl`.
+    pub default_ttl: Option<Duration>,
+    /// `lru`: when a zone is full, evict least recently used responses (`true` by default); when
+    /// `false`, a full zone keeps what it holds and does not store new responses until existing
+    /// ones expire or are purged.
+    pub lru: bool,
+}
+
+impl Default for CacheDefaults {
+    fn default() -> CacheDefaults {
+        CacheDefaults {
+            max_size: None,
+            default_ttl: None,
+            lru: true,
+        }
+    }
+}
+
 /// The `cache` middleware's params, as fit's `middleware/cache`, worked out as its `Provision`
 /// works them out.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1721,6 +1786,9 @@ pub struct Cache {
     pub stale_if_error: Option<Duration>,
     /// `disk`: the zone's disk tier, or `None`.
     pub disk: Option<CacheDisk>,
+    /// Whether the zone evicts least recently used responses when full, from the config's
+    /// top-level `cache.lru` (`true` by default).
+    pub lru: bool,
     /// Not a param: the route has an auth middleware (`basic_auth`, `client_cert`,
     /// `forward_auth`, `jwt`), so every request the cache keeps a response for was let in on
     /// credentials, which fit's auth middlewares record per request and RFC 9111 section 3.5
@@ -1970,6 +2038,9 @@ pub struct Static {
     /// `max_cache_bytes`: how many bytes of files are kept in memory at most,
     /// [`DEFAULT_MAX_CACHE_BYTES`] when left out or 0.
     pub max_cache_bytes: u64,
+    /// `max_ranges`: the most byte ranges one `Range` request may ask for; a request with more
+    /// gets 416. 0 (no extra limit) when left out.
+    pub max_ranges: usize,
     /// `default_type`: the `Content-Type` of a file whose extension gives none; when left out,
     /// such a file's type is sniffed from its first 512 bytes.
     pub default_type: Option<String>,
@@ -2338,6 +2409,10 @@ const CONFIG_FIELDS: &[&str] = &[
     "sync",
 ];
 const CONFIG_FIT_ONLY: &[&str] = &["pprof"];
+// fit fields added after the pinned compat inventory (f76bc33b); folded into CONFIG_FIELDS when
+// the compat pin moves.
+const CONFIG_POST_PIN: &[&str] = &["cache"];
+const CACHE_DEFAULTS_POST_PIN: &[&str] = &["max_size", "default_ttl", "lru"];
 // I26: the Admin API's address, history and limits; I27: its token; I63: its dashboard; I87: its
 // access lists; I89: its console; I92: its TLS.
 const ADMIN_FIELDS: &[&str] = &[
@@ -2385,6 +2460,14 @@ const LIMITS_FIELDS: &[&str] = &[
     "max_pending_bytes",
 ];
 const LIMITS_FIT_ONLY: &[&str] = &[];
+// fit limits fields added after the pinned compat inventory (f76bc33b).
+const LIMITS_POST_PIN: &[&str] = &[
+    "max_streamed_body_bytes",
+    "max_chunks",
+    "max_http2_streams",
+    "http2_stream_reset_burst",
+    "http2_stream_reset_rate",
+];
 // I79: engine, read onto akio's engine (decision 028). How fib's event loops wait and how many
 // events a wait collects have no akio setting; kernel TLS offload waits for akio's kTLS.
 const ENGINE_FIELDS: &[&str] = &[
@@ -2630,6 +2713,8 @@ const STATIC_FIELDS: &[&str] = &[
     "try_files",
 ];
 const STATIC_FIT_ONLY: &[&str] = &[];
+// fit static params added after the pinned compat inventory (f76bc33b).
+const STATIC_POST_PIN: &[&str] = &["max_ranges"];
 /// The fields of a `fastcgi` handler's params (I75), read in `fastcgi.rs`.
 pub(crate) const FASTCGI_FIELDS: &[&str] = &[
     "address",
@@ -2719,6 +2804,8 @@ pub(crate) struct Part {
     services: Vec<At<Service>>,
     /// `limits`, with its position, when the file gives it.
     limits: Option<(Limits, usize)>,
+    /// `cache` defaults, with its position, when the file gives it.
+    cache: Option<(CacheDefaults, usize)>,
     /// `access_log`, with the position of its key, when the file gives it.
     access_log: Option<(AccessLog, usize)>,
     /// `log`, with the position of its key, when the file gives it.
@@ -2810,6 +2897,9 @@ pub(crate) fn part(d: &mut Decoder<'_>, n: &Node, file: usize) -> Option<Part> {
     let limits = o
         .take("limits")
         .and_then(|v| Some((limits(d, v, "limits")?, v.off)));
+    let cache = o
+        .take("cache")
+        .and_then(|v| cache_defaults(d, v, "cache").map(|c| (c, v.off)));
     let access_log = o
         .take("access_log")
         .and_then(|v| access_log(d, v, "access_log").map(|a| (a, v.off)));
@@ -2873,7 +2963,12 @@ pub(crate) fn part(d: &mut Decoder<'_>, n: &Node, file: usize) -> Option<Part> {
         })
         .unwrap_or_default();
     let doc_off = o.off;
-    o.finish(d, CONFIG_FIELDS, CONFIG_FIT_ONLY);
+    let config_known: Vec<&str> = CONFIG_FIELDS
+        .iter()
+        .chain(CONFIG_POST_PIN)
+        .copied()
+        .collect();
+    o.finish(d, &config_known, CONFIG_FIT_ONLY);
     Some(Part {
         schema_version,
         listeners,
@@ -2881,6 +2976,7 @@ pub(crate) fn part(d: &mut Decoder<'_>, n: &Node, file: usize) -> Option<Part> {
         upstreams,
         services,
         limits,
+        cache,
         access_log,
         log,
         admin,
@@ -2917,6 +3013,7 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
     let mut upstreams = Vec::new();
     let mut services = Vec::new();
     let mut limits: Option<(Limits, usize)> = None;
+    let mut cache: Option<(CacheDefaults, usize)> = None;
     let mut first_doc: Option<(usize, usize)> = None;
     let mut access_log: Option<(AccessLog, usize)> = None;
     // The access log's key, where a file shared with `log` is reported.
@@ -3017,6 +3114,9 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
         }
         if let Some((l, off)) = p.log {
             once(ds, &mut log, l, file, off, "log");
+        }
+        if let Some((c, off)) = p.cache {
+            once(ds, &mut cache, c, file, off, "cache");
         }
         if let Some((a, off)) = p.admin {
             match &admin {
@@ -3366,6 +3466,56 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
             .and_then(|p| p.api.as_ref());
         crate::sync::link_embed(ds.get_mut(*file), &mut s.pipelines, api);
     }
+    // Top-level `cache` defaults fill in what each route's `cache` middleware leaves out, and
+    // set `lru` for every zone (fit's `config.Cache`).
+    let cache_defaults = cache.map(|(c, _)| c);
+    for r in &mut routes {
+        let route_file = r.file;
+        let route_off = r.off;
+        let route_path = &r.path;
+        let route_node = r.node.as_ref();
+        let anchor_of = |path: &str| match (route_node, path.strip_prefix(route_path.as_str())) {
+            (Some(n), Some(rel)) => n.anchor(rel),
+            _ => route_off,
+        };
+        for (j, m) in r.v.middleware.iter_mut().enumerate() {
+            let Handler::Cache(c) = m else { continue };
+            if c.max_bytes == 0 {
+                c.max_bytes = cache_defaults
+                    .and_then(|d| d.max_size)
+                    .unwrap_or(DEFAULT_CACHE_MAX_BYTES);
+            }
+            if c.default_ttl.is_none() {
+                c.default_ttl = cache_defaults.and_then(|d| d.default_ttl);
+            }
+            c.lru = cache_defaults.is_none_or(|d| d.lru);
+            let share = c.max_bytes / CACHE_SHARDS;
+            if c.max_entry_bytes == 0 {
+                c.max_entry_bytes = DEFAULT_CACHE_MAX_ENTRY_BYTES.min(share);
+            } else if c.max_entry_bytes > share {
+                let p_bytes = format!("{route_path}.middleware[{j}].params.max_entry_bytes");
+                let p_size = format!("{route_path}.middleware[{j}].params.max_entry_size");
+                let off_bytes = anchor_of(&p_bytes);
+                let (off, at) = if off_bytes != route_off {
+                    (off_bytes, p_bytes)
+                } else {
+                    let off_size = anchor_of(&p_size);
+                    if off_size != route_off {
+                        (off_size, p_size)
+                    } else {
+                        (off_bytes, p_bytes)
+                    }
+                };
+                if let Some(d) = ds.get_mut(route_file) {
+                    d.error(
+                        off,
+                        &at,
+                        format!("is more than a sixteenth of max_bytes ({share})"),
+                    );
+                }
+            }
+        }
+    }
     let limits = limits.map(|(l, _)| l).unwrap_or_default();
     Config {
         schema_version: schema.map_or(SCHEMA_VERSION, |(v, _)| v),
@@ -3373,6 +3523,11 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
             .into_iter()
             .map(|l| Listener {
                 max_body_bytes: limits.max_body_bytes,
+                max_streamed_body_bytes: limits.max_streamed_body_bytes,
+                max_chunks: limits.max_chunks,
+                max_http2_streams: limits.max_http2_streams,
+                http2_stream_reset_burst: limits.http2_stream_reset_burst,
+                http2_stream_reset_rate: limits.http2_stream_reset_rate,
                 max_header_bytes: limits.max_header_bytes,
                 ..l
             })
@@ -3380,6 +3535,7 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
         routes: routes.into_iter().map(|a| a.v).collect(),
         upstreams: upstreams.into_iter().map(|a| a.v).collect(),
         limits,
+        cache: cache_defaults,
         access_log: access_log.map(|(a, _)| a),
         log: log.map(|(l, _)| l),
         admin: admin.map(|(a, _)| a),
@@ -4107,6 +4263,11 @@ fn listener(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Listener> {
         tls,
         // Set from the config's limits once the files are merged.
         max_body_bytes: DEFAULT_MAX_BODY_BYTES,
+        max_streamed_body_bytes: DEFAULT_MAX_STREAMED_BODY_BYTES,
+        max_chunks: 0,
+        max_http2_streams: 0,
+        http2_stream_reset_burst: 0,
+        http2_stream_reset_rate: 0,
         max_header_bytes: DEFAULT_MAX_HEADER_BYTES,
         redirect_https: 0,
         proxy_protocol,
@@ -4591,11 +4752,60 @@ fn loopback_host(address: &str) -> bool {
 fn limits(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Limits> {
     let mut o = d.object(n, path)?;
     let mut l = Limits::default();
+    let mut body_set = false;
+    let mut streamed_set = false;
     if let Some(v) = o.take("max_body_bytes") {
         // fit's int64, at least 0; 0 is the default.
         match d.int(v, &o.at("max_body_bytes"), 0, i64::MAX) {
             Some(0) | None => {}
-            Some(b) => l.max_body_bytes = u64::try_from(b).unwrap_or(DEFAULT_MAX_BODY_BYTES),
+            Some(b) => {
+                l.max_body_bytes = u64::try_from(b).unwrap_or(DEFAULT_MAX_BODY_BYTES);
+                body_set = true;
+            }
+        }
+    }
+    if let Some(v) = o.take("max_streamed_body_bytes") {
+        match d.int(v, &o.at("max_streamed_body_bytes"), 0, i64::MAX) {
+            Some(0) | None => {}
+            Some(b) => {
+                l.max_streamed_body_bytes =
+                    u64::try_from(b).unwrap_or(DEFAULT_MAX_STREAMED_BODY_BYTES);
+                streamed_set = true;
+            }
+        }
+    }
+    // fit's backward-compatibility rule: a config that wrote max_body_bytes alone keeps it for
+    // streamed bodies too, so one that lowered it to bound uploads still does.
+    if !streamed_set && body_set {
+        l.max_streamed_body_bytes = l.max_body_bytes;
+    }
+    if let Some(v) = o.take("max_chunks") {
+        if let Some(n) = d
+            .int(v, &o.at("max_chunks"), 0, i64::MAX)
+            .and_then(|n| usize::try_from(n).ok())
+        {
+            l.max_chunks = n;
+        }
+    }
+    if let Some(v) = o.take("max_http2_streams") {
+        if let Some(n) = d
+            .int(v, &o.at("max_http2_streams"), 0, i64::from(u32::MAX))
+            .and_then(|n| u32::try_from(n).ok())
+        {
+            l.max_http2_streams = n;
+        }
+    }
+    for (key, slot) in [
+        ("http2_stream_reset_burst", &mut l.http2_stream_reset_burst),
+        ("http2_stream_reset_rate", &mut l.http2_stream_reset_rate),
+    ] {
+        if let Some(v) = o.take(key) {
+            if let Some(n) = d
+                .int(v, &o.at(key), i64::from(i32::MIN), i64::from(i32::MAX))
+                .and_then(|n| i32::try_from(n).ok())
+            {
+                *slot = n;
+            }
         }
     }
     if let Some(v) = o.take("write_stall_timeout") {
@@ -4627,8 +4837,48 @@ fn limits(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Limits> {
             Some(m) => l.max_pending_bytes = m,
         }
     }
-    o.finish(d, LIMITS_FIELDS, LIMITS_FIT_ONLY);
+    let known: Vec<&str> = LIMITS_FIELDS
+        .iter()
+        .chain(LIMITS_POST_PIN)
+        .copied()
+        .collect();
+    o.finish(d, &known, LIMITS_FIT_ONLY);
     Some(l)
+}
+
+/// Top-level `cache` defaults, as fit's `config.Cache`.
+fn cache_defaults(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<CacheDefaults> {
+    let mut o = d.object(n, path)?;
+    let mut c = CacheDefaults::default();
+    let mut ok = true;
+    if let Some(v) = o.take("max_size") {
+        match d.int(v, &o.at("max_size"), 0, i64::MAX) {
+            Some(0) => {}
+            Some(n) => c.max_size = u64::try_from(n).ok(),
+            None => ok = false,
+        }
+    }
+    if let Some(v) = o.take("default_ttl") {
+        match d.duration(v, &o.at("default_ttl")) {
+            Some(t) => c.default_ttl = Some(t).filter(|t| !t.is_zero()),
+            None => ok = false,
+        }
+    }
+    if let Some(v) = o.take("lru") {
+        match &v.kind {
+            crate::json::Kind::Bool(b) => c.lru = *b,
+            other => {
+                d.error(
+                    v.off,
+                    &o.at("lru"),
+                    format!("expected a boolean, got {}", other.name()),
+                );
+                ok = false;
+            }
+        }
+    }
+    o.finish(d, CACHE_DEFAULTS_POST_PIN, &[]);
+    ok.then_some(c)
 }
 
 /// `engine`, as fit's `config.Engine`: each field at least 0, `event_loops` at most
@@ -5525,7 +5775,8 @@ fn encodings(d: &mut Decoder<'_>, v: &Node, p: &str, once: bool) -> Vec<Encoding
 fn cache(d: &mut Decoder<'_>, params: Option<&Node>, path: &str) -> Option<Cache> {
     let mut c = Cache {
         zone: DEFAULT_CACHE_ZONE.to_owned(),
-        max_bytes: DEFAULT_CACHE_MAX_BYTES,
+        // Left 0 until `merge` applies top-level `cache` defaults (or `DEFAULT_CACHE_MAX_BYTES`).
+        max_bytes: 0,
         max_entry_bytes: 0,
         default_ttl: None,
         disable_lock: false,
@@ -5533,10 +5784,10 @@ fn cache(d: &mut Decoder<'_>, params: Option<&Node>, path: &str) -> Option<Cache
         stale_while_revalidate: None,
         stale_if_error: None,
         disk: None,
+        lru: true,
         authenticated: false,
     };
     let mut ok = true;
-    let mut entry_at = (0, String::new());
     if let Some(n) = params {
         let mut o = d.object(n, path)?;
         if let Some(v) = o.take("zone") {
@@ -5549,11 +5800,10 @@ fn cache(d: &mut Decoder<'_>, params: Option<&Node>, path: &str) -> Option<Cache
         if let Some(m) = size_field(d, &mut o, "max_bytes", "max_size", &mut ok) {
             c.max_bytes = m;
         }
-        if let Some((m, off, at)) =
+        if let Some((m, _, _)) =
             size_field_at(d, &mut o, "max_entry_bytes", "max_entry_size", &mut ok)
         {
             c.max_entry_bytes = m;
-            entry_at = (off, at);
         }
         if let Some(v) = o.take("default_ttl") {
             match d.duration(v, &o.at("default_ttl")) {
@@ -5597,17 +5847,6 @@ fn cache(d: &mut Decoder<'_>, params: Option<&Node>, path: &str) -> Option<Cache
             ok &= c.disk.is_some();
         }
         o.finish(d, CACHE_FIELDS, &[]);
-    }
-    let share = c.max_bytes / CACHE_SHARDS;
-    if c.max_entry_bytes == 0 {
-        c.max_entry_bytes = DEFAULT_CACHE_MAX_ENTRY_BYTES.min(share);
-    } else if c.max_entry_bytes > share {
-        d.error(
-            entry_at.0,
-            &entry_at.1,
-            format!("is more than a sixteenth of max_bytes ({share})"),
-        );
-        ok = false;
     }
     ok.then_some(c)
 }
@@ -6400,6 +6639,11 @@ fn static_files(
         .and_then(|n| u64::try_from(n).ok())
         .filter(|n| *n != 0)
         .unwrap_or(DEFAULT_MAX_CACHE_BYTES);
+    let max_ranges = o
+        .take("max_ranges")
+        .and_then(|v| d.int(v, &o.at("max_ranges"), 0, i64::MAX))
+        .and_then(|n| usize::try_from(n).ok())
+        .unwrap_or(0);
     let mut default_type = None;
     if let Some(v) = o.take("default_type") {
         let p = o.at("default_type");
@@ -6497,12 +6741,18 @@ fn static_files(
         .and_then(|n| usize::try_from(n).ok())
         .filter(|n| *n != 0)
         .unwrap_or(DEFAULT_BROWSE_MAX_ENTRIES);
-    o.finish(d, STATIC_FIELDS, STATIC_FIT_ONLY);
+    let static_known: Vec<&str> = STATIC_FIELDS
+        .iter()
+        .chain(STATIC_POST_PIN)
+        .copied()
+        .collect();
+    o.finish(d, &static_known, STATIC_FIT_ONLY);
     Some(Static {
         root: root?,
         index,
         max_file_bytes,
         max_cache_bytes,
+        max_ranges,
         default_type,
         dotfiles,
         check_interval,

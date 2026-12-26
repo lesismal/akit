@@ -4438,3 +4438,100 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
 - **Touches**: `crates/akit-webdav`, `crates/akit-media` (the library's files).
 - **fit**: `handler/webdav/library.go`, `library_test.go`, `medialib/pool.go`; I242.
 - **Status**: done (2026-12-03; decisions 388-389); see the progress log.
+
+## akio v1.0.0 & fit follow-up (I222–I230)
+
+### I222 akio v1.0.0 upgrade and fit recent limits, resilience, cache & LLM key defaults
+
+- **Do**: Upgrade all workspace `akio*` dependencies to `tag = "v1.0.0"` (`b773dac40be4351ea3468f47268ead826c5ed46e`),
+  switching `akio` to `package = "akio-rs"`, bumping workspace MSRV to `1.88`, updating
+  `akit_runtime::AKIO_REV`, and adapting akit to akio v1.0.0's stricter security defaults
+  (explicit `akio-bittorrent` allow-all peer/tracker filter when no `access` policy is set,
+  inline HLS key serving without custom `uri`, WHIP/WHEP session credential binding, RTSP Basic
+  explicit opt-in, TURN minimal unauthenticated 401/438 challenges). Follow up on fit's recent
+  limits, resilience, and self-contained fixes from `f76bc33b..6ddde2ca`:
+  - `limits.max_streamed_body_bytes` (default 1 GiB; inherits explicit `max_body_bytes` when
+    omitted; separate buffered vs streamed enforcement in `akit-listener`, rebind on reload);
+  - resilience limits: `limits.max_chunks` (config + reload rebind; engine enforcement tracked in
+    A334), `limits.max_http2_streams`, `limits.http2_stream_reset_burst` /
+    `limits.http2_stream_reset_rate` mapped to `H2Config`, and `static` handler `max_ranges` (416
+    past the cap);
+  - top-level `cache` defaults (`max_size`, `default_ttl`, `lru`, with `lru: false` keeping
+    existing entries and dropping new ones on full shards without writing to disk);
+  - HLS `with_query` stripping signed-URL / grant credential query parameters before attaching a
+    new token/grant;
+  - `llm.proxy` `/proxy/keys/create` accepting editable `id`, `created_at`, and `hash` (to
+    register a held key without generating a secret), with shape and duplicate-ID checks.
+- **Done when**: unit and integration tests for all touched crates, compat gate, `cargo fmt`,
+  `cargo clippy --all-targets -- -D warnings`, and `cargo deny check` pass.
+- **Touches**: `Cargo.toml`, `crates/akit-runtime`, `crates/akit-config`, `crates/akit-listener`,
+  `crates/akit-handler`, `crates/akit-cache`, `crates/akit-llm`, `crates/akit-media`,
+  `crates/akit-bittorrent`, `crates/akit-webrtc`, `docs/akio-api-requests.*`.
+- **fit**: `c94443f8`, `149855c5` (cache defaults), `d99a2126` (limits/static), `6ddde2ca`, and
+  `streaming/handlers.go` credential stripping.
+- **Status**: done (2026-12-25); see the progress log.
+
+### I223 Tunnel transports: KCP, HTTP/2, and links per endpoint
+
+- **Do**: fit's I253 and I255. Add KCP (`akio-kcp`) and HTTP/2 (`akio-http`) transports for
+  tunnel hub/node/proxy links with shared bounded send queues, and support configuring multiple
+  links per endpoint per protocol (`links`).
+- **fit**: I253, I255 (`659f336d`).
+- **Status**: planned.
+
+### I224 Admin API tokens in store and encrypted Admin API tunnel
+
+- **Do**: fit's I251 and I254. Store and manage issued Admin/cluster API tokens in the encrypted
+  store alongside `token_file`, and serve/manage an encrypted tunnel to the Admin API
+  (`admin.tunnel`) from the API tokens workbench page.
+- **fit**: I251 (`1d08ca55`), I254 (`7d587200`).
+- **Status**: planned.
+
+### I225 Top-level `hosts`, shared `certificates`, and listener/role `disabled` flags
+
+- **Do**: fit's `3dca5f0a` and I256–I259. Add the top-level `hosts` registry, top-level
+  `certificates` shared across every TLS listener, generated auto-HTTPS listener tagging, and
+  `disabled` flags for listeners/roles so ports and roles can be toggled while keeping settings.
+- **fit**: `3dca5f0a`, I256–I259 (`149855c5`, `e053ae6f`, `afc28f77`, `88b59a0e`, `9b1e5d76`).
+- **Status**: planned.
+
+### I226 ACME CA presets and ZeroSSL External Account Binding (EAB)
+
+- **Do**: fit's I262. Add `acme.external_account_binding` (`kid`, `hmac_key` base64url HS256
+  JWS on `newAccount`) and named CA directories (Let's Encrypt, ZeroSSL, Custom) in `akit-config`
+  and `akit-tls`.
+- **fit**: I262 (`ca9c5f63`, `2c9a8574`, `99043dc4`, `06cd4fe8`).
+- **Status**: planned.
+
+### I227 AI assistant: WebDAV tools, new skills, and `config_sources`
+
+- **Do**: fit's I252. Bring the assistant's prompt, WebDAV tools, `config_sources` tool, and the
+  new built-in skills (`service-discovery`, etc.) in line with fit.
+- **fit**: I252 (`b64bd414`, `dce0e512`).
+- **Status**: planned.
+
+### I228 AI assistant: `write` level and always-confirmed saves
+
+- **Do**: fit's I260 and I263. Implement the `write` permission level (`config_write`,
+  `proposal_apply`, `page_save`), confirmation cards, `write` audit entries, and always-confirm
+  saves (retiring `confirm_writes` with a deprecation warning on legacy configs/stores).
+- **fit**: I260 (`2190f2ae`..`af66cf16`), I263 (`99046291`..`c203014f`).
+- **Status**: planned.
+
+### I229 AI assistant: `admin_exec` and cluster member execution
+
+- **Do**: fit's I261. Implement the `admin_exec` tool (direct `GET`, confirmed & audited writes,
+  protected path refusal, JSON redaction matching `config_get`, and cluster manager forwarding via
+  `MemberExec` with cluster audit).
+- **fit**: I261 (`16b25483`..`131760bf`).
+- **Status**: planned.
+
+### I230 Workbench sync and compatibility gate pin to fit `6ddde2ca`
+
+- **Do**: fit's I250, I256–I259, version/history naming (`v<n>-<hash>`), LLM proxy key-create UI
+  defaults (`6ddde2ca`), and cluster member console switcher (`702dfbfc`). Move
+  `tests/compat/fixtures/PINS` from `f76bc33b` to `6ddde2ca`, fold post-pin fields (`*_POST_PIN`)
+  into the main field lists and `supported.txt`, regenerate the config reference and v1 freeze
+  additions, and sync `crates/akit-admin/console`.
+- **fit**: I250 (`913a965a`), `01975cba`..`6ddde2ca`.
+- **Status**: planned.

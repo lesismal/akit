@@ -1344,3 +1344,23 @@ fn pipelined_in_order() {
         .collect();
     assert_eq!(bodies, ["a", "bb", "a", "ccc"]);
 }
+
+/// fit's `TestMaxRanges`: a `Range` header asking for at most `max_ranges` ranges answers 206;
+/// one asking for more answers 416.
+#[test]
+fn max_ranges() {
+    let root = tree("max-ranges", &[("a.txt", "0123456789")]);
+    let srv = serve(&root, r#", "max_ranges": 2"#);
+    let two = request(srv.addr, "GET", "/a.txt", &[("Range", "bytes=0-0,1-1")]);
+    assert_eq!(two.status, 206, "two ranges: {two:?}");
+    let three = request(srv.addr, "GET", "/a.txt", &[("Range", "bytes=0-0,1-1,2-2")]);
+    assert_eq!(three.status, 416, "three ranges: {three:?}");
+    // Multiple Range header fields count together.
+    let split = request(
+        srv.addr,
+        "GET",
+        "/a.txt",
+        &[("Range", "bytes=0-0,1-1"), ("Range", "bytes=2-2")],
+    );
+    assert_eq!(split.status, 416, "split ranges: {split:?}");
+}

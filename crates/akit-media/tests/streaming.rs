@@ -597,6 +597,8 @@ fn rtsp_digest_and_basic() {
         let (src, _p, _) = source("src");
         let mut cfg = RtspClientConfig::default();
         cfg.push_wait = Duration::from_secs(10);
+        // akio-media 1.0 requires explicit opt-in for RTSP Basic auth on the client.
+        cfg.allow_basic = scheme == "basic";
         match rtsp::push(
             &role.clients,
             &format!("rtsp://alice:wrong@{addr}/alice/cam"),
@@ -622,12 +624,14 @@ fn rtsp_digest_and_basic() {
         });
         // Alice plays it back with her password; with none she is refused.
         let played = Hub::default();
+        let mut pull_cfg = RtspClientConfig::default();
+        pull_cfg.allow_basic = scheme == "basic";
         let player = rtsp::pull(
             &role.clients,
             &format!("rtsp://alice:alice-pw@{addr}/alice/cam"),
             &played,
             "p",
-            RtspClientConfig::default(),
+            pull_cfg,
         )
         .unwrap();
         wait_for("the played stream", || {

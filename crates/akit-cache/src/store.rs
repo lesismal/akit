@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 use std::hash::{BuildHasher, RandomState};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::{Duration, SystemTime};
 
@@ -331,6 +331,9 @@ pub(crate) struct Store {
     name: String,
     hasher: RandomState,
     max_bytes: AtomicU64,
+    /// Evict least recently used keys when a shard is full; off, a full shard keeps what it holds
+    /// and drops what does not fit (fit's `config.Cache.LRU`).
+    lru: AtomicBool,
     /// What responses being stored hold so far, bounded by a quarter of `max_bytes`: past it, a
     /// response goes without being kept.
     pub(crate) capturing: AtomicU64,
@@ -343,16 +346,21 @@ pub(crate) struct Store {
 }
 
 impl Store {
-    pub(crate) fn new(name: &str, max_bytes: u64) -> Store {
+    pub(crate) fn new(name: &str, max_bytes: u64, lru: bool) -> Store {
         Store {
             name: name.to_owned(),
             hasher: RandomState::new(),
             max_bytes: AtomicU64::new(max_bytes),
+            lru: AtomicBool::new(lru),
             capturing: AtomicU64::new(0),
             background: AtomicU64::new(0),
             disk: Mutex::new(None),
             shards: std::array::from_fn(|_| Mutex::new(Shard::new())),
         }
+    }
+
+    pub(crate) fn lru(&self) -> bool {
+        self.lru.load(Ordering::Relaxed)
     }
 
     pub(crate) fn max_bytes(&self) -> u64 {
@@ -393,16 +401,36 @@ impl Store {
     }
 
     /// Stores `e` under `key`, in place of the variant it answers for, and evicts the least
-    /// recently used keys past the shard's size. An entry larger than a shard is not kept.
-    /// Returns the entry, shared.
-    pub(crate) fn put(&self, key: &str, mut e: Entry) -> Arc<Entry> {
+    /// recently used keys past the shard's size. Reports whether `e` was kept: an entry larger
+    /// than a shard is not kept, and with `lru` off a full shard keeps what it holds and does not
+    /// store what would not fit.
+    pub(crate) fn put(&self, key: &str, mut e: Entry) -> (Arc<Entry>, bool) {
         e.size = e.cost(key);
         let limit = self.shard_max();
         if e.size > limit {
-            return Arc::new(e);
+            return (Arc::new(e), false);
         }
         let e = Arc::new(e);
         let mut sh = self.shard(key);
+        if !self.lru.load(Ordering::Relaxed) {
+            let freed = sh
+                .index
+                .get(key)
+                .copied()
+                .and_then(|i| sh.node(i))
+                .map_or(0, |n| {
+                    if let Some(v) = n.variants.iter().find(|v| v.same_variant(&e)) {
+                        v.size
+                    } else if n.variants.len() >= MAX_VARIANTS {
+                        n.variants.first().map_or(0, |v| v.size)
+                    } else {
+                        0
+                    }
+                });
+            if sh.size.saturating_sub(freed).saturating_add(e.size) > limit {
+                return (e, false);
+            }
+        }
         let i = sh.node_of(key);
         let mut gone = None;
         let mut node_key = None;
@@ -427,7 +455,7 @@ impl Store {
             let tail = sh.tail;
             sh.drop_node(tail);
         }
-        e
+        (e, true)
     }
 
     /// Puts `e`, read back from disk, under `key`, unless a variant it answers for is there
@@ -446,7 +474,7 @@ impl Store {
                 }
             }
         }
-        self.put(key, e)
+        self.put(key, e).0
     }
 
     /// Stores `e` in place of `old`, if `old` is still stored under `key`: a response freshened
@@ -459,6 +487,12 @@ impl Store {
         let Some(&i) = sh.index.get(key) else {
             return (e, false);
         };
+        let limit = self.shard_max();
+        if !self.lru.load(Ordering::Relaxed)
+            && sh.size.saturating_sub(old.size).saturating_add(e.size) > limit
+        {
+            return (e, false);
+        }
         let mut swapped = None;
         if let Some(n) = sh.node(i) {
             if let Some(slot) = n.variants.iter_mut().find(|v| Arc::ptr_eq(v, old)) {
@@ -470,7 +504,6 @@ impl Store {
             sh.tags.remove(&k, &gone.tags);
             sh.tags.add(&k, &e.tags);
             sh.grow(i, e.size, gone.size);
-            let limit = self.shard_max();
             while sh.size > limit && sh.tail != NIL {
                 let tail = sh.tail;
                 sh.drop_node(tail);
@@ -640,6 +673,7 @@ pub(crate) fn acquire(
     name: &str,
     max_bytes: u64,
     disk: Option<&CacheDisk>,
+    lru: bool,
 ) -> Result<(Arc<Store>, Option<Arc<Disk>>), String> {
     let mut zones = ZONES.lock().unwrap_or_else(PoisonError::into_inner);
     zones.retain(|(_, w)| w.strong_count() > 0);
@@ -649,7 +683,7 @@ pub(crate) fn acquire(
         .and_then(|(_, w)| w.upgrade());
     let s = match &found {
         Some(s) => Arc::clone(s),
-        None => Arc::new(Store::new(name, max_bytes)),
+        None => Arc::new(Store::new(name, max_bytes, lru)),
     };
     let tier = match disk {
         None => None,
@@ -687,6 +721,7 @@ pub(crate) fn acquire(
     };
     *s.disk.lock().unwrap_or_else(PoisonError::into_inner) = tier.clone();
     s.max_bytes.store(max_bytes, Ordering::Relaxed);
+    s.lru.store(lru, Ordering::Relaxed);
     if found.is_none() {
         zones.push((name.to_owned(), Arc::downgrade(&s)));
     }
@@ -736,7 +771,7 @@ mod tests {
     // a store cleared.
     #[test]
     fn tag_index() {
-        let s = Store::new("tags", 16 * 4096);
+        let s = Store::new("tags", 16 * 4096, true);
         s.put("/a", tagged(1, &["t", "u"]));
         let mut v = tagged(1, &["t"]);
         v.vary = vec![("x".into(), "1".into())];
@@ -776,7 +811,7 @@ mod tests {
     // fit's TestEviction.
     #[test]
     fn eviction() {
-        let s = Store::new("evict", 16 * 4096);
+        let s = Store::new("evict", 16 * 4096, true);
         let none = Headers::new();
         for i in 0..1000 {
             s.put(&format!("/k{i}"), entry(1024));
@@ -803,7 +838,7 @@ mod tests {
     // fit's TestVariantsBounded.
     #[test]
     fn variants_bounded() {
-        let s = Store::new("variants", 1 << 20);
+        let s = Store::new("variants", 1 << 20, true);
         for i in 0..20 {
             let mut e = entry(0);
             e.vary = vec![("x".into(), i.to_string())];
@@ -824,7 +859,7 @@ mod tests {
 
     #[test]
     fn replace_only_what_is_still_there() {
-        let s = Store::new("replace", 1 << 20);
+        let s = Store::new("replace", 1 << 20, true);
         let none = Headers::new();
         s.put("/r", entry(1));
         let old = s.get("/r", &none).0.unwrap();
@@ -844,9 +879,9 @@ mod tests {
     #[test]
     fn zones() {
         let none = Headers::new();
-        let old = acquire("reload", 1 << 20, None).unwrap().0;
+        let old = acquire("reload", 1 << 20, None, true).unwrap().0;
         old.put("/k", entry(1));
-        let next = acquire("reload", 2 << 20, None).unwrap().0;
+        let next = acquire("reload", 2 << 20, None, true).unwrap().0;
         drop(old);
         assert!(
             next.get("/k", &none).0.is_some(),
@@ -856,10 +891,37 @@ mod tests {
         let weak = Arc::downgrade(&next);
         drop(next);
         assert!(weak.upgrade().is_none());
-        let again = acquire("reload", 1 << 20, None).unwrap().0;
+        let again = acquire("reload", 1 << 20, None, true).unwrap().0;
         assert!(
             again.get("/k", &none).0.is_none(),
             "a zone no cache uses was kept"
         );
+    }
+
+    // fit's TestDefaultsFromConfig (lru=false): a full shard keeps what it holds and does not
+    // store new entries until existing ones are removed.
+    #[test]
+    fn lru_off_keeps_existing_entries() {
+        let s = Store::new("nolru", 16 * 2048, false);
+        let none = Headers::new();
+        // Find three keys that hash to the same shard.
+        let mut same = Vec::new();
+        let target = s.hasher.hash_one("/seed") % (SHARDS as u64);
+        for i in 0..10_000 {
+            let k = format!("/k{i}");
+            if s.hasher.hash_one(&k) % (SHARDS as u64) == target {
+                same.push(k);
+                if same.len() == 3 {
+                    break;
+                }
+            }
+        }
+        assert_eq!(same.len(), 3);
+        assert!(s.put(&same[0], entry(700)).1);
+        assert!(s.put(&same[1], entry(700)).1);
+        assert!(!s.put(&same[2], entry(700)).1);
+        assert!(s.get(&same[0], &none).0.is_some());
+        assert!(s.get(&same[1], &none).0.is_some());
+        assert!(s.get(&same[2], &none).0.is_none());
     }
 }

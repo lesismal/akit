@@ -68,9 +68,13 @@ impl Env {
             .find(|l| l.id == id)
             .unwrap()
             .local_addr;
+        let client = TrackerClient::new(Arc::clone(&engine), Duration::from_millis(300), 2);
+        // Loopback test tracker: akio-bittorrent 1.0 requires an explicit filter for non-global
+        // tracker addresses.
+        client.set_filter(Some(Arc::new(|_: &SocketAddr| true)));
         let mut env = Env {
             roles: Manager::new(&[TRACKER], Arc::clone(&engine), None),
-            client: TrackerClient::new(Arc::clone(&engine), Duration::from_millis(300), 2),
+            client,
             engine,
             http,
         };
@@ -672,6 +676,7 @@ fn two_clients_find_each_other_through_the_tracker() {
         c.pex = false;
         c.threads = 1;
         c.tracker_timeout = Duration::from_millis(500);
+        c.filter = Some(Arc::new(|_: &SocketAddr| true));
         c
     };
     let seeder = Client::new(cfg()).unwrap();
@@ -727,13 +732,15 @@ fn a_private_tracker() {
         .find(|l| l.id == id)
         .unwrap()
         .local_addr;
+    let client = TrackerClient::new(Arc::clone(&engine), Duration::from_millis(300), 2);
+    client.set_filter(Some(Arc::new(|_: &SocketAddr| true)));
     let env = Env {
         roles: Manager::new(
             &[akit_media::role::MEDIA_AUTH, TRACKER],
             Arc::clone(&engine),
             None,
         ),
-        client: TrackerClient::new(Arc::clone(&engine), Duration::from_millis(300), 2),
+        client,
         engine,
         http,
     };

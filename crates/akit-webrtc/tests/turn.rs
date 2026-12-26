@@ -326,7 +326,8 @@ impl Client {
             }
             self.nonce = resp.get_str(attr::NONCE).unwrap().to_owned();
             assert_eq!(resp.get_str(attr::REALM), Some(REALM));
-            assert_eq!(resp.get_str(attr::SOFTWARE), Some("akit"));
+            // akio-turn 1.0 keeps unauthenticated 401/438 challenges minimal (no SOFTWARE).
+            assert_eq!(resp.get_str(attr::SOFTWARE), None);
         }
         panic!("still challenged");
     }
@@ -341,7 +342,10 @@ impl Client {
         let m = Message::parse(&got).unwrap();
         match m.error_code() {
             Some((code, _)) => Err(code),
-            None => Ok(m.get_xor_addr(attr::XOR_RELAYED_ADDRESS).unwrap()),
+            None => {
+                assert_eq!(m.get_str(attr::SOFTWARE), Some("akit"));
+                Ok(m.get_xor_addr(attr::XOR_RELAYED_ADDRESS).unwrap())
+            }
         }
     }
 

@@ -76,9 +76,9 @@ pub use log::{
 pub use model::CACHE_SHARDS;
 pub use model::ModuleRef;
 pub use model::{
-    Access, AccessLevel, AccessLog, Acme, Admin, BasicAuth, BasicUser, BodyLimit, Cache, CacheDisk,
-    Certificate, Challenge, CircuitBreaker, ClientAuth, ClientAuthMode, ClientCert, Compress,
-    ConcurrencyLimit, Config, Console, ConsoleUser, DEFAULT_ACME_DIRECTORY,
+    Access, AccessLevel, AccessLog, Acme, Admin, BasicAuth, BasicUser, BodyLimit, Cache,
+    CacheDefaults, CacheDisk, Certificate, Challenge, CircuitBreaker, ClientAuth, ClientAuthMode,
+    ClientCert, Compress, ConcurrencyLimit, Config, Console, ConsoleUser, DEFAULT_ACME_DIRECTORY,
     DEFAULT_ACME_MAX_CONCURRENT, DEFAULT_ACME_REQUEST_TIMEOUT, DEFAULT_ACME_TIMEOUT,
     DEFAULT_ADMIN_ADDRESS, DEFAULT_ADMIN_HISTORY, DEFAULT_ADMIN_MAX_CONFIG_BYTES,
     DEFAULT_ADMIN_MAX_CONNS, DEFAULT_BROWSE_MAX_ENTRIES, DEFAULT_BUFFER_BYTES,
@@ -109,8 +109,8 @@ pub use model::{
 };
 pub use model::{
     DEFAULT_LIMITS_MAX_CONNS, DEFAULT_MAX_HEADER_BYTES, DEFAULT_MAX_PENDING_BYTES,
-    DEFAULT_MAX_WRITE_QUEUE_BYTES, FALLBACK_MAX_PENDING_BYTES, MAX_EVENT_LOOPS,
-    MAX_READ_BUFFER_SIZE, Memory, Scheduling,
+    DEFAULT_MAX_STREAMED_BODY_BYTES, DEFAULT_MAX_WRITE_QUEUE_BYTES, FALLBACK_MAX_PENDING_BYTES,
+    MAX_EVENT_LOOPS, MAX_READ_BUFFER_SIZE, Memory, Scheduling,
 };
 pub use model::{
     DEFAULT_METRICS_INTERVAL, DEFAULT_TELEMETRY_ENDPOINT, DEFAULT_TELEMETRY_SERVICE_NAME,

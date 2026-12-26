@@ -3758,3 +3758,31 @@ for each `disk_io_timeout`, with `extensions(false)`; the principal is the user 
 in (I217); a share keeps a root's state and `MemLocks` across reloads and gives them to every
 handler of the root (I218); `shared_locks` is a `LockSystem` on Redis (I220); `library` is a
 `FileSystem` of a media library's catalog (I221).
+
+## A334 HTTP/1 `max_chunks` and HTTP/2 token-bucket reset rate
+
+**Requested** (2026-12-25) for I222 (following fit's resilience limits at `d99a2126`).
+
+**Problem.** fit exposes `limits.max_chunks` (the maximum number of chunks an HTTP/1 chunked
+request body may carry, returning 413 for buffered bodies and ending streamed bodies as too
+large, independently of decoded byte size) and `limits.http2_stream_reset_burst` /
+`limits.http2_stream_reset_rate` (token-bucket stream reset limits). At `akio` `v1.0.0`
+(`b773dac4`), `HttpConfig` has no `max_chunks` knob, and `H2Config` only exposes fixed-window
+`max_resets` + `reset_window`.
+
+**Evidence.** At `akio` `v1.0.0`, `crates/akio-http/src/session.rs` (`HttpConfig`) has
+`max_header_bytes` and `max_body_bytes` but no chunk counter bound (the post-1.0.0 commit
+`8c77c09fb` adds a hardcoded tiny-chunk cap of 1024, not a configurable total chunk limit);
+`crates/akio-http/src/h2.rs` (`H2Config`) counts resets in fixed windows of `reset_window`.
+
+**Suggested API.**
+- `HttpConfig::max_chunks: usize` (0 = unlimited): cap the total chunks per HTTP/1 chunked
+  request body, answering 413 when buffered and signaling `BodyEvent::TooLarge` when streamed.
+- Optional token-bucket parameters (or exact burst + per-second refill rate) on `H2Config` for
+  stream resets so `http2_stream_reset_burst` and `http2_stream_reset_rate` match fit's token
+  bucket without approximating via `reset_window`.
+
+**How akit would use it.** `akit-listener::http_config` forwards `Listener::max_chunks` to
+`HttpConfig::max_chunks` and maps `http2_stream_reset_burst` / `http2_stream_reset_rate` directly.
+Until then, `limits.max_chunks` is validated and triggers reload rebinds, and the HTTP/2 reset
+burst/rate are approximated via `H2Config::max_resets` and `reset_window`.

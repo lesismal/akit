@@ -222,3 +222,123 @@ fn one_file_only() {
     );
     let _ = fs::remove_dir_all(&d);
 }
+
+/// fit's `TestLimitsStreamedBodyBytes`: `max_streamed_body_bytes` defaults to 1 GiB, inherits an
+/// explicit `max_body_bytes` when left out, overrides it when set, and rejects negatives.
+#[test]
+fn max_streamed_body_bytes() {
+    use akit_config::DEFAULT_MAX_STREAMED_BODY_BYTES;
+    assert_eq!(DEFAULT_MAX_STREAMED_BODY_BYTES, 1 << 30);
+
+    // Default: 1 GiB when both are left out or 0.
+    for fields in ["", r#""max_body_bytes": 0, "max_streamed_body_bytes": 0"#] {
+        let c = limits(fields).unwrap();
+        assert_eq!(
+            c.limits.max_streamed_body_bytes,
+            DEFAULT_MAX_STREAMED_BODY_BYTES
+        );
+        assert!(
+            c.listeners
+                .iter()
+                .all(|l| l.max_streamed_body_bytes == DEFAULT_MAX_STREAMED_BODY_BYTES)
+        );
+    }
+    // Backward compatibility: max_body_bytes alone sets both.
+    let c = limits(r#""max_body_bytes": 4096"#).unwrap();
+    assert_eq!(c.limits.max_body_bytes, 4096);
+    assert_eq!(c.limits.max_streamed_body_bytes, 4096);
+    assert!(
+        c.listeners
+            .iter()
+            .all(|l| l.max_streamed_body_bytes == 4096)
+    );
+    // Explicit max_streamed_body_bytes wins over max_body_bytes.
+    let c = limits(r#""max_body_bytes": 4096, "max_streamed_body_bytes": 65536"#).unwrap();
+    assert_eq!(c.limits.max_body_bytes, 4096);
+    assert_eq!(c.limits.max_streamed_body_bytes, 65536);
+    assert!(
+        c.listeners
+            .iter()
+            .all(|l| l.max_streamed_body_bytes == 65536)
+    );
+    assert!(limits(r#""max_streamed_body_bytes": -1"#).is_err());
+}
+
+/// fit's `TestLimitsMaxChunks` and `TestLimitsHTTP2`: `max_chunks`, `max_http2_streams`,
+/// `http2_stream_reset_burst` and `http2_stream_reset_rate`.
+#[test]
+fn chunks_and_http2_limits() {
+    let c = limits(
+        r#""max_chunks": 1024, "max_http2_streams": 32, "http2_stream_reset_burst": 100, "http2_stream_reset_rate": 10"#,
+    )
+    .unwrap();
+    assert_eq!(c.limits.max_chunks, 1024);
+    assert_eq!(c.limits.max_http2_streams, 32);
+    assert_eq!(c.limits.http2_stream_reset_burst, 100);
+    assert_eq!(c.limits.http2_stream_reset_rate, 10);
+    assert!(c.listeners.iter().all(|l| {
+        l.max_chunks == 1024
+            && l.max_http2_streams == 32
+            && l.http2_stream_reset_burst == 100
+            && l.http2_stream_reset_rate == 10
+    }));
+    assert!(limits(r#""max_chunks": -1"#).is_err());
+    assert!(limits(r#""max_http2_streams": -1"#).is_err());
+    // Negative reset burst/rate explicitly disables the reset limit, as in fit.
+    let c = limits(r#""http2_stream_reset_burst": -1, "http2_stream_reset_rate": -1"#).unwrap();
+    assert_eq!(c.limits.http2_stream_reset_burst, -1);
+    assert_eq!(c.limits.http2_stream_reset_rate, -1);
+}
+
+/// fit's top-level `cache` defaults (`max_size`, `default_ttl`, `lru`) fill in omitted route
+/// middleware params, while route params win and `max_entry_bytes` is validated against the
+/// effective `max_bytes / 16`.
+#[test]
+fn top_level_cache_defaults() {
+    use std::time::Duration;
+    let doc = r#"{
+        "listeners": [{"name": "a", "address": ":1"}],
+        "cache": {"max_size": 8388608, "default_ttl": "1m", "lru": false},
+        "routes": [
+            {
+                "match": {"path": ["/default/*"]},
+                "middleware": [{"module": "cache", "params": {"zone": "z1"}}],
+                "handler": {"module": "respond", "params": {"body": "ok"}}
+            },
+            {
+                "match": {"path": ["/override/*"]},
+                "middleware": [{"module": "cache", "params": {"zone": "z2", "max_bytes": 4194304, "default_ttl": "2m"}}],
+                "handler": {"module": "respond", "params": {"body": "ok"}}
+            }
+        ]
+    }"#;
+    let c = from_json(doc, None).unwrap();
+    let d = c.cache.unwrap();
+    assert_eq!(d.max_size, Some(8 << 20));
+    assert_eq!(d.default_ttl, Some(Duration::from_secs(60)));
+    assert!(!d.lru);
+    let akit_config::Handler::Cache(c1) = &c.routes[0].middleware[0] else {
+        panic!("expected cache middleware");
+    };
+    assert_eq!(c1.max_bytes, 8 << 20);
+    assert_eq!(c1.max_entry_bytes, (8 << 20) / akit_config::CACHE_SHARDS);
+    assert_eq!(c1.default_ttl, Some(Duration::from_secs(60)));
+    assert!(!c1.lru);
+    let akit_config::Handler::Cache(c2) = &c.routes[1].middleware[0] else {
+        panic!("expected cache middleware");
+    };
+    assert_eq!(c2.max_bytes, 4 << 20);
+    assert_eq!(c2.default_ttl, Some(Duration::from_secs(120)));
+    assert!(!c2.lru);
+
+    // max_entry_bytes exceeding top-level cache.max_size / 16 is rejected.
+    let bad = r#"{
+        "listeners": [{"name": "a", "address": ":1"}],
+        "cache": {"max_size": 1048576},
+        "routes": [{
+            "middleware": [{"module": "cache", "params": {"max_entry_bytes": 131072}}],
+            "handler": {"module": "respond", "params": {"body": "ok"}}
+        }]
+    }"#;
+    assert!(from_json(bad, None).is_err());
+}

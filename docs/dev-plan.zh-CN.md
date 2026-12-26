@@ -3587,3 +3587,88 @@ schema 之后（I214 升级到 fit `352b70dc`），兼容性门禁会检查配�
 - **涉及**：`crates/akit-webdav`、`crates/akit-media`（媒体库的文件）。
 - **fit**：`handler/webdav/library.go`、`library_test.go`、`medialib/pool.go`；I242。
 - **状态**：已完成（2026-12-03；决策 388-389）；见进度日志。
+
+## akio v1.0.0 与 fit 跟进（I222–I230）
+
+### I222 升级 akio 至 v1.0.0 并跟进 fit 近期限流、抗攻击、缓存与 LLM 密钥默认值改动
+
+- **做什么**：将工作区全部 `akio*` 依赖升级至 `tag = "v1.0.0"`（`b773dac40be4351ea3468f47268ead826c5ed46e`），
+  `akio` 切换至 `package = "akio-rs"`，工作区 MSRV 提升至 `1.88`，同步 `akit_runtime::AKIO_REV`，并适配
+  akio v1.0.0 更严格的安全默认行为（无 `access` 策略时为 `akio-bittorrent` 显式提供允许全部地址的
+  peer/tracker filter、HLS 加密密钥不设外部 `uri` 以便内联提供、WHIP/WHEP 会话 DELETE 携带创建凭证、
+  RTSP Basic 显式开启 `allow_basic`、TURN 未认证 401/438 质询不带 `SOFTWARE`）。同时跟进 fit
+  `f76bc33b..6ddde2ca` 中的近期限流、抗攻击与独立修复：
+  - `limits.max_streamed_body_bytes`（默认 1 GiB；省略时若显式写了 `max_body_bytes` 则继承它以兼容旧配置；
+    `akit-listener` 区分缓冲与流式请求体上限，并在重载时重建监听器）；
+  - 抗攻击限流：`limits.max_chunks`（配置解析校验与重载重建；底层强制上限记入 A334）、
+    `limits.max_http2_streams`、`limits.http2_stream_reset_burst` / `limits.http2_stream_reset_rate`
+    映射至 `H2Config`，以及 `static` 处理器 `max_ranges`（超出答 416）；
+  - 顶层 `cache` 默认配置（`max_size`、`default_ttl`、`lru`；关闭 `lru` 时满片保留已有条目且不再写入内存或磁盘）；
+  - HLS `with_query` 在追加新令牌/授权前先剥离签名 URL 与授权查询参数；
+  - `llm.proxy` `/proxy/keys/create` 支持可编辑的 `id`、`created_at` 与 `hash`（提供 `hash` 时登记已有密钥而不生成明文），
+    含格式与重复 ID 校验。
+- **完成标准**：所有改动 crate 与兼容性门禁测试、`cargo fmt`、`cargo clippy --all-targets -- -D warnings` 与
+  `cargo deny check` 全部通过。
+- **涉及**：`Cargo.toml`、`crates/akit-runtime`、`crates/akit-config`、`crates/akit-listener`、
+  `crates/akit-handler`、`crates/akit-cache`、`crates/akit-llm`、`crates/akit-media`、
+  `crates/akit-bittorrent`、`crates/akit-webrtc`、`docs/akio-api-requests.*`。
+- **fit**：`c94443f8`、`149855c5`（缓存默认值）、`d99a2126`（限流/静态文件）、`6ddde2ca` 及
+  `streaming/handlers.go` 凭证参数剥离。
+- **状态**：已完成（2026-12-25）；见进度日志。
+
+### I223 隧道传输：KCP、HTTP/2 与每端点多链路
+
+- **做什么**：fit 的 I253 与 I255。为隧道 hub/node/proxy 增加 KCP（`akio-kcp`）与 HTTP/2（`akio-http`）传输
+  及共享有界发送队列，并支持按协议配置每端点链路数（`links`）。
+- **fit**：I253、I255（`659f336d`）。
+- **状态**：计划中。
+
+### I224 存储中的 Admin API 令牌与加密 Admin API 隧道
+
+- **做什么**：fit 的 I251 与 I254。在加密存储中签发与管理 Admin/集群 API 令牌（与 `token_file` 并行校验），并支持
+  `admin.tunnel` 加密隧道及 API 令牌控制台页面管理。
+- **fit**：I251（`1d08ca55`）、I254（`7d587200`）。
+- **状态**：计划中。
+
+### I225 顶层 `hosts`、共享 `certificates` 与监听器/角色 `disabled` 开关
+
+- **做什么**：fit 的 `3dca5f0a` 与 I256–I259。新增顶层 `hosts` 注册表、所有 TLS 监听器共享的顶层
+  `certificates`、自动 HTTPS 生成监听器标记，以及监听器/角色的 `disabled` 开关（关闭时保留配置）。
+- **fit**：`3dca5f0a`、I256–I259（`149855c5`、`e053ae6f`、`afc28f77`、`88b59a0e`、`9b1e5d76`）。
+- **状态**：计划中。
+
+### I226 ACME CA 预设与 ZeroSSL External Account Binding（EAB）
+
+- **做什么**：fit 的 I262。在 `akit-config` 与 `akit-tls` 中增加 `acme.external_account_binding`（`kid`、
+  `hmac_key`，注册账户时签发 HS256 JWS）及命名 CA 目录预设（Let's Encrypt / ZeroSSL / 自定义）。
+- **fit**：I262（`ca9c5f63`、`2c9a8574`、`99043dc4`、`06cd4fe8`）。
+- **状态**：计划中。
+
+### I227 AI 助手：WebDAV 工具、新技能与 `config_sources`
+
+- **做什么**：fit 的 I252。补齐助手提示词、WebDAV 工具、`config_sources` 工具及新增内置技能（`service-discovery` 等）。
+- **fit**：I252（`b64bd414`、`dce0e512`）。
+- **状态**：计划中。
+
+### I228 AI 助手：`write` 权限级别与保存前一律确认
+
+- **做什么**：fit 的 I260 与 I263。实现 `write` 权限级别（`config_write`、`proposal_apply`、`page_save`）、
+  确认卡片、`write` 审计记录，以及保存前一律确认（废弃 `confirm_writes` 并兼容旧配置/存储）。
+- **fit**：I260（`2190f2ae`..`af66cf16`）、I263（`99046291`..`c203014f`）。
+- **状态**：计划中。
+
+### I229 AI 助手：`admin_exec` 与集群成员执行
+
+- **做什么**：fit 的 I261。实现 `admin_exec` 工具（`GET` 直接执行、写操作一次确认并审计、受保护路径拒绝、
+  与 `config_get` 一致的 JSON 脱敏，以及经集群管理端 `MemberExec` 转发并在集群审计中记录）。
+- **fit**：I261（`16b25483`..`131760bf`）。
+- **状态**：计划中。
+
+### I230 控制台同步与兼容性门禁推进至 fit `6ddde2ca`
+
+- **做什么**：fit 的 I250、I256–I259、版本与配置历史命名（`v<n>-<hash>`）、LLM proxy 创建密钥随机默认值界面
+  （`6ddde2ca`）与集群成员控制台切换（`702dfbfc`）。将 `tests/compat/fixtures/PINS` 从 `f76bc33b` 推进至
+  `6ddde2ca`，将 `*_POST_PIN` 字段合并回主字段表与 `supported.txt`，重新生成配置参考与 v1 冻结增补，并同步
+  `crates/akit-admin/console`。
+- **fit**：I250（`913a965a`）、`01975cba`..`6ddde2ca`。
+- **状态**：计划中。

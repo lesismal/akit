@@ -122,7 +122,7 @@ pub(crate) fn new(
             "the cache middleware was given another's params",
         ));
     };
-    let (store, disk) = acquire(&c.zone, c.max_bytes, c.disk.as_ref())
+    let (store, disk) = acquire(&c.zone, c.max_bytes, c.disk.as_ref(), c.lru)
         .map_err(|e| ProvisionError::field("disk", e))?;
     Ok(Provisioned::new(Arc::new(Cache {
         shared: Arc::new(Shared {
@@ -493,9 +493,13 @@ impl Shared {
         }
     }
 
-    /// Keeps `e` under `key`, in memory, and on disk when the zone has a disk tier.
+    /// Keeps `e` under `key`, in memory, and on disk when the zone has a disk tier. With `lru`
+    /// off, a response that did not fit in memory is not written to disk either.
     fn keep(&self, key: &str, e: Entry) {
-        let e = self.store.put(key, e);
+        let (e, kept) = self.store.put(key, e);
+        if !kept && !self.store.lru() {
+            return;
+        }
         if let Some(d) = &self.disk {
             d.write(key, &e);
         }
