@@ -5,6 +5,7 @@
 
 use akio_crypto::base64::URL_SAFE_NO_PAD;
 use akio_crypto::hash::Sha256;
+use akio_crypto::mac::Hmac;
 use akio_crypto::pkey::{PrivateKey, PublicKey, SignatureAlgorithm};
 use akit_config::value::write_string;
 
@@ -107,6 +108,24 @@ impl AccountKey {
             URL_SAFE_NO_PAD.encode(sig.to_fixed())
         ))
     }
+
+    /// External Account Binding JWS (RFC 8555 §7.3.4): signs the account's public key JWK with
+    /// HS256 under the CA's `kid` and `hmac_key` for `url` (`newAccount`).
+    pub(crate) fn sign_eab(&self, url: &str, kid: &str, hmac_key: &[u8]) -> String {
+        let mut protected = String::from(r#"{"alg":"HS256","kid":"#);
+        write_string(&mut protected, kid);
+        protected.push_str(r#","url":"#);
+        write_string(&mut protected, url);
+        protected.push('}');
+        let protected = URL_SAFE_NO_PAD.encode(protected.as_bytes());
+        let payload = URL_SAFE_NO_PAD.encode(self.jwk.as_bytes());
+        let input = format!("{protected}.{payload}");
+        let mac = Hmac::<Sha256>::mac(hmac_key, input.as_bytes());
+        format!(
+            r#"{{"protected":"{protected}","payload":"{payload}","signature":"{}"}}"#,
+            URL_SAFE_NO_PAD.encode(mac)
+        )
+    }
 }
 
 #[cfg(test)]
@@ -175,5 +194,28 @@ mod tests {
             key.thumbprint,
             URL_SAFE_NO_PAD.encode(Sha256::digest(key.jwk.as_bytes()))
         );
+    }
+
+    #[test]
+    fn signs_eab_with_hs256_over_account_jwk() {
+        let key = AccountKey::generate().unwrap();
+        let hmac_key = b"zerossl-secret-hmac-key-bytes";
+        let eab = key.sign_eab("https://ca/new-acct", "kid-123", hmac_key);
+        let v = parse(&eab).unwrap();
+        let protected = URL_SAFE_NO_PAD.decode(field(&v, "protected")).unwrap();
+        let header = parse(std::str::from_utf8(&protected).unwrap()).unwrap();
+        assert_eq!(field(&header, "alg"), "HS256");
+        assert_eq!(field(&header, "kid"), "kid-123");
+        assert_eq!(field(&header, "url"), "https://ca/new-acct");
+        assert!(header.get("nonce").is_none());
+        assert!(header.get("jwk").is_none());
+
+        let payload = URL_SAFE_NO_PAD.decode(field(&v, "payload")).unwrap();
+        assert_eq!(std::str::from_utf8(&payload).unwrap(), key.jwk);
+
+        let sig = URL_SAFE_NO_PAD.decode(field(&v, "signature")).unwrap();
+        let input = format!("{}.{}", field(&v, "protected"), field(&v, "payload"));
+        let want = Hmac::<Sha256>::mac(hmac_key, input.as_bytes());
+        assert_eq!(sig.as_slice(), want.as_slice());
     }
 }

@@ -325,11 +325,13 @@ impl Ca {
     }
 
     /// Registers the account of `key`, agreeing to the CA's terms, or finds it registered, and
-    /// returns its URL.
+    /// returns its URL. When `eab` is `Some((kid, hmac_key))`, attaches an RFC 8555 §7.3.4
+    /// `externalAccountBinding` JWS.
     pub(crate) fn register(
         &self,
         key: &AccountKey,
         email: &str,
+        eab: Option<(&str, &[u8])>,
         deadline: Instant,
     ) -> Result<String, Error> {
         let dir = self.directory(deadline)?;
@@ -338,6 +340,10 @@ impl Ca {
             payload.push_str(r#","contact":["#);
             write_string(&mut payload, &format!("mailto:{email}"));
             payload.push(']');
+        }
+        if let Some((kid, hmac_key)) = eab {
+            payload.push_str(r#","externalAccountBinding":"#);
+            payload.push_str(&key.sign_eab(&dir.new_account, kid, hmac_key));
         }
         payload.push('}');
         let a = self.post(key, None, &dir.new_account, &payload, None, deadline)?;

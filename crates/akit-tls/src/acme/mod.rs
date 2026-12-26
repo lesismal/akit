@@ -156,6 +156,8 @@ struct Inner {
     own_store: Option<Arc<SharedStore>>,
     directory: String,
     email: String,
+    /// RFC 8555 §7.3.4 External Account Binding `(kid, decoded_hmac_key)`, when configured.
+    eab: Option<(String, Vec<u8>)>,
     roots: Option<RootCerts>,
     /// The CA's part of the storage's keys.
     ca_key: String,
@@ -441,6 +443,22 @@ impl Acme {
             akit_observe::logger::Level::Warn,
             "acme: ",
         );
+        let eab = match &config.external_account_binding {
+            Some(b) => {
+                let kid = b.kid.trim().to_owned();
+                if kid.is_empty() {
+                    return Err(crate::Error::new(
+                        "acme.external_account_binding.kid",
+                        "external_account_binding needs kid, the key identifier the CA gives",
+                    ));
+                }
+                let key = b
+                    .key()
+                    .map_err(|e| crate::Error::new("acme.external_account_binding.hmac_key", e))?;
+                Some((kid, key))
+            }
+            None => None,
+        };
         let on_demand = config
             .on_demand
             .as_ref()
@@ -454,6 +472,7 @@ impl Acme {
                 storage,
                 directory: config.directory.clone(),
                 email: config.email.clone(),
+                eab,
                 roots,
                 ca_key: ca_key(&config.directory),
                 timeout: config.timeout,
@@ -1123,8 +1142,13 @@ impl Acme {
                 }
                 Err(e) => return Err(format!("loading the account key: {e}")),
             };
+            let eab = self
+                .inner
+                .eab
+                .as_ref()
+                .map(|(k, v)| (k.as_str(), v.as_slice()));
             let kid = ca
-                .register(&key, &self.inner.email, deadline)
+                .register(&key, &self.inner.email, eab, deadline)
                 .map_err(|e| format!("registering the account: {e}"))?;
             Ok(Arc::new((key, kid)))
         })();
@@ -1522,5 +1546,166 @@ mod tests {
             let full = Duration::from_secs(full);
             assert!(d <= full && d >= full - full / 10, "{n}: {d:?}");
         }
+    }
+
+    #[test]
+    fn register_sends_external_account_binding() {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap_or_else(|e| panic!("{e}"));
+        let addr = listener.local_addr().unwrap_or_else(|e| panic!("{e}"));
+        let base = format!("http://{addr}");
+        let captured = Arc::new(Mutex::new(None::<String>));
+        let stop = Arc::new(AtomicBool::new(false));
+        let (cap_bg, stop_bg, base_bg) = (Arc::clone(&captured), Arc::clone(&stop), base.clone());
+        let _ = listener.set_nonblocking(true);
+        let server = std::thread::spawn(move || {
+            while !stop_bg.load(Ordering::Acquire) {
+                let Ok((mut c, _)) = listener.accept() else {
+                    std::thread::sleep(Duration::from_millis(5));
+                    continue;
+                };
+                let _ = c.set_nonblocking(false);
+                let _ = c.set_read_timeout(Some(Duration::from_secs(5)));
+                let mut buf = Vec::new();
+                let mut chunk = [0u8; 4096];
+                let header_end;
+                loop {
+                    if let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                        header_end = pos.saturating_add(4);
+                        break;
+                    }
+                    match c.read(&mut chunk) {
+                        Ok(0) | Err(_) => return,
+                        Ok(n) => buf.extend_from_slice(chunk.get(..n).unwrap_or(&[])),
+                    }
+                }
+                let head =
+                    String::from_utf8_lossy(buf.get(..header_end).unwrap_or(&[])).into_owned();
+                let content_len: usize = head
+                    .lines()
+                    .find_map(|l| {
+                        let (k, v) = l.split_once(':')?;
+                        k.eq_ignore_ascii_case("content-length")
+                            .then(|| v.trim().parse().ok())
+                            .flatten()
+                    })
+                    .unwrap_or(0);
+                while buf.len() < header_end.saturating_add(content_len) {
+                    match c.read(&mut chunk) {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => buf.extend_from_slice(chunk.get(..n).unwrap_or(&[])),
+                    }
+                }
+                let path = head.split_whitespace().nth(1).unwrap_or("");
+                let resp = match path {
+                    "/dir" => {
+                        let body = format!(
+                            r#"{{"newNonce":"{base_bg}/nonce","newAccount":"{base_bg}/account","newOrder":"{base_bg}/order"}}"#
+                        );
+                        format!(
+                            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                            body.len()
+                        )
+                    }
+                    "/nonce" => "HTTP/1.1 200 OK\r\nReplay-Nonce: test-nonce-1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_owned(),
+                    "/account" => {
+                        let body_bytes = buf.get(header_end..).unwrap_or(&[]);
+                        *lock(&cap_bg) = Some(String::from_utf8_lossy(body_bytes).into_owned());
+                        format!(
+                            "HTTP/1.1 201 Created\r\nLocation: {base_bg}/acct/1\r\nReplay-Nonce: test-nonce-2\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{{}}"
+                        )
+                    }
+                    _ => "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_owned(),
+                };
+                let _ = c.write_all(resp.as_bytes());
+            }
+        });
+
+        let root = std::env::temp_dir().join(format!("akit-acme-eab-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let raw_hmac = b"0123456789abcdef0123456789abcdef";
+        let hmac_b64 = akio_crypto::base64::URL_SAFE_NO_PAD.encode(raw_hmac);
+        let a = Acme::with_storage(
+            &akit_config::Acme {
+                directory: format!("{base}/dir"),
+                email: "ops@example.com".into(),
+                timeout: Duration::from_secs(5),
+                request_timeout: Duration::from_secs(5),
+                external_account_binding: Some(akit_config::ExternalAccountBinding {
+                    kid: "  eab-kid-42  ".into(),
+                    hmac_key: hmac_b64,
+                }),
+                ..akit_config::Acme::default()
+            },
+            Arc::new(FileStorage::new(&root)),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        let deadline = after(Duration::from_secs(5));
+        let ca = a.ca().unwrap_or_else(|e| panic!("{e}"));
+        let (_key, kid_url) = &*a.account(&ca, deadline).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(kid_url, &format!("{base}/acct/1"));
+
+        stop.store(true, Ordering::Release);
+        let _ = server.join();
+        a.close();
+        let _ = std::fs::remove_dir_all(&root);
+
+        let body = lock(&captured)
+            .clone()
+            .unwrap_or_else(|| panic!("no /account request captured"));
+        let outer = akit_config::value::parse(&body).unwrap_or_else(|e| panic!("{e}"));
+        let outer_prot = akio_crypto::base64::URL_SAFE_NO_PAD
+            .decode(string(&outer, "protected").unwrap_or(""))
+            .unwrap_or_else(|e| panic!("{e}"));
+        let outer_hdr = akit_config::value::parse(
+            std::str::from_utf8(&outer_prot).unwrap_or_else(|e| panic!("{e}")),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        let outer_payload = akio_crypto::base64::URL_SAFE_NO_PAD
+            .decode(string(&outer, "payload").unwrap_or(""))
+            .unwrap_or_else(|e| panic!("{e}"));
+        let acct = akit_config::value::parse(
+            std::str::from_utf8(&outer_payload).unwrap_or_else(|e| panic!("{e}")),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        let eab = acct
+            .get("externalAccountBinding")
+            .unwrap_or_else(|| panic!("missing externalAccountBinding: {acct:?}"));
+        let eab_prot_b64 = string(eab, "protected").unwrap_or("");
+        let eab_pay_b64 = string(eab, "payload").unwrap_or("");
+        let eab_sig_b64 = string(eab, "signature").unwrap_or("");
+        let eab_prot = akio_crypto::base64::URL_SAFE_NO_PAD
+            .decode(eab_prot_b64)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let eab_hdr = akit_config::value::parse(
+            std::str::from_utf8(&eab_prot).unwrap_or_else(|e| panic!("{e}")),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(string(&eab_hdr, "alg"), Some("HS256"));
+        assert_eq!(string(&eab_hdr, "kid"), Some("eab-kid-42"));
+        assert_eq!(
+            string(&eab_hdr, "url"),
+            Some(format!("{base}/account").as_str())
+        );
+
+        let eab_pay = akio_crypto::base64::URL_SAFE_NO_PAD
+            .decode(eab_pay_b64)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let eab_jwk = akit_config::value::parse(
+            std::str::from_utf8(&eab_pay).unwrap_or_else(|e| panic!("{e}")),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(Some(&eab_jwk), outer_hdr.get("jwk"));
+
+        let eab_sig = akio_crypto::base64::URL_SAFE_NO_PAD
+            .decode(eab_sig_b64)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let want_mac = akio_crypto::mac::Hmac::<Sha256>::mac(
+            raw_hmac,
+            format!("{eab_prot_b64}.{eab_pay_b64}").as_bytes(),
+        );
+        assert_eq!(eab_sig.as_slice(), want_mac.as_slice());
     }
 }

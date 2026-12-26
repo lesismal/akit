@@ -76,6 +76,7 @@ pub use log::{
 pub use model::CACHE_SHARDS;
 pub use model::ModuleRef;
 pub use model::{
+    ACME_DIRECTORY_LETS_ENCRYPT, ACME_DIRECTORY_LETS_ENCRYPT_STAGING, ACME_DIRECTORY_ZEROSSL,
     ADMIN_TUNNEL_CERT_ADMIN, ADMIN_TUNNEL_CERT_OWN, ADMIN_TUNNEL_CERT_SELF, Access, AccessLevel,
     AccessLog, Acme, Admin, AdminTunnel, BasicAuth, BasicUser, BodyLimit, Cache, CacheDefaults,
     CacheDisk, Certificate, Challenge, CircuitBreaker, ClientAuth, ClientAuthMode, ClientCert,
@@ -99,11 +100,12 @@ pub use model::{
     DEFAULT_RESPONSE_TIMEOUT, DEFAULT_SERVICE_IDLE_TIMEOUT, DEFAULT_SERVICE_MAX_CONNS,
     DEFAULT_SERVICE_UDP_IDLE_TIMEOUT, DEFAULT_STICKY_COOKIE_NAME, DEFAULT_TLS_PROTOCOLS,
     DEFAULT_TUNNEL_IDLE_TIMEOUT, DEFAULT_WRITE_STALL_TIMEOUT, Dotfiles, Encoding, Engine,
-    ForwardAuth, Handler, HeaderOps, Headers, HealthCheck, HealthCheckType, Host, JWT_ALGORITHMS,
-    Jwt, Limits, Listener, ListenerProxyProtocol, LoadBalancing, LogFormat, MAX_MIRRORED,
-    MAX_WEIGHT, Match, Metrics, Mirror, Network, OnDemand, Protocol, Proxy, ProxyVersion, RateKey,
-    RateLimit, Redirect, Respond, Retry, Rewrite, Route, SCHEMA_VERSION, Service, Split, Static,
-    StickyCookie, Store, Tls, TlsVersion, TokenFrom, Upstream, UpstreamProtocol,
+    ExternalAccountBinding, ForwardAuth, Handler, HeaderOps, Headers, HealthCheck, HealthCheckType,
+    Host, JWT_ALGORITHMS, Jwt, Limits, Listener, ListenerProxyProtocol, LoadBalancing, LogFormat,
+    MAX_MIRRORED, MAX_WEIGHT, Match, Metrics, Mirror, Network, OnDemand, Protocol, Proxy,
+    ProxyVersion, RateKey, RateLimit, Redirect, Respond, Retry, Rewrite, Route, SCHEMA_VERSION,
+    Service, Split, Static, StickyCookie, Store, Tls, TlsVersion, TokenFrom, Upstream,
+    UpstreamProtocol,
 };
 pub use model::{
     DEFAULT_FORWARD_CONNECT_TIMEOUT, DEFAULT_FORWARD_IDLE_TIMEOUT, Destination, ForwardProxy,

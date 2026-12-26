@@ -4501,7 +4501,7 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
   JWS on `newAccount`) and named CA directories (Let's Encrypt, ZeroSSL, Custom) in `akit-config`
   and `akit-tls`.
 - **fit**: I262 (`ca9c5f63`, `2c9a8574`, `99043dc4`, `06cd4fe8`).
-- **Status**: planned.
+- **Status**: done (2026-12-26); see the progress log.
 
 ### I227 AI assistant: WebDAV tools, new skills, and `config_sources`
 

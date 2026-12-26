@@ -3642,7 +3642,7 @@ schema 之后（I214 升级到 fit `352b70dc`），兼容性门禁会检查配�
 - **做什么**：fit 的 I262。在 `akit-config` 与 `akit-tls` 中增加 `acme.external_account_binding`（`kid`、
   `hmac_key`，注册账户时签发 HS256 JWS）及命名 CA 目录预设（Let's Encrypt / ZeroSSL / 自定义）。
 - **fit**：I262（`ca9c5f63`、`2c9a8574`、`99043dc4`、`06cd4fe8`）。
-- **状态**：计划中。
+- **状态**：已完成（2026-12-26）；见进度日志。
 
 ### I227 AI 助手：WebDAV 工具、新技能与 `config_sources`
 

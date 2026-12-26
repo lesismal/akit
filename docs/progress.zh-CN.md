@@ -25,6 +25,22 @@
 
 ## 日志
 
+### 2026-12-26：I226，ACME CA 预设与 ZeroSSL External Account Binding（EAB）
+
+- 跟进 fit 的 I262（`ca9c5f63`）：
+  - **CA 预设与 EAB 配置（`akit-config`）**：新增命名目录常量 `ACME_DIRECTORY_LETS_ENCRYPT`、
+    `ACME_DIRECTORY_LETS_ENCRYPT_STAGING` 与 `ACME_DIRECTORY_ZEROSSL`；在 `Acme` 上新增
+    `external_account_binding: Option<ExternalAccountBinding>`（`kid`、脱敏 `Debug` 的 `hmac_key` 及
+    支持忽略空白的 base64url/base64 填充或非填充解码 `key()`）与同 fit 的校验报错；在
+    `tests/compat/tests/gate.rs` 注册 `EAB_POST_PIN`（`hmac_key` 已由 `akit-admin` 的 `_key` 规则自动脱敏）。
+  - **RFC 8555 §7.3.4 EAB 签名（`akit-tls`）**：新增 `AccountKey::sign_eab`（使用
+    `akio_crypto::mac::Hmac::<Sha256>` 对账户公钥 JWK 签发 HS256 JWS），接入 `Ca::register`
+    （`newAccount` 载荷附带 `externalAccountBinding`），并在 `Acme::make` 中解码配置里的 EAB 凭据。
+- 测试：`akit-config`（`tests/acme.rs::directory_presets_and_external_account_binding`）、
+  `akit-tls`（`acme::jws::tests::signs_eab_with_hs256_over_account_jwk`、
+  `acme::tests::register_sends_external_account_binding`）与 `akit-compat`。
+- 基准：未运行（规则 30）；仅涉及配置与 ACME 账户注册。
+
 ### 2026-12-26：I225，顶层 `hosts`、共享 `certificates`、证书 `disabled` 与自动 HTTPS 监听器标记
 
 - 跟进 fit 的 `3dca5f0a`、`e053ae6f`、`afc28f77` 与 `9b1e5d76`：

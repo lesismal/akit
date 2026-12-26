@@ -11,8 +11,9 @@
 use std::time::Duration;
 
 use akit_config::{
-    Acme, Challenge, DEFAULT_ACME_DIRECTORY, DEFAULT_ACME_MAX_CONCURRENT,
-    DEFAULT_ACME_REQUEST_TIMEOUT, DEFAULT_ACME_TIMEOUT, Format, OnDemand, Source, from_json,
+    ACME_DIRECTORY_LETS_ENCRYPT, ACME_DIRECTORY_LETS_ENCRYPT_STAGING, ACME_DIRECTORY_ZEROSSL, Acme,
+    Challenge, DEFAULT_ACME_DIRECTORY, DEFAULT_ACME_MAX_CONCURRENT, DEFAULT_ACME_REQUEST_TIMEOUT,
+    DEFAULT_ACME_TIMEOUT, ExternalAccountBinding, Format, OnDemand, Source, from_json,
     from_sources,
 };
 
@@ -292,4 +293,78 @@ fn tls_on_demand_as_fit() {
             "listeners[0].tls.client_auth: a listener that requires client certificates cannot answer TLS-ALPN-01, the only challenge acme.challenges allows; set mode verify_if_given or allow http-01"
         ]
     );
+}
+
+#[test]
+fn directory_presets_and_external_account_binding() {
+    assert_eq!(ACME_DIRECTORY_LETS_ENCRYPT, DEFAULT_ACME_DIRECTORY);
+    assert_eq!(
+        ACME_DIRECTORY_LETS_ENCRYPT_STAGING,
+        "https://acme-staging-v02.api.letsencrypt.org/directory"
+    );
+    assert_eq!(ACME_DIRECTORY_ZEROSSL, "https://acme.zerossl.com/v2/DV90");
+
+    // Base64url unpadded, base64url padded, standard base64 unpadded/padded, and whitespace.
+    let raw = [0xfb_u8, 0xff, 0xfe, 0x01, 0x02];
+    for encoded in [
+        "-__-AQI",
+        "-__-AQI=",
+        "+//+AQI",
+        "+//+AQI=",
+        " -__-\n\tAQI \r\n",
+    ] {
+        let a = acme(&format!(
+            r#""directory": "{ACME_DIRECTORY_ZEROSSL}", "external_account_binding": {{"kid": "kid-1", "hmac_key": "{}"}}"#,
+            encoded.replace('\n', "\\n").replace('\r', "\\r").replace('\t', "\\t")
+        ))
+        .unwrap()
+        .unwrap();
+        let eab = a.external_account_binding.as_ref().unwrap();
+        assert_eq!(eab.kid, "kid-1");
+        assert_eq!(eab.key().unwrap(), raw);
+        let dbg = format!("{eab:?}");
+        assert!(dbg.contains("[redacted]"), "{dbg}");
+        assert!(!dbg.contains("AQI"), "{dbg}");
+    }
+
+    // Empty hmac_key in Debug shows "".
+    let empty = ExternalAccountBinding {
+        kid: "k".into(),
+        hmac_key: String::new(),
+    };
+    assert!(!format!("{empty:?}").contains("[redacted]"));
+    assert!(empty.key().is_err());
+
+    // Validation errors match fit.
+    for (fields, want) in [
+        (
+            r#""external_account_binding": {"hmac_key": "YWJj"}"#,
+            "acme.external_account_binding.kid: external_account_binding needs kid, the key identifier the CA gives",
+        ),
+        (
+            r#""external_account_binding": {"kid": "   ", "hmac_key": "YWJj"}"#,
+            "acme.external_account_binding.kid: external_account_binding needs kid, the key identifier the CA gives",
+        ),
+        (
+            r#""external_account_binding": {"kid": "k"}"#,
+            "acme.external_account_binding.hmac_key: external_account_binding needs hmac_key, the HMAC key the CA gives",
+        ),
+        (
+            r#""external_account_binding": {"kid": "k", "hmac_key": "   "}"#,
+            "acme.external_account_binding.hmac_key: external_account_binding needs hmac_key, the HMAC key the CA gives",
+        ),
+        (
+            r#""external_account_binding": {"kid": "k", "hmac_key": "not!base64!"}"#,
+            "acme.external_account_binding.hmac_key: hmac_key is not base64url:",
+        ),
+        (
+            r#""external_account_binding": {"kid": "k", "hmac_key": "YWJj", "extra": 1}"#,
+            "acme.external_account_binding.extra: unknown field",
+        ),
+    ] {
+        let e = acme(fields).unwrap_err();
+        assert_eq!(e.len(), 1, "{fields}: {e:?}");
+        let got = e[0].splitn(4, ':').nth(3).unwrap_or("").trim_start();
+        assert!(got.starts_with(want), "{fields}: {e:?}");
+    }
 }

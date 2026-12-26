@@ -113,8 +113,15 @@ pub struct Host {
     pub note: String,
 }
 
+/// Let's Encrypt's production ACME directory (I226, fit's default).
+pub const ACME_DIRECTORY_LETS_ENCRYPT: &str = "https://acme-v02.api.letsencrypt.org/directory";
+/// Let's Encrypt's staging ACME directory for testing (I226).
+pub const ACME_DIRECTORY_LETS_ENCRYPT_STAGING: &str =
+    "https://acme-staging-v02.api.letsencrypt.org/directory";
+/// ZeroSSL's ACME directory (I226); requires [`Acme::external_account_binding`].
+pub const ACME_DIRECTORY_ZEROSSL: &str = "https://acme.zerossl.com/v2/DV90";
 /// fit's default `acme.directory`: Let's Encrypt's.
-pub const DEFAULT_ACME_DIRECTORY: &str = "https://acme-v02.api.letsencrypt.org/directory";
+pub const DEFAULT_ACME_DIRECTORY: &str = ACME_DIRECTORY_LETS_ENCRYPT;
 /// fit's default `acme.max_concurrent`.
 pub const DEFAULT_ACME_MAX_CONCURRENT: usize = 2;
 /// fit's default `acme.timeout`: how long obtaining one certificate may take.
@@ -165,6 +172,64 @@ pub struct Acme {
     /// `shared_storage`: where instances on several hosts keep what ACME obtains, in place of
     /// `storage`, with the locks and challenge answers that let them share it (I62).
     pub shared_storage: Option<crate::SharedStorage>,
+    /// `external_account_binding` (I226, RFC 8555 §7.3.4): credentials a CA such as ZeroSSL
+    /// requires when registering a new ACME account.
+    pub external_account_binding: Option<ExternalAccountBinding>,
+}
+
+/// `acme.external_account_binding` (I226, fit's `config.ExternalAccountBinding`, RFC 8555 §7.3.4):
+/// the key identifier and HMAC key a CA such as ZeroSSL requires when registering an account.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ExternalAccountBinding {
+    /// `kid` (required): the key identifier the CA gives.
+    pub kid: String,
+    /// `hmac_key` (required): the base64url (or base64) HMAC key the CA gives.
+    pub hmac_key: String,
+}
+
+impl std::fmt::Debug for ExternalAccountBinding {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ExternalAccountBinding")
+            .field("kid", &self.kid)
+            .field(
+                "hmac_key",
+                if self.hmac_key.is_empty() {
+                    &""
+                } else {
+                    &"[redacted]"
+                },
+            )
+            .finish()
+    }
+}
+
+impl ExternalAccountBinding {
+    /// Decodes `hmac_key`: base64url as CAs write it (unpadded or padded), or standard base64
+    /// (unpadded or padded), ignoring ASCII whitespace (` `, `\n`, `\r`, `\t`).
+    ///
+    /// # Errors
+    ///
+    /// When `hmac_key` is empty or cannot be decoded as non-empty base64url/base64.
+    pub fn key(&self) -> Result<Vec<u8>, String> {
+        let s: String = self
+            .hmac_key
+            .chars()
+            .filter(|c| !matches!(c, ' ' | '\n' | '\r' | '\t'))
+            .collect();
+        for enc in [
+            akio_crypto::base64::URL_SAFE_NO_PAD,
+            akio_crypto::base64::URL_SAFE,
+            akio_crypto::base64::STANDARD_NO_PAD,
+            akio_crypto::base64::STANDARD,
+        ] {
+            if let Ok(key) = enc.decode(&s) {
+                if !key.is_empty() {
+                    return Ok(key);
+                }
+            }
+        }
+        Err(format!("hmac_key is not base64url: {:?}", self.hmac_key))
+    }
 }
 
 /// fit's default `acme.on_demand.rate`: certificates obtained on demand every `interval`.
@@ -232,6 +297,7 @@ impl Default for Acme {
             challenges: vec![Challenge::Http01, Challenge::TlsAlpn01],
             on_demand: None,
             shared_storage: None,
+            external_account_binding: None,
         }
     }
 }
@@ -2679,6 +2745,9 @@ const ACME_FIELDS: &[&str] = &[
     "on_demand",
     "shared_storage",
 ];
+// I226: acme.external_account_binding added after the pinned compat inventory (f76bc33b); folded
+// into ACME_FIELDS when I230 moves the compat pin.
+const EAB_POST_PIN: &[&str] = &["kid", "hmac_key"];
 const ON_DEMAND_FIELDS: &[&str] = &[
     "ask",
     "rate",
@@ -3901,8 +3970,76 @@ fn acme(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Acme> {
         }
         a.shared_storage = crate::shared_storage::shared_storage(d, v, &o.at("shared_storage"));
     }
+    if let Some(v) = o.take("external_account_binding") {
+        a.external_account_binding =
+            external_account_binding(d, v, &o.at("external_account_binding"));
+    }
     o.finish(d, ACME_FIELDS, ACME_FIT_ONLY);
     Some(a)
+}
+
+/// `acme.external_account_binding` (I226, fit's `config.ExternalAccountBinding`).
+fn external_account_binding(
+    d: &mut Decoder<'_>,
+    n: &Node,
+    path: &str,
+) -> Option<ExternalAccountBinding> {
+    let mut o = d.object(n, path)?;
+    let mut b = ExternalAccountBinding {
+        kid: String::new(),
+        hmac_key: String::new(),
+    };
+    let kid_off = match o.take("kid") {
+        None => {
+            d.error(
+                n.off,
+                &o.at("kid"),
+                "external_account_binding needs kid, the key identifier the CA gives",
+            );
+            None
+        }
+        Some(v) => {
+            if let Some(s) = d.string(v, &o.at("kid")) {
+                if s.trim().is_empty() {
+                    d.error(
+                        v.off,
+                        &o.at("kid"),
+                        "external_account_binding needs kid, the key identifier the CA gives",
+                    );
+                }
+                b.kid = s;
+            }
+            Some(v.off)
+        }
+    };
+    let _ = kid_off;
+    match o.take("hmac_key") {
+        None => {
+            d.error(
+                n.off,
+                &o.at("hmac_key"),
+                "external_account_binding needs hmac_key, the HMAC key the CA gives",
+            );
+        }
+        Some(v) => {
+            if let Some(s) = d.string(v, &o.at("hmac_key")) {
+                if s.trim().is_empty() {
+                    d.error(
+                        v.off,
+                        &o.at("hmac_key"),
+                        "external_account_binding needs hmac_key, the HMAC key the CA gives",
+                    );
+                } else {
+                    b.hmac_key = s;
+                    if let Err(msg) = b.key() {
+                        d.error(v.off, &o.at("hmac_key"), msg);
+                    }
+                }
+            }
+        }
+    }
+    o.finish(d, EAB_POST_PIN, &[]);
+    Some(b)
 }
 
 /// `acme.on_demand`, as fit's `config.OnDemand` and its checks.

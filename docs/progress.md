@@ -26,6 +26,24 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-12-26: I226, ACME CA presets and ZeroSSL External Account Binding (EAB)
+
+- Followed up on fit's I262 (`ca9c5f63`):
+  - **CA presets & EAB config (`akit-config`)**: added named directory constants
+    `ACME_DIRECTORY_LETS_ENCRYPT`, `ACME_DIRECTORY_LETS_ENCRYPT_STAGING`, and
+    `ACME_DIRECTORY_ZEROSSL`; added `ExternalAccountBinding` (`kid`, redacted `hmac_key`, and
+    `key()` decoding base64url/base64 padded or unpadded with whitespace ignored) on
+    `Acme.external_account_binding` with fit's validation messages; registered `EAB_POST_PIN` in
+    `tests/compat/tests/gate.rs`. (`hmac_key` is already redacted by `akit-admin`'s `_key` rule.)
+  - **RFC 8555 §7.3.4 EAB signing (`akit-tls`)**: added `AccountKey::sign_eab` (HS256 JWS over
+    the account's public key JWK with `akio_crypto::mac::Hmac::<Sha256>`), wired it into
+    `Ca::register` (`externalAccountBinding` in `newAccount`), and decoded
+    `config.external_account_binding` in `Acme::make`.
+- Tests: `akit-config` (`tests/acme.rs::directory_presets_and_external_account_binding`),
+  `akit-tls` (`acme::jws::tests::signs_eab_with_hs256_over_account_jwk`,
+  `acme::tests::register_sends_external_account_binding`), and `akit-compat`.
+- Benchmarks: not run (rule 30); config and ACME account registration only.
+
 ### 2026-12-26: I225, top-level `hosts`, shared `certificates`, certificate `disabled`, and auto-HTTPS listener tagging
 
 - Followed up on fit's `3dca5f0a`, `e053ae6f`, `afc28f77`, and `9b1e5d76`:
