@@ -25,6 +25,26 @@
 
 ## 日志
 
+### 2026-12-26：I224，存储中的 Admin API 令牌与加密 `admin.tunnel` 监听器
+
+- 跟进 fit 的 I251（`1d08ca55`）与 I254（`7d587200`）：
+  - **配置与兼容性门禁（`akit-config`、`tests/compat`）**：新增 `Admin.tunnel`（`AdminTunnel`：`enabled`、
+    `address`、`cert` 取 `"admin"|"own"|"self"`、`cert_file`、`key_file`、`client_ca_file`、`max_conns`
+    `0..=1024`，默认 `16`），补齐与 fit `checkAdminTunnel` 一致的校验、`binds.rs` TCP 端口冲突检查，并在
+    `tests/compat/tests/gate.rs` 注册 `ADMIN_TUNNEL_POST_PIN`。
+  - **存储中的 API 令牌（`akit-admin::apitokens`）**：具名 bearer 令牌（`akitad1.<id>.<secret>`）仅以
+    SHA-256 哈希存于 store 的 `api_tokens` 分段（v1），与 `admin.token_file` 并行校验（任一令牌存在即强制鉴权），
+    提供 `GET/POST /api-tokens` 与 `PATCH/DELETE /api-tokens/{id}`，写盘操作经 `detach_to_pool` 脱离 I/O 线程。
+  - **加密 Admin API 隧道（`akit-admin::tunnel`、`akit-admin::status`）**：`TunnelManager` 管理独立 TLS 监听器
+    （支持 `cert: "admin"`、`"own"` 与 `"self"`，自签 P-256 证书存于 `admin_tunnel_cert` 并输出 SHA-256 指纹，
+    可选 `client_ca_file` 双向 TLS），强制校验 bearer 令牌（无令牌时答 503，无效时答 401），提供
+    `GET /admin-api`、`PUT /admin-api/tunnel`（持久化到 `admin_tunnel`，绑定失败自动回滚）与
+    `DELETE /admin-api/tunnel`，并在 `GET /status` 中附带 `admin` 监听器状态；`crates/akit/src/main.rs` 接入
+    store 分段加载与保存。
+- 测试：`akit-config`（`model::tests::admin_tunnel_validation`）、`akit-admin` 单元测试（`apitokens::tests`）与
+  集成测试（`crates/akit-admin/tests/api_tokens_and_tunnel.rs`）以及 `akit-compat`。
+- 基准：未运行（规则 30）；控制面功能。
+
 ### 2026-12-26：I223，隧道 KCP 与 HTTP/2（`h2`/`h2c`）传输及每端点 `links`
 
 - 跟进 fit 的 I253 与 I255（`659f336d`）：

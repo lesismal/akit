@@ -26,6 +26,31 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-12-26: I224, Admin API tokens in store and encrypted `admin.tunnel` listener
+
+- Followed up on fit's I251 (`1d08ca55`) and I254 (`7d587200`):
+  - **Config & compat (`akit-config`, `tests/compat`)**: added `Admin.tunnel` (`AdminTunnel`:
+    `enabled`, `address`, `cert` in `"admin"|"own"|"self"`, `cert_file`, `key_file`,
+    `client_ca_file`, `max_conns` `0..=1024`, default `16`), validation matching fit's
+    `checkAdminTunnel`, TCP bind conflict tracking in `binds.rs`, and `ADMIN_TUNNEL_POST_PIN` in
+    `tests/compat/tests/gate.rs`.
+  - **API tokens in store (`akit-admin::apitokens`)**: named bearer tokens (`akitad1.<id>.<secret>`)
+    stored only by SHA-256 hash in store section `api_tokens` (version 1), verified beside
+    `admin.token_file` on every Admin API request (activating auth enforcement as soon as any
+    token exists), with `GET/POST /api-tokens` and `PATCH/DELETE /api-tokens/{id}` running store
+    writes off the I/O thread via `detach_to_pool`.
+  - **Encrypted Admin API tunnel (`akit-admin::tunnel`, `akit-admin::status`)**: TLS listener
+    managed by `TunnelManager` (supporting `cert: "admin"`, `"own"`, and `"self"` with P-256
+    self-signed cert persisted in store section `admin_tunnel_cert` and SHA-256 fingerprint, plus
+    optional `client_ca_file` mTLS), enforcing bearer tokens (503 when no token exists, 401 when
+    missing/invalid), live management via `GET /admin-api`, `PUT /admin-api/tunnel` (persisted in
+    section `admin_tunnel` with rollback on bind failure), and `DELETE /admin-api/tunnel`, and
+    reporting `admin` listeners in `GET /status`. Wired store sections in `crates/akit/src/main.rs`.
+- Tests: `akit-config` (`model::tests::admin_tunnel_validation`), `akit-admin` unit tests
+  (`apitokens::tests`) and integration test (`crates/akit-admin/tests/api_tokens_and_tunnel.rs`),
+  plus `akit-compat`.
+- Benchmark: not run (rule 30); control-plane feature only.
+
 ### 2026-12-26: I223, tunnel KCP & HTTP/2 (`h2`/`h2c`) transports and per-endpoint `links`
 
 - Followed up on fit's I253 and I255 (`659f336d`):

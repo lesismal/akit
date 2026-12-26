@@ -5964,13 +5964,14 @@ fn akit_config_lists_match_the_inventory() {
             "FIT_SYNC_CODECS",
             // I205: the SCRAM methods an mqtt source's or sink's auth_method takes, values.
             "MQTT_AUTH_METHODS",
-            // I222/I223: fit fields added after the pinned compat inventory (f76bc33b); folded into
-            // the main *_FIELDS lists and supported.txt when I230 moves the compat pin.
+            // I222/I223/I224: fit fields added after the pinned compat inventory (f76bc33b); folded
+            // into the main *_FIELDS lists and supported.txt when I230 moves the compat pin.
             "CONFIG_POST_PIN",
             "CACHE_DEFAULTS_POST_PIN",
             "LIMITS_POST_PIN",
             "STATIC_POST_PIN",
             "TUNNEL_ENDPOINT_POST_PIN",
+            "ADMIN_TUNNEL_POST_PIN",
         ])
         .chain(AKIT_ONLY.iter().map(|(_, l)| *l))
         .collect();

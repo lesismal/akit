@@ -17,6 +17,7 @@ akit-access = { workspace = true }
 akio = { workspace = true }
 akio-crypto = { workspace = true }
 akio-http = { workspace = true }
+akio-x509 = { workspace = true }
 akit-config = { workspace = true }
 akit-observe = { workspace = true }
 akit-provider = { workspace = true }

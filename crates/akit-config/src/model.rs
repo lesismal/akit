@@ -276,6 +276,73 @@ pub struct Admin {
     pub cluster_member: Option<crate::cluster::ClusterMember>,
     /// `assistant` (I160): the console's assistant (fit's I124), which needs `console`.
     pub assistant: Option<crate::assistant::Assistant>,
+    /// `tunnel` (I224, fit's I254): the Admin API's encrypted TLS listener.
+    pub tunnel: Option<AdminTunnel>,
+}
+
+/// The default `admin.tunnel.cert` source: `admin.cert_file` and `admin.key_file`.
+pub const ADMIN_TUNNEL_CERT_ADMIN: &str = "admin";
+/// `admin.tunnel.cert` source using the tunnel's own `cert_file` and `key_file`.
+pub const ADMIN_TUNNEL_CERT_OWN: &str = "own";
+/// `admin.tunnel.cert` source using a self-signed certificate kept in the store.
+pub const ADMIN_TUNNEL_CERT_SELF: &str = "self";
+/// `admin.tunnel.max_conns` when left out or 0.
+pub const DEFAULT_ADMIN_TUNNEL_MAX_CONNS: usize = 16;
+
+/// `admin.tunnel` (I224, fit's `config.AdminTunnel`, decision 041): an encrypted TLS listener
+/// owned by the Admin API that checks the API's bearer token and serves the Admin API over TLS
+/// so `admin.address` can stay on loopback.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct AdminTunnel {
+    /// `enabled`: serve the encrypted tunnel. Off when left out.
+    pub enabled: bool,
+    /// `address`: where the tunnel listens (`host:port`, e.g. `:8443`).
+    pub address: String,
+    /// `cert`: `"admin"`, `"own"`, or `"self"`. `"admin"` when empty.
+    pub cert: String,
+    /// `cert_file`: PEM certificate when `cert == "own"`.
+    pub cert_file: String,
+    /// `key_file`: PEM private key when `cert == "own"`.
+    pub key_file: String,
+    /// `client_ca_file`: optional PEM client CA pool for mTLS.
+    pub client_ca_file: String,
+    /// `max_conns`: 0..=1024; 0 uses [`DEFAULT_ADMIN_TUNNEL_MAX_CONNS`].
+    pub max_conns: usize,
+}
+
+impl AdminTunnel {
+    /// Effective certificate source (`"admin"`, `"own"`, or `"self"`).
+    #[must_use]
+    pub fn cert_mode(&self) -> &str {
+        if self.cert.is_empty() {
+            ADMIN_TUNNEL_CERT_ADMIN
+        } else {
+            &self.cert
+        }
+    }
+
+    /// Effective `max_conns` (default [`DEFAULT_ADMIN_TUNNEL_MAX_CONNS`] when 0).
+    #[must_use]
+    pub fn conns(&self) -> usize {
+        if self.max_conns == 0 {
+            DEFAULT_ADMIN_TUNNEL_MAX_CONNS
+        } else {
+            self.max_conns
+        }
+    }
+
+    /// Returns a copy with defaults filled in (`cert` and `max_conns`).
+    #[must_use]
+    pub fn resolved(&self) -> AdminTunnel {
+        let mut out = self.clone();
+        if out.cert.is_empty() {
+            out.cert = ADMIN_TUNNEL_CERT_ADMIN.to_owned();
+        }
+        if out.max_conns == 0 {
+            out.max_conns = DEFAULT_ADMIN_TUNNEL_MAX_CONNS;
+        }
+        out
+    }
 }
 
 /// `admin.store`, as fit's `config.Store` and its `checkStore` (I93): the store's file and where
@@ -432,6 +499,7 @@ impl Default for Admin {
             cluster: None,
             cluster_member: None,
             assistant: None,
+            tunnel: None,
         }
     }
 }
@@ -2450,6 +2518,16 @@ const CONSOLE_FIELDS: &[&str] = &[
 const CONSOLE_FIT_ONLY: &[&str] = &["mptcp"];
 const CONSOLE_USER_FIELDS: &[&str] = &["username", "password_hash"];
 const ADMIN_FIT_ONLY: &[&str] = &["mptcp"];
+// Post-pin fit fields (I224, fit I254): folded into the main *_FIELDS lists when I230 moves PINS.
+const ADMIN_TUNNEL_POST_PIN: &[&str] = &[
+    "enabled",
+    "address",
+    "cert",
+    "cert_file",
+    "key_file",
+    "client_ca_file",
+    "max_conns",
+];
 // I79, and I79b's max_pending_bytes on akio's budget across connections (A214).
 const LIMITS_FIELDS: &[&str] = &[
     "max_body_bytes",
@@ -4506,6 +4584,11 @@ fn admin(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Admin> {
     if let Some(v) = o.take("assistant") {
         a.assistant = crate::assistant::assistant(d, v, &o.at("assistant"), a.console.as_ref());
     }
+    // I224: fit's admin.tunnel (config/admin_tunnel.go, I254).
+    if let Some(v) = o.take("tunnel") {
+        let p = o.at("tunnel");
+        a.tunnel = admin_tunnel(d, v, &p, &a);
+    }
     // fit's checkAdminAddress (I92): off loopback, a token and TLS, so that the token, which is
     // all it takes to change what akit serves, never crosses a network in the clear.
     let tls_files = a.cert_file.is_some() || a.key_file.is_some() || a.client_ca_file.is_some();
@@ -4555,6 +4638,94 @@ fn admin(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Admin> {
     }
     o.finish(d, ADMIN_FIELDS, ADMIN_FIT_ONLY);
     Some(a)
+}
+
+/// `admin.tunnel`, as fit's `checkAdminTunnel` (I224, fit I254).
+fn admin_tunnel(d: &mut Decoder<'_>, n: &Node, path: &str, a: &Admin) -> Option<AdminTunnel> {
+    let mut o = d.object(n, path)?;
+    let mut t = AdminTunnel::default();
+    let mut ok = true;
+    t.enabled = flag(d, &mut o, "enabled", &mut ok);
+    if let Some(v) = o.take("address") {
+        let p = o.at("address");
+        d.address_at(&p, v.off);
+        if let Some(s) = d.string(v, &p) {
+            if !s.is_empty() {
+                if let Err(msg) = check_address(&s) {
+                    d.error(v.off, &p, msg);
+                }
+            }
+            t.address = s;
+        }
+    }
+    if t.enabled && t.address.is_empty() {
+        d.error(
+            n.off,
+            &o.at("address"),
+            "the tunnel's address is needed while it is enabled, as \":8443\"",
+        );
+    }
+    for (key, slot) in [
+        ("cert", &mut t.cert),
+        ("cert_file", &mut t.cert_file),
+        ("key_file", &mut t.key_file),
+        ("client_ca_file", &mut t.client_ca_file),
+    ] {
+        if let Some(v) = o.take(key) {
+            if let Some(s) = d.string(v, &o.at(key)) {
+                *slot = s;
+            }
+        }
+    }
+    if let Some(v) = o.take("max_conns") {
+        if let Some(m) = d.int(v, &o.at("max_conns"), 0, 1024) {
+            t.max_conns = usize::try_from(m).unwrap_or(0);
+        }
+    }
+    match t.cert_mode() {
+        ADMIN_TUNNEL_CERT_ADMIN => {
+            if t.enabled && (a.cert_file.is_none() || a.key_file.is_none()) {
+                d.error(
+                    n.off,
+                    &o.at("cert"),
+                    "cert \"admin\" serves admin.cert_file and key_file, which are not set: set \
+                     them, or choose cert \"own\" or \"self\"",
+                );
+            }
+        }
+        ADMIN_TUNNEL_CERT_OWN => {
+            if t.cert_file.is_empty() != t.key_file.is_empty() {
+                d.error(n.off, path, "cert_file and key_file go together");
+            } else if t.enabled && t.cert_file.is_empty() {
+                d.error(
+                    n.off,
+                    &o.at("cert_file"),
+                    "cert \"own\" needs cert_file and key_file",
+                );
+            }
+        }
+        ADMIN_TUNNEL_CERT_SELF => {}
+        other => {
+            d.error(
+                n.off,
+                &o.at("cert"),
+                format!("{other:?} is not a certificate source: admin, own and self"),
+            );
+        }
+    }
+    if t.enabled && !a.address.starts_with("unix/") && !loopback_host(&a.address) {
+        d.error(
+            n.off,
+            &o.at("enabled"),
+            format!(
+                "the tunnel forwards to the Admin API on this host: keep admin.address on a \
+                 loopback address or a Unix socket, not {:?}",
+                a.address
+            ),
+        );
+    }
+    o.finish(d, ADMIN_TUNNEL_POST_PIN, &[]);
+    Some(t)
 }
 
 /// `admin.store`, as fit's `config.Store` and its `checkStore` (I93): a path, and one way to the
@@ -8131,5 +8302,56 @@ mod tests {
         assert!(is_token("X-Custom"));
         assert!(!is_token("X Custom"));
         assert!(!is_token(""));
+    }
+
+    #[test]
+    fn admin_tunnel_validation() {
+        // Valid self-signed tunnel on loopback admin.
+        let ok = crate::from_json(
+            r#"{"admin":{"address":"127.0.0.1:2019","tunnel":{"enabled":true,"address":":8443","cert":"self","max_conns":32}}}"#,
+            None,
+        )
+        .unwrap();
+        let tun = ok.admin.unwrap().tunnel.unwrap();
+        assert!(tun.enabled);
+        assert_eq!(tun.address, ":8443");
+        assert_eq!(tun.cert_mode(), ADMIN_TUNNEL_CERT_SELF);
+        assert_eq!(tun.conns(), 32);
+
+        // Missing address when enabled.
+        let err = crate::from_json(
+            r#"{"admin":{"tunnel":{"enabled":true,"cert":"self"}}}"#,
+            None,
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("tunnel's address is needed"), "{err}");
+
+        // cert "admin" without admin.cert_file/key_file.
+        let err = crate::from_json(
+            r#"{"admin":{"tunnel":{"enabled":true,"address":":8443"}}}"#,
+            None,
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("admin.cert_file and key_file"), "{err}");
+
+        // cert "own" without cert_file/key_file.
+        let err = crate::from_json(
+            r#"{"admin":{"tunnel":{"enabled":true,"address":":8443","cert":"own"}}}"#,
+            None,
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("cert \"own\" needs"), "{err}");
+
+        // Bind clash with admin.address.
+        let err = crate::from_json(
+            r#"{"admin":{"address":"127.0.0.1:2019","tunnel":{"enabled":true,"address":"127.0.0.1:2019","cert":"self"}}}"#,
+            None,
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("admin.tunnel"), "{err}");
     }
 }

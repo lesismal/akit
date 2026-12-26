@@ -75,6 +75,7 @@
 //! keeps the config in it, the bootstrap file's `admin` apart ([`bootstrap`], [`Configs::use_store`],
 //! I93b), and the console's password changes are kept beside it.
 
+pub mod apitokens;
 pub mod assistant;
 pub mod bootstrap;
 mod certs;
@@ -96,6 +97,7 @@ mod status;
 pub mod store;
 mod text;
 pub mod tokens;
+pub mod tunnel;
 mod watch;
 
 pub use bootstrap::SOURCE_STORE;

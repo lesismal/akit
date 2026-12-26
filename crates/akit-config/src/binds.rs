@@ -80,6 +80,16 @@ fn binds(
                 &c.address,
             );
         }
+        if let Some(t) = &a.tunnel {
+            if t.enabled && !t.address.is_empty() {
+                add(
+                    "admin.tunnel".into(),
+                    "admin.tunnel.address".into(),
+                    "tcp",
+                    &t.address,
+                );
+            }
+        }
     }
     let console = |add: &mut dyn FnMut(String, String, &'static str, &str),
                    name: &str,

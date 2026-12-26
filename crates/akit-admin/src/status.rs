@@ -32,6 +32,10 @@ pub(crate) fn status(configs: &Configs, live: Option<&Live>) -> Response {
         Some(write) => write(&mut b),
         None => b.push_str(NOTHING),
     }
+    if let Some(admin) = configs.admin_listeners_json() {
+        b.push_str(",\"admin\":");
+        b.push_str(&admin);
+    }
     b.push_str("}\n");
     json(200, b).header(VERSION_HEADER, v.number.to_string())
 }

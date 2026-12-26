@@ -4485,7 +4485,7 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
   store alongside `token_file`, and serve/manage an encrypted tunnel to the Admin API
   (`admin.tunnel`) from the API tokens workbench page.
 - **fit**: I251 (`1d08ca55`), I254 (`7d587200`).
-- **Status**: planned.
+- **Status**: done (2026-12-26); see the progress log.
 
 ### I225 Top-level `hosts`, shared `certificates`, and listener/role `disabled` flags
 

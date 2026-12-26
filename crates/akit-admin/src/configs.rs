@@ -279,6 +279,12 @@ struct Inner {
     console: AtomicBool,
     /// What a manager of many owns here (I136).
     managed: Mutex<crate::managed::State>,
+    /// Named API tokens kept in the store beside `admin.token_file` (I224, fit I251).
+    api_tokens: Arc<crate::apitokens::ApiTokens>,
+    /// Store callbacks for `admin.tunnel` (I224, fit I254).
+    tunnel_store: Mutex<crate::tunnel::TunnelStore>,
+    /// Running `admin.tunnel` manager once `Server::start` has run (I224, fit I254).
+    tunnel_manager: Mutex<Option<Arc<crate::tunnel::TunnelManager>>>,
 }
 
 impl fmt::Debug for Users {
@@ -419,6 +425,9 @@ impl Configs {
                 node: Mutex::new(Arc::new(crate::node::Node::new())),
                 console: AtomicBool::new(false),
                 managed: Mutex::new(crate::managed::State::default()),
+                api_tokens: Arc::new(crate::apitokens::ApiTokens::new()),
+                tunnel_store: Mutex::new(crate::tunnel::TunnelStore::default()),
+                tunnel_manager: Mutex::new(None),
             }),
         }
     }
@@ -547,6 +556,60 @@ impl Configs {
     #[must_use]
     pub fn sealer(&self) -> Option<Sealer> {
         lock(&self.inner.sealer).clone()
+    }
+
+    /// Loads API tokens from the store's `api_tokens` section and keeps `save` for writes
+    /// (I224, fit I251).
+    ///
+    /// # Errors
+    ///
+    /// A corrupt or unsupported `api_tokens` section.
+    pub fn use_api_tokens(
+        &self,
+        initial: Option<&[u8]>,
+        save: crate::apitokens::SaveSection,
+    ) -> Result<(), String> {
+        self.inner.api_tokens.load(initial, save)
+    }
+
+    /// The Admin API's stored tokens (I224, fit I251).
+    #[must_use]
+    pub fn api_tokens(&self) -> &Arc<crate::apitokens::ApiTokens> {
+        &self.inner.api_tokens
+    }
+
+    /// Registers the store's `admin_tunnel` and `admin_tunnel_cert` sections and writers
+    /// (I224, fit I254).
+    pub fn use_admin_tunnel(
+        &self,
+        initial: Option<&[u8]>,
+        initial_cert: Option<&[u8]>,
+        save: crate::apitokens::SaveSection,
+        save_cert: crate::apitokens::SaveSection,
+    ) {
+        let mut ts = lock(&self.inner.tunnel_store);
+        ts.initial = initial.map(<[u8]>::to_vec);
+        ts.initial_cert = initial_cert.map(<[u8]>::to_vec);
+        ts.save = Some(save);
+        ts.save_cert = Some(save_cert);
+    }
+
+    pub(crate) fn take_tunnel_store(&self) -> crate::tunnel::TunnelStore {
+        std::mem::take(&mut *lock(&self.inner.tunnel_store))
+    }
+
+    pub(crate) fn set_tunnel_manager(&self, tm: Option<Arc<crate::tunnel::TunnelManager>>) {
+        *lock(&self.inner.tunnel_manager) = tm;
+    }
+
+    pub(crate) fn tunnel_manager(&self) -> Option<Arc<crate::tunnel::TunnelManager>> {
+        lock(&self.inner.tunnel_manager).clone()
+    }
+
+    /// The `admin` listeners JSON object for `GET /status` when the Admin API is running.
+    #[must_use]
+    pub(crate) fn admin_listeners_json(&self) -> Option<String> {
+        self.tunnel_manager().map(|tm| tm.listeners_json())
     }
 
     /// Says that the console user `user`'s password is a temporary one, good until `until`

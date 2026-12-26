@@ -1443,6 +1443,45 @@ fn run(args: &[String]) -> ExitCode {
                     .map_err(|e| e.to_string())
             }),
         );
+        // Named Admin API tokens in the store's `api_tokens` section (I224, fit I251).
+        let api_tokens_sec = boot::lock(&b.store)
+            .section(akit_admin::apitokens::SECTION_API_TOKENS)
+            .map(<[u8]>::to_vec);
+        let st_tok = Arc::clone(&b.store);
+        if let Err(e) = configs.use_api_tokens(
+            api_tokens_sec.as_deref(),
+            Box::new(move |data: &[u8]| {
+                boot::lock(&st_tok)
+                    .set_section(akit_admin::apitokens::SECTION_API_TOKENS, data)
+                    .map_err(|e| e.to_string())
+            }),
+        ) {
+            eprintln!("akit: admin api_tokens section: {e}");
+            return ExitCode::FAILURE;
+        }
+        // Admin API encrypted tunnel live settings and self-signed cert in store (I224, fit I254).
+        let tun_sec = boot::lock(&b.store)
+            .section(akit_admin::tunnel::SECTION_ADMIN_TUNNEL)
+            .map(<[u8]>::to_vec);
+        let tun_cert_sec = boot::lock(&b.store)
+            .section(akit_admin::tunnel::SECTION_ADMIN_TUNNEL_CERT)
+            .map(<[u8]>::to_vec);
+        let st_tun = Arc::clone(&b.store);
+        let st_cert = Arc::clone(&b.store);
+        configs.use_admin_tunnel(
+            tun_sec.as_deref(),
+            tun_cert_sec.as_deref(),
+            Box::new(move |data: &[u8]| {
+                boot::lock(&st_tun)
+                    .set_section(akit_admin::tunnel::SECTION_ADMIN_TUNNEL, data)
+                    .map_err(|e| e.to_string())
+            }),
+            Box::new(move |data: &[u8]| {
+                boot::lock(&st_cert)
+                    .set_section(akit_admin::tunnel::SECTION_ADMIN_TUNNEL_CERT, data)
+                    .map_err(|e| e.to_string())
+            }),
+        );
         // The default user's password is temporary until it is changed, which keeps the changed
         // hash in the store (I93c).
         if let Some(user) = temp_user

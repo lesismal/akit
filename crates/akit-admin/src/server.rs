@@ -617,6 +617,8 @@ pub struct Server {
     assistant: Option<Arc<dyn crate::assistant::ConsoleAssistant>>,
     /// The API for requests made in process (I139b, A306).
     local: Arc<LocalApiCalls>,
+    /// The Admin API's encrypted TLS tunnel manager (I224, fit I254).
+    tunnel: Arc<crate::tunnel::TunnelManager>,
 }
 
 /// The Admin API's service and the pool of [`Server::local_call`].
@@ -776,11 +778,12 @@ impl Server {
         // `GET /node` lists the console when it runs (I131).
         shared.configs.set_console_running(console.is_some());
         let shared = Arc::new(shared);
+        let api_for_tunnel = Arc::new(Api(Arc::clone(&shared)));
         let api = Api(Arc::clone(&shared));
         // The same API, for the requests made in process (I139b's link, akio A306), with a pool
         // of its own for the handlers that detach to one: a link's calls have no connection's.
         let local = LocalApiCalls {
-            api: Arc::new(Api(shared)),
+            api: Arc::clone(&api_for_tunnel),
             pool: local_pool(),
         };
         let mut http = HttpConfig::default();
@@ -790,6 +793,7 @@ impl Server {
         http.head_timeout = Some(opts.head_timeout);
         http.body_timeout = Some(opts.body_timeout);
         http.keep_alive_timeout = Some(opts.idle_timeout);
+        let tunnel_http = http.clone();
         let mut cfg = EngineConfig::default();
         // Past it, a connection is closed as it is accepted.
         cfg.max_connections = settings.max_conns;
@@ -839,6 +843,32 @@ impl Server {
             return Err(e);
         }
         let addr = engine.local_addrs().first().copied().unwrap_or(addr);
+        let bound_str = match &unix {
+            Some(p) => format!("unix/{}", p.display()),
+            None => addr.to_string(),
+        };
+        let tunnel = crate::tunnel::TunnelManager::new(
+            shared.configs.clone(),
+            settings,
+            shared.token.clone(),
+            bound_str,
+            shared.tls,
+            shared.unix,
+            api_for_tunnel,
+            tunnel_http,
+        )
+        .map_err(|e| {
+            engine.shutdown();
+            engine.wait();
+            if let Some(c) = &console {
+                c.shutdown();
+            }
+            io::Error::new(io::ErrorKind::InvalidData, e)
+        })?;
+        shared.configs.set_tunnel_manager(Some(Arc::clone(&tunnel)));
+        // A tunnel that fails to bind at boot records its error in GET /admin-api without
+        // blocking the Admin API itself from starting (matching fit's Start).
+        let _ = tunnel.start();
         Ok(Server {
             engine,
             addr,
@@ -847,6 +877,7 @@ impl Server {
             certs,
             assistant,
             local: Arc::new(local),
+            tunnel,
         })
     }
 
@@ -948,6 +979,7 @@ impl Server {
     /// (a load waiting for the control thread is answered when its [`Job`] is dropped: its
     /// connection closes).
     pub fn shutdown(&self) {
+        self.tunnel.stop();
         if let Some(c) = &self.console {
             c.shutdown();
         }
@@ -1040,7 +1072,7 @@ pub(crate) struct Shared {
     /// Whether the dashboard is served (I63): unless `disable_dashboard`.
     dashboard: bool,
     /// The token every request must carry, from `token_file`; none asked for without it.
-    token: Option<Vec<u8>>,
+    pub(crate) token: Option<Vec<u8>>,
     /// On a Unix socket (A23): only akit's user reaches it, so `Host` is not checked.
     unix: bool,
     /// Served over TLS (I92): the API's own origin is `https://`.
@@ -1050,7 +1082,7 @@ pub(crate) struct Shared {
     pub(crate) deriving: Arc<std::sync::atomic::AtomicBool>,
 }
 
-struct Api(Arc<Shared>);
+pub(crate) struct Api(pub(crate) Arc<Shared>);
 
 impl Shared {
     /// Whether a request of `method` to `path` goes to a role's endpoint that reads its body
@@ -1144,7 +1176,13 @@ impl akio_http::Service for Api {
             ));
             return;
         }
-        if let Some(resp) = guard(ctx, self.0.token.as_deref(), self.0.unix, self.0.tls) {
+        if let Some(resp) = guard(
+            ctx,
+            self.0.token.as_deref(),
+            self.0.configs.api_tokens(),
+            self.0.unix,
+            self.0.tls,
+        ) {
             ctx.respond(resp);
             return;
         }
@@ -1237,6 +1275,14 @@ impl Api {
             // I100: the link tokens of the tunnel's hub and the LLM roles.
             p if p == "/tokens" || p.starts_with("/tokens/") => {
                 return crate::tokens::serve(&self.0, ctx, p);
+            }
+            // I224 (fit I251): named API tokens kept in the store beside admin.token_file.
+            p if p == "/api-tokens" || p.starts_with("/api-tokens/") => {
+                return crate::apitokens::serve(&self.0, ctx, p);
+            }
+            // I224 (fit I254): the Admin API's listeners and encrypted tunnel.
+            p if p == "/admin-api" || p == "/admin-api/tunnel" => {
+                return crate::tunnel::serve(&self.0, ctx, p);
             }
             // I141: the roles' own endpoints, as the media libraries'.
             p if self.0.endpoints.iter().any(|(prefix, _)| under(p, prefix)) => {
@@ -1777,12 +1823,23 @@ fn local_reconcile(shared: &Shared, body: &[u8]) -> Result<Op, Response> {
 /// from the API's own origin); and, without a token, one whose `Host` is not a loopback name, as
 /// a web page's is after DNS rebinding, unless it came over the Unix socket (`unix`), which no web
 /// page reaches (fit's `loopback` is false there).
-fn guard(ctx: &Context, token: Option<&[u8]>, unix: bool, tls: bool) -> Option<Response> {
-    if let Some(token) = token {
+fn guard(
+    ctx: &Context,
+    token: Option<&[u8]>,
+    api_tokens: &crate::apitokens::ApiTokens,
+    unix: bool,
+    tls: bool,
+) -> Option<Response> {
+    let enforced = token.is_some() || !api_tokens.is_empty();
+    if enforced {
         let valid = ctx
             .header("Authorization")
             .and_then(|a| a.strip_prefix("Bearer "))
-            .is_some_and(|got| same(got.as_bytes(), token));
+            .filter(|t| !t.is_empty())
+            .is_some_and(|got| {
+                token.is_some_and(|t| same(got.as_bytes(), t))
+                    || api_tokens.verify(got, &ctx.peer().to_string())
+            });
         let dashboard = matches!(ctx.method(), Method::Get | Method::Head)
             && dashboard::is_dashboard(ctx.path());
         if !valid && !dashboard {
@@ -1806,7 +1863,7 @@ fn guard(ctx: &Context, token: Option<&[u8]>, unix: bool, tls: bool) -> Option<R
             return Some(error(403, "requests from web pages are refused"));
         }
     }
-    if token.is_none() && !unix && !loopback_host(host) {
+    if !enforced && !unix && !loopback_host(host) {
         return Some(error(403, "the Host field must name a loopback host"));
     }
     None
