@@ -1003,6 +1003,7 @@ fn api_tls(settings: &akit_config::Admin, cert: &str) -> akit_config::Tls {
         certificates: vec![akit_config::Certificate {
             cert_file: cert.to_owned(),
             key_file: settings.key_file.clone().unwrap_or_default(),
+            disabled: false,
         }],
         client_auth: settings
             .client_ca_file

@@ -606,7 +606,17 @@ pub fn compile(
     let mut tls = Vec::with_capacity(config.listeners.len());
     for (i, l) in config.listeners.iter().enumerate() {
         tls.push(l.tls.as_ref().and_then(|t| {
-            akit_tls::ListenerTls::load_with(t, &l.protocols, env.acme())
+            // Top-level shared `certificates` are served by every TLS listener after its own (I225).
+            let merged;
+            let effective_tls = if config.certificates.is_empty() {
+                t
+            } else {
+                let mut m = t.clone();
+                m.certificates.extend(config.certificates.iter().cloned());
+                merged = m;
+                &merged
+            };
+            akit_tls::ListenerTls::load_with(effective_tls, &l.protocols, env.acme())
                 .map_err(|e| {
                     let mut path = format!("listeners[{i}].tls");
                     if !e.path.is_empty() {

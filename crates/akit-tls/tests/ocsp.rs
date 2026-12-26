@@ -245,10 +245,12 @@ fn files_tls(cert: &Path, key: &Path, other: (&Path, &Path)) -> Tls {
             akit_config::Certificate {
                 cert_file: cert.display().to_string(),
                 key_file: key.display().to_string(),
+                disabled: false,
             },
             akit_config::Certificate {
                 cert_file: other.0.display().to_string(),
                 key_file: other.1.display().to_string(),
+                disabled: false,
             },
         ],
         client_auth: None,

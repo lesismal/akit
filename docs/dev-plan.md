@@ -4491,9 +4491,9 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
 
 - **Do**: fit's `3dca5f0a` and I256–I259. Add the top-level `hosts` registry, top-level
   `certificates` shared across every TLS listener, generated auto-HTTPS listener tagging, and
-  `disabled` flags for listeners/roles so ports and roles can be toggled while keeping settings.
+  `disabled` flags for certificates so entries can be toggled while keeping settings.
 - **fit**: `3dca5f0a`, I256–I259 (`149855c5`, `e053ae6f`, `afc28f77`, `88b59a0e`, `9b1e5d76`).
-- **Status**: planned.
+- **Status**: done (2026-12-26); see the progress log.
 
 ### I226 ACME CA presets and ZeroSSL External Account Binding (EAB)
 

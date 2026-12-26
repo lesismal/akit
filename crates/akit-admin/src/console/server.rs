@@ -370,6 +370,7 @@ impl Console {
                 certificates: vec![akit_config::Certificate {
                     cert_file: cert.clone(),
                     key_file: key.clone(),
+                    disabled: false,
                 }],
                 client_auth: None,
                 max_version: akit_config::TlsVersion::Tls13,

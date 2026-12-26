@@ -49,18 +49,36 @@ impl Scrape {
 
         b.push_str(",\"listeners\":[");
         if let Some(view) = self.listeners() {
-            for (i, l) in view.get().iter().enumerate() {
-                if i > 0 {
-                    b.push(',');
+            let bound = view.get();
+            self.cell().with(|g| {
+                for (i, l) in bound.iter().enumerate() {
+                    if i > 0 {
+                        b.push(',');
+                    }
+                    b.push_str("{\"name\":");
+                    write_string(b, &l.name);
+                    b.push_str(",\"address\":");
+                    write_string(b, &l.address.to_string());
+                    b.push_str(",\"protocols\":");
+                    strings(b, l.protocols.iter().map(|p| p.as_str()));
+                    if let Some(gl) = g.listeners().iter().find(|gl| gl.name == l.name) {
+                        if gl.auto_generated {
+                            b.push_str(",\"auto\":true");
+                        }
+                        if let Some(t) = &gl.tls {
+                            b.push_str(",\"tls\":true");
+                            if !t.acme.is_empty() {
+                                b.push_str(",\"acme\":");
+                                strings(b, t.acme.iter().map(String::as_str));
+                            }
+                            if t.on_demand {
+                                b.push_str(",\"on_demand\":true");
+                            }
+                        }
+                    }
+                    b.push('}');
                 }
-                b.push_str("{\"name\":");
-                write_string(b, &l.name);
-                b.push_str(",\"address\":");
-                write_string(b, &l.address.to_string());
-                b.push_str(",\"protocols\":");
-                strings(b, l.protocols.iter().map(|p| p.as_str()));
-                b.push('}');
-            }
+            });
         }
         b.push(']');
 

@@ -99,11 +99,11 @@ pub use model::{
     DEFAULT_RESPONSE_TIMEOUT, DEFAULT_SERVICE_IDLE_TIMEOUT, DEFAULT_SERVICE_MAX_CONNS,
     DEFAULT_SERVICE_UDP_IDLE_TIMEOUT, DEFAULT_STICKY_COOKIE_NAME, DEFAULT_TLS_PROTOCOLS,
     DEFAULT_TUNNEL_IDLE_TIMEOUT, DEFAULT_WRITE_STALL_TIMEOUT, Dotfiles, Encoding, Engine,
-    ForwardAuth, Handler, HeaderOps, Headers, HealthCheck, HealthCheckType, JWT_ALGORITHMS, Jwt,
-    Limits, Listener, ListenerProxyProtocol, LoadBalancing, LogFormat, MAX_MIRRORED, MAX_WEIGHT,
-    Match, Metrics, Mirror, Network, OnDemand, Protocol, Proxy, ProxyVersion, RateKey, RateLimit,
-    Redirect, Respond, Retry, Rewrite, Route, SCHEMA_VERSION, Service, Split, Static, StickyCookie,
-    Store, Tls, TlsVersion, TokenFrom, Upstream, UpstreamProtocol,
+    ForwardAuth, Handler, HeaderOps, Headers, HealthCheck, HealthCheckType, Host, JWT_ALGORITHMS,
+    Jwt, Limits, Listener, ListenerProxyProtocol, LoadBalancing, LogFormat, MAX_MIRRORED,
+    MAX_WEIGHT, Match, Metrics, Mirror, Network, OnDemand, Protocol, Proxy, ProxyVersion, RateKey,
+    RateLimit, Redirect, Respond, Retry, Rewrite, Route, SCHEMA_VERSION, Service, Split, Static,
+    StickyCookie, Store, Tls, TlsVersion, TokenFrom, Upstream, UpstreamProtocol,
 };
 pub use model::{
     DEFAULT_FORWARD_CONNECT_TIMEOUT, DEFAULT_FORWARD_IDLE_TIMEOUT, Destination, ForwardProxy,

@@ -17,6 +17,7 @@ fn cert(c: &Path, k: &Path) -> Certificate {
     Certificate {
         cert_file: c.display().to_string(),
         key_file: k.display().to_string(),
+        disabled: false,
     }
 }
 

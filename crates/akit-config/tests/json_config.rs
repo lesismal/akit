@@ -130,11 +130,13 @@ fn tls_reads() {
         [
             Certificate {
                 cert_file: "a.pem".into(),
-                key_file: "a.key".into()
+                key_file: "a.key".into(),
+                disabled: false,
             },
             Certificate {
                 cert_file: "b.pem".into(),
-                key_file: "b.key".into()
+                key_file: "b.key".into(),
+                disabled: false,
             }
         ]
     );

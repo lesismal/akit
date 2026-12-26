@@ -370,6 +370,10 @@ impl ListenerTls {
         let mut files = BTreeMap::new();
         let mut keys = Vec::with_capacity(tls.certificates.len());
         for (i, c) in tls.certificates.iter().enumerate() {
+            // Disabled certificates stay in the config but are neither read nor watched (I225).
+            if c.disabled {
+                continue;
+            }
             let at = format!("certificates[{i}]");
             keys.push(
                 load_pair(&c.cert_file, &c.key_file, &mut files)

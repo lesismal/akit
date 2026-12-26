@@ -26,6 +26,27 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-12-26: I225, top-level `hosts`, shared `certificates`, certificate `disabled`, and auto-HTTPS listener tagging
+
+- Followed up on fit's `3dca5f0a`, `e053ae6f`, `afc28f77`, and `9b1e5d76`:
+  - **Top-level `hosts` (`akit-config`)**: added `Config.hosts: Vec<Host>` (`name`, `listeners`,
+    `note`) with host pattern validation, case-insensitive uniqueness, listener existence checks,
+    and inclusion in `auto_https::auto_names` so auto-HTTPS certifies registered hosts even when
+    no routes match them.
+  - **Shared `certificates` and `Certificate.disabled` (`akit-config`, `akit-tls`,
+    `akit-runtime`)**: added `Certificate.disabled` (skipped unread and unwatched in
+    `ListenerTls::load_with`) and top-level `Config.certificates` (`Config::has_certificates`),
+    merged after each TLS listener's own certificates during `akit-runtime` graph compilation
+    (including auto-HTTPS generated listeners).
+  - **Auto-HTTPS listener tagging (`akit-config`, `akit-listener`)**: tagged generated `https`
+    and `http` listeners with `Listener.auto_generated` and emitted `auto`, `tls`, `acme`, and
+    `on_demand` fields per listener in `Scrape::write_status` (`GET /status`).
+  - Registered `HOST_POST_PIN` and `CERTIFICATE_POST_PIN` in `tests/compat/tests/gate.rs`.
+- Tests: `akit-config` (`model::tests::hosts_shared_certificates_and_disabled_certs`,
+  `tests/auto_https.rs`, `tests/json_config.rs`), `akit-tls`, `akit-runtime`, `akit-listener`,
+  and `akit-compat`.
+- Benchmark: not run (rule 30); config and control-plane status changes only.
+
 ### 2026-12-26: I224, Admin API tokens in store and encrypted `admin.tunnel` listener
 
 - Followed up on fit's I251 (`1d08ca55`) and I254 (`7d587200`):

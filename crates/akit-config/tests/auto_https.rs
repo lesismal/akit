@@ -146,11 +146,11 @@ fn checks() {
     for (doc, want) in [
         (
             r#"{"listeners": [], "routes": [{"handler": {"module": "respond"}}]}"#,
-            "listeners: at least one listener is needed, or a route that matches a host name for HTTPS by default",
+            "listeners: at least one listener is needed, or a route or host whose name HTTPS by default can certify",
         ),
         (
             r#"{"routes": [{"match": {"host": ["localhost", "*.a.example", "10.0.0.1", "intranet"]}, "handler": {"module": "respond"}}]}"#,
-            "listeners: at least one listener is needed, or a route that matches a host name for HTTPS by default",
+            "listeners: at least one listener is needed, or a route or host whose name HTTPS by default can certify",
         ),
         (
             r#"{"auto_https": {"disable": true}, "routes": [{"match": {"host": ["a.example"]}, "handler": {"module": "respond"}}]}"#,

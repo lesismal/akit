@@ -86,14 +86,21 @@ pub fn auto_https_name(host: &str) -> bool {
         .any(|s| name == *s || name.strip_suffix(s).is_some_and(|rest| rest.ends_with('.')))
 }
 
-/// The host names HTTPS by default obtains certificates for among the routes `listener` serves,
-/// or every route's when `listener` is `None`: in lower case, each once, in the order written
-/// (fit's `autoNames`).
+/// The host names HTTPS by default obtains certificates for among the routes and hosts `listener`
+/// serves, or every route's and host's when `listener` is `None`: in lower case, each once, in
+/// the order written (fit's `autoNames`).
 pub(crate) fn auto_names<'r>(
     routes: impl IntoIterator<Item = &'r Route>,
+    hosts: &[crate::model::Host],
     listener: Option<&str>,
 ) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
+    let mut add = |h: &str| {
+        let h = h.strip_suffix('.').unwrap_or(h).to_ascii_lowercase();
+        if auto_https_name(&h) && !names.contains(&h) {
+            names.push(h);
+        }
+    };
     for r in routes {
         let Some(m) = &r.matcher else { continue };
         if let Some(l) = listener {
@@ -102,11 +109,16 @@ pub(crate) fn auto_names<'r>(
             }
         }
         for h in &m.host {
-            let h = h.strip_suffix('.').unwrap_or(h).to_ascii_lowercase();
-            if auto_https_name(&h) && !names.contains(&h) {
-                names.push(h);
+            add(h);
+        }
+    }
+    for h in hosts {
+        if let Some(l) = listener {
+            if !h.listeners.is_empty() && !h.listeners.iter().any(|x| x == l) {
+                continue;
             }
         }
+        add(&h.name);
     }
     names
 }
@@ -156,7 +168,7 @@ pub(crate) fn decode(
     Some((a, off))
 }
 
-/// The position of a listener's `tls` when it asks for nothing (fit's `emptyTLS`): no
+/// The position of a listener's `tls` when it asks for nothing (fit's `emptyTLS`): no enabled
 /// certificates, no names in `acme`, and `on_demand` not set.
 pub(crate) fn empty_tls(listener: &Node) -> Option<usize> {
     let Kind::Object(members) = &listener.kind else {
@@ -167,7 +179,10 @@ pub(crate) fn empty_tls(listener: &Node) -> Option<usize> {
         return None;
     };
     let empty = fields.iter().all(|m| match m.key.as_str() {
-        "certificates" | "acme" => matches!(&m.value.kind, Kind::Array(a) if a.is_empty()),
+        "certificates" => matches!(&m.value.kind, Kind::Array(a) if a.iter().all(|item| {
+            matches!(&item.kind, Kind::Object(fs) if fs.iter().any(|f| f.key == "disabled" && matches!(f.value.kind, Kind::Bool(true))))
+        })),
+        "acme" => matches!(&m.value.kind, Kind::Array(a) if a.is_empty()),
         "on_demand" => !matches!(&m.value.kind, Kind::Bool(true)),
         _ => true,
     });
@@ -176,8 +191,8 @@ pub(crate) fn empty_tls(listener: &Node) -> Option<usize> {
 
 /// What [`effective`] makes of a config's listeners.
 pub(crate) enum Effective {
-    /// The listeners written, those with an empty `tls` given their routes' names; for each
-    /// listener with an empty `tls` that gets none, its index and the problem.
+    /// The listeners written, those with an empty `tls` given their routes' and hosts' names; for
+    /// each listener with an empty `tls` that gets none, its index and the problem.
     Written(Vec<Listener>, Vec<(usize, &'static str)>),
     /// Those HTTPS by default makes for a config that writes none.
     Made(Vec<Listener>),
@@ -187,12 +202,13 @@ pub(crate) enum Effective {
     OnePort(u16),
 }
 
-/// The listeners a config is served on (fit's `Config.Effective`). `written` are the listeners
-/// written, each with whether its `tls` is empty ([`empty_tls`]).
+/// The listeners a config is served on (fit's `Config.Effective`).
 pub(crate) fn effective(
     auto: &AutoHttps,
     written: Vec<(Listener, bool)>,
     routes: &[&Route],
+    hosts: &[crate::model::Host],
+    has_shared_certs: bool,
 ) -> Effective {
     if !written.is_empty() {
         let mut problems = Vec::new();
@@ -201,15 +217,20 @@ pub(crate) fn effective(
             .enumerate()
             .map(|(i, (mut l, empty))| {
                 if let (true, Some(t)) = (empty, l.tls.as_mut()) {
-                    if !auto.on() {
-                        problems.push((i, "a certificate, a name for acme or on_demand is needed"));
-                    } else {
-                        t.acme = auto_names(routes.iter().copied(), Some(&l.name));
-                        if t.acme.is_empty() {
+                    if !has_shared_certs {
+                        if !auto.on() {
                             problems.push((
                                 i,
-                                "a certificate, a name for acme or on_demand is needed, or a route on this listener that matches a host name for HTTPS by default",
+                                "a certificate, a name for acme or on_demand is needed",
                             ));
+                        } else {
+                            t.acme = auto_names(routes.iter().copied(), hosts, Some(&l.name));
+                            if t.acme.is_empty() {
+                                problems.push((
+                                    i,
+                                    "a certificate, a name for acme or on_demand is needed, or a route on this listener that matches a host name for HTTPS by default",
+                                ));
+                            }
                         }
                     }
                 }
@@ -221,10 +242,10 @@ pub(crate) fn effective(
     if !auto.on() {
         return Effective::None("at least one listener is needed");
     }
-    let names = auto_names(routes.iter().copied(), None);
+    let names = auto_names(routes.iter().copied(), hosts, None);
     if names.is_empty() {
         return Effective::None(
-            "at least one listener is needed, or a route that matches a host name for HTTPS by default",
+            "at least one listener is needed, or a route or host whose name HTTPS by default can certify",
         );
     }
     if auto.redirects() && auto.http_port == auto.https_port {
@@ -253,6 +274,7 @@ pub(crate) fn effective(
         socks: None,
         sockmap: false,
         access: None,
+        auto_generated: true,
     }];
     if auto.redirects() {
         listeners.push(Listener {
@@ -272,6 +294,7 @@ pub(crate) fn effective(
             socks: None,
             sockmap: false,
             access: None,
+            auto_generated: true,
         });
     }
     Effective::Made(listeners)

@@ -18,8 +18,14 @@ pub struct Config {
     pub schema_version: i64,
     /// `listeners`: the addresses served, and their protocols.
     pub listeners: Vec<Listener>,
+    /// `certificates` (I225, fit I257): certificates from files served by every TLS listener
+    /// after its own, including generated auto-HTTPS listeners.
+    pub certificates: Vec<Certificate>,
     /// `routes`: how requests are matched and what handles them.
     pub routes: Vec<Route>,
+    /// `hosts` (I225, fit `3dca5f0a`): host names served beyond those routes match, certified by
+    /// auto-HTTPS.
+    pub hosts: Vec<Host>,
     /// `upstreams`: the servers requests can be proxied to, by name.
     pub upstreams: Vec<Upstream>,
     /// `limits`: what clients can make akit hold for them. Each listener carries the ones fixed
@@ -86,6 +92,25 @@ pub struct Config {
     /// fields renamed in schema version 1, each at its file, line, column and path. Not part of
     /// what the config means: configs equal but for these are equal.
     pub warnings: crate::error::Warnings,
+}
+
+impl Config {
+    /// Whether the config has at least one enabled top-level shared certificate (I225).
+    #[must_use]
+    pub fn has_certificates(&self) -> bool {
+        self.certificates.iter().any(|c| !c.disabled)
+    }
+}
+
+/// A host name served beyond those routes match (I225, fit's `config.Host`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Host {
+    /// `name`: exact host name or wildcard (`*.` / `**.`).
+    pub name: String,
+    /// `listeners`: listener names this host belongs to; empty means every listener.
+    pub listeners: Vec<String>,
+    /// `note`: free-text note shown in the console.
+    pub note: String,
 }
 
 /// fit's default `acme.directory`: Let's Encrypt's.
@@ -1208,6 +1233,8 @@ pub struct Listener {
     /// `access` (I85): the client addresses the listener serves, deciding before the global
     /// access ([`Access`]).
     pub access: Option<Access>,
+    /// Whether automatic HTTPS generated this listener (never true for listeners written in config).
+    pub auto_generated: bool,
 }
 
 /// Who may use a forward proxy, SOCKS (a listener's `socks`) or HTTP CONNECT (the
@@ -1290,6 +1317,14 @@ pub struct Tls {
     pub on_demand: bool,
 }
 
+impl Tls {
+    /// Whether `self` has at least one enabled certificate (I225).
+    #[must_use]
+    pub fn has_certificates(&self) -> bool {
+        self.certificates.iter().any(|c| !c.disabled)
+    }
+}
+
 /// A certificate and its key, from PEM files.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Certificate {
@@ -1297,6 +1332,8 @@ pub struct Certificate {
     pub cert_file: String,
     /// `key_file`: its private key.
     pub key_file: String,
+    /// `disabled` (I225): kept in the config but neither loaded nor watched.
+    pub disabled: bool,
 }
 
 /// How a TLS listener authenticates its clients by their certificates.
@@ -2479,7 +2516,9 @@ const CONFIG_FIELDS: &[&str] = &[
 const CONFIG_FIT_ONLY: &[&str] = &["pprof"];
 // fit fields added after the pinned compat inventory (f76bc33b); folded into CONFIG_FIELDS when
 // the compat pin moves.
-const CONFIG_POST_PIN: &[&str] = &["cache"];
+const CONFIG_POST_PIN: &[&str] = &["cache", "hosts", "certificates"];
+const HOST_POST_PIN: &[&str] = &["name", "listeners", "note"];
+const CERTIFICATE_POST_PIN: &[&str] = &["disabled"];
 const CACHE_DEFAULTS_POST_PIN: &[&str] = &["max_size", "default_ttl", "lru"];
 // I26: the Admin API's address, history and limits; I27: its token; I63: its dashboard; I87: its
 // access lists; I89: its console; I92: its TLS.
@@ -2923,6 +2962,8 @@ pub(crate) struct Part {
     /// `sync` (I170), with the position of its key, when the file gives it.
     sync: Option<(crate::sync::Sync, usize)>,
     providers: Vec<At<crate::providers::Provider>>,
+    hosts: Vec<At<Host>>,
+    certificates: Vec<At<Certificate>>,
     /// The position of the file's top object.
     doc_off: usize,
 }
@@ -2946,6 +2987,14 @@ pub(crate) fn part(d: &mut Decoder<'_>, n: &Node, file: usize) -> Option<Part> {
             })
         })
         .unwrap_or_default();
+    let certificates = o
+        .take("certificates")
+        .map(|v| {
+            d.array(v, "certificates", |d, n, p| {
+                Some(At::new(file, p, n, certificate(d, n, p)?))
+            })
+        })
+        .unwrap_or_default();
     let routes = o
         .take("routes")
         .map(|v| {
@@ -2953,6 +3002,16 @@ pub(crate) fn part(d: &mut Decoder<'_>, n: &Node, file: usize) -> Option<Part> {
                 let mut r = At::new(file, p, n, route(d, n, p)?);
                 r.node = Some(n.clone());
                 Some(r)
+            })
+        })
+        .unwrap_or_default();
+    let hosts = o
+        .take("hosts")
+        .map(|v| {
+            d.array(v, "hosts", |d, n, p| {
+                let mut h = At::new(file, p, n, host_entry(d, n, p)?);
+                h.node = Some(n.clone());
+                Some(h)
             })
         })
         .unwrap_or_default();
@@ -3073,6 +3132,8 @@ pub(crate) fn part(d: &mut Decoder<'_>, n: &Node, file: usize) -> Option<Part> {
         media_library,
         sync,
         providers,
+        hosts,
+        certificates,
         doc_off,
     })
 }
@@ -3087,7 +3148,9 @@ pub(crate) fn part(d: &mut Decoder<'_>, n: &Node, file: usize) -> Option<Part> {
 pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
     let mut schema: Option<(i64, usize)> = None;
     let mut listeners = Vec::new();
+    let mut certificates = Vec::new();
     let mut routes = Vec::new();
+    let mut hosts = Vec::new();
     let mut upstreams = Vec::new();
     let mut services = Vec::new();
     let mut limits: Option<(Limits, usize)> = None;
@@ -3278,7 +3341,9 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
             once(ds, &mut sync, s, file, off, "sync");
         }
         listeners.extend(p.listeners);
+        certificates.extend(p.certificates);
         routes.extend(p.routes);
+        hosts.extend(p.hosts);
         upstreams.extend(p.upstreams);
         services.extend(p.services);
         providers.extend(p.providers);
@@ -3290,9 +3355,20 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
             .map(|a: &At<_>| (a.file, a.off, a.path.as_str(), &a.v)),
     );
     check_listeners(ds, &listeners);
-    let served = served_listeners(ds, &listeners, &routes, auto_https, first_doc);
+    let has_shared_certs = certificates.iter().any(|c| !c.v.disabled);
+    let host_vals: Vec<Host> = hosts.iter().map(|h| h.v.clone()).collect();
+    let served = served_listeners(
+        ds,
+        &listeners,
+        &routes,
+        &host_vals,
+        has_shared_certs,
+        auto_https,
+        first_doc,
+    );
     let names: Vec<&str> = served.iter().map(|l| l.name.as_str()).collect();
     check_routes(ds, &routes, &names, &listeners);
+    check_hosts(ds, &hosts, &names);
     check_upstreams(ds, &upstreams);
     check_services(ds, &services, &listeners, &upstreams);
     check_acme_names(ds, &listeners, acme.as_ref().map(|(a, _)| a));
@@ -3610,7 +3686,9 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
                 ..l
             })
             .collect(),
+        certificates: certificates.into_iter().map(|a| a.v).collect(),
         routes: routes.into_iter().map(|a| a.v).collect(),
+        hosts: hosts.into_iter().map(|a| a.v).collect(),
         upstreams: upstreams.into_iter().map(|a| a.v).collect(),
         limits,
         cache: cache_defaults,
@@ -3645,6 +3723,8 @@ fn served_listeners(
     ds: &mut [Decoder<'_>],
     listeners: &[At<Listener>],
     routes: &[At<Route>],
+    hosts: &[Host],
+    has_shared_certs: bool,
     auto_https: Option<((crate::AutoHttps, usize), usize)>,
     first_doc: Option<(usize, usize)>,
 ) -> Vec<Listener> {
@@ -3653,15 +3733,15 @@ fn served_listeners(
         Some(((a, off), file)) => (a, Some((file, off))),
         None => (crate::AutoHttps::default(), None),
     };
-    if listeners.is_empty() && routes.is_empty() {
+    if listeners.is_empty() && routes.is_empty() && hosts.is_empty() {
         return Vec::new();
     }
-    let written = listeners
+    let written: Vec<(Listener, bool)> = listeners
         .iter()
         .map(|l| (l.v.clone(), l.empty_tls.is_some()))
         .collect();
     let routes: Vec<&Route> = routes.iter().map(|r| &r.v).collect();
-    match effective(&auto, written, &routes) {
+    match effective(&auto, written, &routes, hosts, has_shared_certs) {
         Effective::Written(served, problems) => {
             for (i, msg) in problems {
                 if let Some(l) = listeners.get(i) {
@@ -4352,7 +4432,79 @@ fn listener(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Listener> {
         socks,
         sockmap,
         access,
+        auto_generated: false,
     })
+}
+
+/// Decodes one `hosts[]` entry (I225, fit `3dca5f0a`).
+fn host_entry(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Host> {
+    let mut o = d.object(n, path)?;
+    let name = o
+        .require(d, "name")
+        .and_then(|v| d.string(v, &o.at("name")));
+    let listeners = o
+        .take("listeners")
+        .map(|v| {
+            d.strings(v, &o.at("listeners"))
+                .into_iter()
+                .map(|(_, s)| s)
+                .collect()
+        })
+        .unwrap_or_default();
+    let note = o
+        .take("note")
+        .and_then(|v| d.string(v, &o.at("note")))
+        .unwrap_or_default();
+    o.finish(d, HOST_POST_PIN, &[]);
+    Some(Host {
+        name: name?,
+        listeners,
+        note,
+    })
+}
+
+/// Validates top-level `hosts` entries: valid host pattern, case-insensitive uniqueness, and
+/// existing listener names (I225, fit `3dca5f0a`).
+fn check_hosts(ds: &mut [Decoder<'_>], hosts: &[At<Host>], listeners: &[&str]) {
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for h in hosts {
+        let name =
+            h.v.name
+                .strip_prefix("**.")
+                .map_or(h.v.name.as_str(), |rest| rest);
+        let check_target = if h.v.name.starts_with("**.") {
+            format!("*.{name}")
+        } else {
+            h.v.name.clone()
+        };
+        let key = h.v.name.to_ascii_lowercase();
+        let name_path = crate::error::join_field(&h.path, "name");
+        if let Err(msg) = check_host(&check_target) {
+            if let Some(d) = ds.get_mut(h.file) {
+                d.error(h.anchor(&name_path), &name_path, msg);
+            }
+        } else if !seen.insert(key) {
+            if let Some(d) = ds.get_mut(h.file) {
+                d.error(
+                    h.anchor(&name_path),
+                    &name_path,
+                    format!("another host is already named {:?}", h.v.name),
+                );
+            }
+        }
+        for (i, l) in h.v.listeners.iter().enumerate() {
+            if !listeners.contains(&l.as_str()) {
+                let p = format!("{}.listeners[{i}]", h.path);
+                if let Some(d) = ds.get_mut(h.file) {
+                    d.error(
+                        h.anchor(&p),
+                        &p,
+                        format!("there is no listener named {l:?}"),
+                    );
+                }
+            }
+        }
+    }
 }
 
 /// A forward proxy's rules, a listener's `socks` or the `forward_proxy` handler's params, as
@@ -5152,10 +5304,18 @@ pub(crate) fn certificate(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<C
     let key_file = o
         .require(d, "key_file")
         .and_then(|v| d.string(v, &o.at("key_file")));
-    o.finish(d, CERTIFICATE_FIELDS, &[]);
+    let mut ok = true;
+    let disabled = flag(d, &mut o, "disabled", &mut ok);
+    let known: Vec<&str> = CERTIFICATE_FIELDS
+        .iter()
+        .chain(CERTIFICATE_POST_PIN)
+        .copied()
+        .collect();
+    o.finish(d, &known, &[]);
     Some(Certificate {
         cert_file: cert_file?,
         key_file: key_file?,
+        disabled,
     })
 }
 
@@ -8353,5 +8513,61 @@ mod tests {
         .unwrap_err()
         .to_string();
         assert!(err.contains("admin.tunnel"), "{err}");
+    }
+
+    #[test]
+    fn hosts_shared_certificates_and_disabled_certs() {
+        // Hosts alone with auto_https on generates https + http listeners tagged auto_generated.
+        let c = crate::from_json(
+            r#"{"hosts":[{"name":"app.example.com","note":"main app"},{"name":"*.wild.example.com"}]}"#,
+            None,
+        )
+        .unwrap();
+        assert_eq!(c.hosts.len(), 2);
+        assert_eq!(c.listeners.len(), 2);
+        assert!(c.listeners[0].auto_generated);
+        assert!(c.listeners[1].auto_generated);
+        assert_eq!(
+            c.listeners[0].tls.as_ref().unwrap().acme,
+            vec!["app.example.com"]
+        );
+
+        // Duplicate host (case-insensitive) and unknown listener are refused.
+        let err = crate::from_json(
+            r#"{"listeners":[{"name":"web","address":":80"}],"hosts":[{"name":"A.Example"},{"name":"a.example"}]}"#,
+            None,
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("another host is already named"), "{err}");
+
+        let err = crate::from_json(
+            r#"{"listeners":[{"name":"web","address":":80"}],"hosts":[{"name":"a.example","listeners":["missing"]}]}"#,
+            None,
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("no listener named \"missing\""), "{err}");
+
+        // Top-level shared certificates satisfy an empty listener tls even with auto_https off.
+        let c = crate::from_json(
+            r#"{"auto_https":{"disable":true},"certificates":[{"cert_file":"a.pem","key_file":"a.key"}],"listeners":[{"name":"tls","address":":443","tls":{}}]}"#,
+            None,
+        )
+        .unwrap();
+        assert!(c.has_certificates());
+        assert!(!c.listeners[0].auto_generated);
+
+        // All certificates disabled -> listener tls is empty and refused when auto_https is off.
+        let err = crate::from_json(
+            r#"{"auto_https":{"disable":true},"certificates":[{"cert_file":"a.pem","key_file":"a.key","disabled":true}],"listeners":[{"name":"tls","address":":443","tls":{"certificates":[{"cert_file":"b.pem","key_file":"b.key","disabled":true}]}}]}"#,
+            None,
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(
+            err.contains("a certificate, a name for acme or on_demand is needed"),
+            "{err}"
+        );
     }
 }

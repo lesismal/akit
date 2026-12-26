@@ -3630,12 +3630,12 @@ schema 之后（I214 升级到 fit `352b70dc`），兼容性门禁会检查配�
 - **fit**：I251（`1d08ca55`）、I254（`7d587200`）。
 - **状态**：已完成（2026-12-26）；见进度日志。
 
-### I225 顶层 `hosts`、共享 `certificates` 与监听器/角色 `disabled` 开关
+### I225 顶层 `hosts`、共享 `certificates` 与证书 `disabled` 开关
 
 - **做什么**：fit 的 `3dca5f0a` 与 I256–I259。新增顶层 `hosts` 注册表、所有 TLS 监听器共享的顶层
-  `certificates`、自动 HTTPS 生成监听器标记，以及监听器/角色的 `disabled` 开关（关闭时保留配置）。
+  `certificates`、自动 HTTPS 生成监听器标记，以及证书的 `disabled` 开关（关闭时保留配置）。
 - **fit**：`3dca5f0a`、I256–I259（`149855c5`、`e053ae6f`、`afc28f77`、`88b59a0e`、`9b1e5d76`）。
-- **状态**：计划中。
+- **状态**：已完成（2026-12-26）；见进度日志。
 
 ### I226 ACME CA 预设与 ZeroSSL External Account Binding（EAB）
 

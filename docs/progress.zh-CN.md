@@ -25,6 +25,24 @@
 
 ## 日志
 
+### 2026-12-26：I225，顶层 `hosts`、共享 `certificates`、证书 `disabled` 与自动 HTTPS 监听器标记
+
+- 跟进 fit 的 `3dca5f0a`、`e053ae6f`、`afc28f77` 与 `9b1e5d76`：
+  - **顶层 `hosts`（`akit-config`）**：新增 `Config.hosts: Vec<Host>`（`name`、`listeners`、`note`），
+    支持主机名模式校验、大小写不敏感去重、监听器存在性检查，并纳入 `auto_https::auto_names`（即使没有路由匹配，
+    自动 HTTPS 也会为 `hosts` 申请证书）。
+  - **共享 `certificates` 与 `Certificate.disabled`（`akit-config`、`akit-tls`、`akit-runtime`）**：新增
+    `Certificate.disabled`（`ListenerTls::load_with` 跳过禁用证书，不读盘也不监视）与顶层 `Config.certificates`
+    （`Config::has_certificates`），在 `akit-runtime` 编译图时追加到每个 TLS 监听器（含自动 HTTPS 生成的监听器）
+    自有证书之后。
+  - **自动 HTTPS 监听器标记（`akit-config`、`akit-listener`）**：为自动生成的 `https`/`http` 监听器标记
+    `Listener.auto_generated`，并在 `Scrape::write_status`（`GET /status`）中输出 `auto`、`tls`、`acme` 与
+    `on_demand` 字段。
+  - 在 `tests/compat/tests/gate.rs` 注册 `HOST_POST_PIN` 与 `CERTIFICATE_POST_PIN`。
+- 测试：`akit-config`（`model::tests::hosts_shared_certificates_and_disabled_certs`、`tests/auto_https.rs`、
+  `tests/json_config.rs`）、`akit-tls`、`akit-runtime`、`akit-listener` 与 `akit-compat`。
+- 基准：未运行（规则 30）；仅涉及配置与控制面状态。
+
 ### 2026-12-26：I224，存储中的 Admin API 令牌与加密 `admin.tunnel` 监听器
 
 - 跟进 fit 的 I251（`1d08ca55`）与 I254（`7d587200`）：
