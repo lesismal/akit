@@ -1502,14 +1502,14 @@ mod tests {
 
     fn assistant_for(api: Arc<FakeWriteApi>, level: Level) -> Assistant {
         let a = Assistant::new(Options {
-            settings: Settings {
+            settings: Some(Settings {
                 default_level: Some(level),
                 users: vec![User {
                     username: "ada".into(),
                     level,
                 }],
                 ..Settings::default()
-            },
+            }),
             console: None,
             store: None,
             running: None,

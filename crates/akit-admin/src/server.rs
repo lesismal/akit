@@ -741,13 +741,15 @@ impl Server {
         // The console (I90), when admin.console is set: the same endpoints, behind its logins,
         // its configs applied as its own source; bound first, so that an address it cannot have
         // stops akit before the API listens.
-        // The assistant (I160), when admin.assistant is set: served by the console as the module
-        // `ai`, its settings and keys kept in the store's section `assistant`.
-        let assistant = match (&settings.assistant, &settings.console, &opts.assistant) {
-            (Some(a), Some(c), Some(make)) => {
+        // The assistant (I160/I231): served by the console as the module `ai` whenever
+        // `admin.console` is set and the build links it (off until `admin.assistant` or the
+        // Settings page turns it on, its settings and keys kept in the store's section
+        // `assistant`).
+        let assistant = match (&settings.console, &opts.assistant) {
+            (Some(c), Some(make)) => {
                 let configs = shared.configs.clone();
                 Some(make(crate::assistant::Host {
-                    settings: a.clone(),
+                    settings: settings.assistant.clone(),
                     console: c.clone(),
                     running: Arc::new(move || configs.current().effective().to_owned()),
                     // The read tools read the Admin API in process (I162).
@@ -771,7 +773,7 @@ impl Server {
                     ..shared.clone()
                 },
                 opts,
-                assistant.as_ref().map(|a| a.module()),
+                assistant.clone(),
             )?),
             None => None,
         };

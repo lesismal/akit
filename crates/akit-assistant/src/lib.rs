@@ -113,7 +113,14 @@ const TOOL_QUEUE: usize = 64;
 pub const NO_STORE: &str = "the assistant's settings are not saved: akit has no admin.store, so \
      they are admin.assistant's in the config file, and the keys come from api_key_env";
 
-/// What a tool that needs the Admin API says without it: fit's `errNoAPI`.
+/// What a state toggle answers without a store.
+pub const NO_STORE_STATE: &str = "the assistant is turned on and off in the store: akit has no \
+     admin.store, so set admin.assistant.enabled in the config file and restart";
+
+/// What a chat answers while the assistant is off.
+pub const ASSISTANT_OFF: &str = "the assistant is off: turn it on on its Settings page";
+
+/// What a tool that needs the Admin API says without it.
 pub const NO_API: &str = "the Admin API is not reachable from the assistant here";
 
 /// Keeps sections beside the config, as the encrypted store does
@@ -235,8 +242,9 @@ pub type ProxyAddr = Arc<dyn Fn() -> Option<std::net::SocketAddr> + Send + Sync>
 
 /// What an [`Assistant`] needs.
 pub struct Options {
-    /// `admin.assistant` as akit started with it, which turned the assistant on.
-    pub settings: Settings,
+    /// `admin.assistant` as akit started with it (`None` when omitted; the module is served off
+    /// until configured and turned on).
+    pub settings: Option<Settings>,
     /// `admin.console`, whose users the settings name. Both change only at a restart, as all of
     /// `admin` does.
     pub console: Option<akit_config::Console>,
@@ -270,7 +278,10 @@ pub struct Options {
 impl std::fmt::Debug for Options {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Options")
-            .field("providers", &self.settings.providers.len())
+            .field(
+                "providers",
+                &self.settings.as_ref().map_or(0, |s| s.providers.len()),
+            )
             .field("store", &self.store.is_some())
             .finish_non_exhaustive()
     }
@@ -343,16 +354,24 @@ impl Assistant {
 
     /// [`Assistant::new`] with the tools `extra` beside the registry's own: the tests'.
     pub(crate) fn build(o: Options, extra: Vec<registry::Tool>) -> Assistant {
-        let raw = if o.settings.raw.is_empty() {
-            "{}".to_owned()
-        } else {
-            o.settings.raw.clone()
+        let (raw, settings, enabled) = match &o.settings {
+            Some(s) => {
+                let raw = if s.raw.is_empty() {
+                    "{}".to_owned()
+                } else {
+                    s.raw.clone()
+                };
+                let enabled = s.enabled.unwrap_or(true);
+                (raw, Arc::new(s.clone()), enabled)
+            }
+            None => ("{}".to_owned(), Arc::new(Settings::default()), false),
         };
         let mut state = State {
             raw,
-            settings: Arc::new(o.settings.clone()),
+            settings,
             keys: BTreeMap::new(),
             from_store: false,
+            enabled,
             rev: 0,
         };
         if let Some(sec) = o.store.as_ref().and_then(|s| s.section(SECTION)) {
@@ -363,6 +382,9 @@ impl Assistant {
                 )),
                 Ok(kept) => {
                     state.keys = kept.keys;
+                    if let Some(on) = kept.enabled {
+                        state.enabled = on;
+                    }
                     if let Some(raw) = kept.settings {
                         match akit_config::assistant::load(&raw, o.console.as_ref()) {
                             Ok(s) => {
@@ -782,6 +804,12 @@ impl Assistant {
         Arc::clone(&self.state().settings)
     }
 
+    /// Whether the assistant answers chats, tools, proposals, and its MCP server.
+    #[must_use]
+    pub fn enabled(&self) -> bool {
+        self.state().enabled
+    }
+
     /// What the console user `user` may have the assistant do, under the settings in use.
     #[must_use]
     pub fn level(&self, user: &str) -> Level {
@@ -789,9 +817,12 @@ impl Assistant {
     }
 
     /// `user`'s level under the settings `s`, bounded by [`Options::level_cap`]: every check of
-    /// a user's level goes through it (fit's `Level`).
+    /// a user's level goes through it. Returns [`Level::Off`] while the assistant itself is off.
     #[must_use]
     pub fn level_in(&self, s: &Settings, user: &str) -> Level {
+        if !self.enabled() {
+            return Level::Off;
+        }
         let level = s.level(user);
         match &self.0.o.level_cap {
             Some(cap) => level.min(cap(user)),
@@ -877,7 +908,7 @@ impl Assistant {
             ));
         }
         let (keys, changed) = settings::merged_keys(&st.keys, &put);
-        let sec = settings::section(&put.raw, &keys);
+        let sec = settings::section(&put.raw, &keys, Some(st.enabled));
         store
             .set_section(SECTION, sec.as_bytes())
             .map_err(|e| (500, format!("saving the settings: {e}")))?;
@@ -894,6 +925,90 @@ impl Assistant {
             changed.join(" ")
         ));
         Ok(())
+    }
+
+    /// `POST /api/state`: turns the assistant on or off at once, keeping the choice in the store.
+    fn state_handler(&self, ctx: &mut Context, user: &str) {
+        if self.0.o.store.is_none() {
+            return ctx.respond(pages::fail(409, NO_STORE_STATE));
+        }
+        let body = match pages::decode(ctx) {
+            Ok(b) => b.0,
+            Err(r) => return ctx.respond(r),
+        };
+        let Some(akit_config::value::Value::Bool(on)) = body.get("enabled") else {
+            return ctx.respond(pages::fail(400, "the body must say enabled: true or false"));
+        };
+        let on = *on;
+        let version = json::str_of(&body, "version").to_owned();
+        let Some(d) = ctx.detach() else { return };
+        let me = self.clone();
+        let user = user.to_owned();
+        self.run(d, move |d| match me.set_state(&user, on, &version) {
+            Ok(()) => d.respond(pages::json(200, me.view())),
+            Err((status, msg)) => d.respond(pages::fail(status, &msg)),
+        });
+    }
+
+    /// Writes the on/off switch to the store and applies it immediately; turning it off stops
+    /// any chats currently running. Runs on the write pool.
+    fn set_state(&self, user: &str, on: bool, version: &str) -> Result<(), (u16, String)> {
+        let Some(store) = &self.0.o.store else {
+            return Err((409, NO_STORE_STATE.to_owned()));
+        };
+        let mut st = self.state();
+        if !version.is_empty() && version != st.rev.to_string() {
+            return Err((
+                412,
+                "the settings changed since the page read them; read them again".to_owned(),
+            ));
+        }
+        if on {
+            let (prov, mod_name) = st.settings.default_model();
+            if prov.is_empty() || mod_name.is_empty() {
+                return Err((
+                    409,
+                    "no model is set: add a provider with a model on the Settings page".to_owned(),
+                ));
+            }
+        }
+        let raw = if st.raw.is_empty() {
+            "{}".to_owned()
+        } else {
+            st.raw.clone()
+        };
+        let sec = settings::section(&raw, &st.keys, Some(on));
+        store
+            .set_section(SECTION, sec.as_bytes())
+            .map_err(|e| (500, format!("saving the assistant's state: {e}")))?;
+        st.enabled = on;
+        st.from_store = true;
+        st.rev = st.rev.saturating_add(1);
+        drop(st);
+        if !on {
+            self.stop_all_chats();
+        }
+        if on {
+            (self.0.o.log)(format!("console: {user:?} turned the assistant on"));
+        } else {
+            (self.0.o.log)(format!("console: {user:?} turned the assistant off"));
+        }
+        Ok(())
+    }
+
+    /// Stops every chat currently running when the assistant is turned off.
+    fn stop_all_chats(&self) {
+        let running: Vec<Arc<chat::Chat>> = self
+            .0
+            .running
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .values()
+            .cloned()
+            .collect();
+        for c in running {
+            c.stop();
+        }
     }
 
     /// Answers `d` with `work` run on the pool: 503 at once when its queue is full.
@@ -928,6 +1043,8 @@ impl Module for Assistant {
             }
             ("/api/settings", Method::Put) => self.put(ctx, user),
             ("/api/settings", _) => ctx.respond(not_allowed("GET, PUT")),
+            ("/api/state", Method::Post) => self.state_handler(ctx, user),
+            ("/api/state", _) => ctx.respond(not_allowed("POST")),
             ("/api/providers/test", Method::Post) => self.test(ctx),
             ("/api/chat", Method::Post) => self.chat(ctx, user),
             ("/api/chat/stop", Method::Post) => self.stop_chat(ctx, user),

@@ -10,7 +10,7 @@ done and where the work differs from the plan.
 
 | | |
 | --- | --- |
-| Last updated | 2026-12-26 |
+| Last updated | 2026-12-27 |
 | Milestone | M0, foundations, done (I01–I08); M1, the proxy core, done (I09–I25, I17b, I18b; [the M1 report](../bench/results/m1-report-2026-11-25.md)); M2, dynamic config and TLS, done (I26–I38); M3, gateway features, done (I39–I56, I51b; [the M3 report](../bench/results/m3-report-2026-11-25.md)); M4, platform integration, done (I57–I66; [the M4 report](../bench/results/m4-report-2026-11-25.md)); M5, caching and extensions, done (I67–I76; [the M5 report](../bench/results/m5-report-2026-11-25.md)); 1.0, done: I77, I78, I79, I79b and I80; I80b doing (the threat model's akit limitations done, the review's findings to come); after 1.0, Logging done (I81–I83) and Access lists done (I85–I87); akit's names done (I97, decision 037: every external name that said "fit" says "akit"); Tunnel and LLM (I98–I109, decision 038) done to I103b and I102d (I102c's WebSocket links on akio's A236). |
 | akio | `v1.0.0` (`b773dac4` on akio's `main`, engine package `akio-rs`, MSRV 1.88), pinned by `tag = "v1.0.0"` in `Cargo.toml` |
 | fit | the specification; read at `7daee573` for this plan |
@@ -25,6 +25,29 @@ done and where the work differs from the plan.
 | WebDAV | [I216–I221](dev-plan.md#webdav), fit's I237–I242: I216 (the `webdav` handler, `akit-webdav`, on akio's A333) I217 (the lock principal, `user_dirs`, user lists) I218 (the Admin API, metrics, shares across reloads) and I219 (data-plane tests, real clients, [the guide](guides/webdav.md)) I220 (`shared_locks` in Redis) and I221 (`library`, a media library read-only) done: the track is done |
 
 ## Log
+
+### 2026-12-27: I231, disabled listeners, disabled roles, and assistant master switch
+
+- Implemented `listeners[].disabled` and top-level `disabled` in `akit-config` (`model.rs`,
+  `auto_https.rs`, `binds.rs`): disabled listeners are excluded from effective listeners and bind
+  clash checks while routes and hosts referencing them still validate; disabled roles keep their
+  settings without bind clashes and are stopped/skipped by `akit_roles::host::Manager::apply` (and
+  ignored by `akit_roles::host::unknown`).
+- Implemented `admin.assistant.enabled` and the assistant master switch in `akit-config`,
+  `akit-admin`, and `akit-assistant`: when `admin.console` is set, the console always mounts the
+  `ai` module (off by default when `admin.assistant` is omitted), exposes
+  `assistant: {enabled, level}` in `GET /api/workbench`, serves `POST /api/m/ai/state` to toggle
+  the switch immediately (persisted in `admin.store`, stopping active chats when turned off), and
+  rejects chat (`403`) and MCP (`404`) requests while off; updated the assistant system prompt for
+  disabled roles and listeners.
+- Added `admin.assistant.enabled`, `disabled`, and `listeners[].disabled` to
+  `tests/compat/supported.txt` and `tests/compat/tests/gate.rs`, regenerated `docs/reference/config*.md`
+  (551 objects, 3821 supported), `docs/compatibility*.md` (3888 fields, 3821 supported), and
+  `tests/compat/v1/additions.txt` (3 additions marked).
+- Checked: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
+  `akit-config`, `akit-roles`, `akit-admin`, `akit-assistant`, `akit-compat` (14/14), `make docs-check`,
+  `make compat-check`, and `cargo deny check`.
+- Benchmarks: not run (rule 30); control-plane config/admin/assistant switches only.
 
 ### 2026-12-26: I230, workbench sync and compatibility gate pin to fit `6ddde2ca`
 

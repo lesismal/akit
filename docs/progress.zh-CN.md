@@ -9,7 +9,7 @@
 
 | | |
 | --- | --- |
-| 最后更新 | 2026-12-26 |
+| 最后更新 | 2026-12-27 |
 | 里程碑 | M0 基础已完成（I01–I08）；M1 代理核心已完成（I09–I25、I17b、I18b；[M1 报告](../bench/results/m1-report-2026-11-25.zh-CN.md)）；M2 动态配置与 TLS 已完成（I26–I38）；M3 网关功能已完成（I39–I56、I51b；[M3 报告](../bench/results/m3-report-2026-11-25.zh-CN.md)）；M4 平台集成已完成（I57–I66；[M4 报告](../bench/results/m4-report-2026-11-25.zh-CN.md)）；M5 缓存与扩展已完成（I67–I76；[M5 报告](../bench/results/m5-report-2026-11-25.zh-CN.md)）；1.0 已完成：I77、I78、I79、I79b、I80；I80b 进行中（威胁模型中属于 akit 的局限已完成，等待审查的发现）；1.0 之后，日志已完成（I81–I83），访问控制列表已完成（I85–I87）；akit 的名字已完成（I97，决定 037：对外凡写 "fit" 的名字都改为 "akit"）；隧道与 LLM（I98–I109，决定 038）完成到 I103b 和 I102d（I102c 的 WebSocket 链路基于 akio 的 A236）。 |
 | akio | `v1.0.0`（akio `main` 上的 `b773dac4`，引擎包名 `akio-rs`，MSRV 1.88），在 `Cargo.toml` 中按 `tag = "v1.0.0"` 锁定 |
 | fit | 作为规格；本计划基于 `7daee573` 阅读 |
@@ -24,6 +24,23 @@
 | WebDAV | [I216–I221](dev-plan.zh-CN.md#webdav)，fit 的 I237–I242：I216（`webdav` 处理器，`akit-webdav`，基于 akio 的 A333）、I217（锁的持有者、`user_dirs`、用户列表）、I218（Admin API、指标、跨重载的共享）和 I219（数据面测试、真实客户端、[指南](guides/webdav.zh-CN.md)）、I220（Redis 中的 `shared_locks`）和 I221（`library`，以只读方式提供媒体库）已完成：该系列已完成 |
 
 ## 日志
+
+### 2026-12-27：I231，监听/角色停用与 AI 助手总开关
+
+- 在 `akit-config`（`model.rs`、`auto_https.rs`、`binds.rs`）中实现 `listeners[].disabled` 与顶层
+  `disabled`：停用的监听保留在配置中且路由/主机引用仍合法，但不进入有效监听列表也不参与端口冲突检查；停用的
+  角色保留配置、跳过地址冲突检查，并由 `akit_roles::host::Manager::apply` 停止或跳过启动（`unknown` 亦忽略）。
+- 在 `akit-config`、`akit-admin` 与 `akit-assistant` 中实现 `admin.assistant.enabled` 与助手总开关：配置
+  `admin.console` 时常驻挂载 `ai` 模块（未设 `admin.assistant` 时默认关闭），在 `GET /api/workbench` 中
+  返回 `assistant: {enabled, level}`，新增 `POST /api/m/ai/state` 实时切换并持久化至 `admin.store`（关闭
+  时终止进行中的对话），关闭状态下拒绝对话（`403`）与 MCP（`404`）请求，并更新助手系统提示词。
+- 将 `admin.assistant.enabled`、`disabled` 与 `listeners[].disabled` 加入 `tests/compat/supported.txt`
+  与 `tests/compat/tests/gate.rs`，重新生成 `docs/reference/config*.md`（551 个对象、3821 个支持字段）、
+  `docs/compatibility*.md`（3888 个字段中 3821 个已支持）与 `tests/compat/v1/additions.txt`（新增 3 条）。
+- 测试：`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、
+  `akit-config`、`akit-roles`、`akit-admin`、`akit-assistant`、`akit-compat`（14/14）、`make docs-check`、
+  `make compat-check` 与 `cargo deny check`。
+- 基准：未运行（规则 30）；仅涉及控制面配置、控制台与助手开关。
 
 ### 2026-12-26：I230，控制台同步与兼容性门禁推进至 fit `6ddde2ca`
 

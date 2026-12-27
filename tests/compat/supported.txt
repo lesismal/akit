@@ -413,6 +413,7 @@ admin.assistant.default_level
 admin.assistant.default_model
 admin.assistant.default_model.model
 admin.assistant.default_model.provider
+admin.assistant.enabled
 admin.assistant.limits
 admin.assistant.limits.max_audit_entries
 admin.assistant.limits.max_concurrent_chats
@@ -676,6 +677,7 @@ certificates
 certificates[].cert_file
 certificates[].disabled
 certificates[].key_file
+disabled
 engine
 engine.backlog
 engine.event_loops
@@ -707,6 +709,7 @@ listeners[].access.allow_files
 listeners[].access.deny
 listeners[].access.deny_files
 listeners[].address
+listeners[].disabled
 listeners[].name
 listeners[].protocols
 listeners[].proxy_protocol

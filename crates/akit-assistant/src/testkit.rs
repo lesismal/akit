@@ -432,7 +432,7 @@ pub(crate) fn options(
     let (settings, console) = settings_of(model, extra);
     let l2 = Arc::clone(logs);
     Options {
-        settings,
+        settings: Some(settings),
         console: Some(console),
         store: store.map(|s| s as Arc<dyn Store>),
         running: None,
@@ -812,4 +812,49 @@ impl Fx {
         let (_, v, body) = self.view(&conv);
         (conv, v.unwrap_or_else(|| panic!("no proposal: {body}")))
     }
+}
+
+#[test]
+fn assistant_state_toggle_and_off_enforcement() {
+    // Starts enabled when admin.assistant is set and enabled is omitted.
+    let f = start(r#", "default_level": "read""#, vec![text("hello")]);
+    assert!(f.a.enabled());
+    let (status, body) = f.get("/api/settings");
+    assert_eq!(status, 200, "{body}");
+    assert!(body.contains(r#""enabled":true"#), "{body}");
+
+    // Turn off via POST /api/state.
+    let (status, body) = f.post("/api/state", r#"{"enabled":false}"#);
+    assert_eq!(status, 200, "{body}");
+    assert!(body.contains(r#""enabled":false"#), "{body}");
+    assert!(!f.a.enabled());
+    assert_eq!(f.a.level("ada"), akit_config::assistant::Level::Off);
+
+    // Chat is refused with 403 while off.
+    let (status, body) = f.post("/api/chat", r#"{"message":"hi"}"#);
+    assert_eq!(status, 403, "{body}");
+    assert!(body.contains("assistant is off"), "{body}");
+
+    // Turn back on via POST /api/state.
+    let (status, body) = f.post("/api/state", r#"{"enabled":true}"#);
+    assert_eq!(status, 200, "{body}");
+    assert!(body.contains(r#""enabled":true"#), "{body}");
+    assert!(f.a.enabled());
+
+    // Without settings (admin.assistant omitted), starts off and refuses turning on without model.
+    let f_off = start_with("", vec![], |o| {
+        o.settings = None;
+    });
+    assert!(!f_off.a.enabled());
+    let (status, body) = f_off.post("/api/state", r#"{"enabled":true}"#);
+    assert_eq!(status, 409, "{body}");
+    assert!(body.contains("no model is set"), "{body}");
+
+    // Without store, POST /api/state returns 409 referencing akit (not fit).
+    let f_nostore = start_with("", vec![], |o| {
+        o.store = None;
+    });
+    let (status, body) = f_nostore.post("/api/state", r#"{"enabled":false}"#);
+    assert_eq!(status, 409, "{body}");
+    assert!(body.contains("akit has no admin.store"), "{body}");
 }

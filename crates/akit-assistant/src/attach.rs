@@ -90,6 +90,10 @@ impl ConsoleAssistant for Assistant {
         Assistant::module(self)
     }
 
+    fn state_for_user(&self, user: &str) -> (bool, &'static str) {
+        (self.enabled(), self.level(user).name())
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }
@@ -160,7 +164,7 @@ impl crate::Store for Store {
 }
 
 fn admin(s: &mut AdminSetup<'_>) -> Result<Option<Box<dyn Running>>, String> {
-    if s.admin.assistant.is_none() {
+    if s.admin.console.is_none() {
         return Ok(None);
     }
     // Its settings and keys kept in the store (I160); its model calls on the listeners' engine,

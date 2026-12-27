@@ -48,6 +48,9 @@ impl Assistant {
             Ok(b) => b.0,
             Err(r) => return ctx.respond(r),
         };
+        if !self.enabled() {
+            return ctx.respond(pages::fail(403, crate::ASSISTANT_OFF));
+        }
         let s = self.settings();
         let level = self.level(user);
         let mut message = match body.get("message") {
@@ -167,6 +170,10 @@ impl Assistant {
             };
             let (prov, model) =
                 crate::skills::model_of(&s, sk.as_deref(), &default_prov, &default_model);
+            if !me.enabled() {
+                me.give_slot();
+                return d.respond(pages::fail(403, crate::ASSISTANT_OFF));
+            }
             let Some(p) = s.provider(&prov) else {
                 me.give_slot();
                 return d.respond(pages::fail(409, &format!("no provider is named {prov:?}")));

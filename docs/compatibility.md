@@ -399,19 +399,19 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3888 fields in 126 sections, at fit `6ddde2ca`; 3818 supported.
+3888 fields in 126 sections, at fit `6ddde2ca`; 3821 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
 | [`access`](#fields-access) | 5 | 5 | 0 |
 | [`access_log`](#fields-access-log) | 14 | 14 | 0 |
 | [`acme`](#fields-acme) | 46 | 46 | 0 |
-| [`admin`](#fields-admin) | 114 | 111 | 3 |
+| [`admin`](#fields-admin) | 114 | 112 | 2 |
 | [`auto_https`](#fields-auto-https) | 5 | 5 | 0 |
 | [`bittorrent`](#fields-bittorrent) | 160 | 157 | 3 |
 | [`cache`](#fields-cache) | 4 | 4 | 0 |
 | [`certificates`](#fields-certificates) | 4 | 4 | 0 |
-| [`disabled`](#fields-disabled) | 1 | 0 | 1 |
+| [`disabled`](#fields-disabled) | 1 | 1 | 0 |
 | [`engine`](#fields-engine) | 11 | 8 | 3 |
 | [`hosts`](#fields-hosts) | 4 | 4 | 0 |
 | [`http.handlers/bt_publish`](#fields-http-handlers-bt-publish) | 3 | 3 | 0 |
@@ -450,7 +450,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`http.middleware/rewrite`](#fields-http-middleware-rewrite) | 6 | 6 | 0 |
 | [`http.middleware/wasm`](#fields-http-middleware-wasm) | 18 | 18 | 0 |
 | [`limits`](#fields-limits) | 12 | 12 | 0 |
-| [`listeners`](#fields-listeners) | 32 | 29 | 3 |
+| [`listeners`](#fields-listeners) | 32 | 30 | 2 |
 | [`llm`](#fields-llm) | 218 | 215 | 3 |
 | [`log`](#fields-log) | 24 | 24 | 0 |
 | [`media_auth`](#fields-media-auth) | 34 | 34 | 0 |
@@ -529,7 +529,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 166 | 163 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 77 | 77 | 0 |
-| **Total** | 3888 | 3818 | 70 |
+| **Total** | 3888 | 3821 | 67 |
 
 <a id="fields-access"></a>
 
@@ -641,7 +641,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `admin.assistant.default_model` | `object` | supported |
 | `admin.assistant.default_model.model` | `string, required` | supported |
 | `admin.assistant.default_model.provider` | `string, required` | supported |
-| `admin.assistant.enabled` | `boolean` | not supported yet |
+| `admin.assistant.enabled` | `boolean` | supported |
 | `admin.assistant.limits` | `object` | supported |
 | `admin.assistant.limits.max_audit_entries` | `integer` | supported |
 | `admin.assistant.limits.max_concurrent_chats` | `integer` | supported |
@@ -945,7 +945,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `disabled` | `array<string>` | not supported yet |
+| `disabled` | `array<string>` | supported |
 
 <a id="fields-engine"></a>
 
@@ -1610,7 +1610,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `listeners[].access.deny` | `array<string>` | supported |
 | `listeners[].access.deny_files` | `array<string>` | supported |
 | `listeners[].address` | `string, required` | supported |
-| `listeners[].disabled` | `boolean` | not supported yet |
+| `listeners[].disabled` | `boolean` | supported |
 | `listeners[].mptcp` | `boolean` | not supported yet |
 | `listeners[].name` | `string, required` | supported |
 | `listeners[].protocols` | `array<enum(http/1.1\|h2c\|h2\|h3\|tcp\|udp\|socks)>` | supported |

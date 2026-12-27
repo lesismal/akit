@@ -88,6 +88,9 @@ pub struct Config {
     /// `sync` (I170): the sync role's pipelines, records read from a source and written to
     /// sinks with a checkpoint; none when left out.
     pub sync: Option<crate::sync::Sync>,
+    /// `disabled` (I231): role IDs kept in this config but not run (e.g. `tunnel.hub`,
+    /// `streaming`, `sync`, `bittorrent.client`).
+    pub disabled: Vec<String>,
     /// What the config was read with that is said rather than refused (I79): the old names of
     /// fields renamed in schema version 1, each at its file, line, column and path. Not part of
     /// what the config means: configs equal but for these are equal.
@@ -99,6 +102,12 @@ impl Config {
     #[must_use]
     pub fn has_certificates(&self) -> bool {
         self.certificates.iter().any(|c| !c.disabled)
+    }
+
+    /// Whether role `id` is listed in `disabled` and therefore kept in config without running.
+    #[must_use]
+    pub fn role_disabled(&self, id: &str) -> bool {
+        self.disabled.iter().any(|d| d == id)
     }
 }
 
@@ -1299,6 +1308,9 @@ pub struct Listener {
     /// `access` (I85): the client addresses the listener serves, deciding before the global
     /// access ([`Access`]).
     pub access: Option<Access>,
+    /// `disabled` (I231): keep the listener, its routes and its services in the config without
+    /// binding its address.
+    pub disabled: bool,
     /// Whether automatic HTTPS generated this listener (never true for listeners written in config).
     pub auto_generated: bool,
 }
@@ -2578,12 +2590,13 @@ const CONFIG_FIELDS: &[&str] = &[
     "media_library",
     // I170: fit's sync role (crate::sync).
     "sync",
-    // I222/I225: top-level cache defaults, host registry, and shared certificates.
+    // I222/I225/I231: top-level cache defaults, host registry, shared certificates, and disabled roles.
     "cache",
     "hosts",
     "certificates",
+    "disabled",
 ];
-const CONFIG_FIT_ONLY: &[&str] = &["pprof", "disabled"];
+const CONFIG_FIT_ONLY: &[&str] = &["pprof"];
 const HOST_FIELDS: &[&str] = &["name", "listeners", "note"];
 const CACHE_DEFAULTS_FIELDS: &[&str] = &["max_size", "default_ttl", "lru"];
 // I26: the Admin API's address, history and limits; I27: its token; I63: its dashboard; I87: its
@@ -2691,13 +2704,14 @@ const METRICS_EXPORT_FIELDS: &[&str] = &["interval"];
 const LISTENER_FIELDS: &[&str] = &[
     "name",
     "address",
+    "disabled",
     "protocols",
     "tls",
     "proxy_protocol",
     "socks",
     "access",
 ];
-const LISTENER_FIT_ONLY: &[&str] = &["mptcp", "disabled"];
+const LISTENER_FIT_ONLY: &[&str] = &["mptcp"];
 // I51b: akit's extensions, fields fit does not have (decision 010).
 const LISTENER_AKIT_ONLY: &[&str] = &["sockmap"];
 const FORWARD_PROXY_FIELDS: &[&str] = &[
@@ -3029,6 +3043,7 @@ pub(crate) struct Part {
     providers: Vec<At<crate::providers::Provider>>,
     hosts: Vec<At<Host>>,
     certificates: Vec<At<Certificate>>,
+    disabled: Vec<String>,
     /// The position of the file's top object.
     doc_off: usize,
 }
@@ -3164,6 +3179,15 @@ pub(crate) fn part(d: &mut Decoder<'_>, n: &Node, file: usize) -> Option<Part> {
             })
         })
         .unwrap_or_default();
+    let disabled = o
+        .take("disabled")
+        .map(|v| {
+            d.strings(v, "disabled")
+                .into_iter()
+                .map(|(_, s)| s)
+                .collect()
+        })
+        .unwrap_or_default();
     let doc_off = o.off;
     o.finish(d, CONFIG_FIELDS, CONFIG_FIT_ONLY);
     Some(Part {
@@ -3194,6 +3218,7 @@ pub(crate) fn part(d: &mut Decoder<'_>, n: &Node, file: usize) -> Option<Part> {
         providers,
         hosts,
         certificates,
+        disabled,
         doc_off,
     })
 }
@@ -3242,6 +3267,7 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
     let mut media_library: Option<(Vec<crate::medialib::MediaLibrary>, usize)> = None;
     let mut sync: Option<(crate::sync::Sync, usize)> = None;
     let mut providers = Vec::new();
+    let mut disabled = Vec::new();
     for (file, p) in parts.into_iter().enumerate() {
         first_doc.get_or_insert((file, p.doc_off));
         if let Some((v, off)) = p.schema_version {
@@ -3407,6 +3433,7 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
         upstreams.extend(p.upstreams);
         services.extend(p.services);
         providers.extend(p.providers);
+        disabled.extend(p.disabled);
     }
     crate::providers::check(
         ds,
@@ -3426,7 +3453,11 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
         auto_https,
         first_doc,
     );
-    let names: Vec<&str> = served.iter().map(|l| l.name.as_str()).collect();
+    let names: Vec<&str> = if listeners.is_empty() {
+        served.iter().map(|l| l.name.as_str()).collect()
+    } else {
+        listeners.iter().map(|l| l.v.name.as_str()).collect()
+    };
     check_routes(ds, &routes, &names, &listeners);
     check_hosts(ds, &hosts, &names);
     check_upstreams(ds, &upstreams);
@@ -3472,6 +3503,7 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
         webrtc.as_ref().map(|(w, _)| w),
         bittorrent.as_ref().map(|((b, _), _)| b),
         streaming.as_ref().map(|((s, _), _)| s),
+        &disabled,
     );
     crate::binds::report(ds, clashes);
     let media_auth = media_auth.map(|(m, _)| m).unwrap_or_default();
@@ -3771,6 +3803,7 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
         streaming,
         media_library,
         sync: sync.map(|(s, _)| s),
+        disabled,
         warnings: crate::error::Warnings::default(),
     }
 }
@@ -4469,6 +4502,21 @@ fn listener(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Listener> {
         }
     };
     let access = o.take("access").and_then(|v| access(d, v, &o.at("access")));
+    let disabled = match o.take("disabled") {
+        None => false,
+        Some(v) => match &v.kind {
+            crate::json::Kind::Bool(b) => *b,
+            crate::json::Kind::Null => false,
+            other => {
+                d.error(
+                    v.off,
+                    &o.at("disabled"),
+                    format!("expected a boolean, got {}", other.name()),
+                );
+                false
+            }
+        },
+    };
     let known: Vec<&str> = LISTENER_FIELDS
         .iter()
         .chain(LISTENER_AKIT_ONLY)
@@ -4560,6 +4608,7 @@ fn listener(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Listener> {
         socks,
         sockmap,
         access,
+        disabled,
         auto_generated: false,
     })
 }
@@ -8682,5 +8731,57 @@ mod tests {
             err.contains("a certificate, a name for acme or on_demand is needed"),
             "{err}"
         );
+    }
+
+    #[test]
+    fn disabled_listeners_roles_and_assistant_enabled() {
+        // A disabled listener is omitted from Config.listeners and bind clash checks, while
+        // routes and hosts referencing it still validate.
+        let c = crate::from_json(
+            r#"{
+                "listeners": [
+                    {"name": "old", "address": ":8080", "disabled": true},
+                    {"name": "live", "address": ":8080"}
+                ],
+                "hosts": [{"name": "a.example", "listeners": ["old"]}],
+                "routes": [{"listeners": ["old"], "handler": {"module": "respond", "params": {"status": 200}}}]
+            }"#,
+            None,
+        )
+        .unwrap();
+        assert_eq!(c.listeners.len(), 1);
+        assert_eq!(c.listeners[0].name, "live");
+        assert!(!c.listeners[0].disabled);
+
+        // Top-level `disabled` keeps a role's config without bind clashes.
+        let c = crate::from_json(
+            r#"{
+                "disabled": ["tunnel.hub"],
+                "listeners": [{"name": "web", "address": "127.0.0.1:7000"}],
+                "tunnel": {
+                    "hub": {
+                        "password": "secret",
+                        "listeners": [{"address": "127.0.0.1:7000", "protocol": "tcp"}]
+                    }
+                }
+            }"#,
+            None,
+        )
+        .unwrap();
+        assert!(c.role_disabled("tunnel.hub"));
+        assert!(!c.role_disabled("tunnel.node"));
+
+        // `admin.assistant.enabled` parses explicit false/true and omitted (None).
+        let c = crate::from_json(
+            r#"{
+                "admin": {
+                    "console": {"address": "127.0.0.1:0", "users": [{"username": "ada", "password_hash": "$2a$10$abcdefghijklmnopqrstuvABCDEFGHIJKLMNOPQRSTUVWXYZ01234"}]},
+                    "assistant": {"enabled": false}
+                }
+            }"#,
+            None,
+        )
+        .unwrap();
+        assert_eq!(c.admin.unwrap().assistant.unwrap().enabled, Some(false));
     }
 }

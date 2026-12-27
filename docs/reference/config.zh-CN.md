@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3888 个字段（fit `6ddde2ca`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3818** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 551 个对象，下文各有一张表。
+fit 的配置共有 3888 个字段（fit `6ddde2ca`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3821** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 551 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -129,7 +129,7 @@ routes:
 | `bittorrent` | [对象](#cfg-bittorrent) |  |  |
 | `cache` | [对象](#cfg-cache) |  |  |
 | `certificates` | [对象](#cfg-certificates)的列表 |  |  |
-| `disabled` | 字符串的列表 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `disabled` | 字符串的列表 |  |  |
 | `engine` | [对象](#cfg-engine) |  |  |
 | `hosts` | [对象](#cfg-hosts)的列表 |  |  |
 | `limits` | [对象](#cfg-limits) |  |  |
@@ -193,7 +193,7 @@ route { listeners web internal; handler respond { body plain } }
 | `address` | 字符串 | 必填 |  |
 | `name` | 字符串 | 必填 |  |
 | `access` | [对象](#cfg-listeners-access) |  |  |
-| `disabled` | 布尔值 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `disabled` | 布尔值 |  |  |
 | `mptcp` | 布尔值 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
 | `protocols` | 字符串：`http/1.1`、`h2c`、`h2`、`h3`、`tcp`、`udp`、`socks`的列表 |  | **akit：**有 `h2c` 而没有 `http/1.1` 时，监听器只以先验知识提供 HTTP/2，与 fit 相同（I79b）：发送其他内容的客户端会先收到 akio 的 `GOAWAY`（`PROTOCOL_ERROR`）再被关闭连接，而 fit 不发送任何内容直接关闭（akio 的 ADR-174）。 |
 | `proxy_protocol` | [对象](#cfg-listeners-proxy-protocol) |  |  |
@@ -1284,7 +1284,7 @@ admin {
 | `data` | [对象](#cfg-admin-assistant-data) |  |  |
 | `default_level` | 字符串：`off`、`read`、`edit`、`propose`、`apply`、`write` | `"edit"` |  |
 | `default_model` | [对象](#cfg-admin-assistant-default-model) |  |  |
-| `enabled` | 布尔值 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `enabled` | 布尔值 |  |  |
 | `limits` | [对象](#cfg-admin-assistant-limits) |  |  |
 | `mcp` | [对象](#cfg-admin-assistant-mcp) |  | **akit：**与 fit 相同（I166）：控制台地址上 `/mcp` 处的 Streamable HTTP，支持 2026-07-28 修订版以及 2025-03-26 至 2025-11-25 的会话；资源为 `akit://`，akit 的令牌以 `akitmcp_` 开头（从 fit 迁来的存储中由 fit 创建的 `fitmcp_` 令牌照样可用；fit 不接受 akit 的令牌）。 |
 | `params` | [对象](#cfg-admin-assistant-params) |  |  |

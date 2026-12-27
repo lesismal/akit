@@ -22,8 +22,9 @@ pub const MAX_BODY_BYTES: usize =
 
 /// What the assistant is made with.
 pub struct Host {
-    /// `admin.assistant`, as akit started with it.
-    pub settings: akit_config::assistant::Assistant,
+    /// `admin.assistant`, as akit started with it (`None` when omitted; the module is still
+    /// served off so the Settings page can configure and enable it).
+    pub settings: Option<akit_config::assistant::Assistant>,
     /// `admin.console`, whose users the settings name.
     pub console: akit_config::Console,
     /// The running config's effective JSON, read when asked.
@@ -43,10 +44,12 @@ pub trait ConsoleAssistant: Send + Sync {
     /// The console module it is served as, [`MODULE_ID`].
     fn module(&self) -> ModuleRef;
 
+    /// The assistant's state for `user`, for `GET /api/workbench`: `(enabled, level)`.
+    fn state_for_user(&self, user: &str) -> (bool, &'static str);
+
     /// Itself, for its crate's own use (`akit_assistant::attach::assistant_of`).
     fn as_any(&self) -> &dyn Any;
 }
 
-/// What makes the assistant: called once, when the Admin API starts with `admin.assistant` and
-/// `admin.console`.
+/// What makes the assistant: called once, when the Admin API starts with `admin.console`.
 pub type Maker = Arc<dyn Fn(Host) -> Arc<dyn ConsoleAssistant> + Send + Sync>;

@@ -467,7 +467,7 @@ mod tests {
 
     fn assistant_with(api: Arc<FakeApi>) -> Assistant {
         Assistant::new(Options {
-            settings: Settings::default(),
+            settings: Some(Settings::default()),
             console: None,
             store: None,
             running: None,

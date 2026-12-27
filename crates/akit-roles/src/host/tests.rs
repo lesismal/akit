@@ -229,3 +229,38 @@ fn consoles_move_with_their_roles() {
     e.shutdown();
     e.wait();
 }
+
+#[test]
+fn disabled_role_is_stopped_and_resumed() {
+    let e = engine();
+    let mut m = Manager::new(&[PAGED], Arc::clone(&e), None);
+    let modules = m.modules();
+    // Role starts disabled: not running, no module.
+    assert!(
+        m.apply(&config(
+            r#"{"disabled": ["tunnel.node"], "tunnel": {"node": {"name": "a"}}}"#
+        ))
+        .is_empty()
+    );
+    assert!(m.running().is_empty());
+    assert!(modules.ids().is_empty());
+    // Removing from `disabled` starts the role.
+    assert!(
+        m.apply(&config(r#"{"tunnel": {"node": {"name": "a"}}}"#))
+            .is_empty()
+    );
+    assert_eq!(m.running(), ["tunnel.node"]);
+    assert_eq!(modules.ids(), ["tunnel.node"]);
+    // Adding back to `disabled` stops it while keeping config.
+    assert!(
+        m.apply(&config(
+            r#"{"disabled": ["tunnel.node"], "tunnel": {"node": {"name": "a"}}}"#
+        ))
+        .is_empty()
+    );
+    assert!(m.running().is_empty());
+    assert!(modules.ids().is_empty());
+    m.stop(Duration::ZERO);
+    e.shutdown();
+    e.wait();
+}

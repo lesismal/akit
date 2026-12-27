@@ -175,6 +175,9 @@ struct Pages {
     /// `GET /api/workbench`'s `built`: [`crate::Options::built`] on the config's console,
     /// `None` (`null`, every page shown) on a role's own.
     built: Option<Vec<&'static str>>,
+    /// The console's assistant, when linked: supplies `assistant: {enabled, level}` in
+    /// `GET /api/workbench`.
+    assistant: Option<Arc<dyn crate::assistant::ConsoleAssistant>>,
 }
 
 /// The console's connections, fit's `limitHandler`: counted by [`Slots`], each closed at its
@@ -314,7 +317,7 @@ impl Console {
         c: &akit_config::Console,
         api: Shared,
         opts: &Options,
-        assistant: Option<ModuleRef>,
+        assistant: Option<Arc<dyn crate::assistant::ConsoleAssistant>>,
     ) -> io::Result<Console> {
         // A console started while a user's password is temporary asks for it to be changed.
         let temporary = api.configs.temporary_password();
@@ -328,17 +331,18 @@ impl Console {
         } else {
             max_body
         };
-        let ai = assistant.clone();
+        let ai_mod = assistant.as_ref().map(|a| a.module());
         let console = Console::start_kind(
             c,
-            Kind::Admin(Arc::new(api), modules, opts.cluster.clone(), assistant),
+            Kind::Admin(Arc::new(api), modules, opts.cluster.clone(), ai_mod.clone()),
             COOKIE.to_owned(),
             max_body,
             temporary,
             opts,
+            assistant,
         )?;
         // The assistant's MCP page and answers link to the console (I166).
-        if let Some(ai) = ai {
+        if let Some(ai) = ai_mod {
             ai.console_url(Some(&console.url()));
         }
         Ok(console)
@@ -352,7 +356,15 @@ impl Console {
         opts: &Options,
     ) -> io::Result<Console> {
         let cookie = format!("akit_{}", module.id().replace('.', "_"));
-        Console::start_kind(c, Kind::Role(module), cookie, ROLE_BODY_BYTES, None, opts)
+        Console::start_kind(
+            c,
+            Kind::Role(module),
+            cookie,
+            ROLE_BODY_BYTES,
+            None,
+            opts,
+            None,
+        )
     }
 
     fn start_kind(
@@ -362,6 +374,7 @@ impl Console {
         max_body: usize,
         temporary: Option<(String, std::time::SystemTime)>,
         opts: &Options,
+        assistant: Option<Arc<dyn crate::assistant::ConsoleAssistant>>,
     ) -> io::Result<Console> {
         let addr = resolve(&c.address)?;
         let secure = c.cert_file.is_some();
@@ -395,6 +408,7 @@ impl Console {
         };
         let pages = Arc::new(Pages {
             built,
+            assistant,
             kind,
             logins: Arc::new(logins),
             cookie_prefix,
@@ -836,10 +850,20 @@ impl Pages {
                         }
                         None => "null".to_owned(),
                     };
+                    let assistant = match &self.assistant {
+                        Some(a) => {
+                            let (enabled, level) = a.state_for_user(&s.user);
+                            format!(
+                                ",\"assistant\":{{\"enabled\":{enabled},\"level\":{}}}",
+                                quoted(level)
+                            )
+                        }
+                        None => String::new(),
+                    };
                     return ctx.respond(json(
                         200,
                         format!(
-                            "{{\"user\":{},\"modules\":[{}],\"built\":{built}}}\n",
+                            "{{\"user\":{},\"modules\":[{}],\"built\":{built}{assistant}}}\n",
                             quoted(&s.user),
                             ids.join(",")
                         ),

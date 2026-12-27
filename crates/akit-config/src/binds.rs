@@ -40,6 +40,7 @@ fn networks(l: &Listener) -> Vec<&'static str> {
 
 /// Every address the config listens on, in the order fit's `binds` lists them, so that a clash
 /// is reported at the later of the two. A Unix socket is left out: it shares no port.
+#[allow(clippy::too_many_arguments)]
 fn binds(
     listeners: &[(Listener, String)],
     admin: Option<&Admin>,
@@ -48,6 +49,7 @@ fn binds(
     webrtc: Option<&WebRtc>,
     bittorrent: Option<&BitTorrent>,
     streaming: Option<&Streaming>,
+    disabled: &[String],
 ) -> Vec<Bind> {
     let mut out = Vec::new();
     let mut add = |name: String, path: String, network: &'static str, address: &str| {
@@ -59,6 +61,9 @@ fn binds(
         });
     };
     for (l, path) in listeners {
+        if l.disabled {
+            continue;
+        }
         for n in networks(l) {
             add(
                 format!("listener {:?}", l.name),
@@ -265,6 +270,18 @@ fn binds(
             }
         }
     }
+    // A disabled role binds nothing, so its addresses cannot clash.
+    if !disabled.is_empty() {
+        out.retain(|b| {
+            !disabled.iter().any(|id| {
+                !id.is_empty()
+                    && (b.name == *id
+                        || b.name
+                            .strip_prefix(id.as_str())
+                            .is_some_and(|rest| rest.starts_with('.')))
+            })
+        });
+    }
     out
 }
 
@@ -322,6 +339,7 @@ fn overlap_note(first: &str, first_host: &str, second: &str, second_host: &str) 
 }
 
 /// The clashes among the config's addresses: each the path of the later address and its message.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn clashes(
     listeners: &[(Listener, String)],
     admin: Option<&Admin>,
@@ -330,10 +348,13 @@ pub(crate) fn clashes(
     webrtc: Option<&WebRtc>,
     bittorrent: Option<&BitTorrent>,
     streaming: Option<&Streaming>,
+    disabled: &[String],
 ) -> Vec<(String, String)> {
     let mut kept: Vec<(Bind, String, u16)> = Vec::new();
     let mut out = Vec::new();
-    for b in binds(listeners, admin, tunnel, llm, webrtc, bittorrent, streaming) {
+    for b in binds(
+        listeners, admin, tunnel, llm, webrtc, bittorrent, streaming, disabled,
+    ) {
         // Port 0 picks a free port, so two of them do not clash.
         let Some((host, port)) = bind_key(&b.address).filter(|(_, p)| *p != 0) else {
             continue;

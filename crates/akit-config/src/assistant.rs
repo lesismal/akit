@@ -197,9 +197,12 @@ impl Level {
     }
 }
 
-/// `admin.assistant`, fit's `config.Assistant`.
+/// `admin.assistant`: the workbench assistant settings.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Assistant {
+    /// `enabled`: whether the assistant answers chats, tools, proposals and its MCP server;
+    /// `None` means on when `admin.assistant` is set.
+    pub enabled: Option<bool>,
     /// `providers`: the model APIs the assistant may call, by name.
     pub providers: Vec<Provider>,
     /// `default_model`: the provider and model the chat uses.
@@ -623,6 +626,7 @@ fn refused_header(name: &str) -> bool {
 }
 
 const ASSISTANT_FIELDS: &[&str] = &[
+    "enabled",
     "providers",
     "default_model",
     "params",
@@ -632,7 +636,7 @@ const ASSISTANT_FIELDS: &[&str] = &[
     "default_level",
     "mcp",
 ];
-const ASSISTANT_FIT_ONLY: &[&str] = &["enabled"];
+const ASSISTANT_FIT_ONLY: &[&str] = &[];
 const ASSISTANT_PROVIDER_FIELDS: &[&str] = &[
     "name",
     "kind",
@@ -728,6 +732,18 @@ pub(crate) fn assistant(
             path,
             "the assistant lives in the console's workbench: set admin.console too",
         );
+    }
+    if let Some(v) = o.take("enabled") {
+        let p = o.at("enabled");
+        match &v.kind {
+            Kind::Bool(b) => a.enabled = Some(*b),
+            Kind::Null => {}
+            other => d.error(
+                v.off,
+                &p,
+                format!("expected a boolean, got {}", other.name()),
+            ),
+        }
     }
     if let Some(v) = o.take("providers") {
         let p = o.at("providers");

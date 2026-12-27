@@ -341,6 +341,18 @@ impl Assistant {
     /// bounds are checked here, and what reads or runs goes to the pool. Whether the caller was
     /// let in, for the console's bookkeeping of connections.
     pub(crate) fn serve_mcp(&self, ctx: &mut Context) -> bool {
+        if !self.enabled() {
+            ctx.respond(json_body(
+                404,
+                error_of(
+                    "",
+                    CODE_SERVER,
+                    "the assistant is off: turn it on on the workbench's Settings page",
+                    "",
+                ),
+            ));
+            return false;
+        }
         let s = self.settings();
         let Some(m) = s.mcp.clone() else {
             ctx.respond(json_body(

@@ -329,19 +329,19 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3888 个字段，分属 126 个部分，对应 fit `6ddde2ca`；已支持 3818 个。
+共 3888 个字段，分属 126 个部分，对应 fit `6ddde2ca`；已支持 3821 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
 | [`access`](#fields-access) | 5 | 5 | 0 |
 | [`access_log`](#fields-access-log) | 14 | 14 | 0 |
 | [`acme`](#fields-acme) | 46 | 46 | 0 |
-| [`admin`](#fields-admin) | 114 | 111 | 3 |
+| [`admin`](#fields-admin) | 114 | 112 | 2 |
 | [`auto_https`](#fields-auto-https) | 5 | 5 | 0 |
 | [`bittorrent`](#fields-bittorrent) | 160 | 157 | 3 |
 | [`cache`](#fields-cache) | 4 | 4 | 0 |
 | [`certificates`](#fields-certificates) | 4 | 4 | 0 |
-| [`disabled`](#fields-disabled) | 1 | 0 | 1 |
+| [`disabled`](#fields-disabled) | 1 | 1 | 0 |
 | [`engine`](#fields-engine) | 11 | 8 | 3 |
 | [`hosts`](#fields-hosts) | 4 | 4 | 0 |
 | [`http.handlers/bt_publish`](#fields-http-handlers-bt-publish) | 3 | 3 | 0 |
@@ -380,7 +380,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`http.middleware/rewrite`](#fields-http-middleware-rewrite) | 6 | 6 | 0 |
 | [`http.middleware/wasm`](#fields-http-middleware-wasm) | 18 | 18 | 0 |
 | [`limits`](#fields-limits) | 12 | 12 | 0 |
-| [`listeners`](#fields-listeners) | 32 | 29 | 3 |
+| [`listeners`](#fields-listeners) | 32 | 30 | 2 |
 | [`llm`](#fields-llm) | 218 | 215 | 3 |
 | [`log`](#fields-log) | 24 | 24 | 0 |
 | [`media_auth`](#fields-media-auth) | 34 | 34 | 0 |
@@ -459,7 +459,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 166 | 163 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 77 | 77 | 0 |
-| **合计** | 3888 | 3818 | 70 |
+| **合计** | 3888 | 3821 | 67 |
 
 <a id="fields-access"></a>
 
@@ -571,7 +571,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `admin.assistant.default_model` | `object` | 已支持 |
 | `admin.assistant.default_model.model` | `string, required` | 已支持 |
 | `admin.assistant.default_model.provider` | `string, required` | 已支持 |
-| `admin.assistant.enabled` | `boolean` | 尚不支持（not supported yet） |
+| `admin.assistant.enabled` | `boolean` | 已支持 |
 | `admin.assistant.limits` | `object` | 已支持 |
 | `admin.assistant.limits.max_audit_entries` | `integer` | 已支持 |
 | `admin.assistant.limits.max_concurrent_chats` | `integer` | 已支持 |
@@ -875,7 +875,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `disabled` | `array<string>` | 尚不支持（not supported yet） |
+| `disabled` | `array<string>` | 已支持 |
 
 <a id="fields-engine"></a>
 
@@ -1540,7 +1540,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `listeners[].access.deny` | `array<string>` | 已支持 |
 | `listeners[].access.deny_files` | `array<string>` | 已支持 |
 | `listeners[].address` | `string, required` | 已支持 |
-| `listeners[].disabled` | `boolean` | 尚不支持（not supported yet） |
+| `listeners[].disabled` | `boolean` | 已支持 |
 | `listeners[].mptcp` | `boolean` | 尚不支持（not supported yet） |
 | `listeners[].name` | `string, required` | 已支持 |
 | `listeners[].protocols` | `array<enum(http/1.1\|h2c\|h2\|h3\|tcp\|udp\|socks)>` | 已支持 |

@@ -115,14 +115,16 @@ pub(crate) struct State {
     pub(crate) keys: BTreeMap<String, Secret>,
     /// Whether the settings are the store's.
     pub(crate) from_store: bool,
-    /// The saves since akit started, the pages' version (fit's `rev`).
+    /// Whether the assistant answers chats, tools, proposals, and MCP requests.
+    pub(crate) enabled: bool,
+    /// The saves since akit started, the pages' version.
     pub(crate) rev: u64,
 }
 
-/// The store's section, as fit writes it: `{"settings": <the settings>, "keys": {<provider>:
-/// <key>}}`, each left out when empty.
+/// The store's section: `{"settings": <the settings>, "keys": {<provider>: <key>}, "enabled":
+/// <bool>}`, each left out when empty/unset.
 #[must_use]
-pub fn section(raw: &str, keys: &BTreeMap<String, Secret>) -> String {
+pub fn section(raw: &str, keys: &BTreeMap<String, Secret>, enabled: Option<bool>) -> String {
     let mut o = Obj::new();
     if !raw.is_empty() {
         o = o.raw("settings", raw);
@@ -134,14 +136,18 @@ pub fn section(raw: &str, keys: &BTreeMap<String, Secret>) -> String {
         }
         o = o.raw("keys", &k.end());
     }
+    if let Some(on) = enabled {
+        o = o.bool("enabled", on);
+    }
     o.end()
 }
 
-/// What a section kept in the store holds: its settings, as written, and its keys.
+/// What a section kept in the store holds: its settings, its keys, and its on/off state.
 #[derive(Debug, Default)]
 pub(crate) struct Kept {
     pub(crate) settings: Option<String>,
     pub(crate) keys: BTreeMap<String, Secret>,
+    pub(crate) enabled: Option<bool>,
 }
 
 /// Reads a section `data`, or why it is not one.
@@ -167,6 +173,11 @@ pub(crate) fn read_section(data: &[u8]) -> Result<Kept, String> {
             }
         }
         Some(_) => return Err("keys is not an object".to_owned()),
+    }
+    match v.get("enabled") {
+        None | Some(Value::Null) => {}
+        Some(Value::Bool(b)) => k.enabled = Some(*b),
+        Some(_) => return Err("enabled is not a boolean".to_owned()),
     }
     Ok(k)
 }
@@ -244,6 +255,7 @@ pub(crate) fn view(s: &State, store: bool, users: &[String], proxy: Option<&Prox
         .raw("settings", if s.raw.is_empty() { "{}" } else { &s.raw })
         .str("source", if s.from_store { "store" } else { "config" })
         .bool("store", store)
+        .bool("enabled", s.enabled)
         .str("version", &s.rev.to_string())
         .raw("keys", &keys.end())
         .raw("kinds", &json::strings(&kinds))
@@ -425,15 +437,16 @@ mod tests {
         let mut keys = BTreeMap::new();
         keys.insert("b".to_owned(), Secret::new("kb"));
         keys.insert("a".to_owned(), Secret::new("ka"));
-        let s = section(r#"{"providers":[]}"#, &keys);
+        let s = section(r#"{"providers":[]}"#, &keys, Some(true));
         assert_eq!(
             s,
-            r#"{"settings":{"providers":[]},"keys":{"a":"ka","b":"kb"}}"#
+            r#"{"settings":{"providers":[]},"keys":{"a":"ka","b":"kb"},"enabled":true}"#
         );
         let k = read_section(s.as_bytes()).unwrap();
         assert_eq!(k.settings.as_deref(), Some(r#"{"providers":[]}"#));
         assert_eq!(k.keys, keys);
-        assert_eq!(section("", &BTreeMap::new()), "{}");
+        assert_eq!(k.enabled, Some(true));
+        assert_eq!(section("", &BTreeMap::new(), None), "{}");
         assert!(read_section(b"[1]").is_err());
         assert!(read_section(br#"{"keys": {"a": 1}}"#).is_err());
     }

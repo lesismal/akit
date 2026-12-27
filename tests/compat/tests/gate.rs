@@ -830,6 +830,9 @@ fn supported_fields_are_read() {
         ),
         // I160: the console's assistant, read as fit's config/assistant.go.
         ("admin.assistant", assistant_sample(""), |c| assistant_of(c).is_some()),
+        ("admin.assistant.enabled", assistant_sample(r#""enabled": false"#), |c| {
+            assistant_of(c).and_then(|a| a.enabled) == Some(false)
+        }),
         ("admin.assistant.providers", assistant_sample(PROVIDER), |c| {
             assistant_of(c).unwrap().providers.len() == 1
         }),
@@ -1232,6 +1235,16 @@ fn supported_fields_are_read() {
         ("listeners[].address", format!("{{{L}}}"), |c| {
             c.listeners[0].address == ":8080"
         }),
+        (
+            "listeners[].disabled",
+            r#"{"listeners":[{"name":"web","address":":80","disabled":true}]}"#.into(),
+            |c| c.listeners.is_empty(),
+        ),
+        (
+            "disabled",
+            format!(r#"{{{L},"disabled":["tunnel.hub"]}}"#),
+            |c| c.role_disabled("tunnel.hub"),
+        ),
         (
             "listeners[].protocols",
             r#"{"listeners": [{"name": "w", "address": ":1", "protocols": ["http/1.1", "h2c"]}]}"#.into(),

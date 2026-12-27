@@ -162,7 +162,7 @@ pub fn members(c: &Config) -> Vec<(&'static str, bool)> {
 pub fn unknown(c: &Config, infos: &[Info]) -> Vec<&'static str> {
     members(c)
         .into_iter()
-        .filter(|(id, set)| *set && !infos.iter().any(|i| i.id == *id))
+        .filter(|(id, set)| *set && !c.role_disabled(id) && !infos.iter().any(|i| i.id == *id))
         .map(|(id, _)| id)
         .collect()
 }
@@ -423,7 +423,9 @@ impl Manager {
     pub fn apply(&mut self, c: &Config) -> Vec<String> {
         let mut errs = Vec::new();
         for info in self.infos.clone() {
-            let set = (info.set)(c);
+            // A disabled role keeps its member in the config and is not run: it stops if it
+            // runs, and starts again when its ID leaves `disabled`.
+            let set = !c.role_disabled(info.id) && (info.set)(c);
             if !set {
                 if let Some(mut r) = self.running.remove(info.id) {
                     self.console(info.id, None, &mut errs);

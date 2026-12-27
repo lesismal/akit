@@ -4439,7 +4439,7 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
 - **fit**: `handler/webdav/library.go`, `library_test.go`, `medialib/pool.go`; I242.
 - **Status**: done (2026-12-03; decisions 388-389); see the progress log.
 
-## akio v1.0.0 & fit follow-up (I222–I230)
+## akio v1.0.0 & fit follow-up (I222–I231)
 
 ### I222 akio v1.0.0 upgrade and fit recent limits, resilience, cache & LLM key defaults
 
@@ -4535,3 +4535,14 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
   additions, and sync `crates/akit-admin/console`.
 - **fit**: I250 (`913a965a`), `01975cba`..`6ddde2ca`.
 - **Status**: done (2026-12-26); see the progress log.
+
+### I231 Disabled listeners, disabled roles, and assistant master switch
+
+- **Do**: Implement `listeners[].disabled` (omitted from effective listeners and bind clash checks
+  while routes and hosts keep referencing them), top-level `disabled` (role IDs kept in config
+  without running or binding, stopped/started on reload in `akit-roles`), and
+  `admin.assistant.enabled` (console always mounts the `ai` module when `admin.console` is set,
+  off by default without `admin.assistant`, toggled at runtime via `POST /api/m/ai/state` and
+  persisted in `admin.store`, exposed in `GET /api/workbench` as `assistant: {enabled, level}`,
+  and gated across chat and MCP).
+- **Status**: done (2026-12-27); see the progress log.

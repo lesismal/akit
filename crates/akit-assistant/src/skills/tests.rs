@@ -965,6 +965,8 @@ fn skill_bodies() {
 fn skill_model() {
     let f = start_with(r#", "default_level": "apply""#, vec![text("ok")], |o| {
         o.settings
+            .as_mut()
+            .unwrap()
             .providers
             .get_mut(0)
             .unwrap()

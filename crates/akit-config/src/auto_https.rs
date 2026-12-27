@@ -212,31 +212,30 @@ pub(crate) fn effective(
 ) -> Effective {
     if !written.is_empty() {
         let mut problems = Vec::new();
-        let listeners = written
-            .into_iter()
-            .enumerate()
-            .map(|(i, (mut l, empty))| {
-                if let (true, Some(t)) = (empty, l.tls.as_mut()) {
-                    if !has_shared_certs {
-                        if !auto.on() {
+        let mut listeners = Vec::new();
+        for (i, (mut l, empty)) in written.into_iter().enumerate() {
+            // A disabled listener keeps its place in the config, its routes and its services,
+            // but is not bound or served.
+            if l.disabled {
+                continue;
+            }
+            if let (true, Some(t)) = (empty, l.tls.as_mut()) {
+                if !has_shared_certs {
+                    if !auto.on() {
+                        problems.push((i, "a certificate, a name for acme or on_demand is needed"));
+                    } else {
+                        t.acme = auto_names(routes.iter().copied(), hosts, Some(&l.name));
+                        if t.acme.is_empty() {
                             problems.push((
                                 i,
-                                "a certificate, a name for acme or on_demand is needed",
+                                "a certificate, a name for acme or on_demand is needed, or a route on this listener that matches a host name for HTTPS by default",
                             ));
-                        } else {
-                            t.acme = auto_names(routes.iter().copied(), hosts, Some(&l.name));
-                            if t.acme.is_empty() {
-                                problems.push((
-                                    i,
-                                    "a certificate, a name for acme or on_demand is needed, or a route on this listener that matches a host name for HTTPS by default",
-                                ));
-                            }
                         }
                     }
                 }
-                l
-            })
-            .collect();
+            }
+            listeners.push(l);
+        }
         return Effective::Written(listeners, problems);
     }
     if !auto.on() {
@@ -274,6 +273,7 @@ pub(crate) fn effective(
         socks: None,
         sockmap: false,
         access: None,
+        disabled: false,
         auto_generated: true,
     }];
     if auto.redirects() {
@@ -294,6 +294,7 @@ pub(crate) fn effective(
             socks: None,
             sockmap: false,
             access: None,
+            disabled: false,
             auto_generated: true,
         });
     }

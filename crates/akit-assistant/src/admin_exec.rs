@@ -604,14 +604,14 @@ mod tests {
 
     fn make_assistant(api: Arc<ExecApi>, cluster: Option<Arc<dyn Cluster>>) -> Assistant {
         let a = Assistant::new(Options {
-            settings: Settings {
+            settings: Some(Settings {
                 default_level: Some(Level::Write),
                 users: vec![User {
                     username: "ada".into(),
                     level: Level::Write,
                 }],
                 ..Settings::default()
-            },
+            }),
             console: None,
             store: None,
             running: None,

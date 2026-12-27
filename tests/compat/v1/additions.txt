@@ -3585,3 +3585,6 @@ config	added	value	admin.assistant.users[].level	write
 config	added	value	tunnel.hub.listeners[].protocol	h2
 config	added	value	tunnel.hub.listeners[].protocol	h2c
 config	added	value	tunnel.hub.listeners[].protocol	kcp
+config	added	supported	admin.assistant.enabled
+config	added	supported	disabled
+config	added	supported	listeners[].disabled

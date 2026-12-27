@@ -677,7 +677,8 @@ fn run_case(m: Option<&Model>, c: &Case) -> Outcome {
         Some(m) => {
             let settings = m.settings(EXTRA);
             start_on(cfgs.clone(), "", vec![Turn::Text("-".into())], move |o| {
-                o.settings = akit_config::assistant::load(&settings, o.console.as_ref()).unwrap();
+                o.settings =
+                    Some(akit_config::assistant::load(&settings, o.console.as_ref()).unwrap());
             })
         }
     };
