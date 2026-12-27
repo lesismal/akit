@@ -1,28 +1,54 @@
 // Changed by akit: names renamed by tools/console-pages.py (decision 037); see ../../CHANGES.
-// The Engine menu: one first-level entry whose submenus are the listener ports, each listing the features that port
-// serves and the page that edits each one, in a fixed order: the handlers of its routes, the reverse and forward proxy
-// routes, the cache and other middleware, the streaming handlers (with the port's vod routes and the channels its
-// egress plays, I138) and WebRTC handlers, and its layer-4, SOCKS, TLS, ACME and automatic-HTTPS settings; its
-// protocol, PROXY protocol, HTTP/3, on-demand, client-certificate and VOD badges are small
-// tags rather than entries, and its last entry opens the listener form. The module has no page of its own: every entry
-// is a link into a page of another module. Its data comes from config.js's shared draft, plus GET /api/status for the
-// addresses the kernel bound and the listeners HTTPS by default makes; a config change (the akit:config event) or a
-// refresh rebuilds the menu without losing the page shown. Each port, and each entry that lists routes, has an Ask AI
-// button (I128) that asks the skill diagnose about it, its routes' names as the skill's input route.
+// The Listeners module: its submenus are the listener ports, each listing the features that port serves and the page
+// that edits each one, in a fixed order: the handlers of its routes, the reverse and forward proxy routes, the cache and
+// other middleware, the streaming handlers (with the port's vod routes and the channels its egress plays, I138) and
+// WebRTC handlers, and its layer-4, SOCKS, TLS, ACME and automatic-HTTPS settings; its protocol, PROXY protocol, HTTP/3,
+// on-demand, client-certificate and VOD badges are small tags rather than entries, and its last entry opens the listener
+// form. The module's page shows the same ports once, with their features, type, bound address and listener notes, above
+// the form that edits the listeners; the page is also its default when the menu entry is opened. Its data comes from
+// config.js's shared draft, plus GET /api/status for the addresses the kernel bound and the listeners HTTPS by default
+// makes; a config change (the akit:config event) or a refresh rebuilds the menu without losing the page shown. Each port,
+// and each entry that lists routes, has an Ask AI button (I128) that asks the skill diagnose about it, its routes'
+// names as the skill's input route.
 //
-// 引擎菜单：一级条目，其子菜单为各监听端口，每个端口按固定顺序列出它所提供的功能及编辑各项功能的页面：路由的处理器、反向与
-// 正向代理路由、缓存与其他中间件、流媒体与 WebRTC 处理器，以及四层服务、SOCKS、TLS、ACME 与自动 HTTPS 的设置；其协议、
-// PROXY 协议、HTTP/3、按需证书与客户端证书以小标记显示而非条目，最后一项打开监听表单。本模块没有自己的页面：每个条目都
-// 链接到其他模块的页面。数据取自 config.js 的共享草稿，另用 GET /api/status 补充内核实际绑定的地址与自动 HTTPS 生成的监听；
-// 配置变化（akit:config 事件）或刷新时重建菜单，且不丢失当前页面。每个端口及每个列出路由的条目都有“问 AI”按钮（I128），
-// 以技能 diagnose 诊断它，其路由名称作为技能输入 route。依赖 ui.js、workbench.js 与 config.js。
+// 监听模块：其子菜单为各监听端口，每个端口按固定顺序列出它所提供的功能及编辑各项功能的页面：路由的处理器、反向与正向代理
+// 路由、缓存与其他中间件、流媒体与 WebRTC 处理器，以及四层服务、SOCKS、TLS、ACME 与自动 HTTPS 的设置；其协议、PROXY 协议、
+// HTTP/3、按需证书与客户端证书以小标记显示而非条目，最后一项打开监听表单。本模块的页面把同样的端口列出一次，含其功能、类型、
+// 实际绑定地址与监听说明，下方是编辑监听的表单；打开菜单条目时默认也进入该页。数据取自 config.js 的共享草稿，另用
+// GET /api/status 补充内核实际绑定的地址与自动 HTTPS 生成的监听；配置变化（akit:config 事件）或刷新时重建菜单，且不丢失
+// 当前页面。每个端口及每个列出路由的条目都有“问 AI”按钮（I128），以技能 diagnose 诊断它，其路由名称作为技能输入 route。
+// 依赖 ui.js、workbench.js 与 config.js。
 (function () {
   'use strict';
 
   // [key, en, zh] / [键, 英文, 中文]
   var WORDS = [
-    ['m.engine', 'Engine', '引擎'], ['tag.ports', 'Ports', '端口'],
+    ['m.engine', 'Engine', '引擎'], ['m.listeners', 'Listeners', '监听'],
     ['e.loading', 'Loading…', '加载中…'], ['e.none', 'No listener', '未配置监听'],
+    ['e.config', 'Overview', '概览'],
+    ['e.page.note', 'Every listener akit runs: the engine\'s ports and what each serves, and the roles\' listeners too — the tunnel\'s hub and proxy, the LLM roles\' mesh, console and API, streaming, WebRTC and BitTorrent — with the form that edits the engine\'s listeners below them. The ports are also in the sidebar, each opening to the pages that edit its features.',
+      'akit 运行的全部监听：引擎的各端口及各自提供的功能，以及各角色的监听——隧道 hub 与代理、LLM 各角色的 mesh、控制台与 API、流媒体、WebRTC 与 BitTorrent——表格下方是编辑引擎监听器的表单。这些端口也在侧栏中，展开后可到编辑其功能的页面。'],
+    ['e.page.ports', 'Ports and listeners', '端口与监听'], ['e.page.add', 'Add listener', '添加监听'],
+    ['e.page.all', 'All listeners', '全部监听'],
+    ['e.page.generated', 'This listener is made by HTTPS by default: its address, protocols and certificates are set on the Automatic HTTPS page.',
+      '此监听由默认 HTTPS 生成：其地址、协议与证书在“自动 HTTPS”页设置。'],
+    ['e.page.autohttps', 'Automatic HTTPS', '自动 HTTPS'],
+    ['e.page.noPort', 'No listener is named {name}.', '没有名为 {name} 的监听。'],
+    ['e.table.name', 'Listener', '监听'], ['e.table.address', 'Address', '地址'], ['e.table.protocols', 'Protocols and tags', '协议与标签'],
+    ['e.table.type', 'Type', '类型'], ['e.table.state', 'State', '状态'], ['e.table.action', 'Enabled', '启用'],
+    ['e.table.features', 'Features', '功能'], ['e.table.auto', 'Automatic HTTPS', '自动 HTTPS'],
+    ['e.state.on', 'On', '已开启'], ['e.state.off', 'Off', '已关闭'], ['e.state.unknown', 'Unknown', '未知'],
+    ['e.state.none', 'No port is served', '没有提供端口'], ['e.state.summary', '{on} on · {off} off', '{on} 已开启 · {off} 已关闭'],
+    ['e.table.configured', 'Configured', '已配置'], ['e.table.generated', 'Generated by default HTTPS', '自动生成'],
+    ['e.table.none', 'No listener is served: the config writes none, and HTTPS by default is off.', '没有提供监听：配置未写入监听，且自动 HTTPS 已关闭。'],
+    ['l.bound', 'bound {address}', '实际绑定 {address}'],
+    ['e.table.status', 'The addresses the engine bound could not be read; the configured addresses are shown.', '无法读取引擎实际绑定的地址；此处显示配置的地址。'],
+    // the roles' listeners / 各角色的监听
+    ['e.role.http', 'HTTP', 'HTTP'], ['e.role.tunnel', 'Tunnel', '隧道'], ['e.role.llm', 'LLM', 'LLM'],
+    ['e.role.streaming', 'Streaming', '流媒体'], ['e.role.webrtc', 'WebRTC', 'WebRTC'], ['e.role.bt', 'BitTorrent', 'BitTorrent'],
+    ['e.role.config', 'Config', '配置'], ['e.others', 'Other listeners', '其他监听'],
+    ['e.others.note', 'The roles\' listeners too: the tunnel\'s hub and proxy, the LLM roles\' mesh, console and API, streaming, WebRTC and BitTorrent.',
+      '也含各角色的监听：隧道 hub 与代理、LLM 各角色的 mesh、控制台与 API、流媒体、WebRTC 与 BitTorrent。'],
     ['e.status.failed', 'The running addresses could not be read: the addresses the config writes are shown.',
       '无法读取运行中的地址：显示的是配置中写入的地址。'],
     ['e.port.config', 'Port config', '端口配置'],
@@ -51,7 +77,7 @@
     // the small tags of a port / 端口的小标记
     ['e.tag.proxy', 'PROXY', 'PROXY'], ['e.tag.h3', 'HTTP/3', 'HTTP/3'],
     ['e.tag.ondemand', 'On-demand', '按需证书'], ['e.tag.mtls', 'Client certs', '客户端证书'],
-    ['e.tag.auto', 'Auto HTTPS', '自动 HTTPS'], ['e.tag.mptcp', 'MPTCP', 'MPTCP'],
+    ['e.tag.auto', 'Auto-generated', '自动生成'], ['e.tag.mptcp', 'MPTCP', 'MPTCP'],
     // protocols / 协议
     ['e.p.http11', 'HTTP/1.1', 'HTTP/1.1'], ['e.p.h2c', 'h2c', 'h2c'], ['e.p.h2', 'HTTP/2', 'HTTP/2'],
     ['e.p.tcp', 'TCP', 'TCP'], ['e.p.udp', 'UDP', 'UDP'], ['e.p.socks', 'SOCKS', 'SOCKS'],
@@ -62,7 +88,7 @@
       '诊断端口 {name} 上“{what}”下的路由：它们是否正常应答？是否有失败或变慢的？']
   ];
 
-  var ui = UI.scope('admin', 'engine');
+  var ui = UI.scope('admin', 'gw.listeners');
   var h = ui.h, t = ui.t;
   // C is config.js's shared draft, the same one the editing pages use. / C 是 config.js 的共享草稿，与编辑页面相同。
   var C = AkitConfig.with(ui);
@@ -166,18 +192,15 @@
           vod: servesHTTP(protocols) && (draft.routes || []).some(function (r) { return servesPort(r, name) && r && r.handler && r.handler.module === 'vod'; }),
           name: name, address: l.address || '', protocols: protocols, http: servesHTTP(protocols),
           tls: l.tls, socks: l.socks || protocols.indexOf('socks') >= 0, proxyProtocol: l.proxy_protocol,
-          mptcp: l.mptcp, generated: false, bound: bound[name]
+          mptcp: l.mptcp, generated: false, disabled: !!l.disabled, bound: bound[name]
         }));
       });
       return out;
     }
     if (!autoHTTPS(draft)) return noPort();
     var a = draft.auto_https || {}, https = bound.https, http = bound.http;
-    var httpsProtocols = https && https.protocols && https.protocols.length ? https.protocols : ['http/1.1', 'h2'];
-    out.push(navPort(draft, {
-      name: 'https', address: https && https.address ? https.address : ':' + (a.https_port || 443),
-      protocols: httpsProtocols, http: true, generated: true, auto: true, bound: https
-    }));
+    // The listener in the clear comes first, then the HTTPS one, as the menu's order names them: HTTP :80,
+    // HTTPS :443. / 明文监听在前，HTTPS 在后，与菜单的顺序一致：HTTP :80、HTTPS :443。
     if (!a.disable_redirects) {
       var httpProtocols = http && http.protocols && http.protocols.length ? http.protocols : ['http/1.1'];
       out.push(navPort(draft, {
@@ -185,9 +208,14 @@
         protocols: httpProtocols, http: true, generated: true, auto: true, redirect: true, bound: http
       }));
     }
+    var httpsProtocols = https && https.protocols && https.protocols.length ? https.protocols : ['http/1.1', 'h2'];
+    out.push(navPort(draft, {
+      name: 'https', address: https && https.address ? https.address : ':' + (a.https_port || 443),
+      protocols: httpsProtocols, http: true, generated: true, auto: true, bound: https
+    }));
     return out.length ? out : noPort();
   }
-  function noPort() { return [{ label: t('e.none'), href: '#/gw.listeners/listeners' }]; }
+  function noPort() { return [{ label: t('e.none') }]; }
 
   // navPort is a port's submenu: its name and address, a line of its protocols and tags, and its feature entries.
   // navPort 即端口的子菜单：名称与地址、协议与小标记一行，以及它的各功能条目。
@@ -197,6 +225,13 @@
   function shortAddress(address) {
     var m = /^\[?([^\]]*)\]?:(\d+)$/.exec(address || '');
     return m && m[2] ? ':' + m[2] : (address || '');
+  }
+  // portHref puts the port in a menu link's query, so that a link under one port marks that row alone and the page it
+  // opens shows only that port's part of the feature. / portHref 把端口放进菜单链接的查询中，使某个端口下的链接只标记
+  // 该行，其打开的页面只显示该端口的这部分功能。
+  function portHref(href, port) {
+    if (!href || href.indexOf('#/') !== 0 || /[?&]port=/.test(href)) return href;
+    return href + (href.indexOf('?') >= 0 ? '&' : '?') + 'port=' + encodeURIComponent(port.name);
   }
   function navPort(draft, port) {
     var full = port.name + (port.address ? ' ' + port.address : '');
@@ -208,7 +243,9 @@
     if (S.statusFailed) title.push(t('e.status.failed'));
     var kids = portKids(draft, port);
     return { id: port.name, label: label, tag: portTag(port), icon: 'listen', kids: kids,
-      title: title.join(' — '), ask: portAsk(draft, port, kids) };
+      title: title.join(' — '), ask: portAsk(draft, port, kids),
+      address: port.address, protocols: port.protocols, generated: !!port.generated, disabled: !!port.disabled,
+      auto: !!port.auto, redirect: !!port.redirect, bound: port.bound };
   }
 
   // ---- Ask AI (I128) / 问 AI ----
@@ -297,7 +334,7 @@
     var out = [], routes = routesOf(draft, port), by = byModule(routes);
     // rs, the routes an entry lists, give it an Ask AI button (I128). / rs 为条目所列的路由，使其带“问 AI”按钮（I128）。
     function add(label, href, icon, count, title, rs) {
-      out.push({ label: label, href: href, icon: icon, count: count, title: title, ask: rs && rs.length ? routesAsk(port, label, rs) : undefined });
+      out.push({ label: label, href: portHref(href, port), icon: icon, count: count, title: title, ask: rs && rs.length ? routesAsk(port, label, rs) : undefined });
     }
     // 1. The handlers serving the port, in the fixed order, then any other handler by its module id.
     // 1. 服务该端口的处理器（按固定顺序），其后为其他以模块 ID 为名的处理器。
@@ -327,7 +364,7 @@
       if (got) mwRoutes.push(r);
     });
     if (mwRoutes.length) {
-      add(t('e.middleware'), '#/gw.reverse/routes', 'layers', mwRoutes.length,
+      add(t('e.middleware'), '#/gw.reverse/routes?mw=1', 'layers', mwRoutes.length,
         t('e.mw.title', { list: Object.keys(mwMods).sort().join(', ') }), mwRoutes);
     }
     // 5. Streaming: its page, then each handler's filtered routes, then its vod routes and the channels its egress
@@ -354,7 +391,7 @@
       return s && (s.listeners || []).indexOf(port.name) >= 0;
     });
     if (services.length) add(t('e.l4'), '#/gw.l4/services', 'layers', services.length);
-    if (port.socks) add(t('e.socks'), '#/gw.listeners/listeners', 'proxy', null, t('e.socks.title'));
+    if (port.socks) add(t('e.socks'), '#/gw.listeners/listeners?part=socks', 'proxy', null, t('e.socks.title'));
     var tls = port.tls;
     if (tls && Object.keys(tls).length) {
       add(t('e.certs'), '#/gw.tls/certs', 'shield', (tls.certificates || []).length || 1);
@@ -366,12 +403,181 @@
     }
     if (port.generated && port.name === 'http') add(t('e.redirect'), '#/gw.tls/auto_https', 'forward');
     // Our addition: the listener form one click away, last. / 我们的补充：监听表单一键可达，置于最后。
-    add(t('e.port.config'), '#/gw.listeners/listeners', 'listen');
+    add(t('e.port.config'), '#/gw.listeners/listeners?port=' + encodeURIComponent(port.name), 'listen');
     return out;
   }
 
+  // ---- The Listeners module / 监听模块 ----
+  // uniqueName is base-1, base-2, … : the first that no item of list is named. / 列表中尚未使用的第一个 base-N 名称。
+  function uniqueName(list, base) {
+    var names = {};
+    (list || []).forEach(function (x) { if (x && x.name) names[x.name] = 1; });
+    for (var i = 1; ; i++) if (!names[base + '-' + i]) return base + '-' + i;
+  }
+  // portTable is the page's view of the ports: each port once, with its address, protocols and tags, type and the
+  // features it serves, each a link to the page that edits it. The listener form below it edits the bindings.
+  // portTable 是本页对端口的视图：每个端口一次，含地址、协议与标签、类型和它提供的功能，每项链接到编辑它的页面；
+  // 下方的监听表单编辑绑定。
+  // roleListeners are the roles' listeners, collected by gateway/listeners.js so that the Listeners page and the
+  // Overview's Listeners block list the same rows. / roleListeners 由 gateway/listeners.js 收集，使监听页与概览的监听块列出
+  // 同样的行。
+  function roleListeners(draft) {
+    var rows = window.AkitListeners && AkitListeners.roles ? AkitListeners.roles(draft, t) : [];
+    if (window.AkitListeners && AkitListeners.admin) rows = rows.concat(AkitListeners.admin(S.status, t));
+    return rows;
+  }
+  // boundText is the address a listener bound, the status's string or an engine port's object. / boundText 为监听实际绑定的
+  // 地址：status 中为字符串，引擎端口为对象。
+  function boundText(r) {
+    if (!r.bound) return '';
+    return typeof r.bound === 'string' ? r.bound : (r.bound.address || '');
+  }
+  // roleNav is the sidebar's "Other listeners": the roles' listeners, each linking to the page that edits it.
+  // roleNav 为侧栏的“其他监听”：各角色的监听，每项链接到编辑它的页面。
+  function roleNav() {
+    var rows = roleListeners((S && S.draft) || {});
+    if (!rows.length) return [];
+    return [{ id: 'others', icon: 'layers', label: t('e.others'), title: t('e.others.note'),
+      kids: rows.map(function (r) { return { label: r.type + ' ' + r.name + ' ' + r.address, href: r.href, icon: 'listen' }; }) }];
+  }
+  function portTable(UI, only, onToggle) {
+    var h2 = UI.h, t2 = UI.t;
+    var all = ports().filter(function (p) { return p.id && p.kids; });
+    var rows = (only ? all.filter(function (p) { return p.id === only; }) : all).map(function (p) {
+      return { http: true, id: p.id, name: p.label, address: p.address, tag: p.tag, protocols: p.protocols, generated: p.generated,
+        disabled: p.disabled, bound: p.bound, kids: p.kids };
+    }).concat(only ? [] : roleListeners(C.draft || {}));
+    return UI.table([
+      { label: t2('e.table.name'), render: function (r) { return h2('b', r.name); } },
+      { label: t2('e.table.address'), render: function (r) {
+        var b = boundText(r);
+        return h2('span', h2('code.small', r.address || '—'), b && b !== r.address ? h2('div.muted.small', t2('l.bound', { address: b })) : null);
+      } },
+      { label: t2('e.table.protocols'), render: function (r) {
+        if (r.http) return h2('span.small', r.tag || '—');
+        return (r.protocols || []).map(function (p) { return UI.badge(p); });
+      } },
+      { label: t2('e.table.type'), render: function (r) {
+        if (r.http) {
+          return h2('span', UI.badge(t2('e.role.http'), 'primary'),
+            r.generated ? UI.badge(t2('e.table.generated'), 'info') : UI.badge(t2('e.table.configured'), 'ok'));
+        }
+        return UI.badge(r.type, 'info');
+      } },
+      { label: t2('e.table.state'), render: function (r) {
+        if (!r.http) return h2('span.muted.small', '—');
+        var st = r.disabled ? 'off' : r.bound ? 'on' : (S.statusFailed ? 'unknown' : 'off');
+        return UI.badge(t2('e.state.' + st), st === 'on' ? 'ok' : st === 'off' ? 'warn' : '', true);
+      } },
+      { label: t2('e.table.action'), render: function (r) {
+        if (!r.http) return r.href ? h2('a.small', { href: r.href }, t2('e.role.config')) : h2('span.muted.small', '—');
+        if (r.generated) return h2('a.small', { href: '#/gw.tls/auto_https' }, t2('e.table.auto'));
+        var cb = h2('input.state-bar__sw', { type: 'checkbox', checked: !r.disabled, disabled: UI.readOnly(),
+          title: t2(r.disabled ? 'e.state.off' : 'e.state.on') });
+        cb.onchange = function () { onToggle && onToggle(r.id, cb.checked); };
+        return cb;
+      } },
+      { label: t2('e.table.features'), render: function (r) {
+        if (!r.http) return r.href ? h2('a.small', { href: r.href }, t2('e.role.config')) : h2('span.muted.small', '—');
+        var links = r.kids.filter(function (k) { return k.href && k.label !== t2('e.port.config'); }).map(function (k) {
+          return h2('a.small', { href: k.href, title: k.title || k.label }, k.label + (k.count != null ? ' (' + k.count + ')' : ''));
+        });
+        return links.length ? h2('span', links.reduce(function (a, x) { return a.length ? a.concat([' · ', x]) : [x]; }, [])) : h2('span.muted.small', '—');
+      } }
+    ], rows, { empty: t2('e.table.none') });
+  }
+  // listenerPage is the Listeners page: the ports and what they serve, the note on where their features are edited,
+  // and the listener form through the config's shared draft and save bar. / listenerPage 即监听页：端口及其功能、
+  // 功能编辑位置的说明，以及经共享草稿与保存栏编辑的监听表单。
+  function listenerPage(UI, sh) {
+    // ?port=<name> is one port's config, as the menu asks for it; without it the page lists and edits all the
+    // listeners. / ?port=<名称> 是某个端口的配置（菜单据此选择）；没有它时页面列出并编辑全部监听。
+    var q = /[?&]port=([^&]+)/.exec(location.hash);
+    var only = q ? decodeURIComponent(q[1]) : '';
+    // ?part=socks shows only the SOCKS settings of that port, the form's part the menu's SOCKS entry names.
+    // ?part=socks 只显示该端口的 SOCKS 设置，即菜单 SOCKS 条目所指表单的那一部分。
+    var pq = /[?&]part=([^&]+)/.exec(location.hash);
+    var part = pq ? decodeURIComponent(pq[1]) : '';
+    var el = sh.page('listeners', only ? t('m.listeners') + ' · ' + only : t('e.config'));
+    return C.page(el, sh, function (body) {
+      body.appendChild(h('div.callout', UI.icon('info'), ' ', t('e.page.note')));
+      var box = h('div'), form = h('div'), sum = h('div.state-bar');
+      // drawSum is the bar above the table: how many ports are on, off or unknown, each counted from the status the
+      // engine reports and the listener's disabled field. / drawSum 是表格上方的状态栏：按引擎报告的 status 与监听的
+      // disabled 字段统计已开启、已关闭与未知的端口。
+      function drawSum() {
+        var all = S.loaded ? ports().filter(function (p) { return p.id && p.kids && (!only || p.id === only); }) : [];
+        var on = 0, off = 0, un = 0;
+        all.forEach(function (p) {
+          var st = p.disabled ? 'off' : p.bound ? 'on' : (S.statusFailed ? 'unknown' : 'off');
+          if (st === 'on') on++; else if (st === 'off') off++; else un++;
+        });
+        UI.mount(sum, all.length ? h('div.state-bar__item',
+          UI.badge(t('e.state.summary', { on: on, off: off }), off ? 'warn' : 'ok', true),
+          un ? UI.badge(t('e.state.unknown') + ' ' + un, '', true) : null) :
+          h('div.state-bar__item', UI.badge(t('e.state.none'), 'warn', true)));
+      }
+      // togglePort turns a configured listener off or on in the draft, keeping its settings, and saves: the port is
+      // closed or opened when the config applies. / togglePort 在草稿中关闭或开启一个已配置的监听（保留其设置）并保存：
+      // 配置应用后端口关闭或开启。
+      function togglePort(name, on) {
+        var ls = (C.draft && C.draft.listeners) || [], i = -1;
+        ls.forEach(function (l, j) { if (l && l.name === name) i = j; });
+        if (i < 0) return;
+        ls[i].disabled = !on;
+        C.changed();
+        C.save().then(function () { draw(); drawForm(); });
+      }
+      function draw() {
+        UI.mount(box, h('div.stack', S.loaded ? portTable(UI, only, togglePort) : h('div.muted', t('e.loading')),
+          S.statusFailed ? h('div.muted.small', t('e.table.status')) : null));
+        drawSum();
+      }
+      // drawForm is only for one port: the configured listener's form, the generated port's note, or the note that no
+      // such listener is served. It waits for the status, as the table does. / drawForm 仅用于单个端口：已配置监听的
+      // 表单、生成端口的说明，或没有该监听的说明。它与表格一样等待状态。
+      function drawForm() {
+        if (!only) return;
+        var portsList = S.loaded ? ports() : [], row = portsList.filter(function (p) { return p.id === only; })[0];
+        var ls = (C.draft && C.draft.listeners) || [], idx = -1;
+        ls.forEach(function (l, i) { if (l && l.name === only) idx = i; });
+        var known = S.loaded && portsList.some(function (p) { return p.id === only; });
+        UI.mount(form, h('div.stack',
+          h('div.row.row--between', h('b', only), h('a.small', { href: '#/gw.listeners/listeners' }, t('e.page.all'))),
+          idx >= 0 ? C.subsection('listeners[' + idx + ']' + (part === 'socks' ? '.socks' : '')) :
+            known ? h('div.callout', UI.icon('info'), ' ', t('e.page.generated'), ' ',
+              h('a', { href: '#/gw.tls/auto_https' }, t('e.page.autohttps'))) :
+            !S.loaded ? h('div.muted', t('e.loading')) :
+            h('div.callout.callout--warn', UI.icon('info'), ' ', t('e.page.noPort', { name: only }))));
+      }
+      draw();
+      drawForm();
+      body.appendChild(sum);
+      body.appendChild(UI.card(t('e.page.ports'), box, null, true));
+      if (only) {
+        body.appendChild(form);
+      } else {
+        body.appendChild(C.section('listeners', {
+          addLabel: t('e.page.add'),
+          make: function (arr) { return { name: uniqueName(arr, 'web'), address: ':8080', protocols: ['http/1.1'] }; },
+          chips: function (l) {
+            return [l && l.address ? h('code.small', l.address) : null].concat(((l && l.protocols) || []).map(function (p) { return UI.badge(p); }),
+              [l && l.tls ? UI.badge('tls', 'ok') : null, l && l.socks ? UI.badge('socks', 'info') : null]).filter(Boolean);
+          }
+        }));
+      }
+      if (!S.loaded) load().then(function () { draw(); drawForm(); }, function () { draw(); drawForm(); });
+    }, { members: ['listeners'] });
+  }
   WB.module({
-    id: 'engine', server: 'admin', label: 'm.engine', icon: 'zap', tag: 'tag.ports', words: WORDS,
-    nav: ports, boot: load
+    id: 'gw.listeners', server: 'admin', group: 'gateway', order: 2, icon: 'listen', label: 'm.listeners', words: WORDS,
+    // The menu: the Overview first — the page that lists every listener and edits them — then the engine's ports (their
+    // features under each) and, last, the roles' listeners. / 菜单：概览在前——列出全部监听并编辑它们——然后是引擎的各端口
+    // （各自的功能在其下），最后是各角色的监听。
+    nav: function () { return [{ id: 'listeners', icon: 'dashboard', label: t('e.config') }].concat(ports(), roleNav()); },
+    boot: load,
+    setup: function (UI, sh) {
+      return { routes: { 'listeners': function () { listenerPage(UI, sh); } }, fallback: 'listeners' };
+    }
   });
 })();

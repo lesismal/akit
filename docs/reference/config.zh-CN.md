@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3852 个字段（fit `f76bc33b`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3785** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 546 个对象，下文各有一张表。
+fit 的配置共有 3888 个字段（fit `6ddde2ca`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3818** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 551 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -127,7 +127,11 @@ routes:
 | `admin` | [对象](#cfg-admin) |  |  |
 | `auto_https` | [对象](#cfg-auto-https) |  |  |
 | `bittorrent` | [对象](#cfg-bittorrent) |  |  |
+| `cache` | [对象](#cfg-cache) |  |  |
+| `certificates` | [对象](#cfg-certificates)的列表 |  |  |
+| `disabled` | 字符串的列表 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
 | `engine` | [对象](#cfg-engine) |  |  |
+| `hosts` | [对象](#cfg-hosts)的列表 |  |  |
 | `limits` | [对象](#cfg-limits) |  |  |
 | `listeners` | [对象](#cfg-listeners)的列表 |  |  |
 | `llm` | [对象](#cfg-llm) |  | **akit：**像 fit 一样读取并检查（I98）。在 LLM 的迭代运行这些角色之前（I104–I109），`akit run` 拒绝设置了角色的配置。 |
@@ -189,6 +193,7 @@ route { listeners web internal; handler respond { body plain } }
 | `address` | 字符串 | 必填 |  |
 | `name` | 字符串 | 必填 |  |
 | `access` | [对象](#cfg-listeners-access) |  |  |
+| `disabled` | 布尔值 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
 | `mptcp` | 布尔值 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
 | `protocols` | 字符串：`http/1.1`、`h2c`、`h2`、`h3`、`tcp`、`udp`、`socks`的列表 |  | **akit：**有 `h2c` 而没有 `http/1.1` 时，监听器只以先验知识提供 HTTP/2，与 fit 相同（I79b）：发送其他内容的客户端会先收到 akio 的 `GOAWAY`（`PROTOCOL_ERROR`）再被关闭连接，而 fit 不发送任何内容直接关闭（akio 的 ADR-174）。 |
 | `proxy_protocol` | [对象](#cfg-listeners-proxy-protocol) |  |  |
@@ -225,6 +230,35 @@ route { listeners web internal; handler respond { body plain } }
 | --- | --- | --- | --- |
 | `cert_file` | 字符串 | 必填 |  |
 | `key_file` | 字符串 | 必填 |  |
+| `disabled` | 布尔值 |  |  |
+<!-- END GENERATED -->
+
+### `certificates[]`
+
+<!-- BEGIN GENERATED: certificates[] -->
+<a id="cfg-certificates"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-certificates)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `cert_file` | 字符串 | 必填 |  |
+| `key_file` | 字符串 | 必填 |  |
+| `disabled` | 布尔值 |  |  |
+<!-- END GENERATED -->
+
+### `hosts[]`
+
+<!-- BEGIN GENERATED: hosts[] -->
+<a id="cfg-hosts"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-hosts)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `name` | 字符串 | 必填 |  |
+| `listeners` | 字符串的列表 |  |  |
+| `note` | 字符串 |  |  |
 <!-- END GENERATED -->
 
 ### `listeners[].tls.client_auth`
@@ -938,12 +972,31 @@ limits {
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
+| `http2_stream_reset_burst` | 整数 |  |  |
+| `http2_stream_reset_rate` | 整数 |  |  |
 | `max_body_bytes` | 整数，≥ 0 | `16777216` |  |
+| `max_chunks` | 整数，≥ 0 |  |  |
 | `max_conns` | 整数，≥ 0 | `100000` |  |
 | `max_header_bytes` | 整数，≥ 0 | `1048576` |  |
+| `max_http2_streams` | 整数，≥ 0 |  |  |
 | `max_pending_bytes` | 字节数或百分比 | `"50%"` | **akit：**即 akio 对监听器引擎上所有排队字节的预算（akio 的 ADR-172）：超过后，每个连接（包括到上游的连接）在当前这次读之后停止读，排队字节回落到预算的四分之三以下时全部恢复。akio 大约每毫秒汇总一次各 I/O 线程的队列，所以期间入队的数据可能略微超过预算。内存份额在 Linux 上从 `/proc/meminfo` 和 cgroup 的上限读取；其他系统（macOS）上 akit 读不到内存，份额按 256 MiB 计。 |
+| `max_streamed_body_bytes` | 整数，≥ 0 | `1073741824` |  |
 | `max_write_queue_bytes` | 整数，≥ 0 | `33554432` | **akit：**即 akio 的 `max_queued_bytes`：超出时 akio 拒绝这次写入（`Overloaded`）而不排队，fit 则关闭连接。 |
 | `write_stall_timeout` | 时长 | `"30s"` |  |
+<!-- END GENERATED -->
+
+### `cache`
+
+<!-- BEGIN GENERATED: cache -->
+<a id="cfg-cache"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-cache)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `default_ttl` | 时长 |  |  |
+| `lru` | 布尔值 | `true` |  |
+| `max_size` | 整数，≥ 0 | `134217728` |  |
 <!-- END GENERATED -->
 
 ## 引擎
@@ -1036,6 +1089,7 @@ route { match { host example.com }; handler respond { body hello } }
 | `node_id` | 字符串 |  | **akit：**从 I130 起读取；从 I131 起由 `GET /node` 回答。没有它时，配置旁的文件为 `akit.node-id`（fit 的 `fit.node-id`）。 |
 | `store` | [对象](#cfg-admin-store) |  | **akit：**文件即 fit 的 `fitstore` 格式，逐字节相同（其魔数仍为 `FITSTORE`）：fit 能打开 akit 的 store，akit 也能打开 fit 的，两者可轮流从同一个 store 运行。`akit run` 把配置保存在其中（I93b），每次启动时合并到配置文件之上；`akit store export` 和 `import` 读写它。没有 `admin.store` 时，`akit run -admin` 同 fit 在配置文件旁边保存一个（I93c）。 |
 | `token_file` | 字符串 |  | **akit：**在 akit 启动时读取。 |
+| `tunnel` | [对象](#cfg-admin-tunnel) |  |  |
 <!-- END GENERATED -->
 
 ### 控制台
@@ -1056,6 +1110,24 @@ admin {
 	}
 }
 ```
+
+### `admin.tunnel`
+
+<!-- BEGIN GENERATED: admin.tunnel -->
+<a id="cfg-admin-tunnel"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-admin-tunnel)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `address` | 字符串 |  |  |
+| `cert` | 字符串 | `"admin"` |  |
+| `cert_file` | 字符串 |  |  |
+| `client_ca_file` | 字符串 |  |  |
+| `enabled` | 布尔值 |  |  |
+| `key_file` | 字符串 |  |  |
+| `max_conns` | 整数，≥ 0 | `16` |  |
+<!-- END GENERATED -->
 
 ### `admin.console`
 
@@ -1210,8 +1282,9 @@ admin {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `data` | [对象](#cfg-admin-assistant-data) |  |  |
-| `default_level` | 字符串：`off`、`read`、`edit`、`propose`、`apply` | `"read"` |  |
+| `default_level` | 字符串：`off`、`read`、`edit`、`propose`、`apply`、`write` | `"edit"` |  |
 | `default_model` | [对象](#cfg-admin-assistant-default-model) |  |  |
+| `enabled` | 布尔值 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
 | `limits` | [对象](#cfg-admin-assistant-limits) |  |  |
 | `mcp` | [对象](#cfg-admin-assistant-mcp) |  | **akit：**与 fit 相同（I166）：控制台地址上 `/mcp` 处的 Streamable HTTP，支持 2026-07-28 修订版以及 2025-03-26 至 2025-11-25 的会话；资源为 `akit://`，akit 的令牌以 `akitmcp_` 开头（从 fit 迁来的存储中由 fit 创建的 `fitmcp_` 令牌照样可用；fit 不接受 akit 的令牌）。 |
 | `params` | [对象](#cfg-admin-assistant-params) |  |  |
@@ -1313,7 +1386,7 @@ admin {
 
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `level` | 字符串：`off`、`read`、`edit`、`propose`、`apply` | 必填 |  |
+| `level` | 字符串：`off`、`read`、`edit`、`propose`、`apply`、`write` | 必填 |  |
 | `username` | 字符串 | 必填 |  |
 <!-- END GENERATED -->
 
@@ -1407,12 +1480,26 @@ route { handler respond { body hello } }
 | `challenges` | 字符串：`http-01`、`tls-alpn-01`的列表 | `["http-01", "tls-alpn-01"]` |  |
 | `directory` | 字符串 | `"https://acme-v02.api.letsencrypt.org/directory"` |  |
 | `email` | 字符串 |  |  |
+| `external_account_binding` | [对象](#cfg-acme-external-account-binding) |  |  |
 | `max_concurrent` | 整数，≥ 0 | `2` |  |
 | `on_demand` | [对象](#cfg-acme-on-demand) |  |  |
 | `request_timeout` | 时长 | `"30s"` |  |
 | `shared_storage` | [对象](#cfg-acme-shared-storage) |  |  |
 | `storage` | 字符串 |  | **akit：**不写时为 `$XDG_DATA_HOME/akit` 或 `~/.local/share/akit`：akit 自己的目录，而不是 fit 的；除非 `storage` 指向同一目录，两者不共享账户和证书。 |
 | `timeout` | 时长 | `"10m"` |  |
+<!-- END GENERATED -->
+
+### `acme.external_account_binding`
+
+<!-- BEGIN GENERATED: acme.external_account_binding -->
+<a id="cfg-acme-external-account-binding"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-acme-external-account-binding)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `hmac_key` | 字符串 | 必填 |  |
+| `kid` | 字符串 | 必填 |  |
 <!-- END GENERATED -->
 
 ### `acme.on_demand`
@@ -1751,7 +1838,7 @@ tunnel {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `address` | 字符串 | 必填 |  |
-| `protocol` | 字符串：`tcp`、`tls`、`ws`、`wss`、`quic` | 必填 |  |
+| `protocol` | 字符串：`tcp`、`tls`、`ws`、`wss`、`quic`、`kcp`、`h2`、`h2c` | 必填 |  |
 | `cert_file` | 字符串 |  |  |
 | `key_file` | 字符串 |  |  |
 | `path` | 字符串 | `"/tunnel"` |  |
@@ -1927,6 +2014,7 @@ tunnel {
 | --- | --- | --- | --- |
 | `address` | 字符串 | 必填 |  |
 | `disabled` | 布尔值 |  |  |
+| `links` | 整数，0 到 100 |  |  |
 <!-- END GENERATED -->
 
 ### `tunnel.node.services[]`
@@ -2050,6 +2138,7 @@ tunnel {
 | --- | --- | --- | --- |
 | `address` | 字符串 | 必填 |  |
 | `disabled` | 布尔值 |  |  |
+| `links` | 整数，0 到 100 |  |  |
 <!-- END GENERATED -->
 
 ### `tunnel.proxy.forwards[]`
@@ -2838,6 +2927,7 @@ webrtc {
 | --- | --- | --- | --- |
 | `cert_file` | 字符串 | 必填 |  |
 | `key_file` | 字符串 | 必填 |  |
+| `disabled` | 布尔值 |  |  |
 <!-- END GENERATED -->
 
 ### `webrtc.turn.users[]`
@@ -9281,6 +9371,7 @@ route {
 | `index` | 字符串的列表 | `["index.html"]` |  |
 | `max_cache_bytes` | 整数，≥ 0 | `67108864` |  |
 | `max_file_bytes` | 整数，≥ 0 | `1048576` |  |
+| `max_ranges` | 整数，≥ 0 |  |  |
 | `precompressed` | 字符串：`br`、`zstd`、`gzip`的列表 |  |  |
 | `strip_prefix` | 字符串 |  |  |
 | `try_files` | 字符串的列表 |  |  |

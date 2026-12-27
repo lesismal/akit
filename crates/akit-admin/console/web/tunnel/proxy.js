@@ -38,7 +38,7 @@
   var I18N = { 'en': en, 'zh-CN': zh };
 
   WB.module({
-    id: 'tunnel.proxy', group: 'tunnel', order: 3, icon: 'proxy', label: 'mod.label', i18n: I18N,
+    id: 'tunnel.proxy', group: 'tunnel', order: 3, under: 'gw.tunnel', icon: 'proxy', label: 'mod.label', i18n: I18N,
     nav: [
       { id: 'overview', icon: 'dashboard', label: 'nav.overview' }, { id: 'hubs', icon: 'hub', label: 'nav.hubs' },
       { id: 'nodes', icon: 'pod', label: 'nav.nodes' }, { id: 'forwards', icon: 'forward', label: 'nav.forwards' },
@@ -258,8 +258,8 @@
             var q = UI.btn(t('query_nodes'), 'refresh', function () {
               UI.busy(q, K.call('/api/nodes/refresh', { hub: x.name }, t('nodes_queried'))).then(function () { load(); });
             }, 'sm');
-            return hubCard(x.name, x.addr, h('div', K.stateBadge(x.state, x.error), K.linkProtos(x)), [
-              [t('tk.protocols'), h('div', (x.endpoints || []).filter(function (e) { return e.enabled; }).map(function (e, i) { return [i ? ' → ' : '', K.protoBadge(e.protocol)]; }))],
+            return hubCard(x.name, x.addr, h('div', K.stateBadge(x.state, x.error, x.name), K.linkProtos(x)), [
+              [t('tk.protocols'), K.endpointList(x)],
               [t('tk.hub'), x.hub], [t('tk.latency'), K.rtt(x.rtt)], [t('tk.peer_id'), x.peer_id || ''], [t('tk.links'), x.pool + '/' + x.pool_size],
               [t('tk.nodes'), x.nodes.length], [t('tk.tunnels'), x.tunnels], [t('tk.body_enc'), x.body_encrypted ? 'AES-256-GCM' : t('tk.none')]
             ], proxyOf(x), [q,

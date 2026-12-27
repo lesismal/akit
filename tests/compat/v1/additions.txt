@@ -3508,3 +3508,80 @@ config	added	supported	routes[].handler<webdav>.params.write_users
 # I218: a password's bcrypt hash, for the console's WebDAV page (fit's admin/hashpassword.go).
 admin	added	endpoint	POST	/hash-password
 config	added	supported	routes[].handler<webdav>.params.library
+# I230 (fit 6ddde2ca): fit changed admin.assistant.default_level's default from "read" to "edit".
+config	retired	field	admin.assistant.default_level	enum	optional	"read"
+config	added	field	admin.assistant.default_level	enum	optional	"edit"
+config	added	field	acme.external_account_binding	object	optional	-
+config	added	field	acme.external_account_binding.hmac_key	string	required	-
+config	added	field	acme.external_account_binding.kid	string	required	-
+config	added	field	admin.assistant.enabled	boolean	optional	-
+config	added	field	admin.tunnel	object	optional	-
+config	added	field	admin.tunnel.address	string	optional	-
+config	added	field	admin.tunnel.cert	string	optional	"admin"
+config	added	field	admin.tunnel.cert_file	string	optional	-
+config	added	field	admin.tunnel.client_ca_file	string	optional	-
+config	added	field	admin.tunnel.enabled	boolean	optional	-
+config	added	field	admin.tunnel.key_file	string	optional	-
+config	added	field	admin.tunnel.max_conns	integer	optional	16
+config	added	field	cache	object	optional	-
+config	added	field	cache.default_ttl	duration	optional	-
+config	added	field	cache.lru	boolean	optional	true
+config	added	field	cache.max_size	integer	optional	134217728
+config	added	field	certificates	array<object>	optional	-
+config	added	field	certificates[].cert_file	string	required	-
+config	added	field	certificates[].disabled	boolean	optional	-
+config	added	field	certificates[].key_file	string	required	-
+config	added	field	disabled	array<string>	optional	-
+config	added	field	hosts	array<object>	optional	-
+config	added	field	hosts[].listeners	array<string>	optional	-
+config	added	field	hosts[].name	string	required	-
+config	added	field	hosts[].note	string	optional	-
+config	added	field	limits.http2_stream_reset_burst	integer	optional	-
+config	added	field	limits.http2_stream_reset_rate	integer	optional	-
+config	added	field	limits.max_chunks	integer	optional	-
+config	added	field	limits.max_http2_streams	integer	optional	-
+config	added	field	limits.max_streamed_body_bytes	integer	optional	1073741824
+config	added	field	listeners[].disabled	boolean	optional	-
+config	added	field	listeners[].tls.certificates[].disabled	boolean	optional	-
+config	added	field	routes[].handler<static>.params.max_ranges	integer	optional	-
+config	added	field	tunnel.node.hubs[].endpoints[].links	integer	optional	-
+config	added	field	tunnel.proxy.hubs[].endpoints[].links	integer	optional	-
+config	added	field	webrtc.turn.tls.certificates[].disabled	boolean	optional	-
+config	added	supported	acme.external_account_binding
+config	added	supported	acme.external_account_binding.hmac_key
+config	added	supported	acme.external_account_binding.kid
+config	added	supported	admin.tunnel
+config	added	supported	admin.tunnel.address
+config	added	supported	admin.tunnel.cert
+config	added	supported	admin.tunnel.cert_file
+config	added	supported	admin.tunnel.client_ca_file
+config	added	supported	admin.tunnel.enabled
+config	added	supported	admin.tunnel.key_file
+config	added	supported	admin.tunnel.max_conns
+config	added	supported	cache
+config	added	supported	cache.default_ttl
+config	added	supported	cache.lru
+config	added	supported	cache.max_size
+config	added	supported	certificates
+config	added	supported	certificates[].cert_file
+config	added	supported	certificates[].disabled
+config	added	supported	certificates[].key_file
+config	added	supported	hosts
+config	added	supported	hosts[].listeners
+config	added	supported	hosts[].name
+config	added	supported	hosts[].note
+config	added	supported	limits.http2_stream_reset_burst
+config	added	supported	limits.http2_stream_reset_rate
+config	added	supported	limits.max_chunks
+config	added	supported	limits.max_http2_streams
+config	added	supported	limits.max_streamed_body_bytes
+config	added	supported	listeners[].tls.certificates[].disabled
+config	added	supported	routes[].handler<static>.params.max_ranges
+config	added	supported	tunnel.node.hubs[].endpoints[].links
+config	added	supported	tunnel.proxy.hubs[].endpoints[].links
+config	added	supported	webrtc.turn.tls.certificates[].disabled
+config	added	value	admin.assistant.default_level	write
+config	added	value	admin.assistant.users[].level	write
+config	added	value	tunnel.hub.listeners[].protocol	h2
+config	added	value	tunnel.hub.listeners[].protocol	h2c
+config	added	value	tunnel.hub.listeners[].protocol	kcp

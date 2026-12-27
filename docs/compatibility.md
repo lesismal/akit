@@ -399,17 +399,21 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3852 fields in 122 sections, at fit `f76bc33b`; 3785 supported.
+3888 fields in 126 sections, at fit `6ddde2ca`; 3818 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
 | [`access`](#fields-access) | 5 | 5 | 0 |
 | [`access_log`](#fields-access-log) | 14 | 14 | 0 |
-| [`acme`](#fields-acme) | 43 | 43 | 0 |
-| [`admin`](#fields-admin) | 105 | 103 | 2 |
+| [`acme`](#fields-acme) | 46 | 46 | 0 |
+| [`admin`](#fields-admin) | 114 | 111 | 3 |
 | [`auto_https`](#fields-auto-https) | 5 | 5 | 0 |
 | [`bittorrent`](#fields-bittorrent) | 160 | 157 | 3 |
+| [`cache`](#fields-cache) | 4 | 4 | 0 |
+| [`certificates`](#fields-certificates) | 4 | 4 | 0 |
+| [`disabled`](#fields-disabled) | 1 | 0 | 1 |
 | [`engine`](#fields-engine) | 11 | 8 | 3 |
+| [`hosts`](#fields-hosts) | 4 | 4 | 0 |
 | [`http.handlers/bt_publish`](#fields-http-handlers-bt-publish) | 3 | 3 | 0 |
 | [`http.handlers/bt_stream`](#fields-http-handlers-bt-stream) | 14 | 14 | 0 |
 | [`http.handlers/bt_tracker`](#fields-http-handlers-bt-tracker) | 2 | 2 | 0 |
@@ -421,7 +425,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`http.handlers/media_tokens`](#fields-http-handlers-media-tokens) | 11 | 11 | 0 |
 | [`http.handlers/proxy`](#fields-http-handlers-proxy) | 20 | 19 | 1 |
 | [`http.handlers/respond`](#fields-http-handlers-respond) | 5 | 5 | 0 |
-| [`http.handlers/static`](#fields-http-handlers-static) | 16 | 16 | 0 |
+| [`http.handlers/static`](#fields-http-handlers-static) | 17 | 17 | 0 |
 | [`http.handlers/stream_whep`](#fields-http-handlers-stream-whep) | 5 | 5 | 0 |
 | [`http.handlers/stream_whip`](#fields-http-handlers-stream-whip) | 5 | 5 | 0 |
 | [`http.handlers/sync_ingest`](#fields-http-handlers-sync-ingest) | 6 | 6 | 0 |
@@ -445,8 +449,8 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`http.middleware/redirect`](#fields-http-middleware-redirect) | 5 | 5 | 0 |
 | [`http.middleware/rewrite`](#fields-http-middleware-rewrite) | 6 | 6 | 0 |
 | [`http.middleware/wasm`](#fields-http-middleware-wasm) | 18 | 18 | 0 |
-| [`limits`](#fields-limits) | 7 | 7 | 0 |
-| [`listeners`](#fields-listeners) | 30 | 28 | 2 |
+| [`limits`](#fields-limits) | 12 | 12 | 0 |
+| [`listeners`](#fields-listeners) | 32 | 29 | 3 |
 | [`llm`](#fields-llm) | 218 | 215 | 3 |
 | [`log`](#fields-log) | 24 | 24 | 0 |
 | [`media_auth`](#fields-media-auth) | 34 | 34 | 0 |
@@ -522,10 +526,10 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.transforms/route`](#fields-sync-transforms-route) | 7 | 7 | 0 |
 | [`sync.transforms/wasm`](#fields-sync-transforms-wasm) | 9 | 9 | 0 |
 | [`telemetry`](#fields-telemetry) | 14 | 14 | 0 |
-| [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
+| [`tunnel`](#fields-tunnel) | 166 | 163 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
-| [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **Total** | 3852 | 3785 | 67 |
+| [`webrtc`](#fields-webrtc) | 77 | 77 | 0 |
+| **Total** | 3888 | 3818 | 70 |
 
 <a id="fields-access"></a>
 
@@ -571,6 +575,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `acme.challenges` | `array<enum(http-01\|tls-alpn-01)>` | supported |
 | `acme.directory` | `string` | supported |
 | `acme.email` | `string` | supported |
+| `acme.external_account_binding` | `object` | supported |
+| `acme.external_account_binding.hmac_key` | `string, required` | supported |
+| `acme.external_account_binding.kid` | `string, required` | supported |
 | `acme.max_concurrent` | `integer` | supported |
 | `acme.on_demand` | `object` | supported |
 | `acme.on_demand.ask` | `string, required` | supported |
@@ -630,10 +637,11 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `admin.assistant.data.send_logs` | `boolean` | supported |
 | `admin.assistant.data.send_records` | `boolean` | supported |
 | `admin.assistant.data.send_subjects` | `boolean` | supported |
-| `admin.assistant.default_level` | `enum(off\|read\|edit\|propose\|apply)` | supported |
+| `admin.assistant.default_level` | `enum(off\|read\|edit\|propose\|apply\|write)` | supported |
 | `admin.assistant.default_model` | `object` | supported |
 | `admin.assistant.default_model.model` | `string, required` | supported |
 | `admin.assistant.default_model.provider` | `string, required` | supported |
+| `admin.assistant.enabled` | `boolean` | not supported yet |
 | `admin.assistant.limits` | `object` | supported |
 | `admin.assistant.limits.max_audit_entries` | `integer` | supported |
 | `admin.assistant.limits.max_concurrent_chats` | `integer` | supported |
@@ -673,7 +681,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `admin.assistant.providers[].retries` | `integer` | supported |
 | `admin.assistant.providers[].timeout` | `duration` | supported |
 | `admin.assistant.users` | `array<object>` | supported |
-| `admin.assistant.users[].level` | `enum(off\|read\|edit\|propose\|apply), required` | supported |
+| `admin.assistant.users[].level` | `enum(off\|read\|edit\|propose\|apply\|write), required` | supported |
 | `admin.assistant.users[].username` | `string, required` | supported |
 | `admin.cert_file` | `string` | supported |
 | `admin.client_ca_file` | `string` | supported |
@@ -721,6 +729,14 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `admin.store.password_file` | `string` | supported |
 | `admin.store.path` | `string, required` | supported |
 | `admin.token_file` | `string` | supported |
+| `admin.tunnel` | `object` | supported |
+| `admin.tunnel.address` | `string` | supported |
+| `admin.tunnel.cert` | `string` | supported |
+| `admin.tunnel.cert_file` | `string` | supported |
+| `admin.tunnel.client_ca_file` | `string` | supported |
+| `admin.tunnel.enabled` | `boolean` | supported |
+| `admin.tunnel.key_file` | `string` | supported |
+| `admin.tunnel.max_conns` | `integer` | supported |
 
 <a id="fields-auto-https"></a>
 
@@ -901,6 +917,36 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `bittorrent.tracker.store.refresh` | `duration` | supported |
 | `bittorrent.tracker.store.request_timeout` | `duration` | supported |
 
+<a id="fields-cache"></a>
+
+#### `cache`
+
+| Field | Type | Status |
+| --- | --- | --- |
+| `cache` | `object` | supported |
+| `cache.default_ttl` | `duration` | supported |
+| `cache.lru` | `boolean` | supported |
+| `cache.max_size` | `integer` | supported |
+
+<a id="fields-certificates"></a>
+
+#### `certificates`
+
+| Field | Type | Status |
+| --- | --- | --- |
+| `certificates` | `array<object>` | supported |
+| `certificates[].cert_file` | `string, required` | supported |
+| `certificates[].disabled` | `boolean` | supported |
+| `certificates[].key_file` | `string, required` | supported |
+
+<a id="fields-disabled"></a>
+
+#### `disabled`
+
+| Field | Type | Status |
+| --- | --- | --- |
+| `disabled` | `array<string>` | not supported yet |
+
 <a id="fields-engine"></a>
 
 #### `engine`
@@ -918,6 +964,17 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `engine.task_queue` | `integer` | supported |
 | `engine.workers` | `integer` | supported |
 | `engine.write_watermark` | `integer` | supported |
+
+<a id="fields-hosts"></a>
+
+#### `hosts`
+
+| Field | Type | Status |
+| --- | --- | --- |
+| `hosts` | `array<object>` | supported |
+| `hosts[].listeners` | `array<string>` | supported |
+| `hosts[].name` | `string, required` | supported |
+| `hosts[].note` | `string` | supported |
 
 <a id="fields-http-handlers-bt-publish"></a>
 
@@ -1142,6 +1199,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `routes[].handler<static>.params.index` | `array<string>` | supported |
 | `routes[].handler<static>.params.max_cache_bytes` | `integer` | supported |
 | `routes[].handler<static>.params.max_file_bytes` | `integer` | supported |
+| `routes[].handler<static>.params.max_ranges` | `integer` | supported |
 | `routes[].handler<static>.params.precompressed` | `array<enum(br\|zstd\|gzip)>` | supported |
 | `routes[].handler<static>.params.root` | `string, required` | supported |
 | `routes[].handler<static>.params.strip_prefix` | `string` | supported |
@@ -1527,10 +1585,15 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | Field | Type | Status |
 | --- | --- | --- |
 | `limits` | `object` | supported |
+| `limits.http2_stream_reset_burst` | `integer` | supported |
+| `limits.http2_stream_reset_rate` | `integer` | supported |
 | `limits.max_body_bytes` | `integer` | supported |
+| `limits.max_chunks` | `integer` | supported |
 | `limits.max_conns` | `integer` | supported |
 | `limits.max_header_bytes` | `integer` | supported |
+| `limits.max_http2_streams` | `integer` | supported |
 | `limits.max_pending_bytes` | `bytes\|percent` | supported |
+| `limits.max_streamed_body_bytes` | `integer` | supported |
 | `limits.max_write_queue_bytes` | `integer` | supported |
 | `limits.write_stall_timeout` | `duration` | supported |
 
@@ -1547,6 +1610,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `listeners[].access.deny` | `array<string>` | supported |
 | `listeners[].access.deny_files` | `array<string>` | supported |
 | `listeners[].address` | `string, required` | supported |
+| `listeners[].disabled` | `boolean` | not supported yet |
 | `listeners[].mptcp` | `boolean` | not supported yet |
 | `listeners[].name` | `string, required` | supported |
 | `listeners[].protocols` | `array<enum(http/1.1\|h2c\|h2\|h3\|tcp\|udp\|socks)>` | supported |
@@ -1563,6 +1627,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `listeners[].tls.acme` | `array<string>` | supported |
 | `listeners[].tls.certificates` | `array<object>` | supported |
 | `listeners[].tls.certificates[].cert_file` | `string, required` | supported |
+| `listeners[].tls.certificates[].disabled` | `boolean` | supported |
 | `listeners[].tls.certificates[].key_file` | `string, required` | supported |
 | `listeners[].tls.client_auth` | `object` | supported |
 | `listeners[].tls.client_auth.ca_files` | `array<string>, required` | supported |
@@ -4976,7 +5041,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `tunnel.hub.listeners[].cert_file` | `string` | supported |
 | `tunnel.hub.listeners[].key_file` | `string` | supported |
 | `tunnel.hub.listeners[].path` | `string` | supported |
-| `tunnel.hub.listeners[].protocol` | `enum(tcp\|tls\|ws\|wss\|quic), required` | supported |
+| `tunnel.hub.listeners[].protocol` | `enum(tcp\|tls\|ws\|wss\|quic\|kcp\|h2\|h2c), required` | supported |
 | `tunnel.hub.max_links` | `integer` | supported |
 | `tunnel.hub.max_links_per_peer` | `integer` | supported |
 | `tunnel.hub.max_peers` | `integer` | supported |
@@ -5029,6 +5094,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `tunnel.node.hubs[].endpoints` | `array<object>, required` | supported |
 | `tunnel.node.hubs[].endpoints[].address` | `string, required` | supported |
 | `tunnel.node.hubs[].endpoints[].disabled` | `boolean` | supported |
+| `tunnel.node.hubs[].endpoints[].links` | `integer` | supported |
 | `tunnel.node.hubs[].name` | `string` | supported |
 | `tunnel.node.hubs[].password` | `string` | supported |
 | `tunnel.node.hubs[].pin` | `string` | supported |
@@ -5083,6 +5149,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `tunnel.proxy.hubs[].endpoints` | `array<object>, required` | supported |
 | `tunnel.proxy.hubs[].endpoints[].address` | `string, required` | supported |
 | `tunnel.proxy.hubs[].endpoints[].disabled` | `boolean` | supported |
+| `tunnel.proxy.hubs[].endpoints[].links` | `integer` | supported |
 | `tunnel.proxy.hubs[].name` | `string` | supported |
 | `tunnel.proxy.hubs[].password` | `string` | supported |
 | `tunnel.proxy.hubs[].pin` | `string` | supported |
@@ -5226,6 +5293,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `webrtc.turn.tls` | `object` | supported |
 | `webrtc.turn.tls.certificates` | `array<object>, required` | supported |
 | `webrtc.turn.tls.certificates[].cert_file` | `string, required` | supported |
+| `webrtc.turn.tls.certificates[].disabled` | `boolean` | supported |
 | `webrtc.turn.tls.certificates[].key_file` | `string, required` | supported |
 | `webrtc.turn.user_bandwidth` | `integer` | supported |
 | `webrtc.turn.users` | `array<object>` | supported |

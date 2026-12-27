@@ -12,9 +12,10 @@
 # This file:
 # How fit runs on this host: the limits that bound what clients can make it hold (the
 # bytes waiting for slow clients, the backpressure across every connection, header and
-# body sizes, connections, the write stall timeout), and fib's engine (event loops,
-# workers, buffers, the backpressure of one connection). An upstream's own timeouts are
-# in its site's file.
+# body sizes, connections, the write stall timeout), fib's engine (event loops,
+# workers, buffers, the backpressure of one connection), and the response cache's
+# defaults for every zone (its size, default lifetime and LRU eviction). An upstream's
+# own timeouts are in its site's file.
 
 # The version of fit's config this one is written for, 1; fit refuses a config written for a
 # version it does not read, rather than read it wrongly. Optional: a config that leaves it out
@@ -44,11 +45,40 @@ schema_version: 1
   # # integer, 0 or more; default 100000.
   # max_conns: 100000
 
-  # # The largest request body a listener takes, whether it arrives whole or streams through; a
-  # # larger one gets 413, or, once it has begun to stream, its connection or stream is ended. 16
-  # # MiB when left out or 0.
+  # # The largest request body a listener holds whole before its handler runs, decoded; a larger
+  # # one gets 413. A body past 64 KiB streams to its handler instead and is bounded by
+  # # max_streamed_body_bytes. 16 MiB when left out or 0.
   # # integer, 0 or more; default 16777216.
   # max_body_bytes: 16777216
+
+  # # The largest request body a listener lets stream through to its handler, as a proxied upload
+  # # does; one whose Content-Length is larger gets 413, and one without a length is ended, its
+  # # connection or stream with it, once it grows past this. A route's body_limit bounds it
+  # # further. When left out or 0: max_body_bytes, if that is written, else 1 GiB.
+  # # integer, 0 or more; default 1073741824.
+  # max_streamed_body_bytes: 1073741824
+
+  # # The most chunks an HTTP/1 chunked request body may carry. A request with more is answered
+  # # 413 when its body is held whole, and its streamed body ends with ErrBodyTooLarge. 0, no
+  # # limit, when left out.
+  # # integer, 0 or more.
+  # max_chunks: 0
+
+  # # The most HTTP/2 streams one connection may have open at once. 0 means 250, fib's default.
+  # # HTTP/3 has its own limits.
+  # # integer, 0 or more.
+  # max_http2_streams: 0
+
+  # # How many HTTP/2 streams a client may reset, or have the server reset for a stream error, in
+  # # a burst before the connection ends with GOAWAY. 0 means fib's default of 1000; below zero,
+  # # no limit.
+  # # integer.
+  # http2_stream_reset_burst: 0
+
+  # # How many HTTP/2 resets the burst token bucket refills a second. 0 means fib's default of
+  # # 100; below zero, no limit.
+  # # integer.
+  # http2_stream_reset_rate: 0
 
   # # The bytes one connection may have queued for its client before fit closes it, the bound on a
   # # peer that stops reading. 32 MiB when left out or 0. Takes effect at start, not on a reload.
@@ -138,3 +168,28 @@ schema_version: 1
   # # when left out or 0.
   # # integer, 0 or more.
   # backlog: 0
+
+# The cache middleware's defaults for every zone: the most memory a zone keeps, how long a
+# response that names no lifetime stays fresh, and whether the least recently used responses
+# go when a zone is full. A route's own cache params win over these. None when left out: the
+# middleware's defaults, 128 MiB, a tenth of the Last-Modified age at most a day, and LRU
+# eviction.
+# object.
+# cache:
+  # # The most bytes a zone keeps in memory, bodies, fields and keys counted, when the cache
+  # # middleware that takes it names no max_size: past it the least recently used responses go,
+  # # unless lru is off. 128 MiB when left out or 0.
+  # # integer, 0 or more; default 134217728.
+  # max_size: 134217728
+
+  # # How long a response is fresh for when it gives no lifetime of its own (no s-maxage, max-age
+  # # or Expires) and the cache middleware that keeps it names no default_ttl: in place of a tenth
+  # # of the time since its Last-Modified, at most a day, when left out.
+  # # duration, as "1.5s" or "2m".
+  # default_ttl: "10m"
+
+  # # When a zone is full, drop its least recently used responses to keep the newest. On when left
+  # # out. Off, a full zone keeps what it holds, and responses that would not fit go to their
+  # # clients without being kept, until what is kept expires or is purged.
+  # # boolean; default true.
+  # lru: true

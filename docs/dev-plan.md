@@ -4534,4 +4534,4 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
   into the main field lists and `supported.txt`, regenerate the config reference and v1 freeze
   additions, and sync `crates/akit-admin/console`.
 - **fit**: I250 (`913a965a`), `01975cba`..`6ddde2ca`.
-- **Status**: planned.
+- **Status**: done (2026-12-26); see the progress log.

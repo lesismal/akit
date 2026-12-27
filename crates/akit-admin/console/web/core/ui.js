@@ -777,6 +777,16 @@
 
   // scope(server, ns) → the library for a module: requests to /api/... go to /api/m/<server>/..., and t looks up ns's
   // words first. / 模块用的库：/api/... 请求发往 /api/m/<server>/...，t 先查 ns 的词条。
+  // own is the manager's module of the same page, whatever member the page is drawn against: the manager's assistant,
+  // shown on a member's pages, reaches the manager's ai module and not the member's.
+  // own 为同一页面的管理端模块，不论页面针对哪个成员：显示在成员页面上的管理端助手因此到达管理端的 ai 模块，而不是成员的。
+  function own(server, ns) {
+    var o = scope(server, ns);
+    o.base = '/api/m/' + encodeURIComponent(server);
+    o.member = false;
+    return o;
+  }
+
   function scope(server, ns) {
     var s = Object.create(UI);
     s.base = !server ? '' : target ? '/api/n/' + encodeURIComponent(target) + '/m/' + encodeURIComponent(server) : '/api/m/' + encodeURIComponent(server);
@@ -784,6 +794,10 @@
     s.member = !!(server && target);
     // Bound, so that a module may pass them around, as PeersPanel's call. / 绑定，模块可把它们作为回调传递。
     s.raw = raw.bind(s); s.api = api.bind(s); s.rpc = rpc.bind(s); s.stream = stream.bind(s); s.rpcStream = rpcStream.bind(s); s.me = me.bind(s);
+    // other is the same page's requests to another module, on the same target: UI.scope('admin').other('ai').api(...) reaches
+    // the ai module of the akit (or of the member) the page is drawn against. / other 让同一页面的请求发往另一个模块，目标相同：
+    // UI.scope('admin').other('ai').api(...) 到达本页所针对的 akit（或成员）的 ai 模块。
+    s.other = function (server) { return scope(server, ''); };
     if (ns) {
       s.t = function (key, vars) { return fill(word(ns + ':' + key) || word(key) || key, vars); };
       s.addI18n = function (d) { addI18n(d, ns); };
@@ -964,7 +978,7 @@
     h: h, mount: mount, clear: clear, icon: icon, base: '',
     api: api, raw: raw, rpc: rpc, stream: stream, rpcStream: rpcStream, setUnauthorized: function (fn) { onUnauthorized = fn; },
     setMustChange: function (fn) { onMustChange = fn; },
-    session: session, login: login, logout: logout, me: me, workbench: workbench, configNote: configNote, scope: scope,
+    session: session, login: login, logout: logout, me: me, workbench: workbench, configNote: configNote, scope: scope, own: own,
     target: function () { return target; }, readOnly: function () { return readOnly || (managerRO && !target); }, targetURL: targetURL,
     toast: toast, fail: fail, modal: modal, closeModals: closeModals, confirm: confirmBox, busy: busy, copy: copyText,
     fmtMB: fmtMB, fmtNum: fmtNum, fmtDur: fmtDur, ago: ago, fmtTime: fmtTime,

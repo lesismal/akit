@@ -74,7 +74,7 @@
         },
         "directory": {
           "default": "https://acme-v02.api.letsencrypt.org/directory",
-          "description": "The URL of the CA's ACME directory. Let's Encrypt's when left out; https://acme-staging-v02.api.letsencrypt.org/directory is its staging CA, for tests.",
+          "description": "The URL of the CA's ACME directory: Let's Encrypt's when left out, or its staging CA, https://acme-staging-v02.api.letsencrypt.org/directory, for tests, or ZeroSSL's, https://acme.zerossl.com/v2/DV90, which needs external_account_binding. Another CA of one's own is any directory URL.",
           "type": "string",
           "x-fit-common": true
         },
@@ -82,6 +82,10 @@
           "description": "The address the CA may write to about the account's certificates; none when left out.",
           "type": "string",
           "x-fit-common": true
+        },
+        "external_account_binding": {
+          "$ref": "#/$defs/config.ExternalAccountBinding",
+          "description": "How the CA knows the account is the person's own, for a CA that asks for it at registration, as ZeroSSL does: the key identifier and HMAC key its account page gives. Both, or neither; Let's Encrypt needs none."
         },
         "max_concurrent": {
           "default": 2,
@@ -262,7 +266,7 @@
         },
         "max_conns": {
           "default": 16,
-          "description": "The most connections the Admin API keeps open at once, a quarter of them kept for those that have made a request with the token (any request, without token_file). When they are taken, a new connection closes the oldest of those that have not, of the client holding the most, and is closed as it is accepted only when every one has; one past a client's share, a quarter of them, is closed too, but for loopback clients. A connection that has not is closed 5s after it is accepted, whatever it is doing. 16 when left out or 0.",
+          "description": "The most connections the Admin API keeps open at once, a quarter of them kept for those that have made a request with the token (any request, without a token at all). When they are taken, a new connection closes the oldest of those that have not, of the client holding the most, and is closed as it is accepted only when every one has; one past a client's share, a quarter of them, is closed too, but for loopback clients. A connection that has not is closed 5s after it is accepted, whatever it is doing. 16 when left out or 0.",
           "minimum": 0,
           "type": "integer"
         },
@@ -279,9 +283,53 @@
           "description": "Keep the config encrypted in a file of its own, the store, which is the base config fit runs from then on: every config applied is written to it, and what this file sets beside admin is only the store's first content, used when the store does not exist yet. Left out, the config lives in this file."
         },
         "token_file": {
-          "description": "A file holding a token that every request must carry, as \"Authorization: Bearer <token>\"; no token is asked for when left out.",
+          "description": "A file holding a token that every request must carry, as \"Authorization: Bearer <token>\". The tokens issued on the console's Account pages are accepted beside it; while the API has one, every request must carry a token. No token is asked for when there is neither, on a loopback address.",
           "type": "string",
           "x-fit-common": true
+        },
+        "tunnel": {
+          "$ref": "#/$defs/config.AdminTunnel",
+          "description": "An encrypted tunnel to the Admin API: a TLS listener that forwards to admin.address, so that the API itself stays on loopback while programs reach it over an encrypted port. It takes the API's token, checked before a request is forwarded. The workbench's API tokens page enables it, changes its address and certificate, and applies them at once, keeping the settings in the store; this block is what fit starts with, and what the page goes back to. Off when left out. See decision 041."
+        }
+      },
+      "type": "object"
+    },
+    "config.AdminTunnel": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "description": "Where the tunnel listens, a host and port as \":8443\"; it is needed when the tunnel is enabled. The API's own address is admin.address, which the tunnel forwards to.",
+          "type": "string",
+          "x-fit-common": true
+        },
+        "cert": {
+          "default": "admin",
+          "description": "Where the tunnel's certificate comes from: \"admin\", admin.cert_file and key_file; \"own\", the tunnel's cert_file and key_file; or \"self\", a self-signed certificate fit makes once and keeps in the store, which clients pin by the fingerprint the page shows. \"admin\" when left out.",
+          "type": "string",
+          "x-fit-common": true
+        },
+        "cert_file": {
+          "description": "The tunnel's certificate, a PEM file with any intermediates, with cert \"own\"; with key_file, read again when it changes, as the Admin API's are.",
+          "type": "string"
+        },
+        "client_ca_file": {
+          "description": "A PEM file with the CAs a client's certificate must chain to: with it, a client presents a valid certificate, besides the API token, before it is heard. Any certificate source may ask for one; read again when it changes.",
+          "type": "string"
+        },
+        "enabled": {
+          "description": "Serve the encrypted tunnel: a TLS listener that forwards to the Admin API, so that the API itself can stay on loopback. Off when left out.",
+          "type": "boolean",
+          "x-fit-common": true
+        },
+        "key_file": {
+          "description": "The tunnel's certificate's private key, with cert \"own\".",
+          "type": "string"
+        },
+        "max_conns": {
+          "default": 16,
+          "description": "The most connections the tunnel keeps open at once, a quarter of them kept for those that have made a request with a token, as admin.max_conns keeps the API's; a connection that has not made one is closed 5s after it is accepted. 16 when left out or 0.",
+          "minimum": 0,
+          "type": "integer"
         }
       },
       "type": "object"
@@ -294,20 +342,26 @@
           "description": "What of fit's logs may be sent to a model, and more of what is redacted before anything is."
         },
         "default_level": {
-          "default": "read",
-          "description": "The level of a console user that users does not list: off, read (the read tools only), edit (also drafts on the open page, never submitted), propose (also proposals) or apply (also applies them). read when left out.",
+          "default": "edit",
+          "description": "The level of a console user that users does not list: off, read (the read tools only), edit (also drafts changes on the open page, which the person saves: nothing is submitted by the assistant), propose (also proposals), apply (also applies them) or write (also saves changes: after the person confirms them, in the panel for config_write and proposal_apply and in the page's own review for page_save). edit when left out.",
           "enum": [
             "off",
             "read",
             "edit",
             "propose",
-            "apply"
+            "apply",
+            "write"
           ],
           "type": "string"
         },
         "default_model": {
           "$ref": "#/$defs/config.AssistantModelRef",
           "description": "The provider and model the chat uses; the first model of the first provider when left out."
+        },
+        "enabled": {
+          "description": "Whether the assistant answers: chats, tools, proposals and its MCP server; off it is a settings page only. On when admin.assistant is set and this is left out, and off when admin.assistant is left out. The workbench's Settings page turns it on and off at once, with admin.store to keep the choice.",
+          "type": "boolean",
+          "x-fit-common": true
         },
         "limits": {
           "$ref": "#/$defs/config.AssistantLimits",
@@ -326,7 +380,8 @@
           "items": {
             "$ref": "#/$defs/config.AssistantProvider"
           },
-          "type": "array"
+          "type": "array",
+          "x-fit-common": true
         },
         "users": {
           "description": "What each console user may have the assistant do, by user name; a user not listed has default_level.",
@@ -642,13 +697,14 @@
       "additionalProperties": false,
       "properties": {
         "level": {
-          "description": "What the user may have the assistant do: off, read, edit, propose or apply, each including the ones before it.",
+          "description": "What the user may have the assistant do: off, read, edit, propose, apply or write, each including the ones before it.",
           "enum": [
             "off",
             "read",
             "edit",
             "propose",
-            "apply"
+            "apply",
+            "write"
           ],
           "type": "string"
         },
@@ -1409,12 +1465,40 @@
       },
       "type": "object"
     },
+    "config.Cache": {
+      "additionalProperties": false,
+      "properties": {
+        "default_ttl": {
+          "description": "How long a response is fresh for when it gives no lifetime of its own (no s-maxage, max-age or Expires) and the cache middleware that keeps it names no default_ttl: in place of a tenth of the time since its Last-Modified, at most a day, when left out.",
+          "pattern": "^\\+?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$",
+          "type": "string",
+          "x-fit-common": true
+        },
+        "lru": {
+          "default": true,
+          "description": "When a zone is full, drop its least recently used responses to keep the newest. On when left out. Off, a full zone keeps what it holds, and responses that would not fit go to their clients without being kept, until what is kept expires or is purged.",
+          "type": "boolean"
+        },
+        "max_size": {
+          "default": 134217728,
+          "description": "The most bytes a zone keeps in memory, bodies, fields and keys counted, when the cache middleware that takes it names no max_size: past it the least recently used responses go, unless lru is off. 128 MiB when left out or 0.",
+          "minimum": 0,
+          "type": "integer",
+          "x-fit-common": true
+        }
+      },
+      "type": "object"
+    },
     "config.Certificate": {
       "additionalProperties": false,
       "properties": {
         "cert_file": {
           "description": "A PEM file with the certificate, followed by any intermediates.",
           "type": "string"
+        },
+        "disabled": {
+          "description": "Keep the certificate and its files in the config but do not serve it: a client is never given it, and the names it had are served by another certificate, ACME or on-demand TLS. The workbench's certificates page turns it off and on. A listener whose certificates are all disabled needs acme or on_demand.",
+          "type": "boolean"
         },
         "key_file": {
           "description": "A PEM file with the certificate's private key.",
@@ -1988,6 +2072,24 @@
       },
       "type": "object"
     },
+    "config.ExternalAccountBinding": {
+      "additionalProperties": false,
+      "properties": {
+        "hmac_key": {
+          "description": "The HMAC key the CA gives for kid, as ZeroSSL's EAB HMAC key, base64url as it is written; a secret, which fit decodes and signs the account's registration with.",
+          "type": "string"
+        },
+        "kid": {
+          "description": "The key identifier the CA gives, as ZeroSSL's EAB KID.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kid",
+        "hmac_key"
+      ],
+      "type": "object"
+    },
     "config.ForwardProxy": {
       "additionalProperties": false,
       "properties": {
@@ -2106,6 +2208,30 @@
           "x-fit-common": true
         }
       },
+      "type": "object"
+    },
+    "config.Host": {
+      "additionalProperties": false,
+      "properties": {
+        "listeners": {
+          "description": "The names of the listeners the host belongs to: HTTPS by default obtains its certificate for those listeners, and a listener must exist, written or made by HTTPS by default. Every listener when left out.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "The host name, exact, or with a leading \"*.\" wildcard, which stands for one label, or a leading \"**.\" wildcard, which stands for one label or more, as a route's match.host is written. Names are compared ignoring case, so a name is listed once.",
+          "type": "string"
+        },
+        "note": {
+          "description": "What the host is for, in free text: shown in the console, and used for nothing else.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
       "type": "object"
     },
     "config.ICEServer": {
@@ -2774,9 +2900,23 @@
     "config.Limits": {
       "additionalProperties": false,
       "properties": {
+        "http2_stream_reset_burst": {
+          "description": "How many HTTP/2 streams a client may reset, or have the server reset for a stream error, in a burst before the connection ends with GOAWAY. 0 means fib's default of 1000; below zero, no limit.",
+          "type": "integer"
+        },
+        "http2_stream_reset_rate": {
+          "description": "How many HTTP/2 resets the burst token bucket refills a second. 0 means fib's default of 100; below zero, no limit.",
+          "type": "integer"
+        },
         "max_body_bytes": {
           "default": 16777216,
-          "description": "The largest request body a listener takes, whether it arrives whole or streams through; a larger one gets 413, or, once it has begun to stream, its connection or stream is ended. 16 MiB when left out or 0.",
+          "description": "The largest request body a listener holds whole before its handler runs, decoded; a larger one gets 413. A body past 64 KiB streams to its handler instead and is bounded by max_streamed_body_bytes. 16 MiB when left out or 0.",
+          "minimum": 0,
+          "type": "integer",
+          "x-fit-common": true
+        },
+        "max_chunks": {
+          "description": "The most chunks an HTTP/1 chunked request body may carry. A request with more is answered 413 when its body is held whole, and its streamed body ends with ErrBodyTooLarge. 0, no limit, when left out.",
           "minimum": 0,
           "type": "integer"
         },
@@ -2789,6 +2929,11 @@
         "max_header_bytes": {
           "default": 1048576,
           "description": "The largest request header a listener takes; a larger one gets 431. 1 MiB when left out or 0.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_http2_streams": {
+          "description": "The most HTTP/2 streams one connection may have open at once. 0 means 250, fib's default. HTTP/3 has its own limits.",
           "minimum": 0,
           "type": "integer"
         },
@@ -2805,6 +2950,13 @@
               "type": "string"
             }
           ]
+        },
+        "max_streamed_body_bytes": {
+          "default": 1073741824,
+          "description": "The largest request body a listener lets stream through to its handler, as a proxied upload does; one whose Content-Length is larger gets 413, and one without a length is ended, its connection or stream with it, once it grows past this. A route's body_limit bounds it further. When left out or 0: max_body_bytes, if that is written, else 1 GiB.",
+          "minimum": 0,
+          "type": "integer",
+          "x-fit-common": true
         },
         "max_write_queue_bytes": {
           "default": 33554432,
@@ -2875,6 +3027,10 @@
         "address": {
           "description": "The host and port to listen on, as in \":8080\" or \"127.0.0.1:8080\".",
           "type": "string"
+        },
+        "disabled": {
+          "description": "Keep the listener, its routes and its services, but do not listen on its address: the port is closed until disabled is removed. The workbench's Listeners page turns it off and on.",
+          "type": "boolean"
         },
         "mptcp": {
           "description": "Listen the listener's TCP connections with Multipath TCP where the kernel offers it (Linux 5.6+, net.mptcp.enabled), falling back to plain TCP where it does not; a client without Multipath TCP falls back too. Off by default: a listener is plain TCP. udp listeners and HTTP/3 take none.",
@@ -4777,12 +4933,18 @@
       "additionalProperties": false,
       "properties": {
         "address": {
-          "description": "The hub's address: tls://host:port for TCP over TLS, wss://host:port/path for a WebSocket over TLS, quic://host:port for QUIC; or, only to a loopback host or with body_password, host:port or tcp://host:port for TCP and ws://host:port/path for a WebSocket in the clear. An address has no query, fragment or user ('?', '#', '@'): pin and ca_file say how the hub's certificate is checked.",
+          "description": "The hub's address: tls://host:port for TCP over TLS, wss://host:port/path for a WebSocket over TLS, h2://host:port/path for HTTP/2 over TLS, quic://host:port for QUIC, kcp://host:port for KCP; or, only to a loopback host or with body_password, host:port or tcp://host:port for TCP, ws://host:port/path for a WebSocket, h2c://host:port/path for HTTP/2 and kcp://host:port in the clear. An address has no query, fragment or user ('?', '#', '@'): pin and ca_file say how the hub's certificate is checked.",
           "type": "string"
         },
         "disabled": {
           "description": "Leave the endpoint out of the dials, keeping it for later.",
           "type": "boolean"
+        },
+        "links": {
+          "description": "How many of the uplink's links dial this endpoint, and so carry its tunnels: the protocol's own count, as in 4 over wss and 2 over kcp. Each of them dials this endpoint first, and falls back to the other endpoints that carry links when it does not answer. When any endpoint sets it, the uplink makes their sum as its pool and does not set pool_size; an endpoint that leaves it out carries none, fallback included. At most 100 together.",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
         }
       },
       "required": [
@@ -4822,14 +4984,14 @@
       "properties": {
         "access": {
           "$ref": "#/$defs/config.Access",
-          "description": "The client addresses the hub's listeners and its console_socket take, deciding before the global access: a connection it refuses is closed as soon as it is accepted, and the datagrams a quic listener gets from an address it refuses are dropped. A change applies to the connections that open from then on, without listening anew; those already open stay. Its console's pages take console.access."
+          "description": "The client addresses the hub's listeners and its console_socket take, deciding before the global access: a connection it refuses is closed as soon as it is accepted, and the datagrams a quic or kcp listener gets from an address it refuses are dropped. A change applies to the connections that open from then on, without listening anew; those already open stay. Its console's pages take console.access."
         },
         "allow_proxy_services": {
           "description": "Let registered proxies set nodes' services through the hub, as a proxy's pages do; a node takes them only with its allow_hub_services. Every proxy that has the password could then do it. Off when left out: only the hub's own pages ask nodes to change their services.",
           "type": "boolean"
         },
         "body_password": {
-          "description": "When set, the body of every frame on the links is encrypted with AES-256-GCM, and nodes and proxies need the same one: each frame is authenticated, so a tcp or ws listener on an address that is not a loopback one is allowed only with it. A link registered with a token derives its keys from the token and this, by HKDF; one with the password, from the password's PBKDF2. It applies to the links that open after it changes.",
+          "description": "When set, the body of every frame on the links is encrypted with AES-256-GCM, and nodes and proxies need the same one: each frame is authenticated, so a tcp, ws, h2c or kcp listener on an address that is not a loopback one is allowed only with it. A link registered with a token derives its keys from the token and this, by HKDF; one with the password, from the password's PBKDF2. It applies to the links that open after it changes.",
           "type": "string"
         },
         "call_timeout": {
@@ -4848,7 +5010,7 @@
           "description": "An encrypted WebSocket that carries the hub's console pages to the web_proxies of proxies that cannot reach them otherwise. Needs console. None when left out."
         },
         "listeners": {
-          "description": "Where nodes and proxies link to the hub, each over its protocol. A tcp or ws listener on an address that is not a loopback one needs body_password: use tls, wss or quic there. None when left out: the console's pages add them.",
+          "description": "Where nodes and proxies link to the hub, each over its protocol. A tcp, ws, h2c or kcp listener on an address that is not a loopback one needs body_password: use tls, wss, h2 or quic there. None when left out: the console's pages add them.",
           "items": {
             "$ref": "#/$defs/config.TunnelListener"
           },
@@ -4902,7 +5064,7 @@
         },
         "quic": {
           "$ref": "#/$defs/config.TunnelHubQUIC",
-          "description": "The hub's certificate, which its tls, wss and quic listeners present unless they have cert_file, and the connections of the quic listeners. The hub makes a self-signed certificate and writes it here when a listener needs one and none is set."
+          "description": "The hub's certificate, which its tls, wss, h2 and quic listeners present unless they have cert_file, and the connections of the quic listeners. The hub makes a self-signed certificate and writes it here when a listener needs one and none is set."
         },
         "register_timeout": {
           "default": "10s",
@@ -4925,7 +5087,7 @@
       "additionalProperties": false,
       "properties": {
         "cert": {
-          "description": "The PEM certificate the tls, wss and quic listeners without cert_file present, which nodes and proxies pin by its SHA-256 fingerprint; with key. When a listener needs one and none is set, the hub makes a self-signed one and keeps it: here, with admin.store, or else in a file beside the config, 0600, as fit.tunnel.hub.pem beside fit.json; so that it outlives a restart, and the pins of it stay good.",
+          "description": "The PEM certificate the tls, wss, h2 and quic listeners without cert_file present, which nodes and proxies pin by its SHA-256 fingerprint; with key. When a listener needs one and none is set, the hub makes a self-signed one and keeps it: here, with admin.store, or else in a file beside the config, 0600, as fit.tunnel.hub.pem beside fit.json; so that it outlives a restart, and the pins of it stay good.",
           "type": "string"
         },
         "handshake_timeout": {
@@ -4967,7 +5129,7 @@
           "type": "string"
         },
         "cert_file": {
-          "description": "A tls, wss or quic listener's certificate: a PEM file with it, followed by any intermediates, for nodes and proxies that check it with ca_file or the system's roots; with key_file. Read when the hub's member is applied, and again when it changes on disk (fit run -watch-certs). The hub's own certificate, in quic, when left out.",
+          "description": "A tls, wss, quic or h2 listener's certificate: a PEM file with it, followed by any intermediates, for nodes and proxies that check it with ca_file or the system's roots; with key_file. Read when the hub's member is applied, and again when it changes on disk (fit run -watch-certs). The hub's own certificate, in quic and h2, when left out.",
           "type": "string"
         },
         "key_file": {
@@ -4976,17 +5138,20 @@
         },
         "path": {
           "default": "/tunnel",
-          "description": "A ws or wss listener's path. /tunnel when left out.",
+          "description": "A ws, wss, h2 or h2c listener's path. /tunnel when left out.",
           "type": "string"
         },
         "protocol": {
-          "description": "The protocol: tls, TCP over TLS; wss, a WebSocket over TLS, for networks that let only HTTPS through; quic, over UDP; or tcp and ws, the same in the clear, which only a loopback address, or a hub with body_password, may take.",
+          "description": "The protocol: tls, TCP over TLS; wss, a WebSocket over TLS, for networks that let only HTTPS through; h2, an HTTP/2 connection over TLS, whose stream carries the link, for networks that let HTTP/2 through; quic, over UDP; kcp, KCP over UDP, wire compatible with kcp-go and kcptun, for networks that drop or delay TCP or that shape it badly; or tcp, ws, h2c (HTTP/2 in the clear, for a proxy in front of the hub that does not terminate TLS) and kcp in the clear, which only a loopback address, or a hub with body_password, may take.",
           "enum": [
             "tcp",
             "tls",
             "ws",
             "wss",
-            "quic"
+            "quic",
+            "kcp",
+            "h2",
+            "h2c"
           ],
           "type": "string"
         }
@@ -5153,11 +5318,11 @@
       "additionalProperties": false,
       "properties": {
         "body_password": {
-          "description": "The hub's body_password, when it has one. A tcp:// or ws:// endpoint whose host is not a loopback one needs it.",
+          "description": "The hub's body_password, when it has one. A tcp://, ws://, h2c:// or kcp:// endpoint whose host is not a loopback one needs it.",
           "type": "string"
         },
         "ca_file": {
-          "description": "A PEM file of the CAs that sign the hub's certificate, which tls://, wss:// and quic:// endpoints check it against, its name too, in place of the system's roots. Read at each dial. Not with pin.",
+          "description": "A PEM file of the CAs that sign the hub's certificate, which tls://, wss://, h2:// and quic:// endpoints check it against, its name too, in place of the system's roots. Read at each dial. Not with pin.",
           "type": "string"
         },
         "call_timeout": {
@@ -5173,7 +5338,7 @@
           "type": "string"
         },
         "endpoints": {
-          "description": "The hub's addresses, in the order each link tries them: it dials the first one not disabled, and the next when that fails.",
+          "description": "The hub's addresses, in the order each link tries them: it dials the first one not disabled, and the next when that fails. Each endpoint may set links, how many of the uplink's links dial it, so that each protocol carries its own count.",
           "items": {
             "$ref": "#/$defs/config.TunnelEndpoint"
           },
@@ -5189,7 +5354,7 @@
           "type": "string"
         },
         "pin": {
-          "description": "The SHA-256 fingerprint of the hub's certificate, as its pages show it, which tls://, wss:// and quic:// endpoints check the certificate against, in place of the chain and name checks: for a hub with a self-signed certificate. Without it or ca_file, the certificate is checked against the system's roots.",
+          "description": "The SHA-256 fingerprint of the hub's certificate, as its pages show it, which tls://, wss://, h2:// and quic:// endpoints check the certificate against, in place of the chain and name checks: for a hub with a self-signed certificate. Without it or ca_file, the certificate is checked against the system's roots.",
           "type": "string",
           "x-fit-common": true
         },
@@ -5207,7 +5372,7 @@
         },
         "pool_size": {
           "default": 10,
-          "description": "How many links to the hub carry tunnels; each tunnel goes over one throughout. 10 when left out or 0.",
+          "description": "How many links to the hub carry tunnels, when the endpoints leave their links out: each link dials the first endpoint not disabled and falls back to the next, and each tunnel goes over one link throughout. 10 when left out or 0. Set the endpoints' links instead to give each protocol its own count, not both.",
           "maximum": 100,
           "minimum": 0,
           "type": "integer"
@@ -6861,6 +7026,11 @@
           "minimum": 0,
           "type": "integer"
         },
+        "max_ranges": {
+          "description": "The most ranges one Range request may ask for; a request with more gets 416. 0, no limit, when left out. Several ranges are answered as multipart/byteranges from memory, or with the whole file when it is sent from disk, as RFC 9110 allows.",
+          "minimum": 0,
+          "type": "integer"
+        },
         "precompressed": {
           "description": "Encodings whose compressed twins, name.br, name.zst and name.gz, are served in place of a file to a client that accepts them: the one it prefers by Accept-Encoding, and among equals the first listed. None when left out.",
           "items": {
@@ -7085,7 +7255,7 @@
           "type": "integer"
         },
         "max_upload_bytes": {
-          "description": "The largest PUT body, in bytes: one whose Content-Length is larger is answered 413 before anything is written, and one streamed past it is given up at once, its temporary file removed and the old content left, and answered 413. Every body is bounded by limits.max_body_bytes too, 16 MiB by default, which applies to every listener: raise it for larger uploads. No bound of the handler's own when left out or 0.",
+          "description": "The largest PUT body, in bytes: one whose Content-Length is larger is answered 413 before anything is written, and one streamed past it is given up at once, its temporary file removed and the old content left, and answered 413. Every body is bounded by limits.max_streamed_body_bytes too, 1 GiB by default, which applies to every listener: raise it for larger uploads. No bound of the handler's own when left out or 0.",
           "minimum": 0,
           "type": "integer"
         },
@@ -14659,9 +14829,34 @@
       "$ref": "#/$defs/config.BitTorrent",
       "description": "fit's BitTorrent roles, beside the gateway on its engine: a client that downloads and seeds torrents on one port for TCP and UDP, and a tracker. None when left out: no BitTorrent port and no state on disk."
     },
+    "cache": {
+      "$ref": "#/$defs/config.Cache",
+      "description": "The cache middleware's defaults for every zone: the most memory a zone keeps, how long a response that names no lifetime stays fresh, and whether the least recently used responses go when a zone is full. A route's own cache params win over these. None when left out: the middleware's defaults, 128 MiB, a tenth of the Last-Modified age at most a day, and LRU eviction."
+    },
+    "certificates": {
+      "description": "Certificates from files that every TLS listener serves, in addition to its own: a client is given the first whose names match, the listener's certificates first, then these. They serve the listeners HTTPS by default makes too. Each may be turned off (disabled), kept in the config and not served; a listener whose own certificates are all off needs these, acme or on_demand. The workbench's certificates page manages them.",
+      "items": {
+        "$ref": "#/$defs/config.Certificate"
+      },
+      "type": "array"
+    },
+    "disabled": {
+      "description": "The roles to keep in this config but not run, by the path of their member: tunnel.hub, tunnel.node, tunnel.proxy, llm.hub, llm.node, llm.proxy, webrtc.turn, webrtc.media, webrtc.proxy, streaming, media_auth, media_library, sync, or bittorrent.client and bittorrent.tracker. A role listed here keeps all its settings and stops; removing it starts the role again. The workbench's role pages turn them off and on. A listener is turned off by its own disabled field.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
     "engine": {
       "$ref": "#/$defs/config.Engine",
       "description": "How fib, the network engine fit serves and dials on, is set up: its event loops, workers and buffers. fib's own defaults for what is left out, and for all of it when engine is. Read when fit starts: a change takes effect when fit restarts."
+    },
+    "hosts": {
+      "description": "Host names fit serves beyond those its routes match: HTTPS by default obtains certificates for them, and each names the listeners it belongs to and may note what it is for. The console's Host page lists them with the names the routes, listeners and services already serve.",
+      "items": {
+        "$ref": "#/$defs/config.Host"
+      },
+      "type": "array"
     },
     "limits": {
       "$ref": "#/$defs/config.Limits",

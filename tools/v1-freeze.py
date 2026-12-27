@@ -185,7 +185,10 @@ def compatible(item, new_paths, changed_paths):
         return "it changes what v1 promised of the field (its type, whether it is required, its default)"
     if kind == "field":
         _, path, _, req, _ = item
-        if req == "required" and parent(path) not in new_paths:
+        p = parent(path)
+        while p and p not in new_paths and (p.endswith("[]") or p.endswith(".*")):
+            p = parent(p)
+        if req == "required" and p not in new_paths:
             return "a required field added to an object v1 has breaks the configs that leave it out"
     return None
 

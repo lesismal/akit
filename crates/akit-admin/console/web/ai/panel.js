@@ -1,6 +1,6 @@
 // Changed by akit: names renamed by tools/console-pages.py (decision 037); see ../../CHANGES.
-// The assistant's chat panel: a button in the top bar of every page, while the console serves the module ai and the
-// user's level is not off, opens a panel beside the page. A message goes to POST /api/chat with the page shown (WB.page)
+// The assistant's chat panel: a button in the top bar of every page, while the console serves the module ai, the
+// assistant is on and the user's level is not off, opens a panel beside the page. A message goes to POST /api/chat with the page shown (WB.page)
 // and the text selected on it as context, and the answer streams back as SSE events (text, thinking, tool_call,
 // tool_result, ask, usage, summary, then end or error): the text is drawn as Markdown as it comes, each tool call is a
 // folded row with its arguments and its result, an ask_user question is a row of buttons whose choice goes back as the
@@ -18,7 +18,7 @@
 // page_call, is run on the page shown (WB.pageTool), which drafts into its editor and forms and never saves, and its
 // answer goes back with POST /api/chat/page as the call's result.
 //
-// 助手的对话面板：控制台提供 ai 模块且用户级别不是 off 时，每个页面的顶栏都有一个按钮，点开后面板显示在页面旁。消息连同当前
+// 助手的对话面板：控制台提供 ai 模块、助手已开启且用户级别不是 off 时，每个页面的顶栏都有一个按钮，点开后面板显示在页面旁。消息连同当前
 // 页面（WB.page）与页面上选中的文字作为上下文发往 POST /api/chat，回答以 SSE 事件流回（text、thinking、tool_call、
 // tool_result、ask、usage、summary，最后为 end 或 error）：文字按 Markdown 随到随画，每次工具调用为一行可展开的记录（参数与
 // 结果），ask_user 的问题显示为一排按钮，所选即该调用的结果。停止会结束回答（POST /api/chat/stop），重试会重新回答最后一条
@@ -49,6 +49,25 @@
       'p.limit.max_tokens_per_day': 'Today\'s tokens are spent.', 'p.kept': 'Conversations are kept in the store, encrypted.',
       'p.notKept': 'Without admin.store, conversations last until akit restarts.', 'p.copy': 'Copy', 'p.you': 'You',
       'p.step': 'Added to the proposal — {tool}: {summary}',
+      'p.writeTitle': 'Write', 'p.writeRev': 'revision {n}',
+      'p.writeChecks': 'checks', 'p.writeProblems': 'does not check',
+      'p.writeMembers': 'Changes: {members}', 'p.writeDiff': 'Diff',
+      'p.writeApply': 'Apply', 'p.writeCancel': 'Cancel',
+      'p.writeWait': 'Nothing has changed yet: Apply saves it as a new config version; Cancel leaves the config as it is.',
+      'p.execTitle': 'Admin API request', 'p.execWait': 'Nothing has been sent yet: Apply sends this one request to the Admin API; Cancel sends nothing.',
+      'p.execQuery': 'Query', 'p.execMember': 'Member: {member}', 'p.execBody': 'Body ({format})', 'p.execIfMatch': 'If-Match: {etag}',
+      'p.execOk': 'the API answered {status}', 'p.execBad': 'the request failed', 'p.execCancelledWord': 'cancelled',
+      'p.execDone': 'The Admin API answered {status}: {summary}', 'p.execCancelled': 'Cancelled, nothing was sent: {summary}',
+      'p.execFailed': 'The request failed: {summary} ({error})',
+      'p.execAsk': 'Explain this failure and what to do about it.',
+      'tool.admin_exec': 'Admin API request',
+      'p.writeSaved': 'Saved as config version {n}.',
+      'p.pageSaved': 'Saved the page as config version {n}.',
+      'p.writeApplied': 'Saved as config version {n}: {summary}',
+      'p.writeCancelled': 'Cancelled, nothing changed: {summary}',
+      'p.writeExpired': 'Not saved, the config changed since it was checked: {summary}',
+      'p.writeFailed': 'Not saved: {summary} ({error})',
+      'tool.config_write': 'Config write',
       'p.st.wait': 'Thinking…', 'p.st.think': 'Thinking…', 'p.st.write': 'Writing the answer…', 'p.st.tool': 'Running {tool}…',
       'p.st.page': 'Working on the page…', 'p.filled': 'Filled {n} field(s) on the page, marked and not saved: check them, then Save, review and confirm.', 'p.st.read': 'Reading the results…', 'p.st.time': '{n}s',
       'p.skills': 'Skills', 'p.skillsHint': 'Pick a skill, or type /name at the start of a message', 'p.noSkill': 'No skill: the assistant picks one when it fits',
@@ -63,6 +82,7 @@
       'p.can.edit': 'I can also draft changes on the page you have open; you review them and save.',
       'p.can.propose': 'I can also propose config changes as a reviewable diff; nothing applies until you approve.',
       'p.can.apply': 'I can also apply proposals you approve.',
+      'p.can.write': 'I can also save changes myself; every save asks you to confirm before it takes effect.',
       'p.tips': 'Enter sends · Shift+Enter new line · /name picks a skill · {key} toggles this panel',
       'p.try': 'Try', 'p.ctxPage': 'Page: {title}', 'p.ctxPageOff': 'Page not sent', 'p.ctxSel': 'Selection · {n} chars', 'p.ctxSelX': 'Do not send the selection',
       'p.ctxTitle': 'What goes with your message', 'p.askSel': 'Ask AI about the selection',
@@ -77,11 +97,14 @@
       'sg.media': 'Check the media library: failed probes, missing posters or subtitles.',
       'sg.bt': 'Which torrents are stalled, and what is limiting them?',
       'sg.sync': 'Which sync pipelines lag or have dead letters, and why?',
+      'sg.webdav': 'Why is this WebDAV share refusing clients, or is a file left locked?',
       'sg.sel': 'Explain the selected text.',
       'off.title': 'AI assistant — not turned on', 'off.side': 'AI assistant', 'off.badge': 'off',
       'off.what': 'The assistant answers questions about this akit — routes, upstreams, certificates, metrics, log errors — by reading the running config and status through read-only tools. It can draft changes on a page or propose them as a diff for you to approve; it never saves anything itself.',
       'off.how': 'To turn it on, add admin.assistant (beside admin.console) to the bootstrap config with at least one model provider, then restart akit. Keys can be kept in the store from the assistant\'s Settings page later.',
-      'off.docs': 'Read the docs', 'off.copy': 'Copy the example'
+      'off.docs': 'Read the docs', 'off.copy': 'Copy the example',
+      'off.now': 'The assistant is off. Turn it on in Assistant → Settings: add a provider and a model, then switch it on. The change takes effect at once.',
+      'off.settings': 'Open Settings', 'off.on': 'Turn on'
     },
     'zh-CN': {
       'p.open': '助手', 'p.close': '关闭助手', 'p.new': '新对话', 'p.delete': '删除此对话',
@@ -98,6 +121,25 @@
       'p.limit.max_tokens_per_day': '今日的 token 已用完。', 'p.kept': '对话加密保存在 store 中。',
       'p.notKept': '未配置 admin.store：对话只保留到 akit 重启。', 'p.copy': '复制', 'p.you': '你',
       'p.step': '已加入提案 — {tool}：{summary}',
+      'p.writeTitle': '写入', 'p.writeRev': '修订 {n}',
+      'p.writeChecks': '检查通过', 'p.writeProblems': '检查未通过',
+      'p.writeMembers': '改动：{members}', 'p.writeDiff': '差异',
+      'p.writeApply': '应用', 'p.writeCancel': '取消',
+      'p.writeWait': '尚未做任何改动：应用会保存为新的配置版本；取消则保持配置不变。',
+      'p.execTitle': '管理 API 请求', 'p.execWait': '尚未发送任何请求：应用会把这一条请求发给管理 API；取消则什么都不发送。',
+      'p.execQuery': '查询', 'p.execMember': '成员：{member}', 'p.execBody': '请求体（{format}）', 'p.execIfMatch': 'If-Match：{etag}',
+      'p.execOk': '已返回 {status}', 'p.execBad': '请求失败', 'p.execCancelledWord': '已取消',
+      'p.execDone': '管理 API 返回 {status}：{summary}', 'p.execCancelled': '已取消，未发送任何请求：{summary}',
+      'p.execFailed': '请求失败：{summary}（{error}）',
+      'p.execAsk': '解释这次失败以及应如何处理。',
+      'tool.admin_exec': '管理 API 请求',
+      'p.writeSaved': '已保存为配置版本 {n}。',
+      'p.pageSaved': '已把页面保存为配置版本 {n}。',
+      'p.writeApplied': '已保存为配置版本 {n}：{summary}',
+      'p.writeCancelled': '已取消，未做改动：{summary}',
+      'p.writeExpired': '未保存，配置已在其校验之后发生变化：{summary}',
+      'p.writeFailed': '未保存：{summary}（{error}）',
+      'tool.config_write': '配置写入',
       'p.st.wait': '思考中…', 'p.st.think': '思考中…', 'p.st.write': '正在回答…', 'p.st.tool': '正在调用 {tool}…',
       'p.st.page': '正在页面上操作…', 'p.filled': '已在页面上填写 {n} 个字段（已标出，未保存）：请核对后点“保存”，审核并确认。', 'p.st.read': '正在分析结果…', 'p.st.time': '{n} 秒',
       'p.skills': '技能', 'p.skillsHint': '选择一个技能，或在消息开头输入 /name', 'p.noSkill': '未选技能：合适时助手会自行选择',
@@ -112,6 +154,7 @@
       'p.can.edit': '我还可以在你打开的页面上起草修改，由你检查后保存。',
       'p.can.propose': '我还可以把配置修改整理成可审阅的差异提案；你批准之前不会生效。',
       'p.can.apply': '我还可以应用你批准的提案。',
+      'p.can.write': '我还可以自行保存修改：每次保存前都会先请你确认，确认后才生效。',
       'p.tips': 'Enter 发送 · Shift+Enter 换行 · /名称 选择技能 · {key} 开关面板',
       'p.try': '试试', 'p.ctxPage': '页面：{title}', 'p.ctxPageOff': '不发送页面', 'p.ctxSel': '选中内容 · {n} 字', 'p.ctxSelX': '不发送选中内容',
       'p.ctxTitle': '随消息发送的上下文', 'p.askSel': '就选中内容问 AI',
@@ -126,11 +169,14 @@
       'sg.media': '检查媒体库：探测失败、缺少海报或字幕的条目。',
       'sg.bt': '哪些种子停滞了？是什么在限制它们？',
       'sg.sync': '哪些同步管道有延迟或死信？原因是什么？',
+      'sg.webdav': '这个 WebDAV 共享为什么拒绝客户端？或者有文件被锁住了吗？',
       'sg.sel': '解释选中的内容。',
       'off.title': 'AI 助手 —— 尚未开启', 'off.side': 'AI 助手', 'off.badge': '未开启',
       'off.what': '助手回答关于本 akit 的问题——路由、上游、证书、指标、日志错误——它通过只读工具读取运行中的配置与状态。它可以在页面上起草修改，或把修改整理成差异提案供你批准；它自己从不保存任何内容。',
       'off.how': '开启方法：在启动配置中（admin.console 旁）加入 admin.assistant，至少配置一个模型提供方，然后重启 akit。之后可在助手的“设置”页把密钥保存到 store。',
-      'off.docs': '阅读文档', 'off.copy': '复制示例'
+      'off.docs': '阅读文档', 'off.copy': '复制示例',
+      'off.now': '助手已关闭。请在“助手 → 设置”中开启：添加提供方与模型，然后打开开关；改动立即生效。',
+      'off.settings': '打开设置', 'off.on': '开启'
     }
   }, 'ai');
 
@@ -238,6 +284,12 @@
     if (typeof s !== 'string') s = JSON.stringify(s);
     try { return JSON.stringify(JSON.parse(s), null, 2); } catch (e) { return s; }
   }
+  // excerpt is a text's first n characters on one line, for a card's summary of a result. / excerpt 取文本单行前 n 个字符，
+  // 用作卡片中的结果摘要。
+  function excerpt(s, n) {
+    s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    return s.length > n ? s.slice(0, n) + '…' : s;
+  }
 
   var CONV_KEY = 'akit_ai_conv';
   function load(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -245,6 +297,9 @@
 
   // panel builds the panel inside shell and returns its button for the top bar. / 在 shell 中构建面板，返回顶栏按钮。
   function panel(UI, shell) {
+    // Off, the workbench's entry says so and opens the Settings page; there is no panel to build.
+    // 关闭时由工作台入口说明并打开设置页，不构建面板。
+    if (window.AkitAI && AkitAI.state && AkitAI.state.enabled === false) return null;
     var t = UI.t;
     // skill: the chip's skill; convSkill: the one the conversation runs, as the server says; inputs: a skill's inputs,
     // sent once with it; skills: the enabled skills, read when the panel opens.
@@ -619,6 +674,14 @@
           // 集群提案工具生成的发布规划或操作，链接到启动之处（ai/plans.js，I153）。
           var card = window.AkitAI && AkitAI.resultCard ? AkitAI.resultCard(UI, name, content, isErr) : null;
           if (card) x.d.parentNode.insertBefore(card, x.d.nextSibling);
+          // A config_write or page_save the person confirmed: its result has the new version, which the chat records.
+          // 用户确认后的 config_write 或 page_save：其结果含新版本，在聊天记录中显示。
+          if ((name === 'config_write' || name === 'page_save') && !isErr) {
+            try {
+              var saved = JSON.parse(content);
+              if (saved && saved.version) T.note(t(name === 'page_save' ? 'p.pageSaved' : 'p.writeSaved', { n: saved.version }), 'ok');
+            } catch (e) { /* not JSON / 非 JSON */ }
+          }
         },
         ask: function (ev, live) {
           T.idle();
@@ -636,6 +699,33 @@
           scrollDown(true);
         },
         note: function (msg, kind) { T.flush(); text = null; add(h('div.callout.small' + (kind ? '.callout--' + kind : ''), msg)); scrollDown(); },
+        // write draws a write the assistant prepared: the card while it waits for the person, or what became of it.
+        // write 绘制助手准备好的写入：等待确认时显示确认卡，否则显示其结果。
+        write: function (w) {
+          if (!w) return;
+          T.idle();
+          T.flush();
+          text = null;
+          var s = w.summary || w.tool || '';
+          if (w.status === 'pending') {
+            add(writeCard(w));
+            scrollDown(true);
+            return;
+          }
+          if (isExec(w)) {
+            add(execCard(w));
+            scrollDown(true);
+            return;
+          }
+          switch (w.status) {
+            case 'applied': add(h('div.callout.small.callout--ok', t('p.writeApplied', { n: w.version || 0, summary: s }))); break;
+            case 'cancelled': add(h('div.callout.small', t('p.writeCancelled', { summary: s }))); break;
+            case 'expired': add(h('div.callout.small.callout--warn', t('p.writeExpired', { summary: s }))); break;
+            case 'failed': add(h('div.callout.small.callout--danger', t('p.writeFailed', { summary: s, error: w.error || '' }))); break;
+            default: add(h('div.callout.small.callout--warn', t('p.writeWait')));
+          }
+          scrollDown(true);
+        },
         retry: function () {
           add(h('div.btn-row.ai-retry', h('button.btn.btn--sm', { type: 'button', onclick: function (e) { e.currentTarget.parentNode.remove(); retry(T); } },
             UI.icon('refresh'), t('p.retry'))));
@@ -645,6 +735,123 @@
     }
     // toolName is a tool's name in words when the pages have one, else its own. / 工具的显示名，没有则用其本名。
     function toolName(name) { var k = 'tool.' + name, w = t(k); return w === k ? name : w; }
+
+    // ---- Writes / 写入 ----
+    // decideWrite confirms or cancels a write: POST /api/writes/{id}/confirm with the revision and ETag shown, or
+    // /cancel with the revision, and hears the answer's status and body. A confirm of a write whose config changed
+    // since it was checked comes back 412, and one already decided 409. / decideWrite 确认或取消写入：确认带所见的修订
+    // 号与 ETag，取消带修订号；返回应答状态与内容。配置已变的确认返回 412，已决定的写入返回 409。
+    function decideWrite(w, action) {
+      var body = { conversation: st.conv, revision: w.revision };
+      if (action === 'confirm') body.etag = w.base_etag || '';
+      return UI.raw('POST', '/api/writes/' + encodeURIComponent(w.id) + '/' + action, body).then(function (r) {
+        return r.text().then(function (txt) {
+          var b = {};
+          try { b = JSON.parse(txt) || {}; } catch (e) { /* not JSON / 非 JSON */ }
+          return { status: r.status, body: b };
+        });
+      });
+    }
+    // writeDiff draws a write's diff with a tab per format it has. / 为写入的每种差异格式绘制一个标签页。
+    function writeDiff(diff) {
+      var formats = ['conf', 'yaml', 'json'].filter(function (f) { return diff[f]; });
+      if (!formats.length) return null;
+      var fmt = formats.indexOf('conf') >= 0 ? 'conf' : formats[0], body = h('div'), bar = h('div');
+      function draw() {
+        UI.mount(bar, formats.length > 1 ? UI.tabs(formats.map(function (f) { return [f, '.' + f]; }), fmt, function (f) { fmt = f; draw(); }) : null);
+        UI.mount(body, window.AkitAI && AkitAI.proposal ? AkitAI.proposal.diff(UI, diff[fmt]) : h('pre.ai-pre', diff[fmt] || ''));
+      }
+      draw();
+      return h('div.ai-difftabs', bar, body);
+    }
+    // writeCard draws the write a confirm event carries, or one the conversation keeps: its tool and summary, the
+    // members it changes, its check, its diff in each format, and Apply or Cancel; a decision redraws the conversation
+    // from the server, which shows the version it made or what became of it. admin_exec's Admin API request has its own
+    // card (execCard). / writeCard 绘制 confirm 事件携带的写入（或对话保存的写入）：工具与摘要、改动的成员、检查结果、各格式
+    // 差异，以及“应用/取消”；决定后从服务器重绘对话，显示生成的版本或结果。admin_exec 的管理 API 请求用单独的卡片（execCard）。
+    function writeCard(w) {
+      if (isExec(w)) return execCard(w);
+      var s = w.summary || '';
+      var problems = w.problems && w.problems.length ? h('ul.small.ai-err', w.problems.map(function (x) {
+        return h('li', x.path ? h('code', x.path) : null, x.path ? ' ' : '', x.msg);
+      })) : null;
+      var fold = w.diff && Object.keys(w.diff).length ? h('details.ai-fold', h('summary', UI.icon('code'), ' ', t('p.writeDiff')), writeDiff(w.diff)) : null;
+      return h('div.ai-prop.ai-write',
+        h('div.ai-prop__head', UI.icon('save'), h('b', t('p.writeTitle')), h('span.small.muted', t('p.writeRev', { n: w.revision || 1 })),
+          w.valid ? UI.badge(t('p.writeChecks'), 'ok', true) : UI.badge(t('p.writeProblems'), 'danger', true)),
+        h('div.stack.ai-prop__body',
+          h('div', h('b', toolName(w.tool)), ' ', h('span', s)),
+          w.members && w.members.length ? h('div.small', t('p.writeMembers', { members: w.members.join(', ') })) : null,
+          problems,
+          fold,
+          h('div.small.muted', t('p.writeWait'))),
+        writeDecision(w));
+    }
+    // isExec reports whether a write is admin_exec's Admin API request, which its own card shows. / isExec 判断写入是否为
+    // admin_exec 的管理 API 请求（用其专用卡片显示）。
+    function isExec(w) { return w.tool === 'admin_exec'; }
+    // execCard draws admin_exec's request for the person: the method, the path, the query, the member and the body (in
+    // monospace, folded), and while it waits Apply or Cancel; once decided it says the status the Admin API answered and
+    // the result, so that a reload of the conversation shows it too. / execCard 绘制 admin_exec 的请求：方法、路径、查询、成员与
+    // 请求体（等宽、可折叠），等待时给出“应用/取消”；决定后显示管理 API 应答的状态码与结果，刷新对话后仍可见。
+    function execCard(w) {
+      var s = w.summary || '', pending = w.status === 'pending', status = w.status_code || 0;
+      var badge = pending ? UI.badge(w.method || '', w.method === 'GET' ? 'ok' : 'warn', true)
+        : w.status === 'applied' ? UI.badge(t('p.execOk', { status: status }), 'ok', true)
+        : w.status === 'failed' ? UI.badge(t('p.execBad'), 'danger', true)
+        : UI.badge(t('p.execCancelledWord'), '', true);
+      var outcome = pending ? h('div.small.muted', t('p.execWait'))
+        : w.status === 'applied' ? h('div.callout.small.callout--ok', t('p.execDone', { status: status, summary: s }))
+        : w.status === 'failed' ? h('div.callout.small.callout--danger', t('p.execFailed', { summary: s, error: w.error || '' }))
+        : h('div.callout.small', t('p.execCancelled', { summary: s }));
+      // A failed request has Ask AI: the admin-ops skill explains it and what to do, with the request and its error.
+      // 失败的请求带“问 AI”：由 admin-ops 技能连同请求与错误解释失败及下一步。
+      var ask = w.status === 'failed' && window.AkitAI && AkitAI.askButton ? AkitAI.askButton(function () {
+        return { skill: 'admin-ops', message: t('p.execAsk'),
+          inputs: { error: [w.error || '', w.result || ''].filter(Boolean).join(': ') },
+          selection: { method: w.method, path: w.path, query: w.query, member: w.member, status: w.status_code, summary: w.summary } };
+      }, { label: false }) : null;
+      return h('div.ai-prop.ai-write.ai-exec',
+        h('div.ai-prop__head', UI.icon('terminal'), h('b', t('p.execTitle')), h('span.small.muted', t('p.writeRev', { n: w.revision || 1 })), badge),
+        h('div.stack.ai-prop__body',
+          h('div', h('span', s)),
+          h('div.ai-exec__req', h('code', w.method || ''), ' ', h('code', w.path || '')),
+          w.query ? h('div.small', h('span.muted', t('p.execQuery')), ' ', h('code', w.query)) : null,
+          w.member ? h('div.small', t('p.execMember', { member: w.member })) : null,
+          w.body ? h('details.ai-fold', { open: true }, h('summary.small', t('p.execBody', { format: w.body_format || 'text' })), h('pre.ai-pre', w.body)) : null,
+          w.if_match ? h('div.small.muted', t('p.execIfMatch', { etag: w.if_match })) : null,
+          outcome, ask,
+          w.result ? h('details.ai-fold', h('summary.small', t('p.result'), ' · ', h('code.small', excerpt(w.result, 160))), h('pre.ai-pre', w.result)) : null),
+        pending ? writeDecision(w) : null);
+    }
+    // writeDecision is a write's Apply and Cancel: Apply confirms it at the revision and ETag it was shown at, Cancel
+    // cancels it, and both redraw the conversation. / writeDecision 是写入的“应用/取消”：应用按所见的修订号与 ETag 确认，
+    // 取消则取消，之后都重绘对话。
+    function writeDecision(w) {
+      var done = function (res) {
+        var b = res.body || {};
+        if (res.status !== 200) UI.toast(b.error || String(res.status), res.status === 412 ? '' : 'error');
+        reloadConversation();
+      };
+      var apply = h('button.btn.btn--primary.btn--sm', { type: 'button', disabled: !w.valid, onclick: function () {
+        apply.disabled = cancel.disabled = true;
+        decideWrite(w, 'confirm').then(done, function (e) { apply.disabled = cancel.disabled = false; UI.fail(e); });
+      } }, UI.icon('check'), t('p.writeApply'));
+      var cancel = h('button.btn.btn--ghost.btn--sm', { type: 'button', onclick: function () {
+        apply.disabled = cancel.disabled = true;
+        decideWrite(w, 'cancel').then(done, function (e) { apply.disabled = cancel.disabled = false; UI.fail(e); });
+      } }, t('p.writeCancel'));
+      return h('div.btn-row', apply, cancel);
+    }
+    // reloadConversation redraws the conversation from the server, as after a write is decided. / 写入决定后从服务器重绘对话。
+    function reloadConversation() {
+      if (!st.conv) return;
+      if (st.streaming) { setTimeout(reloadConversation, 300); return; }
+      UI.api('GET', '/api/conversations/' + encodeURIComponent(st.conv)).then(function (c) {
+        drawConversation(c);
+        refreshProposal();
+      }, UI.fail);
+    }
     function drawConversation(c) {
       UI.clear(log);
       st.convSkill = c.skill || '';
@@ -664,10 +871,11 @@
           T.result(m.tool_call_id, m.tool_name, m.content, m.is_error, m.cut);
         }
       });
+      if (c.write) { if (!T) T = turn(); T.write(c.write); }
       if (c.ask) { if (!T) T = turn(); T.ask(c.ask, true); }
       st.last = T;
       var lastMsg = msgs[msgs.length - 1];
-      if (T && !c.ask && !c.busy && lastMsg && (lastMsg.role !== 'user')) T.retry();
+      if (T && !c.ask && !c.write && !c.busy && lastMsg && (lastMsg.role !== 'user')) T.retry();
       else if (lastMsg && lastMsg.role === 'user' && !c.busy) { T = turn(); st.last = T; T.retry(); }
       scrollDown(true);
     }
@@ -774,6 +982,7 @@
           case 'tool_result': T.result(ev.id, ev.name, ev.content, ev.error, ev.cut); break;
           case 'page_call': pageCall(T, ev); break;
           case 'ask': T.ask(ev, true); break;
+          case 'confirm': T.write(ev.write); break;
           case 'usage': footer(ev.today); break;
           case 'summary': T.note(t('p.summary')); break;
           case 'proposal': T.note(t('p.step', { tool: t('tool.' + ev.name), summary: ev.text || '' })); break;
@@ -785,7 +994,7 @@
         var why = end && end.reason;
         if (why === 'stopped') T.note(t('p.stopped'));
         else if (why === 'max_tool_calls' || why === 'max_tokens_per_day') T.note(t('p.limit.' + why), 'warn');
-        if (why !== 'ask') T.retry();
+        if (why !== 'ask' && why !== 'confirm') T.retry();
       }, function (e) {
         T.idle();
         T.flush();
@@ -803,8 +1012,8 @@
     // welcome is a new conversation's first screen: what the assistant may do at the user's level, a few questions
     // about the page shown, and the keys. / 新对话的首屏：按用户级别说明助手能做什么，给出几个与当前页面相关的问题，以及快捷键。
     function welcome() {
-      var lv = (st.info && st.info.level) || 'read', order = ['read', 'edit', 'propose', 'apply'], n = Math.max(0, order.indexOf(lv));
-      var can = order.slice(0, n + 1).map(function (k) { return h('li', UI.icon(k === 'read' ? 'search' : k === 'edit' ? 'edit' : k === 'propose' ? 'layers' : 'check'), h('span', t('p.can.' + k))); });
+      var lv = (st.info && st.info.level) || 'read', order = ['read', 'edit', 'propose', 'apply', 'write'], n = Math.max(0, order.indexOf(lv));
+      var can = order.slice(0, n + 1).map(function (k) { return h('li', UI.icon(k === 'read' ? 'search' : k === 'edit' ? 'edit' : k === 'propose' ? 'layers' : k === 'write' ? 'save' : 'check'), h('span', t('p.can.' + k))); });
       var mod = (window.WB && WB.page ? WB.page().module : '') || '';
       var picks = suggestions(mod);
       if (st.picked) picks.unshift('sg.sel');
@@ -816,9 +1025,9 @@
         h('div.ai-tips', t('p.tips', { key: KEY }))));
     }
     function suggestions(mod) {
-      var by = [['gw.overview', ['sg.health']], ['engine', ['sg.engine']], ['gw.listeners', ['sg.engine']], ['gw.reverse', ['sg.route']], ['gw.tls', ['sg.tls']],
+      var by = [['gw.overview', ['sg.health']], ['gw.listeners', ['sg.engine']], ['gw.reverse', ['sg.route']], ['gw.tls', ['sg.tls']],
         ['sys.config', ['sg.config']], ['sys.json', ['sg.config']], ['sys.check', ['sg.config']], ['sys.logs', ['sg.errors']], ['cluster', ['sg.cluster']],
-        ['gw.medialib', ['sg.media']], ['bittorrent', ['sg.bt']], ['sync', ['sg.sync']]];
+        ['gw.medialib', ['sg.media']], ['bittorrent', ['sg.bt']], ['sync', ['sg.sync']], ['gw.webdav', ['sg.webdav']]];
       var out = [];
       by.forEach(function (x) { if (mod === x[0]) out = out.concat(x[1]); });
       ['sg.page', 'sg.health', 'sg.errors', 'sg.config'].forEach(function (k) { if (out.indexOf(k) < 0) out.push(k); });
@@ -885,12 +1094,25 @@
   var OFF_EXAMPLE = '"admin": {\n  "console": { ... },\n  "assistant": {\n    "providers": [\n      {"name": "claude", "kind": "anthropic", "api_key_env": "ANTHROPIC_API_KEY",\n       "models": [{"name": "claude-sonnet-5-5"}]},\n      {"name": "local", "kind": "ollama", "base_url": "http://127.0.0.1:11434", "models": [{"name": "qwen3:8b"}]}\n    ],\n    "default_model": {"provider": "claude", "model": "claude-sonnet-5-5"}\n  }\n}';
   if (window.WB && WB.frame) WB.frame(function (o) {
     var ui = UI.scope('', 'ai'), t = ui.t;
-    var served = (o.wb && o.wb.modules || []).indexOf('ai') >= 0;
-    if (served) {
+    var modules = (o.wb && o.wb.modules) || [], served = modules.indexOf('ai') >= 0;
+    var ai = (o.wb && o.wb.assistant) || null;
+    // The panel draws by the same state: off, there is no panel and no Ask AI buttons, only this entry and the Settings
+    // page. / 面板按同一状态绘制：关闭时没有面板与“问 AI”按钮，只有此入口与设置页。
+    if (window.AkitAI) AkitAI.state = ai;
+    if (served && (!ai || (ai.enabled && ai.level !== 'off'))) {
       return { side: h('button.ai-side', { type: 'button', title: t('p.shortcut', { key: KEY }), onclick: function () { if (AkitAI.toggle) AkitAI.toggle(); } },
         h('span.ai-side__icon', UI.icon('sparkle')), h('span.ai-side__label', t('p.launch')), h('kbd', KEY)) };
     }
+    // On, but off for this user: no entry, as before. / 已开启但对本用户为 off：没有入口，与以前相同。
+    if (served && ai && ai.enabled) return null;
     if (o.target) return null;
+    if (served) {
+      // Off: the way to turn it on is the Settings page, not the config file. / 关闭时：开启入口是设置页，而不是配置文件。
+      return { side: h('button.ai-side.ai-side--off', { type: 'button', onclick: function () {
+        UI.modal({ title: t('off.title'), wide: true, body: h('div.stack', h('p', t('off.what')), h('p', t('off.now'))),
+          actions: [{ label: t('off.settings'), kind: 'primary', onclick: function () { location.hash = '#/ai/settings'; return false; } }] });
+      } }, h('span.ai-side__icon', UI.icon('sparkle')), h('span.ai-side__label', t('off.side')), h('span.badge', t('off.badge'))) };
+    }
     return { side: h('button.ai-side.ai-side--off', { type: 'button', onclick: function () {
       UI.modal({ title: t('off.title'), wide: true, body: h('div.stack',
         h('p', t('off.what')), h('p', t('off.how')), h('pre.cf-pre', OFF_EXAMPLE)),

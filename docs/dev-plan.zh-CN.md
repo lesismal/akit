@@ -3671,4 +3671,4 @@ schema 之后（I214 升级到 fit `352b70dc`），兼容性门禁会检查配�
   `6ddde2ca`，将 `*_POST_PIN` 字段合并回主字段表与 `supported.txt`，重新生成配置参考与 v1 冻结增补，并同步
   `crates/akit-admin/console`。
 - **fit**：I250（`913a965a`）、`01975cba`..`6ddde2ca`。
-- **状态**：计划中。
+- **状态**：已完成（2026-12-26）；见进度日志。

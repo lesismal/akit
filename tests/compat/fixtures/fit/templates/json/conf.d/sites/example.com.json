@@ -1381,6 +1381,12 @@
           // // integer, 0 or more; default 67108864.
           // "max_cache_bytes": 67108864,
 
+          // // The most ranges one Range request may ask for; a request with more gets 416. 0, no limit,
+          // // when left out. Several ranges are answered as multipart/byteranges from memory, or with the
+          // // whole file when it is sent from disk, as RFC 9110 allows.
+          // // integer, 0 or more.
+          // "max_ranges": 0,
+
           // // Encodings whose compressed twins, name.br, name.zst and name.gz, are served in place of a
           // // file to a client that accepts them: the one it prefers by Accept-Encoding, and among equals
           // // the first listed. None when left out.
@@ -1673,8 +1679,8 @@
           // // The largest PUT body, in bytes: one whose Content-Length is larger is answered 413 before
           // // anything is written, and one streamed past it is given up at once, its temporary file
           // // removed and the old content left, and answered 413. Every body is bounded by
-          // // limits.max_body_bytes too, 16 MiB by default, which applies to every listener: raise it for
-          // // larger uploads. No bound of the handler's own when left out or 0.
+          // // limits.max_streamed_body_bytes too, 1 GiB by default, which applies to every listener: raise
+          // // it for larger uploads. No bound of the handler's own when left out or 0.
           // // integer, 0 or more.
           // "max_upload_bytes": 0,
 

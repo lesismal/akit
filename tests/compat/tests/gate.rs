@@ -3335,6 +3335,220 @@ fn supported_fields_are_read() {
             r#"{"providers": [{"etcd": {"request_timeout": "3s"}}]}"#.into(),
             |c| etcd(c).request_timeout == std::time::Duration::from_secs(3),
         ),
+        // I222–I226: fields folded in at fit 6ddde2ca (I230).
+        (
+            "acme.external_account_binding",
+            r#"{"acme": {"external_account_binding": {"kid": "k1", "hmac_key": "YWJj"}}}"#.into(),
+            |c| c.acme.as_ref().unwrap().external_account_binding.is_some(),
+        ),
+        (
+            "acme.external_account_binding.kid",
+            r#"{"acme": {"external_account_binding": {"kid": "k1", "hmac_key": "YWJj"}}}"#.into(),
+            |c| {
+                c.acme
+                    .as_ref()
+                    .unwrap()
+                    .external_account_binding
+                    .as_ref()
+                    .unwrap()
+                    .kid
+                    == "k1"
+            },
+        ),
+        (
+            "acme.external_account_binding.hmac_key",
+            r#"{"acme": {"external_account_binding": {"kid": "k1", "hmac_key": "YWJj"}}}"#.into(),
+            |c| {
+                c.acme
+                    .as_ref()
+                    .unwrap()
+                    .external_account_binding
+                    .as_ref()
+                    .unwrap()
+                    .hmac_key
+                    == "YWJj"
+            },
+        ),
+        (
+            "admin.tunnel",
+            r#"{"admin": {"token_file": "t", "tunnel": {"enabled": true, "address": "127.0.0.1:8443", "cert": "self"}}}"#
+                .into(),
+            |c| c.admin.as_ref().unwrap().tunnel.is_some(),
+        ),
+        (
+            "admin.tunnel.enabled",
+            r#"{"admin": {"token_file": "t", "tunnel": {"enabled": true, "address": "127.0.0.1:8443", "cert": "self"}}}"#
+                .into(),
+            |c| c.admin.as_ref().unwrap().tunnel.as_ref().unwrap().enabled,
+        ),
+        (
+            "admin.tunnel.address",
+            r#"{"admin": {"token_file": "t", "tunnel": {"enabled": true, "address": "127.0.0.1:8443", "cert": "self"}}}"#
+                .into(),
+            |c| c.admin.as_ref().unwrap().tunnel.as_ref().unwrap().address == "127.0.0.1:8443",
+        ),
+        (
+            "admin.tunnel.cert",
+            r#"{"admin": {"token_file": "t", "tunnel": {"enabled": true, "address": "127.0.0.1:8443", "cert": "self"}}}"#
+                .into(),
+            |c| c.admin.as_ref().unwrap().tunnel.as_ref().unwrap().cert == "self",
+        ),
+        (
+            "admin.tunnel.cert_file",
+            r#"{"admin": {"token_file": "t", "tunnel": {"enabled": true, "address": "127.0.0.1:8443", "cert": "own", "cert_file": "c.pem", "key_file": "k.pem"}}}"#
+                .into(),
+            |c| c.admin.as_ref().unwrap().tunnel.as_ref().unwrap().cert_file == "c.pem",
+        ),
+        (
+            "admin.tunnel.key_file",
+            r#"{"admin": {"token_file": "t", "tunnel": {"enabled": true, "address": "127.0.0.1:8443", "cert": "own", "cert_file": "c.pem", "key_file": "k.pem"}}}"#
+                .into(),
+            |c| c.admin.as_ref().unwrap().tunnel.as_ref().unwrap().key_file == "k.pem",
+        ),
+        (
+            "admin.tunnel.client_ca_file",
+            r#"{"admin": {"token_file": "t", "tunnel": {"enabled": true, "address": "127.0.0.1:8443", "cert": "self", "client_ca_file": "ca.pem"}}}"#
+                .into(),
+            |c| c.admin.as_ref().unwrap().tunnel.as_ref().unwrap().client_ca_file == "ca.pem",
+        ),
+        (
+            "admin.tunnel.max_conns",
+            r#"{"admin": {"token_file": "t", "tunnel": {"enabled": true, "address": "127.0.0.1:8443", "cert": "self", "max_conns": 12}}}"#
+                .into(),
+            |c| c.admin.as_ref().unwrap().tunnel.as_ref().unwrap().max_conns == 12,
+        ),
+        (
+            "cache",
+            r#"{"cache": {"max_size": 1024}}"#.into(),
+            |c| c.cache.is_some(),
+        ),
+        (
+            "cache.max_size",
+            r#"{"cache": {"max_size": 1024}}"#.into(),
+            |c| c.cache.as_ref().unwrap().max_size == Some(1024),
+        ),
+        (
+            "cache.default_ttl",
+            r#"{"cache": {"default_ttl": "2m"}}"#.into(),
+            |c| c.cache.as_ref().unwrap().default_ttl == Some(std::time::Duration::from_secs(120)),
+        ),
+        (
+            "cache.lru",
+            r#"{"cache": {"lru": false}}"#.into(),
+            |c| !c.cache.as_ref().unwrap().lru,
+        ),
+        (
+            "certificates",
+            r#"{"certificates": [{"cert_file": "c.pem", "key_file": "k.pem"}]}"#.into(),
+            |c| c.certificates.len() == 1,
+        ),
+        (
+            "certificates[].cert_file",
+            r#"{"certificates": [{"cert_file": "c.pem", "key_file": "k.pem"}]}"#.into(),
+            |c| c.certificates[0].cert_file == "c.pem",
+        ),
+        (
+            "certificates[].key_file",
+            r#"{"certificates": [{"cert_file": "c.pem", "key_file": "k.pem"}]}"#.into(),
+            |c| c.certificates[0].key_file == "k.pem",
+        ),
+        (
+            "certificates[].disabled",
+            r#"{"certificates": [{"cert_file": "c.pem", "key_file": "k.pem", "disabled": true}]}"#
+                .into(),
+            |c| c.certificates[0].disabled,
+        ),
+        (
+            "hosts",
+            r#"{"hosts": [{"name": "example.com"}]}"#.into(),
+            |c| c.hosts.len() == 1,
+        ),
+        (
+            "hosts[].name",
+            r#"{"hosts": [{"name": "example.com"}]}"#.into(),
+            |c| c.hosts[0].name == "example.com",
+        ),
+        (
+            "hosts[].listeners",
+            r#"{"listeners": [{"name": "web", "address": ":80"}], "hosts": [{"name": "example.com", "listeners": ["web"]}]}"#
+                .into(),
+            |c| c.hosts[0].listeners == ["web"],
+        ),
+        (
+            "hosts[].note",
+            r#"{"hosts": [{"name": "example.com", "note": "prod"}]}"#.into(),
+            |c| c.hosts[0].note == "prod",
+        ),
+        (
+            "limits.max_streamed_body_bytes",
+            r#"{"limits": {"max_streamed_body_bytes": 4096}}"#.into(),
+            |c| c.limits.max_streamed_body_bytes == 4096,
+        ),
+        (
+            "limits.max_chunks",
+            r#"{"limits": {"max_chunks": 50}}"#.into(),
+            |c| c.limits.max_chunks == 50,
+        ),
+        (
+            "limits.max_http2_streams",
+            r#"{"limits": {"max_http2_streams": 128}}"#.into(),
+            |c| c.limits.max_http2_streams == 128,
+        ),
+        (
+            "limits.http2_stream_reset_burst",
+            r#"{"limits": {"http2_stream_reset_burst": 64}}"#.into(),
+            |c| c.limits.http2_stream_reset_burst == 64,
+        ),
+        (
+            "limits.http2_stream_reset_rate",
+            r#"{"limits": {"http2_stream_reset_rate": 32}}"#.into(),
+            |c| c.limits.http2_stream_reset_rate == 32,
+        ),
+        (
+            "listeners[].tls.certificates[].disabled",
+            r#"{"listeners": [{"name": "s", "address": ":443", "tls": {"certificates": [{"cert_file": "a.pem", "key_file": "a.key"}, {"cert_file": "b.pem", "key_file": "b.key", "disabled": true}]}}]}"#
+                .into(),
+            |c| c.listeners[0].tls.as_ref().unwrap().certificates[1].disabled,
+        ),
+        (
+            "routes[].handler<static>.params.max_ranges",
+            r#"{"listeners": [{"name": "web", "address": ":80"}], "routes": [{"name": "s", "handler": {"module": "static", "params": {"root": ".", "max_ranges": 8}}}]}"#
+                .into(),
+            |c| match &c.routes[0].handler {
+                Handler::Static(s) => s.max_ranges == 8,
+                _ => false,
+            },
+        ),
+        (
+            "tunnel.node.hubs[].endpoints[].links",
+            r#"{"tunnel": {"node": {"name": "n1", "hubs": [{"endpoints": [{"address": "tcp://127.0.0.1:7000", "links": 3}], "password": "pw"}]}}}"#
+                .into(),
+            |c| c.tunnel.as_ref().unwrap().node.as_ref().unwrap().hubs[0].endpoints[0].links == 3,
+        ),
+        (
+            "tunnel.proxy.hubs[].endpoints[].links",
+            r#"{"tunnel": {"proxy": {"name": "p1", "hubs": [{"endpoints": [{"address": "tcp://127.0.0.1:7000", "links": 2}], "password": "pw"}]}}}"#
+                .into(),
+            |c| c.tunnel.as_ref().unwrap().proxy.as_ref().unwrap().hubs[0].endpoints[0].links == 2,
+        ),
+        (
+            "webrtc.turn.tls.certificates[].disabled",
+            r#"{"webrtc": {"turn": {"listen": [":3478"], "listen_tls": [":5349"], "relay_ip": "127.0.0.1", "realm": "r", "users": [{"name": "u", "password": "p"}], "tls": {"certificates": [{"cert_file": "a.pem", "key_file": "a.key"}, {"cert_file": "b.pem", "key_file": "b.key", "disabled": true}]}}}}"#
+                .into(),
+            |c| {
+                c.webrtc
+                    .as_ref()
+                    .unwrap()
+                    .turn
+                    .as_ref()
+                    .unwrap()
+                    .tls
+                    .as_ref()
+                    .unwrap()
+                    .certificates[1]
+                    .disabled
+            },
+        ),
     ];
     let marked = supported().unwrap();
     // The roles' fields (I98), sampled in support/roles.rs.
@@ -3667,8 +3881,11 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 572] = [
+    let objects: [(&str, &str, Option<&str>); 577] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
+        ("cache", "CACHE_DEFAULTS_FIELDS", None),
+        ("hosts[]", "HOST_FIELDS", None),
+        ("certificates[]", "CERTIFICATE_FIELDS", None),
         (
             "providers[].kubernetes",
             "KUBERNETES_FIELDS",
@@ -3680,13 +3897,18 @@ fn akit_config_lists_match_the_inventory() {
             None,
         ),
         ("admin", "ADMIN_FIELDS", Some("ADMIN_FIT_ONLY")),
+        ("admin.tunnel", "ADMIN_TUNNEL_FIELDS", None),
         ("admin.console", "CONSOLE_FIELDS", Some("CONSOLE_FIT_ONLY")),
         ("admin.console.users[]", "CONSOLE_USER_FIELDS", None),
         ("admin.console.access", "ACCESS_FIELDS", None),
         ("admin.store", "STORE_FIELDS", None),
         ("admin.cluster", "CLUSTER_FIELDS", None),
         ("admin.cluster_member", "CLUSTER_MEMBER_FIELDS", None),
-        ("admin.assistant", "ASSISTANT_FIELDS", None),
+        (
+            "admin.assistant",
+            "ASSISTANT_FIELDS",
+            Some("ASSISTANT_FIT_ONLY"),
+        ),
         (
             "admin.assistant.providers[]",
             "ASSISTANT_PROVIDER_FIELDS",
@@ -3708,6 +3930,7 @@ fn akit_config_lists_match_the_inventory() {
         ("admin.assistant.users[]", "ASSISTANT_USER_FIELDS", None),
         ("admin.assistant.mcp", "ASSISTANT_MCP_FIELDS", None),
         ("acme", "ACME_FIELDS", Some("ACME_FIT_ONLY")),
+        ("acme.external_account_binding", "EAB_FIELDS", None),
         ("acme.on_demand", "ON_DEMAND_FIELDS", None),
         ("acme.shared_storage", "SHARED_STORAGE_FIELDS", None),
         ("acme.shared_storage.redis", "REDIS_STORAGE_FIELDS", None),
@@ -5964,18 +6187,6 @@ fn akit_config_lists_match_the_inventory() {
             "FIT_SYNC_CODECS",
             // I205: the SCRAM methods an mqtt source's or sink's auth_method takes, values.
             "MQTT_AUTH_METHODS",
-            // I222/I223/I224/I225/I226: fit fields added after the pinned compat inventory
-            // (f76bc33b); folded into the main *_FIELDS lists and supported.txt when I230 moves
-            // the compat pin.
-            "CONFIG_POST_PIN",
-            "CACHE_DEFAULTS_POST_PIN",
-            "LIMITS_POST_PIN",
-            "STATIC_POST_PIN",
-            "TUNNEL_ENDPOINT_POST_PIN",
-            "ADMIN_TUNNEL_POST_PIN",
-            "HOST_POST_PIN",
-            "CERTIFICATE_POST_PIN",
-            "EAB_POST_PIN",
         ])
         .chain(AKIT_ONLY.iter().map(|(_, l)| *l))
         .collect();

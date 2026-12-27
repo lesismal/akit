@@ -329,17 +329,21 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3852 个字段，分属 122 个部分，对应 fit `f76bc33b`；已支持 3785 个。
+共 3888 个字段，分属 126 个部分，对应 fit `6ddde2ca`；已支持 3818 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
 | [`access`](#fields-access) | 5 | 5 | 0 |
 | [`access_log`](#fields-access-log) | 14 | 14 | 0 |
-| [`acme`](#fields-acme) | 43 | 43 | 0 |
-| [`admin`](#fields-admin) | 105 | 103 | 2 |
+| [`acme`](#fields-acme) | 46 | 46 | 0 |
+| [`admin`](#fields-admin) | 114 | 111 | 3 |
 | [`auto_https`](#fields-auto-https) | 5 | 5 | 0 |
 | [`bittorrent`](#fields-bittorrent) | 160 | 157 | 3 |
+| [`cache`](#fields-cache) | 4 | 4 | 0 |
+| [`certificates`](#fields-certificates) | 4 | 4 | 0 |
+| [`disabled`](#fields-disabled) | 1 | 0 | 1 |
 | [`engine`](#fields-engine) | 11 | 8 | 3 |
+| [`hosts`](#fields-hosts) | 4 | 4 | 0 |
 | [`http.handlers/bt_publish`](#fields-http-handlers-bt-publish) | 3 | 3 | 0 |
 | [`http.handlers/bt_stream`](#fields-http-handlers-bt-stream) | 14 | 14 | 0 |
 | [`http.handlers/bt_tracker`](#fields-http-handlers-bt-tracker) | 2 | 2 | 0 |
@@ -351,7 +355,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`http.handlers/media_tokens`](#fields-http-handlers-media-tokens) | 11 | 11 | 0 |
 | [`http.handlers/proxy`](#fields-http-handlers-proxy) | 20 | 19 | 1 |
 | [`http.handlers/respond`](#fields-http-handlers-respond) | 5 | 5 | 0 |
-| [`http.handlers/static`](#fields-http-handlers-static) | 16 | 16 | 0 |
+| [`http.handlers/static`](#fields-http-handlers-static) | 17 | 17 | 0 |
 | [`http.handlers/stream_whep`](#fields-http-handlers-stream-whep) | 5 | 5 | 0 |
 | [`http.handlers/stream_whip`](#fields-http-handlers-stream-whip) | 5 | 5 | 0 |
 | [`http.handlers/sync_ingest`](#fields-http-handlers-sync-ingest) | 6 | 6 | 0 |
@@ -375,8 +379,8 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`http.middleware/redirect`](#fields-http-middleware-redirect) | 5 | 5 | 0 |
 | [`http.middleware/rewrite`](#fields-http-middleware-rewrite) | 6 | 6 | 0 |
 | [`http.middleware/wasm`](#fields-http-middleware-wasm) | 18 | 18 | 0 |
-| [`limits`](#fields-limits) | 7 | 7 | 0 |
-| [`listeners`](#fields-listeners) | 30 | 28 | 2 |
+| [`limits`](#fields-limits) | 12 | 12 | 0 |
+| [`listeners`](#fields-listeners) | 32 | 29 | 3 |
 | [`llm`](#fields-llm) | 218 | 215 | 3 |
 | [`log`](#fields-log) | 24 | 24 | 0 |
 | [`media_auth`](#fields-media-auth) | 34 | 34 | 0 |
@@ -452,10 +456,10 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.transforms/route`](#fields-sync-transforms-route) | 7 | 7 | 0 |
 | [`sync.transforms/wasm`](#fields-sync-transforms-wasm) | 9 | 9 | 0 |
 | [`telemetry`](#fields-telemetry) | 14 | 14 | 0 |
-| [`tunnel`](#fields-tunnel) | 164 | 161 | 3 |
+| [`tunnel`](#fields-tunnel) | 166 | 163 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
-| [`webrtc`](#fields-webrtc) | 76 | 76 | 0 |
-| **合计** | 3852 | 3785 | 67 |
+| [`webrtc`](#fields-webrtc) | 77 | 77 | 0 |
+| **合计** | 3888 | 3818 | 70 |
 
 <a id="fields-access"></a>
 
@@ -501,6 +505,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `acme.challenges` | `array<enum(http-01\|tls-alpn-01)>` | 已支持 |
 | `acme.directory` | `string` | 已支持 |
 | `acme.email` | `string` | 已支持 |
+| `acme.external_account_binding` | `object` | 已支持 |
+| `acme.external_account_binding.hmac_key` | `string, required` | 已支持 |
+| `acme.external_account_binding.kid` | `string, required` | 已支持 |
 | `acme.max_concurrent` | `integer` | 已支持 |
 | `acme.on_demand` | `object` | 已支持 |
 | `acme.on_demand.ask` | `string, required` | 已支持 |
@@ -560,10 +567,11 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `admin.assistant.data.send_logs` | `boolean` | 已支持 |
 | `admin.assistant.data.send_records` | `boolean` | 已支持 |
 | `admin.assistant.data.send_subjects` | `boolean` | 已支持 |
-| `admin.assistant.default_level` | `enum(off\|read\|edit\|propose\|apply)` | 已支持 |
+| `admin.assistant.default_level` | `enum(off\|read\|edit\|propose\|apply\|write)` | 已支持 |
 | `admin.assistant.default_model` | `object` | 已支持 |
 | `admin.assistant.default_model.model` | `string, required` | 已支持 |
 | `admin.assistant.default_model.provider` | `string, required` | 已支持 |
+| `admin.assistant.enabled` | `boolean` | 尚不支持（not supported yet） |
 | `admin.assistant.limits` | `object` | 已支持 |
 | `admin.assistant.limits.max_audit_entries` | `integer` | 已支持 |
 | `admin.assistant.limits.max_concurrent_chats` | `integer` | 已支持 |
@@ -603,7 +611,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `admin.assistant.providers[].retries` | `integer` | 已支持 |
 | `admin.assistant.providers[].timeout` | `duration` | 已支持 |
 | `admin.assistant.users` | `array<object>` | 已支持 |
-| `admin.assistant.users[].level` | `enum(off\|read\|edit\|propose\|apply), required` | 已支持 |
+| `admin.assistant.users[].level` | `enum(off\|read\|edit\|propose\|apply\|write), required` | 已支持 |
 | `admin.assistant.users[].username` | `string, required` | 已支持 |
 | `admin.cert_file` | `string` | 已支持 |
 | `admin.client_ca_file` | `string` | 已支持 |
@@ -651,6 +659,14 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `admin.store.password_file` | `string` | 已支持 |
 | `admin.store.path` | `string, required` | 已支持 |
 | `admin.token_file` | `string` | 已支持 |
+| `admin.tunnel` | `object` | 已支持 |
+| `admin.tunnel.address` | `string` | 已支持 |
+| `admin.tunnel.cert` | `string` | 已支持 |
+| `admin.tunnel.cert_file` | `string` | 已支持 |
+| `admin.tunnel.client_ca_file` | `string` | 已支持 |
+| `admin.tunnel.enabled` | `boolean` | 已支持 |
+| `admin.tunnel.key_file` | `string` | 已支持 |
+| `admin.tunnel.max_conns` | `integer` | 已支持 |
 
 <a id="fields-auto-https"></a>
 
@@ -831,6 +847,36 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `bittorrent.tracker.store.refresh` | `duration` | 已支持 |
 | `bittorrent.tracker.store.request_timeout` | `duration` | 已支持 |
 
+<a id="fields-cache"></a>
+
+#### `cache`
+
+| 字段 | 类型 | 状态 |
+| --- | --- | --- |
+| `cache` | `object` | 已支持 |
+| `cache.default_ttl` | `duration` | 已支持 |
+| `cache.lru` | `boolean` | 已支持 |
+| `cache.max_size` | `integer` | 已支持 |
+
+<a id="fields-certificates"></a>
+
+#### `certificates`
+
+| 字段 | 类型 | 状态 |
+| --- | --- | --- |
+| `certificates` | `array<object>` | 已支持 |
+| `certificates[].cert_file` | `string, required` | 已支持 |
+| `certificates[].disabled` | `boolean` | 已支持 |
+| `certificates[].key_file` | `string, required` | 已支持 |
+
+<a id="fields-disabled"></a>
+
+#### `disabled`
+
+| 字段 | 类型 | 状态 |
+| --- | --- | --- |
+| `disabled` | `array<string>` | 尚不支持（not supported yet） |
+
 <a id="fields-engine"></a>
 
 #### `engine`
@@ -848,6 +894,17 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `engine.task_queue` | `integer` | 已支持 |
 | `engine.workers` | `integer` | 已支持 |
 | `engine.write_watermark` | `integer` | 已支持 |
+
+<a id="fields-hosts"></a>
+
+#### `hosts`
+
+| 字段 | 类型 | 状态 |
+| --- | --- | --- |
+| `hosts` | `array<object>` | 已支持 |
+| `hosts[].listeners` | `array<string>` | 已支持 |
+| `hosts[].name` | `string, required` | 已支持 |
+| `hosts[].note` | `string` | 已支持 |
 
 <a id="fields-http-handlers-bt-publish"></a>
 
@@ -1072,6 +1129,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `routes[].handler<static>.params.index` | `array<string>` | 已支持 |
 | `routes[].handler<static>.params.max_cache_bytes` | `integer` | 已支持 |
 | `routes[].handler<static>.params.max_file_bytes` | `integer` | 已支持 |
+| `routes[].handler<static>.params.max_ranges` | `integer` | 已支持 |
 | `routes[].handler<static>.params.precompressed` | `array<enum(br\|zstd\|gzip)>` | 已支持 |
 | `routes[].handler<static>.params.root` | `string, required` | 已支持 |
 | `routes[].handler<static>.params.strip_prefix` | `string` | 已支持 |
@@ -1457,10 +1515,15 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
 | `limits` | `object` | 已支持 |
+| `limits.http2_stream_reset_burst` | `integer` | 已支持 |
+| `limits.http2_stream_reset_rate` | `integer` | 已支持 |
 | `limits.max_body_bytes` | `integer` | 已支持 |
+| `limits.max_chunks` | `integer` | 已支持 |
 | `limits.max_conns` | `integer` | 已支持 |
 | `limits.max_header_bytes` | `integer` | 已支持 |
+| `limits.max_http2_streams` | `integer` | 已支持 |
 | `limits.max_pending_bytes` | `bytes\|percent` | 已支持 |
+| `limits.max_streamed_body_bytes` | `integer` | 已支持 |
 | `limits.max_write_queue_bytes` | `integer` | 已支持 |
 | `limits.write_stall_timeout` | `duration` | 已支持 |
 
@@ -1477,6 +1540,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `listeners[].access.deny` | `array<string>` | 已支持 |
 | `listeners[].access.deny_files` | `array<string>` | 已支持 |
 | `listeners[].address` | `string, required` | 已支持 |
+| `listeners[].disabled` | `boolean` | 尚不支持（not supported yet） |
 | `listeners[].mptcp` | `boolean` | 尚不支持（not supported yet） |
 | `listeners[].name` | `string, required` | 已支持 |
 | `listeners[].protocols` | `array<enum(http/1.1\|h2c\|h2\|h3\|tcp\|udp\|socks)>` | 已支持 |
@@ -1493,6 +1557,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `listeners[].tls.acme` | `array<string>` | 已支持 |
 | `listeners[].tls.certificates` | `array<object>` | 已支持 |
 | `listeners[].tls.certificates[].cert_file` | `string, required` | 已支持 |
+| `listeners[].tls.certificates[].disabled` | `boolean` | 已支持 |
 | `listeners[].tls.certificates[].key_file` | `string, required` | 已支持 |
 | `listeners[].tls.client_auth` | `object` | 已支持 |
 | `listeners[].tls.client_auth.ca_files` | `array<string>, required` | 已支持 |
@@ -4906,7 +4971,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `tunnel.hub.listeners[].cert_file` | `string` | 已支持 |
 | `tunnel.hub.listeners[].key_file` | `string` | 已支持 |
 | `tunnel.hub.listeners[].path` | `string` | 已支持 |
-| `tunnel.hub.listeners[].protocol` | `enum(tcp\|tls\|ws\|wss\|quic), required` | 已支持 |
+| `tunnel.hub.listeners[].protocol` | `enum(tcp\|tls\|ws\|wss\|quic\|kcp\|h2\|h2c), required` | 已支持 |
 | `tunnel.hub.max_links` | `integer` | 已支持 |
 | `tunnel.hub.max_links_per_peer` | `integer` | 已支持 |
 | `tunnel.hub.max_peers` | `integer` | 已支持 |
@@ -4959,6 +5024,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `tunnel.node.hubs[].endpoints` | `array<object>, required` | 已支持 |
 | `tunnel.node.hubs[].endpoints[].address` | `string, required` | 已支持 |
 | `tunnel.node.hubs[].endpoints[].disabled` | `boolean` | 已支持 |
+| `tunnel.node.hubs[].endpoints[].links` | `integer` | 已支持 |
 | `tunnel.node.hubs[].name` | `string` | 已支持 |
 | `tunnel.node.hubs[].password` | `string` | 已支持 |
 | `tunnel.node.hubs[].pin` | `string` | 已支持 |
@@ -5013,6 +5079,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `tunnel.proxy.hubs[].endpoints` | `array<object>, required` | 已支持 |
 | `tunnel.proxy.hubs[].endpoints[].address` | `string, required` | 已支持 |
 | `tunnel.proxy.hubs[].endpoints[].disabled` | `boolean` | 已支持 |
+| `tunnel.proxy.hubs[].endpoints[].links` | `integer` | 已支持 |
 | `tunnel.proxy.hubs[].name` | `string` | 已支持 |
 | `tunnel.proxy.hubs[].password` | `string` | 已支持 |
 | `tunnel.proxy.hubs[].pin` | `string` | 已支持 |
@@ -5156,6 +5223,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `webrtc.turn.tls` | `object` | 已支持 |
 | `webrtc.turn.tls.certificates` | `array<object>, required` | 已支持 |
 | `webrtc.turn.tls.certificates[].cert_file` | `string, required` | 已支持 |
+| `webrtc.turn.tls.certificates[].disabled` | `boolean` | 已支持 |
 | `webrtc.turn.tls.certificates[].key_file` | `string, required` | 已支持 |
 | `webrtc.turn.user_bandwidth` | `integer` | 已支持 |
 | `webrtc.turn.users` | `array<object>` | 已支持 |

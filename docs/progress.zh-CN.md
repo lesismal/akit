@@ -25,6 +25,25 @@
 
 ## 日志
 
+### 2026-12-26：I230，控制台同步与兼容性门禁推进至 fit `6ddde2ca`
+
+- 将 `tests/compat/fixtures/PINS` 从 `f76bc33b` 推进至 `6ddde2ca`（更新 `tests/compat/fixtures/fit`、
+  `tests/compat/SOURCE*.md`、`tests/compat/fit-fields.txt`、`tests/compat/gate-report.txt` 与
+  `docs/compatibility*.md`：80 个夹具中 78 个有效、1 个仅因暂不支持被拒、1 个跳过、0 个失败；3888 个字段中
+  3818 个已支持）。
+- 将 `akit-config`（`model.rs`、`roles.rs`）中全部 `*_POST_PIN` 字段表合并回主 `*_FIELDS` 表，将 33 个新支持
+  字段加入 `tests/compat/supported.txt` 与 `gate.rs` 的 `supported_fields_are_read`，并将
+  `admin.assistant.enabled`、顶层 `disabled` 与 `listeners[].disabled` 标为 fit-only（`*_FIT_ONLY`）。
+- 重新生成 `docs/reference/config.md` 与 `docs/reference/config.zh-CN.md`（551 个对象、3818 个支持字段），补充
+  `certificates[]`、`hosts[]`、`cache`、`admin.tunnel` 与 `acme.external_account_binding` 表格。
+- 修正 `tools/v1-freeze.py` 对新增数组/映射对象内必填字段的判定，并在 `tests/compat/v1/additions.txt` 中登记
+  74 条兼容增补及 `admin.assistant.default_level` 默认值变更（`"read"` -> `"edit"`）。
+- 经 `tools/console-pages.py` 与 `tools/media-pages.py` 从 fit `6ddde2ca` 同步控制台页面（143 个文件）与媒体页面
+  （3 个文件）。
+- 测试：`akit-compat`（14/14）、`akit-config`、`akit-admin --lib`、`make docs-check`、`make compat-check`、
+  `clippy --workspace --all-targets -- -D warnings` 与 `cargo deny check`。
+- 基准：未运行（规则 30）；仅涉及兼容性夹具、配置参考与控制台页面同步。
+
 ### 2026-12-26：I229，AI 助手 `admin_exec` 与集群成员执行
 
 - 跟进 fit 的 I261（`16b25483`..`131760bf`）：

@@ -1,15 +1,17 @@
 // Changed by akit: names renamed by tools/console-pages.py (decision 037); see ../../CHANGES.
-// The assistant's module (ai): its Settings page, shown when the console serves the module ai, which it does only while
-// admin.assistant is set. GET /api/settings reads the settings in use (admin.assistant's, or the store's once saved),
-// whether a store keeps them, and each provider's key as the pages may see it: set or not, where from, and its last four
-// characters. PUT /api/settings saves the settings whole with the keys typed (an empty key removes the kept one), and
-// POST /api/providers/test calls a provider as the editor has it, saved or not: its model list, then a short call. A key
-// typed here goes to the server and never comes back.
+// The assistant's module (ai): its Settings page, which the console serves whenever it serves the module ai, off or on.
+// The master switch (POST /api/state, kept in admin.store, at once) starts the page: on the assistant answers, off it is
+// a settings page only. GET /api/settings reads the settings in use (admin.assistant's, or the store's once saved),
+// whether a store keeps them, whether it is on, and each provider's key as the pages may see it: set or not, where from,
+// and its last four characters. PUT /api/settings saves the settings whole with the keys typed (an empty key removes the
+// kept one), and POST /api/providers/test calls a provider as the editor has it, saved or not: its model list, then a
+// short call. A key typed here goes to the server and never comes back.
 //
-// 助手模块（ai）：其设置页。仅当控制台提供 ai 模块时显示，而控制台只在设置了 admin.assistant 时提供它。GET /api/settings
-// 读取正在使用的设置（admin.assistant 的，保存后则为 store 中的）、是否有 store 保存，以及页面可见的各提供方密钥信息：是否已设置、
-// 来源及末四位。PUT /api/settings 整体保存设置与输入的密钥（空密钥表示删除已保存的），POST /api/providers/test 按编辑器中的
-// 提供方（无论是否已保存）调用：先取模型列表，再做一次简短调用。在此输入的密钥只发往服务器，不会再返回。
+// 助手模块（ai）：其设置页。控制台提供 ai 模块时即提供它，无论助手开启还是关闭。总开关（POST /api/state，保存在 admin.store，
+// 立即生效）位于页面顶部：开启时助手回答问题，关闭时只是一个设置页。GET /api/settings 读取正在使用的设置（admin.assistant 的，
+// 保存后则为 store 中的）、是否有 store 保存、是否已开启，以及页面可见的各提供方密钥信息：是否已设置、来源及末四位。
+// PUT /api/settings 整体保存设置与输入的密钥（空密钥表示删除已保存的），POST /api/providers/test 按编辑器中的提供方（无论是否已
+// 保存）调用：先取模型列表，再做一次简短调用。在此输入的密钥只发往服务器，不会再返回。
 (function () {
   'use strict';
 
@@ -58,16 +60,30 @@
     ['a.redact', 'More to redact', '额外脱敏'], ['a.redactHint', 'Regular expressions, one per line; keys, hashes, tokens and private keys always are.', '正则表达式，每行一个；密钥、哈希、令牌与私钥始终会被脱敏。'],
     ['u.default', 'Level of users not listed', '未列出用户的级别'], ['u.user', 'User', '用户'], ['u.level', 'Level', '级别'],
     ['u.inherit', 'default ({level})', '默认（{level}）'],
-    ['u.note', 'off: no assistant. read: the read tools. edit: also drafts on the open page, never submitted. propose: also proposals. apply: also applies them.',
-      'off：无助手。read：读取类工具。edit：另可在打开的页面上起草，从不提交。propose：另可提出提案。apply：另可应用提案。'],
+    ['u.note', 'off: no assistant. read: the read tools. edit: also drafts on the open page, never submitted. propose: also proposals. apply: also applies them. write: also saves changes itself, after you confirm.',
+      'off：无助手。read：读取类工具。edit：另可在打开的页面上起草，从不提交。propose：另可提出提案。apply：另可应用提案。write：另可保存修改，保存前一律由你确认。'],
     ['lv.off', 'off', '关闭'], ['lv.read', 'read', '只读'], ['lv.edit', 'edit', '编辑'], ['lv.propose', 'propose', '提案'], ['lv.apply', 'apply', '应用'],
+    ['lv.write', 'write', '写入'],
     ['th.off', 'off', '关闭'], ['th.low', 'low', '低'], ['th.medium', 'medium', '中'], ['th.high', 'high', '高'],
     ['s.save', 'Save settings', '保存设置'], ['s.saved', 'Settings saved', '设置已保存'], ['s.unsaved', 'Unsaved changes', '有未保存的更改'],
     ['s.reset', 'Discard changes', '放弃更改'], ['s.errors', 'The settings are not valid:', '设置无效：'],
     ['s.stale', 'The settings changed since this page read them: reload, then make the change again.', '自本页读取以来设置已被修改：请重新加载后再修改。'],
     ['s.removeP', 'Remove the provider {name}? Its kept key goes with it when the settings are saved.', '删除提供方 {name}？保存设置时其已保存的密钥也会删除。'],
     ['s.dup', 'Another provider is named {name}.', '已有名为 {name} 的提供方。'], ['s.needName', 'Give the provider a name.', '请为提供方命名。'],
-    ['src.k.store', 'store', 'store'], ['src.k.env', 'environment', '环境变量']
+    ['src.k.store', 'store', 'store'], ['src.k.env', 'environment', '环境变量'],
+    ['c.state', 'Assistant', '助手状态'], ['st.on', 'On', '已开启'], ['st.off', 'Off', '已关闭'],
+    ['st.hint', 'Off, the assistant answers no chat, runs no tool, and its MCP server is closed; its settings can still be edited here.',
+      '关闭时助手不回答对话、不运行工具，MCP 服务也不可用；其设置仍可在此编辑。'],
+    ['st.hintOn', 'On: answer chats, run tools, and serve its MCP server at /mcp.',
+      '已开启：回答对话、运行工具，并在 /mcp 提供 MCP 服务。'],
+    ['st.switch', 'Answer chats and run tools', '回答对话并运行工具'],
+    ['st.needsStore', 'The switch is kept in admin.store, which this akit does not have; set it in the bootstrap config and restart, or add admin.store to turn it on here.',
+      '开关保存在 admin.store 中，本 akit 未配置；请在启动配置中设置并重启，或先配置 admin.store 以在此开启。'],
+    ['st.needsModel', 'Add a provider with a model before turning it on.', '开启前请先添加带模型的提供方。'],
+    ['st.onDone', 'The assistant is on; the change took effect at once.', '助手已开启，改动立即生效。'],
+    ['st.offDone', 'The assistant is off; the change took effect at once.', '助手已关闭，改动立即生效。'],
+    ['st.dirtyHint', 'The switch is saved; your other unsaved changes are kept. Save or discard them to update the assistant\'s entry.',
+      '开关已保存；其他未保存的更改仍保留。保存或放弃它们后，助手的入口才会更新。']
   ];
 
   var LIMITS = [['max_turns', 40], ['max_tool_calls', 16], ['max_tool_result_bytes', 32768], ['max_conversations', 50],
@@ -77,7 +93,8 @@
 
   WB.module({
     id: 'ai', icon: 'chat', label: 'm.ai', words: WORDS,
-    nav: [{ id: 'functions', icon: 'code', label: 'n.functions' }, { id: 'skills', icon: 'book', label: 'n.skills' }, { id: 'proposals', icon: 'layers', label: 'n.proposals' },
+    nav: [{ id: 'start', icon: 'play', label: 'n.start' },
+      { id: 'functions', icon: 'code', label: 'n.functions' }, { id: 'skills', icon: 'book', label: 'n.skills' }, { id: 'proposals', icon: 'layers', label: 'n.proposals' },
       { id: 'audit', icon: 'history', label: 'n.audit' }, { id: 'mcp', icon: 'plug', label: 'n.mcp' }, { id: 'settings', icon: 'settings', label: 'n.settings' }],
     // The chat panel, opened from the top bar of every page (ai/panel.js). / 对话面板，从每个页面的顶栏打开（ai/panel.js）。
     topbar: function (UI, shell) { return window.AkitAI && AkitAI.panel ? AkitAI.panel(UI, shell) : null; },
@@ -161,6 +178,39 @@
             : h('div.callout', UI.icon('info'), ' ', t(v.source === 'store' ? 'src.store' : 'src.config'));
           var err = errorBox();
           dirtyEl = h('span.badge.badge--warn', { hidden: !state.dirty }, t('s.unsaved'));
+
+          // The master switch: at once and kept in the store, separate from the other settings' Save. / 总开关：立即生效并保存在
+          // store 中，与其他设置的保存分开。
+          function switchTo(want, cb) {
+            err.hidden = true;
+            var dirty = state.dirty;
+            UI.api('POST', '/api/state', { enabled: want, version: v.version }).then(function (nv) {
+              state.view = nv;
+              UI.toast(t(want ? 'st.onDone' : 'st.offDone'));
+              draw();
+              // A rebuild redraws the shell, losing a draft this page has; the switch is still saved. / 重建外框会丢失本页的草稿；
+              // 开关本身已保存。
+              if (window.WB && WB.refresh) {
+                if (dirty) UI.toast(t('st.dirtyHint'));
+                else WB.refresh();
+              }
+            }, function (e) {
+              cb.checked = !want;
+              showError(err, e);
+            });
+          }
+          function assistantCard() {
+            var on = !!v.enabled, can = !!v.store;
+            var cb = h('input', { type: 'checkbox', checked: on, disabled: !can, onchange: function () { switchTo(cb.checked, cb); } });
+            var ps = state.S.providers || [], pm = ps[0] && (ps[0].models || [])[0];
+            var model = (state.S.default_model && state.S.default_model.model) || (pm && pm.name) || '';
+            var note = on ? h('div.small.muted', t('st.hintOn')) : h('div.small.muted', t('st.hint'));
+            return h('div.stack',
+              h('label.check', cb, h('b', t('st.switch')), ' ', UI.badge(on ? t('st.on') : t('st.off'), on ? 'ok' : 'warn', true)),
+              note,
+              !can ? h('div.callout.callout--warn', UI.icon('alert'), ' ', t('st.needsStore')) : null,
+              !on && !model ? h('div.small.muted', t('st.needsModel')) : null);
+          }
           var saveBtn = h('button.btn.btn--primary', { type: 'button', disabled: !canSave }, UI.icon('save'), t('s.save'));
           saveBtn.onclick = function () {
             err.hidden = true;
@@ -177,10 +227,12 @@
                 state = { view: nv, S: clone(nv.settings || {}), keys: {}, dirty: false };
                 UI.toast(t('s.saved'));
                 draw();
+                if (window.WB && WB.refresh) WB.refresh();
               }, function (e) { showError(err, e); });
             }));
           };
           UI.mount(el, h('div.stack', src,
+            UI.card(t('c.state'), assistantCard()),
             UI.card(t('c.providers'), providersCard(), UI.btn(t('p.add'), 'plus', function () { editProvider(-1); }, 'sm')),
             UI.card(t('c.model'), modelCard()),
             UI.card(t('c.limits'), limitsCard()),
@@ -413,20 +465,27 @@
         function usersCard() {
           var S = state.S;
           var levels = state.view.levels.map(function (l) { return [l, t('lv.' + l)]; });
-          var def = select(levels, S.default_level || 'read', function () { setOrDelete(S, 'default_level', def.value === 'read' ? '' : def.value); changed(); draw(); });
+          // The config reads an unset default_level as edit, so the page's
+          // inherit rows say the same.
+          var def = select(levels, S.default_level || 'edit', function () { setOrDelete(S, 'default_level', def.value === 'edit' ? '' : def.value); changed(); draw(); });
           var users = S.users = S.users || [];
+          function entryOf(name) { return users.filter(function (x) { return x.username === name; })[0]; }
+          // effective is a user's level: its own, or default_level's.
+          function effective(u) { return (u && u.level) || S.default_level || 'edit'; }
           var rows = state.view.users.map(function (name) {
-            var u = users.filter(function (x) { return x.username === name; })[0];
-            var sel = select([['', t('u.inherit', { level: t('lv.' + (S.default_level || 'read')) })]].concat(levels), u ? u.level : '', function () {
+            var u = entryOf(name);
+            var sel = select([['', t('u.inherit', { level: t('lv.' + (S.default_level || 'edit')) })]].concat(levels), u ? u.level : '', function () {
               var i = users.findIndex(function (x) { return x.username === name; });
+              // A user entry needs its level: the config refuses one without. / 用户条目必须带级别：配置不接受没有级别的条目。
               if (i >= 0) users.splice(i, 1);
               if (sel.value) users.push({ username: name, level: sel.value });
-              changed();
+              changed(); draw();
             });
             return { name: name, sel: sel };
           });
           return h('div.stack', h('div.small.muted', t('u.note')), UI.field(t('u.default'), def),
-            UI.table([{ label: t('u.user'), render: function (r) { return h('b', r.name); } }, { label: t('u.level'), render: function (r) { return r.sel; } }], rows));
+            UI.table([{ label: t('u.user'), render: function (r) { return h('b', r.name); } },
+              { label: t('u.level'), render: function (r) { return r.sel; } }], rows));
         }
 
         load();
@@ -434,7 +493,7 @@
 
       // The Functions, Skills, Proposals and Audit log pages are ai/functions.js's, ai/skills.js's, ai/proposals.js's and
       // ai/audit.js's. / 功能页、技能页、提案页与审计日志页分别由 ai/functions.js、ai/skills.js、ai/proposals.js 与 ai/audit.js 提供。
-      return { routes: { settings: settingsPage, functions: function () { AkitAI.functionsPage(UI, sh); }, skills: function () { AkitAI.skillsPage(UI, sh); },
+      return { routes: { start: function () { AkitAI.startPage(UI, sh); }, settings: settingsPage, functions: function () { AkitAI.functionsPage(UI, sh); }, skills: function () { AkitAI.skillsPage(UI, sh); },
         proposals: function () { AkitAI.proposal.page(UI, sh); }, audit: function () { AkitAI.auditPage(UI, sh); },
         // The MCP page is ai/mcp.js's. / MCP 页由 ai/mcp.js 提供。
         mcp: function () { AkitAI.mcpPage(UI, sh); } } };

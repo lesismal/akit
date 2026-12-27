@@ -1,4 +1,4 @@
-fit's workbench (app/workbench/web) and config schema at fit f76bc33b5e97074901de69625a2fb0af8d16460f,
+fit's workbench (app/workbench/web) and config schema at fit 6ddde2ca5e354f0e32b43af16ae9fcd49828f9c3,
 as akit's console serves them: copied by tools/console-pages.py, which changed them as
 follows (akit's decision 037). fit's licence is LICENSE, beside this file.
 

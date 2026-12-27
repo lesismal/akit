@@ -26,6 +26,28 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-12-26: I230, workbench sync and compatibility gate pin to fit `6ddde2ca`
+
+- Moved `tests/compat/fixtures/PINS` from `f76bc33b` to `6ddde2ca` (updated `tests/compat/fixtures/fit`,
+  `tests/compat/SOURCE*.md`, `tests/compat/fit-fields.txt`, `tests/compat/gate-report.txt`, and
+  `docs/compatibility*.md`: 80 fixtures, 78 valid, 1 refused only as not supported yet, 1 skipped,
+  0 failed; 3888 fields, 3818 supported).
+- Folded all `*_POST_PIN` field lists in `akit-config` (`model.rs`, `roles.rs`) into the main
+  `*_FIELDS` lists, added the 33 newly supported fields to `tests/compat/supported.txt` and
+  `supported_fields_are_read` in `tests/compat/tests/gate.rs`, and marked `admin.assistant.enabled`,
+  top-level `disabled`, and `listeners[].disabled` as fit-only (`*_FIT_ONLY`).
+- Regenerated `docs/reference/config.md` and `docs/reference/config.zh-CN.md` (551 objects, 3818
+  fields supported) with generated tables for `certificates[]`, `hosts[]`, `cache`, `admin.tunnel`,
+  and `acme.external_account_binding`.
+- Updated `tools/v1-freeze.py` for required fields inside newly added array/map objects and blessed
+  74 compatible additions plus the `admin.assistant.default_level` default change (`"read"` ->
+  `"edit"`) in `tests/compat/v1/additions.txt`.
+- Synced `crates/akit-admin/console` (143 files) and `crates/akit-media` pages (3 files) from fit
+  `6ddde2ca` via `tools/console-pages.py` and `tools/media-pages.py`.
+- Tests: `akit-compat` (14/14), `akit-config`, `akit-admin --lib`, `make docs-check`,
+  `make compat-check`, `clippy --workspace --all-targets -- -D warnings`, and `cargo deny check`.
+- Benchmarks: not run (rule 30); compatibility fixtures, reference docs, and console pages only.
+
 ### 2026-12-26: I229, AI assistant `admin_exec` and cluster member execution
 
 - Followed up on fit's I261 (`16b25483`..`131760bf`):

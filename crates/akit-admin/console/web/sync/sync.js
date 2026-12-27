@@ -194,8 +194,8 @@
   AkitConfig.with(UI.scope('admin', ID)).routeHome(['sync_ingest'], '#/' + ID + '/routes');
 
   WB.module({
-    id: ID, server: 'admin', roles: ['sync'], group: 'gateway', order: 13, icon: 'swap', label: 'm.sync', tag: 'tag.sync', words: WORDS,
-    nav: [{ id: 'pipelines', icon: 'swap', label: 'n.pipelines' }, { id: 'config', icon: 'settings', label: 'n.config' },
+    id: ID, server: 'admin', roles: ['sync'], group: 'gateway', order: 15, icon: 'swap', label: 'm.sync', tag: 'tag.sync', words: WORDS,
+    nav: [AkitFeatureOverview.nav(), { id: 'pipelines', icon: 'swap', label: 'n.pipelines' }, { id: 'config', icon: 'settings', label: 'n.config' },
       { id: 'routes', icon: 'route', label: 'n.routes' }],
     setup: function (ui, sh) {
       var h = ui.h, t = ui.t;
@@ -645,7 +645,7 @@
       }
       function configPage() {
         var el = sh.page('config', t('n.config'));
-        return C.page(el, sh, function (body) { body.appendChild(C.section('sync')); }, { members: ['sync'] });
+        return C.page(el, sh, function (body) { body.appendChild(C.stateBar(['sync'])); body.appendChild(C.section('sync')); }, { members: ['sync'] });
       }
       function routesPage() {
         var el = sh.page('routes', t('n.routes'));
@@ -664,6 +664,7 @@
 
       return {
         routes: {
+          'overview': function () { AkitFeatureOverview.render(ui, sh, ID); },
           'pipelines': listPage, 'pipeline/:name': pipelinePage, 'pipeline/:name/checkpoint': checkpointPage,
           'pipeline/:name/dead_letters': lettersPage, 'edit/:name': editPage, 'config': configPage,
           'routes': routesPage

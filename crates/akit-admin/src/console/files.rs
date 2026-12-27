@@ -3,7 +3,7 @@
 // renamed as akit names them (../../console/CHANGES, decision 037).
 
 /// The fit commit the files were copied from: the compatibility gate's pin.
-pub(crate) const FIT_COMMIT: &str = "f76bc33b5e97074901de69625a2fb0af8d16460f";
+pub(crate) const FIT_COMMIT: &str = "6ddde2ca5e354f0e32b43af16ae9fcd49828f9c3";
 
 /// Each file: its path as served, and its content.
 #[rustfmt::skip]
@@ -19,6 +19,7 @@ pub(crate) const FILES: &[(&str, &[u8])] = &[
     ("/ai/proposals.js", include_bytes!("../../console/web/ai/proposals.js")),
     ("/ai/settings.js", include_bytes!("../../console/web/ai/settings.js")),
     ("/ai/skills.js", include_bytes!("../../console/web/ai/skills.js")),
+    ("/ai/start.js", include_bytes!("../../console/web/ai/start.js")),
     ("/bittorrent/bittorrent.css", include_bytes!("../../console/web/bittorrent/bittorrent.css")),
     ("/bittorrent/bittorrent.js", include_bytes!("../../console/web/bittorrent/bittorrent.js")),
     ("/cluster/alerts.css", include_bytes!("../../console/web/cluster/alerts.css")),
@@ -45,14 +46,18 @@ pub(crate) const FILES: &[(&str, &[u8])] = &[
     ("/core/ui.css", include_bytes!("../../console/web/core/ui.css")),
     ("/core/ui.js", include_bytes!("../../console/web/core/ui.js")),
     ("/core/workbench.js", include_bytes!("../../console/web/core/workbench.js")),
+    ("/gateway/certs.css", include_bytes!("../../console/web/gateway/certs.css")),
     ("/gateway/check.css", include_bytes!("../../console/web/gateway/check.css")),
     ("/gateway/check.js", include_bytes!("../../console/web/gateway/check.js")),
     ("/gateway/config.css", include_bytes!("../../console/web/gateway/config.css")),
     ("/gateway/config.js", include_bytes!("../../console/web/gateway/config.js")),
     ("/gateway/engine.css", include_bytes!("../../console/web/gateway/engine.css")),
     ("/gateway/engine.js", include_bytes!("../../console/web/gateway/engine.js")),
+    ("/gateway/featureoverview.js", include_bytes!("../../console/web/gateway/featureoverview.js")),
     ("/gateway/features.css", include_bytes!("../../console/web/gateway/features.css")),
     ("/gateway/features.js", include_bytes!("../../console/web/gateway/features.js")),
+    ("/gateway/hosts.js", include_bytes!("../../console/web/gateway/hosts.js")),
+    ("/gateway/listeners.js", include_bytes!("../../console/web/gateway/listeners.js")),
     ("/gateway/logs.css", include_bytes!("../../console/web/gateway/logs.css")),
     ("/gateway/logs.js", include_bytes!("../../console/web/gateway/logs.js")),
     ("/gateway/managed.js", include_bytes!("../../console/web/gateway/managed.js")),

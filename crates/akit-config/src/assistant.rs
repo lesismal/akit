@@ -632,6 +632,7 @@ const ASSISTANT_FIELDS: &[&str] = &[
     "default_level",
     "mcp",
 ];
+const ASSISTANT_FIT_ONLY: &[&str] = &["enabled"];
 const ASSISTANT_PROVIDER_FIELDS: &[&str] = &[
     "name",
     "kind",
@@ -831,7 +832,7 @@ pub(crate) fn assistant(
     if let Some(v) = o.take("mcp") {
         a.mcp = mcp(d, v, &o.at("mcp"));
     }
-    o.finish(d, ASSISTANT_FIELDS, &[]);
+    o.finish(d, ASSISTANT_FIELDS, ASSISTANT_FIT_ONLY);
     Some(a)
 }
 

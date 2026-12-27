@@ -255,8 +255,10 @@
     // // boolean.
     // "mptcp": true,
 
-    // // A file holding a token that every request must carry, as "Authorization: Bearer <token>"; no
-    // // token is asked for when left out.
+    // // A file holding a token that every request must carry, as "Authorization: Bearer <token>".
+    // // The tokens issued on the console's Account pages are accepted beside it; while the API has
+    // // one, every request must carry a token. No token is asked for when there is neither, on a
+    // // loopback address.
     // // string.
     // "token_file": "/etc/fit/token",
 
@@ -286,11 +288,11 @@
     // "max_config_bytes": 4194304,
 
     // // The most connections the Admin API keeps open at once, a quarter of them kept for those that
-    // // have made a request with the token (any request, without token_file). When they are taken, a
-    // // new connection closes the oldest of those that have not, of the client holding the most, and
-    // // is closed as it is accepted only when every one has; one past a client's share, a quarter of
-    // // them, is closed too, but for loopback clients. A connection that has not is closed 5s after
-    // // it is accepted, whatever it is doing. 16 when left out or 0.
+    // // have made a request with the token (any request, without a token at all). When they are
+    // // taken, a new connection closes the oldest of those that have not, of the client holding the
+    // // most, and is closed as it is accepted only when every one has; one past a client's share, a
+    // // quarter of them, is closed too, but for loopback clients. A connection that has not is
+    // // closed 5s after it is accepted, whatever it is doing. 16 when left out or 0.
     // // integer, 0 or more; default 16.
     // "max_conns": 16,
 
@@ -430,6 +432,13 @@
     // // ones only: once the Settings page saves, the store's are used, keys included.
     // // object.
     // "assistant": {
+      // // Whether the assistant answers: chats, tools, proposals and its MCP server; off it is a
+      // // settings page only. On when admin.assistant is set and this is left out, and off when
+      // // admin.assistant is left out. The workbench's Settings page turns it on and off at once, with
+      // // admin.store to keep the choice.
+      // // boolean.
+      // "enabled": true,
+
       // // The model APIs the assistant may call, each by name. Their keys are not written here: the
       // // Settings page keeps them in admin.store, or api_key_env names a variable that holds one.
       // // list of object.
@@ -623,18 +632,20 @@
           // // string; required.
           // "username": "fit",
 
-          // // What the user may have the assistant do: off, read, edit, propose or apply, each including
-          // // the ones before it.
-          // // one of: off, read, edit, propose, apply; required.
+          // // What the user may have the assistant do: off, read, edit, propose, apply or write, each
+          // // including the ones before it.
+          // // one of: off, read, edit, propose, apply, write; required.
           // "level": "off",
         // },
       // ],
 
       // // The level of a console user that users does not list: off, read (the read tools only), edit
-      // // (also drafts on the open page, never submitted), propose (also proposals) or apply (also
-      // // applies them). read when left out.
-      // // one of: off, read, edit, propose, apply; default "read".
-      // "default_level": "read",
+      // // (also drafts changes on the open page, which the person saves: nothing is submitted by the
+      // // assistant), propose (also proposals), apply (also applies them) or write (also saves
+      // // changes: after the person confirms them, in the panel for config_write and proposal_apply
+      // // and in the page's own review for page_save). edit when left out.
+      // // one of: off, read, edit, propose, apply, write; default "edit".
+      // "default_level": "edit",
 
       // // An MCP server at /mcp on the console's address, for outside agents (Claude Code, Cursor, an
       // // SDK's client) to call the assistant's tools, read the config, the schema and the docs, and
@@ -765,6 +776,53 @@
       // // A file holding the enrollment token, in place of token.
       // // string.
       // "token_file": "/etc/fit/token",
+    // },
+
+    // // An encrypted tunnel to the Admin API: a TLS listener that forwards to admin.address, so that
+    // // the API itself stays on loopback while programs reach it over an encrypted port. It takes
+    // // the API's token, checked before a request is forwarded. The workbench's API tokens page
+    // // enables it, changes its address and certificate, and applies them at once, keeping the
+    // // settings in the store; this block is what fit starts with, and what the page goes back to.
+    // // Off when left out. See decision 041.
+    // // object.
+    // "tunnel": {
+      // // Serve the encrypted tunnel: a TLS listener that forwards to the Admin API, so that the API
+      // // itself can stay on loopback. Off when left out.
+      // // boolean.
+      // "enabled": true,
+
+      // // Where the tunnel listens, a host and port as ":8443"; it is needed when the tunnel is
+      // // enabled. The API's own address is admin.address, which the tunnel forwards to.
+      // // string.
+      // "address": "127.0.0.1:9000",
+
+      // // Where the tunnel's certificate comes from: "admin", admin.cert_file and key_file; "own", the
+      // // tunnel's cert_file and key_file; or "self", a self-signed certificate fit makes once and
+      // // keeps in the store, which clients pin by the fingerprint the page shows. "admin" when left
+      // // out.
+      // // string; default "admin".
+      // "cert": "admin",
+
+      // // The tunnel's certificate, a PEM file with any intermediates, with cert "own"; with key_file,
+      // // read again when it changes, as the Admin API's are.
+      // // string.
+      // "cert_file": "/etc/fit/example.com.pem",
+
+      // // The tunnel's certificate's private key, with cert "own".
+      // // string.
+      // "key_file": "/etc/fit/example.com.key",
+
+      // // A PEM file with the CAs a client's certificate must chain to: with it, a client presents a
+      // // valid certificate, besides the API token, before it is heard. Any certificate source may ask
+      // // for one; read again when it changes.
+      // // string.
+      // "client_ca_file": "",
+
+      // // The most connections the tunnel keeps open at once, a quarter of them kept for those that
+      // // have made a request with a token, as admin.max_conns keeps the API's; a connection that has
+      // // not made one is closed 5s after it is accepted. 16 when left out or 0.
+      // // integer, 0 or more; default 16.
+      // "max_conns": 16,
     // },
 
     // // The client addresses the Admin API serves, deciding before the global access, which applies

@@ -50,6 +50,7 @@
   // [key, en, zh] / [键, 英文, 中文]
   var WORDS = [
     ['cf.version', 'Config version {v}', '配置版本 {v}'], ['cf.unsaved', 'Unsaved changes', '有未保存的修改'],
+    ['st.on', 'On', '已开启'], ['st.off', 'Off', '已关闭'], ['st.unset', 'Not configured', '未配置'],
     ['cf.save', 'Save and apply', '保存并应用'], ['cf.review.import', 'the config imported from {file}', '从 {file} 导入的配置'],
     ['cf.review.store', 'An encrypted store file: its contents cannot be listed before it is imported. Import it only if you know what it holds.', '加密的 store 文件：导入前无法列出其内容。只有清楚其中内容时才导入。'],
     ['cf.review.unparsed', 'The file could not be read to list its changes ({e}); the import will report its problems.', '无法读取该文件以列出变更（{e}）；导入时会报告其问题。'], ['cf.review.what', 'the config, over version {v}', '配置（基于版本 {v}）'], ['cf.discard', 'Discard', '放弃修改'],
@@ -112,6 +113,7 @@
     ['cf.c.listener', 'Listener', '监听'], ['cf.c.names', 'Names', '域名'], ['cf.c.issuer', 'Issuer', '签发者'], ['cf.c.from', 'Valid from', '生效时间'],
     ['cf.c.until', 'Expires', '过期时间'], ['cf.c.serial', 'Serial', '序列号'], ['cf.c.left', '{n} days left', '剩余 {n} 天'], ['cf.c.expired', 'expired', '已过期'],
     ['cf.c.none', 'No listener serves a certificate.', '没有监听在提供证书。'],
+    ['cf.c.type', 'Type', '类型'], ['cf.c.type.explicit', 'Explicit listener', '显式监听'], ['cf.c.type.auto', 'Automatic HTTPS', '自动 HTTPS'],
     // import / export / 导入与导出
     ['cf.ie.export', 'Export', '导出'], ['cf.ie.import', 'Import', '导入'],
     ['cf.ie.export.title', 'Export {what}', '导出{what}'], ['cf.ie.import.title', 'Import {what}', '导入{what}'],
@@ -646,14 +648,16 @@
   function save() { return submit(false); }
   function check() { return submit(true); }
 
+  // submit saves the draft (or checks it with dry); a save always lists its changes for the person to confirm first.
+  // / submit 保存（或 dry 时检查）草稿；保存前一律列出变更供用户确认。
   function submit(dry) {
-    if (S.rawText != null) { UI.toast(t('cf.raw.bad'), 'error'); return Promise.resolve(); }
+    if (S.rawText != null) { UI.toast(t('cf.raw.bad'), 'error'); return Promise.resolve({ error: t('cf.raw.bad') }); }
     var c = S.current, key = c ? c.key : null, tb = key ? S.tabs[key] : null;
     var fmt = tb && RAW_FORMATS.indexOf(tb.fmt) >= 0 ? tb.fmt : null;
     var members = membersOf(c);
     S.lastRaw = null;
     return flushRaw().then(function (bad) {
-      if (bad) { UI.toast(t('cf.raw.blocked'), 'error'); return; }
+      if (bad) { UI.toast(t('cf.raw.blocked'), 'error'); return { error: t('cf.raw.blocked') }; }
       // The raw text save merges only this page's members into the running config: use it when they are the only
       // unsaved changes, so that its problems carry the text's line and column; otherwise save the whole draft.
       // 原始文本保存只把本页成员合并进运行中的配置：仅当只有它们未保存时才用它（其问题带有文本的行列）；
@@ -662,11 +666,10 @@
       // 保存前列出变更要点供用户确认（UI.review）；检查不需要确认。
       if (!dry) {
         return UI.reviewed({ what: t('cf.review.what', { v: S.version || '?' }), before: S.baseDraft, after: S.draft, ai: !!S.ai,
-          secret: function (p) { try { return secretPath(p.replace(/\[[^\]]*\]/g, '')); } catch (e) { return false; } } },
-          function () { return send(); });
+          secret: function (p) { try { return secretPath(p.replace(/\[[^\]]*\]/g, '')); } catch (e) { return false; } } }, send);
       }
       return send();
-    }).catch(UI.fail);
+    }).catch(function (e) { UI.fail(e); return { error: e && e.message ? e.message : String(e) }; });
     function send() {
       var done = dry ? handleCheck : handleSave;
       if (fmt && members.length && !otherChanges(members)) {
@@ -720,6 +723,7 @@
           UI.toast(t('cf.applied', { v: res.version }));
           paintNotice(); redraw();
           refreshMenu();
+          return { version: res.version, warnings: w };
         });
       }
       if (r.status === 401) return;
@@ -734,6 +738,7 @@
       paintNotice(); redraw();
       var n = notice && notice.firstChild;
       if (n && n.scrollIntoView) n.scrollIntoView({ block: 'nearest' });
+      return { error: res.error || (r.status === 412 ? t('cf.changed') : r.status + ' ' + r.statusText), errors: res.errors || [] };
     });
   }
 
@@ -950,7 +955,8 @@
         for (var a = n; a && a !== el; a = a.parentNode) if (a.tagName === 'DETAILS') a.open = true;
         n.scrollIntoView({ block: 'center' });
         n.classList.add('cf-flash');
-        var f = n.querySelector('input, select, textarea');
+        // The field's own control, not the include checkbox beside its name. / 聚焦字段自己的控件，而不是名称旁的“包含”复选框。
+        var f = n.querySelector('.cf-ctl input, .cf-ctl select, .cf-ctl textarea') || n.querySelector('input, select, textarea');
         if (f) f.focus({ preventScroll: true });
         return;
       }
@@ -1263,6 +1269,19 @@
     if (S.errors.length) out.save_errors = S.errors.slice(0, 50);
     return out;
   }
+  // aiSave saves the page's draft through the same Save and apply path, always with its review dialog, and answers the
+  // version and warnings, or the page's errors: the page_save tool's result. / aiSave 走与“保存并应用”相同的路径保存
+  // 页面草稿；一律先显示变更审阅，返回版本与警告或页面错误：即 page_save 工具的结果。
+  function aiSave() {
+    if (!isDirty()) return Promise.reject(new Error('the page has no unsaved changes to save: nothing to do'));
+    return submit(false).then(function (res) {
+      if (!res) return Promise.reject(new Error('the person cancelled the save: nothing was saved'));
+      if (res.version) return { version: res.version, warnings: res.warnings || [] };
+      var list = (res.errors || []).map(function (e) { return (e.path ? e.path + ': ' : '') + e.message; });
+      return Promise.reject(new Error((res.error || 'the save did not run') + (list.length ? ': ' + list.join('; ') : '')));
+    });
+  }
+
   // editorOf is the editor a page registers with WB.editor. / 页面向 WB.editor 登记的编辑器。
   function editorOf(c) {
     function live() {
@@ -1279,6 +1298,7 @@
             case 'page_get': return aiGet(c);
             case 'page_edit': return aiEdit(c, args || {});
             case 'page_revert': return aiRevert(false);
+            case 'page_save': return aiSave();
           }
           throw new Error('the page has no tool ' + name);
         });
@@ -1367,6 +1387,30 @@
       var p = e.path || '';
       return p === path || p.indexOf(path + '.') === 0 || p.indexOf(path + '[') === 0;
     });
+  }
+
+  // randomHex is n random bytes in hex, for the default values a new item is offered with.
+  // randomHex 返回 n 个随机字节的十六进制，用于新项的默认值。
+  function randomHex(n) {
+    var b = new Uint8Array(n);
+    (window.crypto || window.msCrypto).getRandomValues(b);
+    var s = '';
+    for (var i = 0; i < b.length; i++) s += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+    return s;
+  }
+  // LLM_PROXY_KEY is the schema of the llm proxy's API keys. A new entry is offered with random
+  // default values — a random ID, name and hash, and the time now — so the entry is complete and
+  // the person changes what it should say, the hash of the key they hold or of the one the pages
+  // make, in place of the random one. / LLM_PROXY_KEY 是 llm.proxy 的 API Key 的 schema。其新项带随机
+  // 默认值——随机的 ID、名称与哈希，以及当前时间——新项即完整，由人改成应有的内容：以所持 Key 的
+  // 哈希或页面生成 Key 的哈希替换随机的哈希。
+  var LLM_PROXY_KEY = '#/$defs/config.LLMProxyKey';
+  function newItem(s, items) {
+    var it = s.items || {};
+    if (it.$ref === LLM_PROXY_KEY) {
+      return { id: randomHex(8), name: 'key-' + randomHex(3), hash: randomHex(32), created_at: Math.floor(Date.now() / 1000) };
+    }
+    return emptyOf(items);
   }
 
   function emptyOf(s) {
@@ -1608,7 +1652,7 @@
     if (opts.top && !idx.length) list.appendChild(UI.empty(opts.empty || t('cf.none')));
     list.appendChild(h('div.btn-row', { style: { marginTop: '8px' } }, smallBtn(opts.addLabel || t('cf.add'), 'plus', function () {
       var arr = slot.get() || [];
-      arr.push(opts.make ? opts.make(arr) : emptyOf(items));
+      arr.push(opts.make ? opts.make(arr) : newItem(s, items));
       slot.set(arr);
       var p = join(slot.path, arr.length - 1);
       S.open[p] = true;
@@ -1704,8 +1748,14 @@
       return sel;
     }
     var numeric = s.type === 'integer' || s.type === 'number';
+    // A secret's value is masked as it is typed: the form shows a token, a password or a key as the dots of a password
+    // field, while the JSON tab and the config's own text are where one is read. / 密钥字段的值在输入时隐藏：表单里以密码框
+    // 的圆点显示令牌、密码或密钥，需要读取时看 JSON 标签页或配置原文。
+    var toks = pathTokens(slot.path);
+    var secret = !numeric && toks.length > 0 && typeof toks[toks.length - 1] === 'string' && secretName(toks[toks.length - 1]);
     var input = h('input.input.input--sm', {
-      type: numeric ? 'number' : 'text',
+      type: secret ? 'password' : numeric ? 'number' : 'text',
+      autocomplete: secret ? 'new-password' : null,
       value: v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v),
       placeholder: ph,
       step: s.type === 'integer' ? '1' : numeric ? 'any' : null,
@@ -1741,6 +1791,11 @@
   function section(name, opts) {
     opts = opts || {};
     var s = resolve(rootProps()[name] || {});
+    if (opts.only && s.properties) {
+      var keep = {};
+      opts.only.forEach(function (k) { if (s.properties[k]) keep[k] = s.properties[k]; });
+      s = Object.assign({}, s, { properties: keep, required: (s.required || []).filter(function (k) { return keep[k]; }) });
+    }
     var slot = child(rootSlot(), name, name);
     var body;
     if (kind(s) === 'array') {
@@ -1752,6 +1807,17 @@
       body = h('section.card', { 'data-path': name }, h('div.card__body', control(s, slot, true)));
     }
     return h('div.stack', opts.noDoc || !s.description ? null : h('div.callout', UI.icon('info'), ' ', doc(s.description)), body);
+  }
+
+  // pagePort is the listener a menu link names (?port=<name>), or '' when it names none. servesPort tells whether a
+  // route or a service serves that listener: one that names no listeners serves every one. / pagePort 为菜单链接所指的监听
+  // （?port=<名称>），未指定时为 ''。servesPort 判断路由或服务是否服务该监听：未写监听的服务于全部监听。
+  function pagePort() {
+    var m = /[?&]port=([^&]+)/.exec(location.hash);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  function servesPort(x, port) {
+    return !port || !x || !x.listeners || !x.listeners.length || x.listeners.indexOf(port) >= 0;
   }
 
   // subsection returns the form of a member below the top level, at an error path as streaming.channels or
@@ -1769,6 +1835,22 @@
       at = join(at, k);
       slot = child(slot, k, at);
     });
+    // opts.only keeps just those fields of an object, for a page that shows one part of a member (the port a menu
+    // entry names): the other fields are still edited, on the member's whole page. / opts.only 只保留对象的这些字段，供只
+    // 显示某成员一部分的页面（菜单条目所指的端口）使用：其余字段仍在该成员的整页中编辑。
+    if (opts.only && s.properties) {
+      var keep = {};
+      opts.only.forEach(function (k) { if (s.properties[k]) keep[k] = s.properties[k]; });
+      s = Object.assign({}, s, { properties: keep, required: (s.required || []).filter(function (k) { return keep[k]; }) });
+    }
+    // opts.omit leaves out fields edited elsewhere on the page, as the certificates page's table edits certificates and
+    // the tls forms below it keep the rest. / opts.omit 不显示在页面别处编辑的字段，如证书页的表格编辑证书，下方的 tls
+    // 表单保留其余设置。
+    if (opts.omit && s.properties) {
+      var rest = {};
+      Object.keys(s.properties).forEach(function (k) { if (opts.omit.indexOf(k) < 0) rest[k] = s.properties[k]; });
+      s = Object.assign({}, s, { properties: rest, required: (s.required || []).filter(function (k) { return rest[k]; }) });
+    }
     var body;
     if (kind(s) === 'array') {
       var o = {};
@@ -1779,6 +1861,35 @@
       body = h('section.card', { 'data-path': at }, h('div.card__body', control(s, slot, false)));
     }
     return h('div.stack', opts.noDoc || !s.description ? null : h('div.callout', UI.icon('info'), ' ', doc(s.description)), body);
+  }
+
+  // stateBar is a role's or a module's on/off bar: the roles it names, each with its state and a switch. A role the
+  // config sets and c.disabled does not list is on; one it lists is off, its settings kept; one the config does not set
+  // is not configured and cannot be switched on here. A switch edits the draft's disabled list and saves, so that the
+  // config is applied and the role starts or stops. / stateBar 是角色或模块的启停栏：所列各角色及其状态与开关。配置设置了
+  // 且未列入 c.disabled 的角色为已开启；列入的为已关闭（保留设置）；配置未设置的为未配置，不能在此开启。开关修改草稿的
+  // disabled 列表并保存，从而应用配置、启动或停止角色。
+  function stateBar(roles, opts) {
+    opts = opts || {};
+    var bar = h('div.state-bar');
+    (roles || []).forEach(function (id) {
+      var member = valueAt(id), off = (S.draft.disabled || []).indexOf(id) >= 0;
+      var state = member == null ? 'unset' : off ? 'off' : 'on';
+      var cb = h('input.state-bar__sw', { type: 'checkbox', checked: state === 'on', disabled: state === 'unset' || UI.readOnly(),
+        title: t(state === 'unset' ? 'st.unset' : state === 'on' ? 'st.on' : 'st.off'),
+        onchange: function () {
+          var arr = (S.draft.disabled || []).slice(), i = arr.indexOf(id);
+          if (cb.checked && i >= 0) arr.splice(i, 1);
+          if (!cb.checked && i < 0) arr.push(id);
+          S.draft.disabled = arr;
+          changed();
+          save();
+        } });
+      var selected = opts.part && id.split('.').pop() === opts.part;
+      bar.appendChild(h('div.state-bar__item' + (selected ? '.is-selected' : ''),
+        h('code', id), UI.badge(t('st.' + state), state === 'on' ? 'ok' : state === 'off' ? 'warn' : '', true), cb));
+    });
+    return bar;
   }
 
   // uniqueName is base-1, base-2, … : the first that no item of list is named. / 列表中尚未使用的第一个 base-N 名称。
@@ -1822,7 +1933,10 @@
     var st = routesTabs[key] || (routesTabs[key] = { sel: 'all', hash: null });
     var modOf = function (r) { return r && r.handler && r.handler.module; };
     var own = opts.filter || function (r) { return mods.indexOf(modOf(r)) >= 0; };
-    var rs = (S.draft && S.draft.routes || []).filter(function (r) { return own(r); });
+    // A ?port= link from the Listeners menu narrows the list to the routes that serve that listener, and a route
+    // added here serves it. / 监听菜单的 ?port= 链接把列表限定为服务该监听的路由，在此添加的路由也服务该监听。
+    var port = opts.port || pagePort();
+    var rs = (S.draft && S.draft.routes || []).filter(function (r) { return own(r) && servesPort(r, port); });
     var q = /[?&]handler=([^&]+)/.exec(location.hash);
     if (location.hash !== st.hash) {
       st.hash = location.hash;
@@ -1844,11 +1958,12 @@
     }
     var form = section('routes', {
       noDoc: true, addLabel: opts.addLabel || t('cf.routes.add'), empty: opts.empty || t('cf.routes.none'),
-      filter: function (r) { return own(r) && (st.sel === 'all' || modOf(r) === st.sel); },
+      filter: function (r) { return own(r) && servesPort(r, port) && (st.sel === 'all' || modOf(r) === st.sel); },
       make: function (arr) {
         var m = st.sel === 'all' ? mods[0] : st.sel;
         var r = opts.make ? opts.make(m, arr) : { handler: { module: m } };
         if (!r.name) r.name = uniqueName(arr, (m || 'route').replace(/_/g, '-'));
+        if (port && !r.listeners) r.listeners = [port];
         return r;
       },
       chips: opts.chips || function (r) {
@@ -1871,8 +1986,12 @@
   }
 
   // certTable lists the certificates of /status, for the overview and the TLS pages. / 列出 /status 中的证书，供概览与 TLS 页面使用。
-  function certTable(UI, list) {
-    return UI.table([
+  // listeners, when given, classifies each certificate: one whose listener is in
+  // the config with tls of its own is explicit; every other one is automatic HTTPS.
+  // 传入 listeners 时，为每张证书标注类型：监听在配置中且自带 tls 的为显式监听，
+  // 其余为自动 HTTPS。
+  function certTable(UI, list, listeners) {
+    var cols = [
       { label: t('cf.c.listener'), render: function (c) { return h('b', c.listener); } },
       { label: t('cf.c.names'), render: function (c) { return (c.names || []).map(function (n) { return UI.badge(n); }); } },
       { label: t('cf.c.issuer'), render: function (c) { return h('span.small', c.issuer); } },
@@ -1883,7 +2002,36 @@
           UI.badge(left < 0 ? t('cf.c.expired') : t('cf.c.left', { n: Math.floor(left) }), left < 0 ? 'danger' : left < 14 ? 'warn' : 'ok'));
       } },
       { label: t('cf.c.serial'), render: function (c) { return h('code.small', c.serial); } }
-    ], list, { empty: t('cf.c.none') });
+    ];
+    if (listeners) {
+      cols.splice(1, 0, {
+        label: t('cf.c.type'), render: function (c) {
+          var explicit = false;
+          for (var i = 0; i < listeners.length; i++) {
+            var l = listeners[i];
+            if (!l || l.name !== c.listener) continue;
+            var tls = l.tls || {};
+            explicit = !!((tls.acme && tls.acme.length) || (tls.certificates && tls.certificates.length) || tls.on_demand);
+            break;
+          }
+          return UI.badge(explicit ? t('cf.c.type.explicit') : t('cf.c.type.auto'));
+        }
+      });
+    }
+    return UI.table(cols, list, { empty: t('cf.c.none') });
+  }
+
+  // versionLabel names a config version as the versions page and the overview show it: v<number>-<hash>, v3-5f3a9c2d.
+  // Its number is the one the runtime gave the config's graph (Version.Number, json version, monotonic), and its hash
+  // the first 8 hex of the version's ETag, the quotes of a strong ETag aside, so that two configs applied under one
+  // number still read apart. A version without an ETag is its number alone.
+  // versionLabel 命名一个配置版本，与版本页和概览页一致：v<序号>-<哈希>，如 v3-5f3a9c2d。序号为运行时给该配置图分配的
+  // 版本号（Version.Number，JSON 中的 version，单调递增），哈希为其 ETag（强 ETag 两侧的引号不计）的前 8 位十六进制，
+  // 因此同一序号下的不同配置仍可分辨。没有 ETag 时只显示序号。
+  function versionLabel(v) {
+    v = v || {};
+    var n = v.version == null ? '' : String(v.version), hash = String(v.etag || '').replace(/"/g, '').slice(0, 8);
+    return 'v' + n + (hash ? '-' + hash : '');
   }
 
   window.AkitConfig = {
@@ -1891,12 +2039,14 @@
       if (!S.ui) S.ui = ui;
       return api;
     },
-    certTable: certTable
+    certTable: certTable,
+    versionLabel: versionLabel
   };
   var api = {
     ensure: function () { return ensure(); },
-    page: page, section: section, subsection: subsection, routes: routes, reveal: reveal, uniqueName: uniqueName,
+    page: page, section: section, subsection: subsection, routes: routes, reveal: reveal, uniqueName: uniqueName, stateBar: stateBar,
     routeHome: routeHome, homeOf: homeOf, redraw: redraw, changed: changed, save: save, check: check, discard: discard, reload: reload, rollback: rollback,
+    pagePort: pagePort, servesPort: servesPort,
     place: function (fn) { S.places.push(fn); },
     // exportDialog(members, fmt) and importDialog(members): the whole config without members. / 无 members 时为整个配置。
     exportDialog: function (members, fmt) { exportDialog(members, fmt); }, importDialog: function (members) { importDialog(members); },

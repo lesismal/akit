@@ -2578,14 +2578,14 @@ const CONFIG_FIELDS: &[&str] = &[
     "media_library",
     // I170: fit's sync role (crate::sync).
     "sync",
+    // I222/I225: top-level cache defaults, host registry, and shared certificates.
+    "cache",
+    "hosts",
+    "certificates",
 ];
-const CONFIG_FIT_ONLY: &[&str] = &["pprof"];
-// fit fields added after the pinned compat inventory (f76bc33b); folded into CONFIG_FIELDS when
-// the compat pin moves.
-const CONFIG_POST_PIN: &[&str] = &["cache", "hosts", "certificates"];
-const HOST_POST_PIN: &[&str] = &["name", "listeners", "note"];
-const CERTIFICATE_POST_PIN: &[&str] = &["disabled"];
-const CACHE_DEFAULTS_POST_PIN: &[&str] = &["max_size", "default_ttl", "lru"];
+const CONFIG_FIT_ONLY: &[&str] = &["pprof", "disabled"];
+const HOST_FIELDS: &[&str] = &["name", "listeners", "note"];
+const CACHE_DEFAULTS_FIELDS: &[&str] = &["max_size", "default_ttl", "lru"];
 // I26: the Admin API's address, history and limits; I27: its token; I63: its dashboard; I87: its
 // access lists; I89: its console; I92: its TLS.
 const ADMIN_FIELDS: &[&str] = &[
@@ -2606,6 +2606,8 @@ const ADMIN_FIELDS: &[&str] = &[
     "cluster_member",
     // I160: the console's assistant (fit's I124).
     "assistant",
+    // I224: encrypted Admin API TLS tunnel (fit's I254).
+    "tunnel",
 ];
 const STORE_FIELDS: &[&str] = &["path", "password", "password_file", "password_env"];
 // I89: the console. Multipath TCP is not offered by akio's listeners.
@@ -2623,8 +2625,7 @@ const CONSOLE_FIELDS: &[&str] = &[
 const CONSOLE_FIT_ONLY: &[&str] = &["mptcp"];
 const CONSOLE_USER_FIELDS: &[&str] = &["username", "password_hash"];
 const ADMIN_FIT_ONLY: &[&str] = &["mptcp"];
-// Post-pin fit fields (I224, fit I254): folded into the main *_FIELDS lists when I230 moves PINS.
-const ADMIN_TUNNEL_POST_PIN: &[&str] = &[
+const ADMIN_TUNNEL_FIELDS: &[&str] = &[
     "enabled",
     "address",
     "cert",
@@ -2633,9 +2634,14 @@ const ADMIN_TUNNEL_POST_PIN: &[&str] = &[
     "client_ca_file",
     "max_conns",
 ];
-// I79, and I79b's max_pending_bytes on akio's budget across connections (A214).
+// I79, I79b's max_pending_bytes, and I222's streaming/HTTP2 limits.
 const LIMITS_FIELDS: &[&str] = &[
     "max_body_bytes",
+    "max_streamed_body_bytes",
+    "max_chunks",
+    "max_http2_streams",
+    "http2_stream_reset_burst",
+    "http2_stream_reset_rate",
     "write_stall_timeout",
     "max_header_bytes",
     "max_conns",
@@ -2643,14 +2649,6 @@ const LIMITS_FIELDS: &[&str] = &[
     "max_pending_bytes",
 ];
 const LIMITS_FIT_ONLY: &[&str] = &[];
-// fit limits fields added after the pinned compat inventory (f76bc33b).
-const LIMITS_POST_PIN: &[&str] = &[
-    "max_streamed_body_bytes",
-    "max_chunks",
-    "max_http2_streams",
-    "http2_stream_reset_burst",
-    "http2_stream_reset_rate",
-];
 // I79: engine, read onto akio's engine (decision 028). How fib's event loops wait and how many
 // events a wait collects have no akio setting; kernel TLS offload waits for akio's kTLS.
 const ENGINE_FIELDS: &[&str] = &[
@@ -2699,7 +2697,7 @@ const LISTENER_FIELDS: &[&str] = &[
     "socks",
     "access",
 ];
-const LISTENER_FIT_ONLY: &[&str] = &["mptcp"];
+const LISTENER_FIT_ONLY: &[&str] = &["mptcp", "disabled"];
 // I51b: akit's extensions, fields fit does not have (decision 010).
 const LISTENER_AKIT_ONLY: &[&str] = &["sockmap"];
 const FORWARD_PROXY_FIELDS: &[&str] = &[
@@ -2744,10 +2742,9 @@ const ACME_FIELDS: &[&str] = &[
     "challenges",
     "on_demand",
     "shared_storage",
+    "external_account_binding",
 ];
-// I226: acme.external_account_binding added after the pinned compat inventory (f76bc33b); folded
-// into ACME_FIELDS when I230 moves the compat pin.
-const EAB_POST_PIN: &[&str] = &["kid", "hmac_key"];
+const EAB_FIELDS: &[&str] = &["kid", "hmac_key"];
 const ON_DEMAND_FIELDS: &[&str] = &[
     "ask",
     "rate",
@@ -2759,7 +2756,7 @@ const ON_DEMAND_FIELDS: &[&str] = &[
 // I33: HTTPS by default (crate::auto_https).
 const AUTO_HTTPS_FIELDS: &[&str] = &["disable", "disable_redirects", "http_port", "https_port"];
 const ACME_FIT_ONLY: &[&str] = &[];
-const CERTIFICATE_FIELDS: &[&str] = &["cert_file", "key_file"];
+const CERTIFICATE_FIELDS: &[&str] = &["cert_file", "key_file", "disabled"];
 const CLIENT_AUTH_FIELDS: &[&str] = &["ca_files", "mode"];
 const ROUTE_FIELDS: &[&str] = &[
     "name",
@@ -2897,10 +2894,9 @@ const STATIC_FIELDS: &[&str] = &[
     "browse_max_entries",
     "strip_prefix",
     "try_files",
+    "max_ranges",
 ];
 const STATIC_FIT_ONLY: &[&str] = &[];
-// fit static params added after the pinned compat inventory (f76bc33b).
-const STATIC_POST_PIN: &[&str] = &["max_ranges"];
 /// The fields of a `fastcgi` handler's params (I75), read in `fastcgi.rs`.
 pub(crate) const FASTCGI_FIELDS: &[&str] = &[
     "address",
@@ -3169,12 +3165,7 @@ pub(crate) fn part(d: &mut Decoder<'_>, n: &Node, file: usize) -> Option<Part> {
         })
         .unwrap_or_default();
     let doc_off = o.off;
-    let config_known: Vec<&str> = CONFIG_FIELDS
-        .iter()
-        .chain(CONFIG_POST_PIN)
-        .copied()
-        .collect();
-    o.finish(d, &config_known, CONFIG_FIT_ONLY);
+    o.finish(d, CONFIG_FIELDS, CONFIG_FIT_ONLY);
     Some(Part {
         schema_version,
         listeners,
@@ -4038,7 +4029,7 @@ fn external_account_binding(
             }
         }
     }
-    o.finish(d, EAB_POST_PIN, &[]);
+    o.finish(d, EAB_FIELDS, &[]);
     Some(b)
 }
 
@@ -4592,7 +4583,7 @@ fn host_entry(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Host> {
         .take("note")
         .and_then(|v| d.string(v, &o.at("note")))
         .unwrap_or_default();
-    o.finish(d, HOST_POST_PIN, &[]);
+    o.finish(d, HOST_FIELDS, &[]);
     Some(Host {
         name: name?,
         listeners,
@@ -5013,7 +5004,7 @@ fn admin_tunnel(d: &mut Decoder<'_>, n: &Node, path: &str, a: &Admin) -> Option<
             ),
         );
     }
-    o.finish(d, ADMIN_TUNNEL_POST_PIN, &[]);
+    o.finish(d, ADMIN_TUNNEL_FIELDS, &[]);
     Some(t)
 }
 
@@ -5297,12 +5288,7 @@ fn limits(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Limits> {
             Some(m) => l.max_pending_bytes = m,
         }
     }
-    let known: Vec<&str> = LIMITS_FIELDS
-        .iter()
-        .chain(LIMITS_POST_PIN)
-        .copied()
-        .collect();
-    o.finish(d, &known, LIMITS_FIT_ONLY);
+    o.finish(d, LIMITS_FIELDS, LIMITS_FIT_ONLY);
     Some(l)
 }
 
@@ -5337,7 +5323,7 @@ fn cache_defaults(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<CacheDefa
             }
         }
     }
-    o.finish(d, CACHE_DEFAULTS_POST_PIN, &[]);
+    o.finish(d, CACHE_DEFAULTS_FIELDS, &[]);
     ok.then_some(c)
 }
 
@@ -5443,12 +5429,7 @@ pub(crate) fn certificate(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<C
         .and_then(|v| d.string(v, &o.at("key_file")));
     let mut ok = true;
     let disabled = flag(d, &mut o, "disabled", &mut ok);
-    let known: Vec<&str> = CERTIFICATE_FIELDS
-        .iter()
-        .chain(CERTIFICATE_POST_PIN)
-        .copied()
-        .collect();
-    o.finish(d, &known, &[]);
+    o.finish(d, CERTIFICATE_FIELDS, &[]);
     Some(Certificate {
         cert_file: cert_file?,
         key_file: key_file?,
@@ -7209,12 +7190,7 @@ fn static_files(
         .and_then(|n| usize::try_from(n).ok())
         .filter(|n| *n != 0)
         .unwrap_or(DEFAULT_BROWSE_MAX_ENTRIES);
-    let static_known: Vec<&str> = STATIC_FIELDS
-        .iter()
-        .chain(STATIC_POST_PIN)
-        .copied()
-        .collect();
-    o.finish(d, &static_known, STATIC_FIT_ONLY);
+    o.finish(d, STATIC_FIELDS, STATIC_FIT_ONLY);
     Some(Static {
         root: root?,
         index,

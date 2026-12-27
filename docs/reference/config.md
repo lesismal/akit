@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **3785** of the 3852 fields of fit's config (fit `f76bc33b`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 546 objects akit reads, each has its table below.
+akit reads **3818** of the 3888 fields of fit's config (fit `6ddde2ca`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 551 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -133,7 +133,11 @@ name every file on the command line (`-c` may be given again, or name a director
 | `admin` | [object](#cfg-admin) |  | The Admin API, through which the running config is read and replaced, and which serves metrics in Prometheus's text format at /metrics; off when left out. Its settings are read when akit starts: a change to them takes effect when akit restarts. |
 | `auto_https` | [object](#cfg-auto-https) |  | HTTPS by default: a config that writes no listeners is served over HTTPS on port 443, with certificates obtained with acme for the host names its routes match, and over HTTP on port 80 only to be redirected; a listener whose tls is empty gets certificates for the host names of the routes it serves. On when left out. |
 | `bittorrent` | [object](#cfg-bittorrent) |  | akit's BitTorrent roles, beside the gateway on its engine: a client that downloads and seeds torrents on one port for TCP and UDP, and a tracker. None when left out: no BitTorrent port and no state on disk. |
+| `cache` | [object](#cfg-cache) |  | The cache middleware's defaults for every zone: the most memory a zone keeps, how long a response that names no lifetime stays fresh, and whether the least recently used responses go when a zone is full. A route's own cache params win over these. None when left out: the middleware's defaults, 128 MiB, a tenth of the Last-Modified age at most a day, and LRU eviction. |
+| `certificates` | list of [object](#cfg-certificates) |  | Certificates from files that every TLS listener serves, in addition to its own: a client is given the first whose names match, the listener's certificates first, then these. They serve the listeners HTTPS by default makes too. Each may be turned off (disabled), kept in the config and not served; a listener whose own certificates are all off needs these, acme or on_demand. The workbench's certificates page manages them. |
+| `disabled` | list of string |  | **Not supported yet**: refused by name. The roles to keep in this config but not run, by the path of their member: tunnel.hub, tunnel.node, tunnel.proxy, llm.hub, llm.node, llm.proxy, webrtc.turn, webrtc.media, webrtc.proxy, streaming, media_auth, media_library, sync, or bittorrent.client and bittorrent.tracker. A role listed here keeps all its settings and stops; removing it starts the role again. The workbench's role pages turn them off and on. A listener is turned off by its own disabled field. |
 | `engine` | [object](#cfg-engine) |  | How akio, the network engine akit serves and dials on, is set up: its event loops, workers and buffers. akio's own defaults for what is left out, and for all of it when engine is. Read when akit starts: a change takes effect when akit restarts. |
+| `hosts` | list of [object](#cfg-hosts) |  | Host names akit serves beyond those its routes match: HTTPS by default obtains certificates for them, and each names the listeners it belongs to and may note what it is for. The console's Host page lists them with the names the routes, listeners and services already serve. |
 | `limits` | [object](#cfg-limits) |  | Limits that apply to every listener. |
 | `listeners` | list of [object](#cfg-listeners) |  | The addresses akit listens on, and the protocols each one serves. When left out, HTTPS by default makes them from the routes' host names; see auto_https. |
 | `llm` | [object](#cfg-llm) |  | The LLM feature's roles to run beside the gateway, on its engine: a hub, a node and a proxy, which share AI models among machines and serve them to agents. None when left out. What their web pages change is written back here. **akit:** Read and checked as fit's (I98). `akit run` refuses a config that sets a role until the LLM iterations run it (I104–I109). |
@@ -202,6 +206,7 @@ route { listeners web internal; handler respond { body plain } }
 | `address` | string | required | The host and port to listen on, as in ":8080" or "127.0.0.1:8080". |
 | `name` | string | required | A name unique among the listeners, by which routes refer to this one. |
 | `access` | [object](#cfg-listeners-access) |  | The client addresses the listener serves, deciding before the global access: a connection it refuses is closed as soon as it is accepted, or, for HTTP/3 and udp, its datagrams dropped, unless a route or service of the listener sets an access of its own, which then decides first, for its requests or connections. With proxy_protocol the address is the one the header names. |
+| `disabled` | boolean |  | **Not supported yet**: refused by name. Keep the listener, its routes and its services, but do not listen on its address: the port is closed until disabled is removed. The workbench's Listeners page turns it off and on. |
 | `mptcp` | boolean |  | **Not supported yet**: refused by name. Listen the listener's TCP connections with Multipath TCP where the kernel offers it (Linux 5.6+, net.mptcp.enabled), falling back to plain TCP where it does not; a client without Multipath TCP falls back too. Off by default: a listener is plain TCP. udp listeners and HTTP/3 take none. |
 | `protocols` | list of string: `http/1.1`, `h2c`, `h2`, `h3`, `tcp`, `udp`, `socks` |  | The protocols served: http/1.1, h2c (HTTP/2 in the clear) and, with tls, h2 (HTTP/2 over TLS, chosen through ALPN) and h3 (HTTP/3 over QUIC, on the same port in UDP, announced to HTTP/1 and HTTP/2 clients with Alt-Svc); tcp, raw TCP, whose connections the services that list the listener proxy to their upstreams; socks, a SOCKS5 and SOCKS4 forward proxy, as socks says; or udp alone, whose datagrams a service proxies. A listener that serves more than one of HTTP, tcp and socks tells them apart on its port by what a client sends first: a TLS ClientHello goes to the service whose server_names hold its name, or else, with tls, is served HTTPS, or else goes to the service without server_names; a SOCKS greeting to socks; an HTTP request, in the clear, to HTTP; and whatever else to the service without server_names, or it is closed. A client that waits for the server to speak first is closed after 10s: such a protocol needs a listener of its own. http/1.1 alone when left out, or http/1.1 and h2 with tls. **akit:** With `h2c` and no `http/1.1` the listener serves HTTP/2 with prior knowledge alone, as fit's (I79b): a client that sends anything else gets akio's `GOAWAY` (`PROTOCOL_ERROR`) before the connection closes, where fit closes it with nothing (akio's ADR-174). |
 | `proxy_protocol` | [object](#cfg-listeners-proxy-protocol) |  | Take a PROXY protocol header, of version 1 or 2, at the start of each connection from a trusted address, and serve the connection as from the client it names. For listeners of tcp and of HTTP over TCP; with tls the header comes before TLS. HTTP/3 takes none. |
@@ -234,6 +239,31 @@ route { listeners web internal; handler respond { body plain } }
 | --- | --- | --- | --- |
 | `cert_file` | string | required | A PEM file with the certificate, followed by any intermediates. |
 | `key_file` | string | required | A PEM file with the certificate's private key. |
+| `disabled` | boolean |  | Keep the certificate and its files in the config but do not serve it: a client is never given it, and the names it had are served by another certificate, ACME or on-demand TLS. The workbench's certificates page turns it off and on. A listener whose certificates are all disabled needs acme or on_demand. |
+<!-- END GENERATED -->
+
+### `certificates[]`
+
+<!-- BEGIN GENERATED: certificates[] -->
+<a id="cfg-certificates"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `cert_file` | string | required | A PEM file with the certificate, followed by any intermediates. |
+| `key_file` | string | required | A PEM file with the certificate's private key. |
+| `disabled` | boolean |  | Keep the certificate and its files in the config but do not serve it: a client is never given it, and the names it had are served by another certificate, ACME or on-demand TLS. The workbench's certificates page turns it off and on. A listener whose certificates are all disabled needs acme or on_demand. |
+<!-- END GENERATED -->
+
+### `hosts[]`
+
+<!-- BEGIN GENERATED: hosts[] -->
+<a id="cfg-hosts"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | string | required | The host name, exact, or with a leading "*." wildcard, which stands for one label, or a leading "**." wildcard, which stands for one label or more, as a route's match.host is written. Names are compared ignoring case, so a name is listed once. |
+| `listeners` | list of string |  | The names of the listeners the host belongs to: HTTPS by default obtains its certificate for those listeners, and a listener must exist, written or made by HTTPS by default. Every listener when left out. |
+| `note` | string |  | What the host is for, in free text: shown in the console, and used for nothing else. |
 <!-- END GENERATED -->
 
 ### `listeners[].tls.client_auth`
@@ -940,12 +970,29 @@ limits {
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `max_body_bytes` | integer, 0 or more | `16777216` | The largest request body a listener takes, whether it arrives whole or streams through; a larger one gets 413, or, once it has begun to stream, its connection or stream is ended. 16 MiB when left out or 0. |
+| `http2_stream_reset_burst` | integer |  | How many HTTP/2 streams a client may reset, or have the server reset for a stream error, in a burst before the connection ends with GOAWAY. 0 means akio's default of 1000; below zero, no limit. |
+| `http2_stream_reset_rate` | integer |  | How many HTTP/2 resets the burst token bucket refills a second. 0 means akio's default of 100; below zero, no limit. |
+| `max_body_bytes` | integer, 0 or more | `16777216` | The largest request body a listener holds whole before its handler runs, decoded; a larger one gets 413. A body past 64 KiB streams to its handler instead and is bounded by max_streamed_body_bytes. 16 MiB when left out or 0. |
+| `max_chunks` | integer, 0 or more |  | The most chunks an HTTP/1 chunked request body may carry. A request with more is answered 413 when its body is held whole, and its streamed body ends with ErrBodyTooLarge. 0, no limit, when left out. |
 | `max_conns` | integer, 0 or more | `100000` | The most client connections the listeners keep open at once, across all of them; one past it is closed as soon as it is accepted. Takes effect at start, not on a reload. 100000 when left out or 0. |
 | `max_header_bytes` | integer, 0 or more | `1048576` | The largest request header a listener takes; a larger one gets 431. 1 MiB when left out or 0. |
+| `max_http2_streams` | integer, 0 or more |  | The most HTTP/2 streams one connection may have open at once. 0 means 250, akio's default. HTTP/3 has its own limits. |
 | `max_pending_bytes` | bytes or percent | `"50%"` | How many bytes of responses may wait, across every connection, for clients to take them, the backpressure on them all; past it, every connection stops reading until some go. A number of bytes, or a share of the memory akit may use, such as "25%": the machine's, or the container's memory limit where that is lower. Takes effect at start, not on a reload. "50%" when left out or 0; 256 MiB where the memory cannot be read. **akit:** akio's budget of the bytes queued across the listeners' engine (akio's ADR-172): past it every connection, upstream ones too, stops reading after its current read, and all resume once the bytes queued are back under three quarters of it. akio sums the I/O threads' queues every millisecond or so, so what is queued meanwhile can pass the budget by a little. A share of memory is read from `/proc/meminfo` and the cgroup's limit on Linux; elsewhere (macOS) akit reads no memory and a share is 256 MiB. |
+| `max_streamed_body_bytes` | integer, 0 or more | `1073741824` | The largest request body a listener lets stream through to its handler, as a proxied upload does; one whose Content-Length is larger gets 413, and one without a length is ended, its connection or stream with it, once it grows past this. A route's body_limit bounds it further. When left out or 0: max_body_bytes, if that is written, else 1 GiB. |
 | `max_write_queue_bytes` | integer, 0 or more | `33554432` | The bytes one connection may have queued for its client before akit closes it, the bound on a peer that stops reading. 32 MiB when left out or 0. Takes effect at start, not on a reload. **akit:** akio's `max_queued_bytes`: past it akio refuses the write (`Overloaded`) rather than queue it, where fit closes the connection. |
 | `write_stall_timeout` | duration | `"30s"` | How long a response may wait for its client to take what it was sent, each time it waits, before the client loses it: its HTTP/1 connection closed, its HTTP/2 or HTTP/3 stream reset. A client that keeps reading, however slowly, is not cut off, and nor is a response that has nothing to send. 30s when left out. |
+<!-- END GENERATED -->
+
+### `cache`
+
+<!-- BEGIN GENERATED: cache -->
+<a id="cfg-cache"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `default_ttl` | duration |  | How long a response is fresh for when it gives no lifetime of its own (no s-maxage, max-age or Expires) and the cache middleware that keeps it names no default_ttl: in place of a tenth of the time since its Last-Modified, at most a day, when left out. |
+| `lru` | boolean | `true` | When a zone is full, drop its least recently used responses to keep the newest. On when left out. Off, a full zone keeps what it holds, and responses that would not akit go to their clients without being kept, until what is kept expires or is purged. |
+| `max_size` | integer, 0 or more | `134217728` | The most bytes a zone keeps in memory, bodies, fields and keys counted, when the cache middleware that takes it names no max_size: past it the least recently used responses go, unless lru is off. 128 MiB when left out or 0. |
 <!-- END GENERATED -->
 
 ## Engine
@@ -1040,11 +1087,12 @@ route { match { host example.com }; handler respond { body hello } }
 | `history` | integer, 0 or more | `10` | How many of the configs applied, the running one included, are kept to be read back. 10 when left out or 0. |
 | `key_file` | string |  | A PEM file with the certificate's private key. |
 | `max_config_bytes` | integer, 0 or more | `4194304` | The largest config the Admin API takes; a larger one gets 413. 4 MiB when left out or 0. |
-| `max_conns` | integer, 0 or more | `16` | The most connections the Admin API keeps open at once, a quarter of them kept for those that have made a request with the token (any request, without token_file). When they are taken, a new connection closes the oldest of those that have not, of the client holding the most, and is closed as it is accepted only when every one has; one past a client's share, a quarter of them, is closed too, but for loopback clients. A connection that has not is closed 5s after it is accepted, whatever it is doing. 16 when left out or 0. |
+| `max_conns` | integer, 0 or more | `16` | The most connections the Admin API keeps open at once, a quarter of them kept for those that have made a request with the token (any request, without a token at all). When they are taken, a new connection closes the oldest of those that have not, of the client holding the most, and is closed as it is accepted only when every one has; one past a client's share, a quarter of them, is closed too, but for loopback clients. A connection that has not is closed 5s after it is accepted, whatever it is doing. 16 when left out or 0. |
 | `mptcp` | boolean |  | **Not supported yet**: refused by name. Listen the Admin API with Multipath TCP where the kernel offers it (Linux 5.6+, net.mptcp.enabled), falling back to plain TCP where it does not. Off by default; a Unix socket has no paths. |
 | `node_id` | string |  | This akit's node ID, which the Admin API's GET /node answers and a manager of many fits knows it by: 1 to 64 letters, digits, '.', '_' and '-', starting with a letter or digit. Left out, akit makes one, a random UUID, once, and keeps it in the store, or without one in a file beside the config, as akit.node-id beside akit.json; set it where neither lasts, as in a container whose config is read-only. **akit:** Read from I130; `GET /node` answers it from I131. Without it, the file beside the config is `akit.node-id` (fit's `fit.node-id`). |
 | `store` | [object](#cfg-admin-store) |  | Keep the config encrypted in a file of its own, the store, which is the base config akit runs from then on: every config applied is written to it, and what this file sets beside admin is only the store's first content, used when the store does not exist yet. Left out, the config lives in this file. **akit:** The file is fit's `fitstore` format, byte for byte (its magic stays `FITSTORE`): fit opens akit's stores and akit fit's, and they run in turn from one. `akit run` keeps the config in it (I93b), merged onto the config files at each start; `akit store export` and `import` read and write it. Without `admin.store`, `akit run -admin` keeps one beside the config file, as fit's (I93c). |
-| `token_file` | string |  | A file holding a token that every request must carry, as "Authorization: Bearer <token>"; no token is asked for when left out. **akit:** Read when akit starts. |
+| `token_file` | string |  | A file holding a token that every request must carry, as "Authorization: Bearer <token>". The tokens issued on the console's Account pages are accepted beside it; while the API has one, every request must carry a token. No token is asked for when there is neither, on a loopback address. **akit:** Read when akit starts. |
+| `tunnel` | [object](#cfg-admin-tunnel) |  | An encrypted tunnel to the Admin API: a TLS listener that forwards to admin.address, so that the API itself stays on loopback while programs reach it over an encrypted port. It takes the API's token, checked before a request is forwarded. The workbench's API tokens page enables it, changes its address and certificate, and applies them at once, keeping the settings in the store; this block is what akit starts with, and what the page goes back to. Off when left out. See decision 041. |
 <!-- END GENERATED -->
 
 ### The console
@@ -1068,6 +1116,22 @@ admin {
 	}
 }
 ```
+
+### `admin.tunnel`
+
+<!-- BEGIN GENERATED: admin.tunnel -->
+<a id="cfg-admin-tunnel"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `address` | string |  | Where the tunnel listens, a host and port as ":8443"; it is needed when the tunnel is enabled. The API's own address is admin.address, which the tunnel forwards to. |
+| `cert` | string | `"admin"` | Where the tunnel's certificate comes from: "admin", admin.cert_file and key_file; "own", the tunnel's cert_file and key_file; or "self", a self-signed certificate akit makes once and keeps in the store, which clients pin by the fingerprint the page shows. "admin" when left out. |
+| `cert_file` | string |  | The tunnel's certificate, a PEM file with any intermediates, with cert "own"; with key_file, read again when it changes, as the Admin API's are. |
+| `client_ca_file` | string |  | A PEM file with the CAs a client's certificate must chain to: with it, a client presents a valid certificate, besides the API token, before it is heard. Any certificate source may ask for one; read again when it changes. |
+| `enabled` | boolean |  | Serve the encrypted tunnel: a TLS listener that forwards to the Admin API, so that the API itself can stay on loopback. Off when left out. |
+| `key_file` | string |  | The tunnel's certificate's private key, with cert "own". |
+| `max_conns` | integer, 0 or more | `16` | The most connections the tunnel keeps open at once, a quarter of them kept for those that have made a request with a token, as admin.max_conns keeps the API's; a connection that has not made one is closed 5s after it is accepted. 16 when left out or 0. |
+<!-- END GENERATED -->
 
 ### `admin.console`
 
@@ -1218,8 +1282,9 @@ admin {
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `data` | [object](#cfg-admin-assistant-data) |  | What of akit's logs may be sent to a model, and more of what is redacted before anything is. |
-| `default_level` | string: `off`, `read`, `edit`, `propose`, `apply` | `"read"` | The level of a console user that users does not list: off, read (the read tools only), edit (also drafts on the open page, never submitted), propose (also proposals) or apply (also applies them). read when left out. |
+| `default_level` | string: `off`, `read`, `edit`, `propose`, `apply`, `write` | `"edit"` | The level of a console user that users does not list: off, read (the read tools only), edit (also drafts changes on the open page, which the person saves: nothing is submitted by the assistant), propose (also proposals), apply (also applies them) or write (also saves changes: after the person confirms them, in the panel for config_write and proposal_apply and in the page's own review for page_save). edit when left out. |
 | `default_model` | [object](#cfg-admin-assistant-default-model) |  | The provider and model the chat uses; the first model of the first provider when left out. |
+| `enabled` | boolean |  | **Not supported yet**: refused by name. Whether the assistant answers: chats, tools, proposals and its MCP server; off it is a settings page only. On when admin.assistant is set and this is left out, and off when admin.assistant is left out. The workbench's Settings page turns it on and off at once, with admin.store to keep the choice. |
 | `limits` | [object](#cfg-admin-assistant-limits) |  | Bounds on the assistant's conversations, tool calls and model answers; the defaults when left out. |
 | `mcp` | [object](#cfg-admin-assistant-mcp) |  | An MCP server at /mcp on the console's address, for outside agents (Claude Code, Cursor, an SDK's client) to call the assistant's tools, read the config, the schema and the docs, and use the skills as prompts, with the MCP tokens users make on the workbench's MCP page. A token has its user's level, at most propose: what it proposes is applied only in the workbench. Off when left out. **akit:** As fit's (I166): Streamable HTTP at `/mcp` on the console's address, in the revision 2026-07-28 and in 2025-03-26 to 2025-11-25's sessions; the resources are `akit://`, and akit's tokens start `akitmcp_` (a token fit made, `fitmcp_`, is taken from a store moved over; fit refuses akit's). |
 | `params` | [object](#cfg-admin-assistant-params) |  | What a model call asks for: its output, temperature and thinking. |
@@ -1307,7 +1372,7 @@ admin {
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `level` | string: `off`, `read`, `edit`, `propose`, `apply` | required | What the user may have the assistant do: off, read, edit, propose or apply, each including the ones before it. |
+| `level` | string: `off`, `read`, `edit`, `propose`, `apply`, `write` | required | What the user may have the assistant do: off, read, edit, propose, apply or write, each including the ones before it. |
 | `username` | string | required | A console user's name. |
 <!-- END GENERATED -->
 
@@ -1400,14 +1465,26 @@ route { handler respond { body hello } }
 | --- | --- | --- | --- |
 | `ca_file` | string |  | A PEM file of the certificates the directory's is checked against, in place of the system's roots, for a CA of one's own. |
 | `challenges` | list of string: `http-01`, `tls-alpn-01` | `["http-01", "tls-alpn-01"]` | The challenges answered, in the order tried: http-01, which the CA checks on port 80 at the name, answered by any listener of akit's in the clear, and tls-alpn-01, which it checks on port 443, answered by the TLS listener that lists the name. A failed attempt is tried again with the next. Both, http-01 first, when left out. |
-| `directory` | string | `"https://acme-v02.api.letsencrypt.org/directory"` | The URL of the CA's ACME directory. Let's Encrypt's when left out; https://acme-staging-v02.api.letsencrypt.org/directory is its staging CA, for tests. |
+| `directory` | string | `"https://acme-v02.api.letsencrypt.org/directory"` | The URL of the CA's ACME directory: Let's Encrypt's when left out, or its staging CA, https://acme-staging-v02.api.letsencrypt.org/directory, for tests, or ZeroSSL's, https://acme.zerossl.com/v2/DV90, which needs external_account_binding. Another CA of one's own is any directory URL. |
 | `email` | string |  | The address the CA may write to about the account's certificates; none when left out. |
+| `external_account_binding` | [object](#cfg-acme-external-account-binding) |  | How the CA knows the account is the person's own, for a CA that asks for it at registration, as ZeroSSL does: the key identifier and HMAC key its account page gives. Both, or neither; Let's Encrypt needs none. |
 | `max_concurrent` | integer, 0 or more | `2` | How many certificates are obtained at once; the rest wait their turn. 2 when left out or 0. |
 | `on_demand` | [object](#cfg-acme-on-demand) |  | How certificates are obtained during handshakes, for listeners whose tls sets on_demand: whom to ask whether a name may have one, and how fast and how many. |
 | `request_timeout` | duration | `"30s"` | How long each request to the CA may take. 30s when left out. |
 | `shared_storage` | [object](#cfg-acme-shared-storage) |  | Keep accounts, keys and certificates in Redis, etcd or Consul instead of a directory, for instances of akit on several hosts: one instance obtains a certificate, holding a lock there, and the others take it from there; each challenge's answer is kept there too, so that whichever instance the CA reaches answers it. Not with storage. |
 | `storage` | string |  | The directory accounts, keys and certificates are kept in, which instances of akit may share. $XDG_DATA_HOME/akit, or ~/.local/share/akit, when left out. **akit:** akit's own directory, not fit's: the two do not share accounts or certificates unless `storage` names one. |
 | `timeout` | duration | `"10m"` | How long obtaining one certificate may take, challenges included, before it is given up and tried again later. 10m when left out. |
+<!-- END GENERATED -->
+
+### `acme.external_account_binding`
+
+<!-- BEGIN GENERATED: acme.external_account_binding -->
+<a id="cfg-acme-external-account-binding"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `hmac_key` | string | required | The HMAC key the CA gives for kid, as ZeroSSL's EAB HMAC key, base64url as it is written; a secret, which akit decodes and signs the account's registration with. |
+| `kid` | string | required | The key identifier the CA gives, as ZeroSSL's EAB KID. |
 <!-- END GENERATED -->
 
 ### `acme.on_demand`
@@ -1697,13 +1774,13 @@ tunnel {
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `access` | [object](#cfg-tunnel-hub-access) |  | The client addresses the hub's listeners and its console_socket take, deciding before the global access: a connection it refuses is closed as soon as it is accepted, and the datagrams a quic listener gets from an address it refuses are dropped. A change applies to the connections that open from then on, without listening anew; those already open stay. Its console's pages take console.access. |
+| `access` | [object](#cfg-tunnel-hub-access) |  | The client addresses the hub's listeners and its console_socket take, deciding before the global access: a connection it refuses is closed as soon as it is accepted, and the datagrams a quic or kcp listener gets from an address it refuses are dropped. A change applies to the connections that open from then on, without listening anew; those already open stay. Its console's pages take console.access. |
 | `allow_proxy_services` | boolean |  | Let registered proxies set nodes' services through the hub, as a proxy's pages do; a node takes them only with its allow_hub_services. Every proxy that has the password could then do it. Off when left out: only the hub's own pages ask nodes to change their services. |
-| `body_password` | string |  | When set, the body of every frame on the links is encrypted with AES-256-GCM, and nodes and proxies need the same one: each frame is authenticated, so a tcp or ws listener on an address that is not a loopback one is allowed only with it. A link registered with a token derives its keys from the token and this, by HKDF; one with the password, from the password's PBKDF2. It applies to the links that open after it changes. |
+| `body_password` | string |  | When set, the body of every frame on the links is encrypted with AES-256-GCM, and nodes and proxies need the same one: each frame is authenticated, so a tcp, ws, h2c or kcp listener on an address that is not a loopback one is allowed only with it. A link registered with a token derives its keys from the token and this, by HKDF; one with the password, from the password's PBKDF2. It applies to the links that open after it changes. |
 | `call_timeout` | duration | `"15s"` | How long a node may take to answer the hub: to open a tunnel, or to list or set its services. 15s when left out. |
 | `console` | [object](#cfg-tunnel-hub-console) |  | The hub's web pages; none when left out. **akit:** `akit run` refuses it until I109 serves the roles' pages; `akit validate` checks it. With it, the hub's `console_socket`, which carries the pages. |
 | `console_socket` | [object](#cfg-tunnel-hub-console-socket) |  | An encrypted WebSocket that carries the hub's console pages to the web_proxies of proxies that cannot reach them otherwise. Needs console. None when left out. **akit:** fit's sealed WebSocket byte for byte (I103b): fit's proxies' web proxies reach akit's hub, and akit's fit's. It dials the hub's `console.address`, which `akit run` refuses until I109 serves the pages there. A WebSocket refused or failed gets a close frame where fit aborts it (akio API request A238). |
-| `listeners` | list of [object](#cfg-tunnel-hub-listeners) |  | Where nodes and proxies link to the hub, each over its protocol. A tcp or ws listener on an address that is not a loopback one needs body_password: use tls, wss or quic there. None when left out: the console's pages add them. |
+| `listeners` | list of [object](#cfg-tunnel-hub-listeners) |  | Where nodes and proxies link to the hub, each over its protocol. A tcp, ws, h2c or kcp listener on an address that is not a loopback one needs body_password: use tls, wss, h2 or quic there. None when left out: the console's pages add them. |
 | `max_links` | integer, 0 or more | `1024` | The most links the hub keeps open at once, registered or not; one past it is closed as soon as it opens. 1024 when left out or 0. |
 | `max_links_per_peer` | integer, 0 or more | `128` | The most links one node or proxy may register, from however many processes of the same name. 128 when left out or 0. |
 | `max_peers` | integer, 0 or more | `1024` | The most nodes and proxies registered at once. 1024 when left out or 0. |
@@ -1712,7 +1789,7 @@ tunnel {
 | `max_unregistered_per_ip` | integer, 0 or more | `32` | The most links from one IP address open at once that have not registered yet; one past it is closed as soon as it opens, and its node or proxy links again after its retry_interval. 32 when left out or 0. |
 | `name` | string |  | The name the hub tells the nodes and proxies that register. The host's name when left out. |
 | `password` | string |  | The password every node and proxy may register with, which they prove they know without sending it: deprecated for tokens, which give each member a credential of its own. Still taken in this release, with a warning on the pages while a member uses it; refused in the next. Without it, only tokens register. |
-| `quic` | [object](#cfg-tunnel-hub-quic) |  | The hub's certificate, which its tls, wss and quic listeners present unless they have cert_file, and the connections of the quic listeners. The hub makes a self-signed certificate and writes it here when a listener needs one and none is set. |
+| `quic` | [object](#cfg-tunnel-hub-quic) |  | The hub's certificate, which its tls, wss, h2 and quic listeners present unless they have cert_file, and the connections of the quic listeners. The hub makes a self-signed certificate and writes it here when a listener needs one and none is set. |
 | `register_timeout` | duration | `"10s"` | How long a link may take to register once it is open; it is closed past it. 10s when left out. |
 | `tokens` | list of [object](#cfg-tunnel-hub-tokens) |  | The tokens the hub issued, which nodes and proxies register with in place of the password: each its own credential, kept as a hash, with an optional expiry. The hub's pages, its Admin API module and akit token make, list, change and revoke them; not written by hand. |
 <!-- END GENERATED -->
@@ -1725,10 +1802,10 @@ tunnel {
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `address` | string | required | The host and port it listens on, as in ":7000"; an empty host is every address. |
-| `protocol` | string: `tcp`, `tls`, `ws`, `wss`, `quic` | required | The protocol: tls, TCP over TLS; wss, a WebSocket over TLS, for networks that let only HTTPS through; quic, over UDP; or tcp and ws, the same in the clear, which only a loopback address, or a hub with body_password, may take. |
-| `cert_file` | string |  | A tls, wss or quic listener's certificate: a PEM file with it, followed by any intermediates, for nodes and proxies that check it with ca_file or the system's roots; with key_file. Read when the hub's member is applied, and again when it changes on disk (akit run -watch-certs). The hub's own certificate, in quic, when left out. |
+| `protocol` | string: `tcp`, `tls`, `ws`, `wss`, `quic`, `kcp`, `h2`, `h2c` | required | The protocol: tls, TCP over TLS; wss, a WebSocket over TLS, for networks that let only HTTPS through; h2, an HTTP/2 connection over TLS, whose stream carries the link, for networks that let HTTP/2 through; quic, over UDP; kcp, KCP over UDP, wire compatible with kcp-go and kcptun, for networks that drop or delay TCP or that shape it badly; or tcp, ws, h2c (HTTP/2 in the clear, for a proxy in front of the hub that does not terminate TLS) and kcp in the clear, which only a loopback address, or a hub with body_password, may take. |
+| `cert_file` | string |  | A tls, wss, quic or h2 listener's certificate: a PEM file with it, followed by any intermediates, for nodes and proxies that check it with ca_file or the system's roots; with key_file. Read when the hub's member is applied, and again when it changes on disk (akit run -watch-certs). The hub's own certificate, in quic and h2, when left out. |
 | `key_file` | string |  | The PEM private key of cert_file. |
-| `path` | string | `"/tunnel"` | A ws or wss listener's path. /tunnel when left out. |
+| `path` | string | `"/tunnel"` | A ws, wss, h2 or h2c listener's path. /tunnel when left out. |
 <!-- END GENERATED -->
 
 ### `tunnel.hub.console_socket`
@@ -1750,7 +1827,7 @@ tunnel {
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `cert` | string |  | The PEM certificate the tls, wss and quic listeners without cert_file present, which nodes and proxies pin by its SHA-256 fingerprint; with key. When a listener needs one and none is set, the hub makes a self-signed one and keeps it: here, with admin.store, or else in a file beside the config, 0600, as akit.tunnel.hub.pem beside akit.json; so that it outlives a restart, and the pins of it stay good. |
+| `cert` | string |  | The PEM certificate the tls, wss, h2 and quic listeners without cert_file present, which nodes and proxies pin by its SHA-256 fingerprint; with key. When a listener needs one and none is set, the hub makes a self-signed one and keeps it: here, with admin.store, or else in a file beside the config, 0600, as akit.tunnel.hub.pem beside akit.json; so that it outlives a restart, and the pins of it stay good. |
 | `handshake_timeout` | duration | `"10s"` | How long a QUIC handshake may take. 10s when left out. |
 | `idle_timeout` | duration | `"30s"` | How long a QUIC connection may hear nothing from its peer before it is closed. 30s when left out. |
 | `keep_alive` | duration | `"10s"` | How often a quiet QUIC connection is pinged, so that it neither idles out nor loses its NAT mapping. 10s when left out. |
@@ -1855,17 +1932,17 @@ tunnel {
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `endpoints` | list of [object](#cfg-tunnel-node-hubs-endpoints) | required | The hub's addresses, in the order each link tries them: it dials the first one not disabled, and the next when that fails. |
-| `body_password` | string |  | The hub's body_password, when it has one. A tcp:// or ws:// endpoint whose host is not a loopback one needs it. |
-| `ca_file` | string |  | A PEM file of the CAs that sign the hub's certificate, which tls://, wss:// and quic:// endpoints check it against, its name too, in place of the system's roots. Read at each dial. Not with pin. |
+| `endpoints` | list of [object](#cfg-tunnel-node-hubs-endpoints) | required | The hub's addresses, in the order each link tries them: it dials the first one not disabled, and the next when that fails. Each endpoint may set links, how many of the uplink's links dial it, so that each protocol carries its own count. |
+| `body_password` | string |  | The hub's body_password, when it has one. A tcp://, ws://, h2c:// or kcp:// endpoint whose host is not a loopback one needs it. |
+| `ca_file` | string |  | A PEM file of the CAs that sign the hub's certificate, which tls://, wss://, h2:// and quic:// endpoints check it against, its name too, in place of the system's roots. Read at each dial. Not with pin. |
 | `call_timeout` | duration | `"10s"` | How long the hub may take to answer a registration or a call. 10s when left out. |
 | `dial_timeout` | duration | `"5s"` | How long a link's dial may take. 5s when left out. |
 | `name` | string |  | The hub's name here, which forwards and the pages name it by. The first endpoint's address when left out. |
 | `password` | string |  | The hub's shared password: deprecated for token, taken by hubs of this release with a warning, and refused by the next. |
-| `pin` | string |  | The SHA-256 fingerprint of the hub's certificate, as its pages show it, which tls://, wss:// and quic:// endpoints check the certificate against, in place of the chain and name checks: for a hub with a self-signed certificate. Without it or ca_file, the certificate is checked against the system's roots. |
+| `pin` | string |  | The SHA-256 fingerprint of the hub's certificate, as its pages show it, which tls://, wss://, h2:// and quic:// endpoints check the certificate against, in place of the chain and name checks: for a hub with a self-signed certificate. Without it or ca_file, the certificate is checked against the system's roots. |
 | `ping_interval` | duration | `"5s"` | How often the round trip to the hub is measured. 5s when left out. |
 | `ping_timeout` | duration | `"5s"` | How long a ping may go unanswered before it counts as lost. 5s when left out. |
-| `pool_size` | integer, 0 to 100 | `10` | How many links to the hub carry tunnels; each tunnel goes over one throughout. 10 when left out or 0. |
+| `pool_size` | integer, 0 to 100 | `10` | How many links to the hub carry tunnels, when the endpoints leave their links out: each link dials the first endpoint not disabled and falls back to the next, and each tunnel goes over one link throughout. 10 when left out or 0. Set the endpoints' links instead to give each protocol its own count, not both. |
 | `quic_insecure` | boolean |  | Take any QUIC certificate, which lets anyone on the path read and change what the quic links carry: for tests only. Refused for a quic:// endpoint whose host is not a loopback one, unless body_password is set; pin and ca_file override it. |
 | `quic_pin` | string |  | Deprecated. Renamed pin; the old name goes in config version 2. |
 | `retry_interval` | duration | `"3s"` | How long a link waits after a failed dial, or a lost hub, before it dials again. 3s when left out. |
@@ -1879,8 +1956,9 @@ tunnel {
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `address` | string | required | The hub's address: tls://host:port for TCP over TLS, wss://host:port/path for a WebSocket over TLS, quic://host:port for QUIC; or, only to a loopback host or with body_password, host:port or tcp://host:port for TCP and ws://host:port/path for a WebSocket in the clear. An address has no query, fragment or user ('?', '#', '@'): pin and ca_file say how the hub's certificate is checked. |
+| `address` | string | required | The hub's address: tls://host:port for TCP over TLS, wss://host:port/path for a WebSocket over TLS, h2://host:port/path for HTTP/2 over TLS, quic://host:port for QUIC, kcp://host:port for KCP; or, only to a loopback host or with body_password, host:port or tcp://host:port for TCP, ws://host:port/path for a WebSocket, h2c://host:port/path for HTTP/2 and kcp://host:port in the clear. An address has no query, fragment or user ('?', '#', '@'): pin and ca_file say how the hub's certificate is checked. |
 | `disabled` | boolean |  | Leave the endpoint out of the dials, keeping it for later. |
+| `links` | integer, 0 to 100 |  | How many of the uplink's links dial this endpoint, and so carry its tunnels: the protocol's own count, as in 4 over wss and 2 over kcp. Each of them dials this endpoint first, and falls back to the other endpoints that carry links when it does not answer. When any endpoint sets it, the uplink makes their sum as its pool and does not set pool_size; an endpoint that leaves it out carries none, fallback included. At most 100 together. |
 <!-- END GENERATED -->
 
 ### `tunnel.node.services[]`
@@ -1964,17 +2042,17 @@ tunnel {
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `endpoints` | list of [object](#cfg-tunnel-proxy-hubs-endpoints) | required | The hub's addresses, in the order each link tries them: it dials the first one not disabled, and the next when that fails. |
-| `body_password` | string |  | The hub's body_password, when it has one. A tcp:// or ws:// endpoint whose host is not a loopback one needs it. |
-| `ca_file` | string |  | A PEM file of the CAs that sign the hub's certificate, which tls://, wss:// and quic:// endpoints check it against, its name too, in place of the system's roots. Read at each dial. Not with pin. |
+| `endpoints` | list of [object](#cfg-tunnel-proxy-hubs-endpoints) | required | The hub's addresses, in the order each link tries them: it dials the first one not disabled, and the next when that fails. Each endpoint may set links, how many of the uplink's links dial it, so that each protocol carries its own count. |
+| `body_password` | string |  | The hub's body_password, when it has one. A tcp://, ws://, h2c:// or kcp:// endpoint whose host is not a loopback one needs it. |
+| `ca_file` | string |  | A PEM file of the CAs that sign the hub's certificate, which tls://, wss://, h2:// and quic:// endpoints check it against, its name too, in place of the system's roots. Read at each dial. Not with pin. |
 | `call_timeout` | duration | `"10s"` | How long the hub may take to answer a registration or a call. 10s when left out. |
 | `dial_timeout` | duration | `"5s"` | How long a link's dial may take. 5s when left out. |
 | `name` | string |  | The hub's name here, which forwards and the pages name it by. The first endpoint's address when left out. |
 | `password` | string |  | The hub's shared password: deprecated for token, taken by hubs of this release with a warning, and refused by the next. |
-| `pin` | string |  | The SHA-256 fingerprint of the hub's certificate, as its pages show it, which tls://, wss:// and quic:// endpoints check the certificate against, in place of the chain and name checks: for a hub with a self-signed certificate. Without it or ca_file, the certificate is checked against the system's roots. |
+| `pin` | string |  | The SHA-256 fingerprint of the hub's certificate, as its pages show it, which tls://, wss://, h2:// and quic:// endpoints check the certificate against, in place of the chain and name checks: for a hub with a self-signed certificate. Without it or ca_file, the certificate is checked against the system's roots. |
 | `ping_interval` | duration | `"5s"` | How often the round trip to the hub is measured. 5s when left out. |
 | `ping_timeout` | duration | `"5s"` | How long a ping may go unanswered before it counts as lost. 5s when left out. |
-| `pool_size` | integer, 0 to 100 | `10` | How many links to the hub carry tunnels; each tunnel goes over one throughout. 10 when left out or 0. |
+| `pool_size` | integer, 0 to 100 | `10` | How many links to the hub carry tunnels, when the endpoints leave their links out: each link dials the first endpoint not disabled and falls back to the next, and each tunnel goes over one link throughout. 10 when left out or 0. Set the endpoints' links instead to give each protocol its own count, not both. |
 | `quic_insecure` | boolean |  | Take any QUIC certificate, which lets anyone on the path read and change what the quic links carry: for tests only. Refused for a quic:// endpoint whose host is not a loopback one, unless body_password is set; pin and ca_file override it. |
 | `quic_pin` | string |  | Deprecated. Renamed pin; the old name goes in config version 2. |
 | `retry_interval` | duration | `"3s"` | How long a link waits after a failed dial, or a lost hub, before it dials again. 3s when left out. |
@@ -1988,8 +2066,9 @@ tunnel {
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `address` | string | required | The hub's address: tls://host:port for TCP over TLS, wss://host:port/path for a WebSocket over TLS, quic://host:port for QUIC; or, only to a loopback host or with body_password, host:port or tcp://host:port for TCP and ws://host:port/path for a WebSocket in the clear. An address has no query, fragment or user ('?', '#', '@'): pin and ca_file say how the hub's certificate is checked. |
+| `address` | string | required | The hub's address: tls://host:port for TCP over TLS, wss://host:port/path for a WebSocket over TLS, h2://host:port/path for HTTP/2 over TLS, quic://host:port for QUIC, kcp://host:port for KCP; or, only to a loopback host or with body_password, host:port or tcp://host:port for TCP, ws://host:port/path for a WebSocket, h2c://host:port/path for HTTP/2 and kcp://host:port in the clear. An address has no query, fragment or user ('?', '#', '@'): pin and ca_file say how the hub's certificate is checked. |
 | `disabled` | boolean |  | Leave the endpoint out of the dials, keeping it for later. |
+| `links` | integer, 0 to 100 |  | How many of the uplink's links dial this endpoint, and so carry its tunnels: the protocol's own count, as in 4 over wss and 2 over kcp. Each of them dials this endpoint first, and falls back to the other endpoints that carry links when it does not answer. When any endpoint sets it, the uplink makes their sum as its pool and does not set pool_size; an endpoint that leaves it out carries none, fallback included. At most 100 together. |
 <!-- END GENERATED -->
 
 ### `tunnel.proxy.forwards[]`
@@ -2698,6 +2777,7 @@ webrtc {
 | --- | --- | --- | --- |
 | `cert_file` | string | required | A PEM file with the certificate, followed by any intermediates. |
 | `key_file` | string | required | A PEM file with the certificate's private key. |
+| `disabled` | boolean |  | Keep the certificate and its files in the config but do not serve it: a client is never given it, and the names it had are served by another certificate, ACME or on-demand TLS. The workbench's certificates page turns it off and on. A listener whose certificates are all disabled needs acme or on_demand. |
 <!-- END GENERATED -->
 
 ### `webrtc.turn.users[]`
@@ -8414,6 +8494,7 @@ route {
 | `index` | list of string | `["index.html"]` | The files that stand for a directory, tried in order; ["index.html"] when left out, and none for []. |
 | `max_cache_bytes` | integer, 0 or more | `67108864` | How many bytes of files are kept in memory at most; 64 MiB when left out. |
 | `max_file_bytes` | integer, 0 or more | `1048576` | The largest file kept in memory, in bytes; 1 MiB when left out. |
+| `max_ranges` | integer, 0 or more |  | The most ranges one Range request may ask for; a request with more gets 416. 0, no limit, when left out. Several ranges are answered as multipart/byteranges from memory, or with the whole file when it is sent from disk, as RFC 9110 allows. |
 | `precompressed` | list of string: `br`, `zstd`, `gzip` |  | Encodings whose compressed twins, name.br, name.zst and name.gz, are served in place of a file to a client that accepts them: the one it prefers by Accept-Encoding, and among equals the first listed. None when left out. |
 | `strip_prefix` | string |  | A prefix removed from the request path before it is looked up under the root; a request whose path lacks it gets 404. |
 | `try_files` | list of string |  | Paths tried in turn for a request, as nginx's try_files: {path} stands for the request's path, and one ending in / for a directory, served by its index file. The first that exists is served, and when none does the answer is 404; ["{path}", "{path}/", "/index.html"] serves a single-page app. A directory asked for without its slash is not redirected then. |
@@ -8670,7 +8751,7 @@ rclone and the like, as fit's `webdav` handler, its disk work on a bounded pool;
 | `max_lock_timeout` | duration | `"1h"` | The longest a lock is granted for without a refresh, whatever the client asks. 1h when left out. |
 | `max_locks` | integer, 0 or more | `10000` | The most locks the handler holds at once; a LOCK past it is answered 503 with Retry-After. davfs2 takes a lock for each file it opens. 10000 when left out or 0. |
 | `max_propfind_responses` | integer, 0 or more | `100000` | The most resources one PROPFIND answers for; past it the answer ends with a 507 for the request's URL. 100000 when left out or 0. |
-| `max_upload_bytes` | integer, 0 or more |  | The largest PUT body, in bytes: one whose Content-Length is larger is answered 413 before anything is written, and one streamed past it is given up at once, its temporary file removed and the old content left, and answered 413. Every body is bounded by limits.max_body_bytes too, 16 MiB by default, which applies to every listener: raise it for larger uploads. No bound of the handler's own when left out or 0. |
+| `max_upload_bytes` | integer, 0 or more |  | The largest PUT body, in bytes: one whose Content-Length is larger is answered 413 before anything is written, and one streamed past it is given up at once, its temporary file removed and the old content left, and answered 413. Every body is bounded by limits.max_streamed_body_bytes too, 1 GiB by default, which applies to every listener: raise it for larger uploads. No bound of the handler's own when left out or 0. |
 | `max_xml_bytes` | integer, 0 or more | `1048576` | The largest XML body of a PROPFIND, PROPPATCH or LOCK, in bytes; a larger one is answered 413. 1 MiB when left out or 0. |
 | `prefix` | string |  | The URL path the directory is served under, taken off each request's path and put in front of every href the handler answers with, as /dav. When left out, the route's own: the part before * of its match.path, when its paths all share it, as /dav for ["/dav", "/dav/*"]; / for a route matched otherwise, by path_regexp, expr or nothing. |
 | `read_only` | boolean |  | Serve the directory without changing it: OPTIONS, GET, HEAD and PROPFIND are served, and every other method, LOCK included, is answered 405. OPTIONS then reports WebDAV class 1 alone, with which macOS and Windows mount the share read-only. |

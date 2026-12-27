@@ -3,7 +3,7 @@
 // renamed as akit names them (../../pages/CHANGES, decision 037).
 
 /// The fit commit the files were copied from: the compatibility gate's pin.
-pub const FIT_COMMIT: &str = "f76bc33b5e97074901de69625a2fb0af8d16460f";
+pub const FIT_COMMIT: &str = "6ddde2ca5e354f0e32b43af16ae9fcd49828f9c3";
 
 /// Each file: its name under the pages' prefix, and its content.
 #[rustfmt::skip]

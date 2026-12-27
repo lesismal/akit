@@ -1492,9 +1492,7 @@ const TUNNEL_UPLINK_FIELDS: &[&str] = &[
     "ping_interval",
     "ping_timeout",
 ];
-const TUNNEL_ENDPOINT_FIELDS: &[&str] = &["address", "disabled"];
-// Post-pin fit fields (I223, fit I255): folded into TUNNEL_ENDPOINT_FIELDS when I230 moves PINS.
-const TUNNEL_ENDPOINT_POST_PIN: &[&str] = &["links"];
+const TUNNEL_ENDPOINT_FIELDS: &[&str] = &["address", "disabled", "links"];
 const LINK_TOKEN_FIELDS: &[&str] = &[
     "id",
     "name",
@@ -2222,7 +2220,7 @@ fn uplink(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<TunnelUplink> {
                 let links = count(d, &mut o, "links", 100);
                 let disabled = boolean(d, &mut o, "disabled");
                 let at = o.at("address");
-                o.finish(d, TUNNEL_ENDPOINT_FIELDS, TUNNEL_ENDPOINT_POST_PIN);
+                o.finish(d, TUNNEL_ENDPOINT_FIELDS, &[]);
                 Some((
                     TunnelEndpoint {
                         address,

@@ -21,9 +21,13 @@
       'c.route_node': 'direct', 'c.route_hub': 'hub', 'c.route_note': 'Calls prefer a directly connected node that has the model ready (least in flight), then hubs (round robin); a route that cannot serve the model is skipped.',
       'c.ready_nodes': '{r}/{n} nodes ready',
       'c.key_new': 'New API key', 'c.key_name': 'Name', 'c.key_name_hint': 'e.g. the agent or machine that uses it',
+      'c.key_id': 'ID', 'c.key_id_hint': '16 hex digits; made at random when left out',
+      'c.key_hash': 'Hash', 'c.key_hash_hint': 'Kept as filled, the proxy makes a new key and shows it once; set it to the SHA-256 of a key you hold to register that key instead, and none is shown.',
+      'c.key_created_hint': 'Unix seconds; the time now when left out',
       'c.key_prefix': 'Key', 'c.key_created': 'Created', 'c.key_used': 'Last used', 'c.key_calls': 'Calls',
       'c.key_none': 'No API keys: create one for your agents.', 'c.key_del': 'Delete API key {n}? Agents using it stop working.',
       'c.key_once': 'Copy the key now: it is shown only this once (only its hash is stored).', 'c.key_created_title': 'API key created',
+      'c.key_registered': 'API key registered: only its hash is kept, and there is no key to show.',
       'c.key_note': 'Usage (last used, calls) is counted in memory since the role started; it is not saved.',
       'c.profile': 'Profile', 'c.name': 'Display name', 'c.name_hint': 'How hubs and nodes see this proxy',
       'c.nodes': 'Nodes', 'c.traffic': 'Traffic', 'c.nodes_note': 'The nodes behind each hub this proxy links to, as the hub reports them, and the nodes it links to directly. To see only: each machine is managed on its own pages.',
@@ -53,9 +57,13 @@
       'c.route_node': '直连', 'c.route_hub': 'hub', 'c.route_note': '调用优先选择已就绪该模型的直连节点（在途最少），其次是 hub（轮询）；不能提供该模型的路由会被跳过。',
       'c.ready_nodes': '{r}/{n} 个节点就绪',
       'c.key_new': '新建 API Key', 'c.key_name': '名称', 'c.key_name_hint': '例如使用它的 agent 或机器',
+      'c.key_id': 'ID', 'c.key_id_hint': '16 位十六进制；留空时随机生成',
+      'c.key_hash': '哈希', 'c.key_hash_hint': '保持预填值时，由 proxy 生成新 Key 并只显示一次；改为所持 Key 的 SHA-256 则登记该 Key，不再显示 Key。',
+      'c.key_created_hint': 'Unix 秒；留空时为当前时间',
       'c.key_prefix': 'Key', 'c.key_created': '创建时间', 'c.key_used': '最近使用', 'c.key_calls': '调用',
       'c.key_none': '暂无 API Key：请为 agent 创建一个。', 'c.key_del': '删除 API Key {n}？使用它的 agent 将无法调用。',
       'c.key_once': '请立即复制：Key 只显示这一次（只保存其哈希）。', 'c.key_created_title': 'API Key 已创建',
+      'c.key_registered': 'API Key 已登记：只保存其哈希，没有 Key 可显示。',
       'c.key_note': '使用情况（最近使用、调用数）在内存中自角色启动起计数，不会保存。',
       'c.profile': '基本信息', 'c.name': '显示名称', 'c.name_hint': 'hub 与节点看到的本 proxy 名称',
       'c.nodes': '节点', 'c.traffic': '流量', 'c.nodes_note': '本 proxy 所连接的每个 hub 背后的节点（由 hub 上报），以及本 proxy 直连的节点。仅供查看：每台机器在其自身页面上管理。',
@@ -75,7 +83,7 @@
   };
 
   WB.module({
-    id: 'llm.proxy', group: 'llm', order: 3, icon: 'proxy', label: 'mod.label', i18n: I18N,
+    id: 'llm.proxy', group: 'llm', order: 3, under: 'gw.llm', icon: 'proxy', label: 'mod.label', i18n: I18N,
     nav: [
       { id: 'overview', icon: 'dashboard', label: 'c.overview' }, { id: 'models', icon: 'cube', label: 'c.models' },
       { id: 'nodes', icon: 'server', label: 'c.nodes' }, { id: 'traffic', icon: 'activity', label: 'c.traffic' },
@@ -94,6 +102,13 @@
         return UI.fmtMB(n / 1048576);
       }
       function apiBadge(api) { return UI.badge(api, api === 'anthropic' ? 'warn' : api === 'openai' || api === 'azure_openai' ? 'info' : 'ok'); }
+      function randHex(n) {
+        var b = new Uint8Array(n);
+        (window.crypto || window.msCrypto).getRandomValues(b);
+        var s = '';
+        for (var i = 0; i < b.length; i++) s += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+        return s;
+      }
       function codeBlock(text) {
         return h('div.stack', { style: { gap: '6px' } },
           h('pre.console', text),
@@ -341,17 +356,41 @@
       function keysPage(el, sh) {
         var box = h('div');
         function create() {
-          var name = h('input.input', { maxlength: 64, placeholder: 'claude-code' });
+          // The dialog offers the key's fields with defaults of their own: a random name, ID and
+          // hash, and the time now, which the person may change before creating.
+          // 对话框给出 Key 的各字段及其默认值：随机的名称、ID 与哈希，以及当前时间，创建前可自行修改。
+          var name = h('input.input', { maxlength: 64, value: 'key-' + randHex(3), placeholder: 'claude-code' });
+          var id = h('input.input.mono', { maxlength: 16, value: randHex(8) });
+          var hash0 = randHex(32);
+          var hash = h('input.input.mono', { maxlength: 64, value: hash0 });
+          var at = h('input.input', { type: 'number', value: String(Math.floor(Date.now() / 1000)) });
           UI.modal({
-            title: t('c.key_new'), body: h('div.form', UI.field(t('c.key_name'), name, t('c.key_name_hint'))),
+            title: t('c.key_new'),
+            body: h('div.form',
+              UI.field(t('c.key_name'), name, t('c.key_name_hint')),
+              UI.field(t('c.key_id'), id, t('c.key_id_hint')),
+              UI.field(t('c.key_hash'), hash, t('c.key_hash_hint')),
+              UI.field(t('c.key_created'), at, t('c.key_created_hint'))),
             actions: [{ label: t('cancel') }, {
               label: t('create'), kind: 'primary', onclick: function () {
                 var req = { name: name.value.trim() };
+                if (id.value.trim()) req.id = id.value.trim();
+                var atv = parseInt(at.value, 10);
+                if (atv > 0) req.created_at = atv;
+                // The hash kept as filled is only the placeholder: the proxy makes the key and its
+                // hash. A hash of its own registers a key the person holds, and none is shown.
+                // 保持预填的哈希只是占位：由 proxy 生成 Key 及其哈希；改为自己的哈希则登记其所持的
+                // Key，不再显示 Key。
+                var hv = hash.value.trim().toLowerCase();
+                if (hv && hv !== hash0) req.hash = hv;
                 // The key is shown once after creation, never in the review; Back keeps this dialog open.
                 // 密钥仅在创建后显示一次，不在审核中显示；返回时保持本对话框打开。
                 return UI.review({ what: t('c.key_new'), before: {}, after: req }).then(function (ok) {
                   if (!ok) return false;
-                  return UI.rpc('/proxy/keys/create', req).then(function (k) { load(); showKey(k); });
+                  return UI.rpc('/proxy/keys/create', req).then(function (k) {
+                    load();
+                    if (k.key) showKey(k); else UI.toast(t('c.key_registered'));
+                  });
                 });
               }
             }]
@@ -376,7 +415,7 @@
           return UI.rpc('/proxy/keys/list').then(function (keys) {
             UI.mount(box, UI.table([
               { label: t('c.key_name'), render: function (k) { return h('b', k.name); } },
-              { label: t('c.key_prefix'), render: function (k) { return h('code', k.prefix + '…'); } },
+              { label: t('c.key_prefix'), render: function (k) { return k.prefix ? h('code', k.prefix + '…') : '—'; } },
               { label: t('c.key_created'), render: function (k) { return UI.fmtTime(k.created_at); } },
               { label: t('c.key_used'), render: function (k) { return UI.ago(k.last_used_at); } },
               { label: t('c.key_calls'), render: function (k) { return String(k.calls); } },
