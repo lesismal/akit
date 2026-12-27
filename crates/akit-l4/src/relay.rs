@@ -386,11 +386,21 @@ impl Relay {
         };
         let r = Arc::clone(me);
         akio::dns::resolve(host, port, move |res| match res {
-            Ok(addrs) if !r.udp => Relay::race(&r, addrs),
-            Ok(addrs) => match addrs.first() {
-                Some(a) => Relay::connect(&r, *a),
-                None => Relay::dial_failed(&r),
-            },
+            Ok(mut addrs) => {
+                if r.s.pool.deny_internal() {
+                    addrs.retain(|a| !akit_upstream::guard::is_internal_ip(a.ip()));
+                }
+                if addrs.is_empty() {
+                    return Relay::dial_failed(&r);
+                }
+                if !r.udp {
+                    Relay::race(&r, addrs);
+                } else if let Some(a) = addrs.first() {
+                    Relay::connect(&r, *a);
+                } else {
+                    Relay::dial_failed(&r);
+                }
+            }
             Err(_) => Relay::dial_failed(&r),
         });
     }
@@ -398,6 +408,9 @@ impl Relay {
     /// Dials `addr`: an IP literal of the upstream's, a TCP one within the upstream's connect
     /// timeout (`Engine::dial_with`); UDP has no handshake to time.
     fn connect(me: &Arc<Relay>, addr: SocketAddr) {
+        if me.s.pool.deny_internal() && akit_upstream::guard::is_internal_ip(addr.ip()) {
+            return Relay::dial_failed(me);
+        }
         let Some(engine) = me.s.pool.engine() else {
             return Relay::dial_failed(me);
         };

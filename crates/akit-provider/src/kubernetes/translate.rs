@@ -216,6 +216,7 @@ pub(crate) struct OutUpstream {
     pub(crate) addresses: Vec<String>,
     pub(crate) weights: Vec<i64>,
     pub(crate) h2c: bool,
+    pub(crate) deny_internal: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -759,14 +760,9 @@ impl<'o> Translator<'o> {
                 format!("service {ns}/{name} has no {proto} port {port}"),
             ));
         };
-        if svc.typ == "ExternalName" {
-            // fit's allow_external_name_services, which needs the upstreams' deny_internal.
-            return Err(RefError::new(
-                "UnsupportedValue",
-                format!(
-                    "service {ns}/{name} is an ExternalName Service, which allow_external_name_services must allow"
-                ),
-            ));
+        let external = svc.typ == "ExternalName";
+        if external {
+            self.check_external_name(ns, svc)?;
         }
         let app_h2c = sp.app_protocol.as_deref() == Some("kubernetes.io/h2c");
         let mut up = format!("{ns}.{name}.{}", sp.port);
@@ -788,13 +784,56 @@ impl<'o> Translator<'o> {
                 addresses: addrs,
                 weights: Vec::new(),
                 h2c: proto == "TCP" && (h2c || app_h2c),
+                deny_internal: external,
             },
         );
         Ok((up, true))
     }
 
-    /// Where `svc`'s port `sp`, of protocol `proto`, is reached: its cluster IP, with backends
-    /// `cluster_ip`, or else its ready endpoints.
+    /// Refuses an ExternalName Service unless `allow_external_name_services` allows it, and even
+    /// then refuses `localhost` or literal internal IP addresses.
+    fn check_external_name(&self, ns: &str, svc: &Service) -> Result<(), RefError> {
+        let name = &svc.meta.name;
+        if !self.opts.allow_external_name_services {
+            return Err(RefError::new(
+                "UnsupportedValue",
+                format!(
+                    "service {ns}/{name} is an ExternalName Service, which allow_external_name_services must allow"
+                ),
+            ));
+        }
+        let host = svc.external_name.trim_end_matches('.').to_ascii_lowercase();
+        if host == "localhost" || host.ends_with(".localhost") {
+            return Err(RefError::new(
+                "UnsupportedValue",
+                format!(
+                    "service {ns}/{name}: ExternalName {:?} is this host",
+                    svc.external_name
+                ),
+            ));
+        }
+        let stripped = host
+            .strip_prefix('[')
+            .and_then(|h| h.strip_suffix(']'))
+            .unwrap_or(&host);
+        let has_zone = stripped.contains('%');
+        let ip_part = stripped.split_once('%').map_or(stripped, |(ip, _)| ip);
+        if let Ok(ip) = ip_part.parse::<IpAddr>() {
+            if has_zone || is_internal_ip(ip) {
+                return Err(RefError::new(
+                    "UnsupportedValue",
+                    format!(
+                        "service {ns}/{name}: ExternalName {:?} is a loopback, link-local, unspecified or multicast address",
+                        svc.external_name
+                    ),
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Where `svc`'s port `sp`, of protocol `proto`, is reached: its ExternalName, its cluster
+    /// IP (with backends `cluster_ip`), or its ready endpoints.
     fn addresses(
         &self,
         ix: &Index<'_>,
@@ -802,6 +841,12 @@ impl<'o> Translator<'o> {
         sp: &ServicePort,
         proto: &str,
     ) -> Vec<String> {
+        if svc.typ == "ExternalName" {
+            if svc.external_name.is_empty() {
+                return Vec::new();
+            }
+            return vec![join_host_port(&svc.external_name, sp.port)];
+        }
         if self.opts.backends == KubernetesBackends::ClusterIp
             && !svc.cluster_ip.is_empty()
             && svc.cluster_ip != "None"
@@ -1061,6 +1106,9 @@ impl<'o> Translator<'o> {
                 }
                 if u.h2c {
                     b.push_str(r#","protocol":"h2c""#);
+                }
+                if u.deny_internal {
+                    b.push_str(r#","deny_internal":true"#);
                 }
                 b.push('}');
             }
@@ -1343,6 +1391,33 @@ pub(crate) fn key_pair(crt: &[u8], key: &[u8]) -> Result<(), String> {
         .build()
         .map(|_| ())
         .map_err(|e| e.to_string())
+}
+
+/// Whether `ip` falls in an internal range refused for ExternalName Services.
+fn is_internal_ip(ip: IpAddr) -> bool {
+    let ip = match ip {
+        IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(ip, IpAddr::V4),
+        IpAddr::V4(_) => ip,
+    };
+    match ip {
+        IpAddr::V4(v4) => {
+            let [a, b, c, d] = v4.octets();
+            a == 0
+                || a == 127
+                || (a == 169 && b == 254)
+                || (a & 0xf0) == 224
+                || v4 == std::net::Ipv4Addr::BROADCAST
+                || (a == 100 && b == 100 && c == 100 && d == 200)
+        }
+        IpAddr::V6(v6) => {
+            let segs = v6.segments();
+            v6 == std::net::Ipv6Addr::UNSPECIFIED
+                || v6 == std::net::Ipv6Addr::LOCALHOST
+                || (segs[0] & 0xffc0) == 0xfe80
+                || (segs[0] & 0xff00) == 0xff00
+                || v6 == std::net::Ipv6Addr::new(0xfd00, 0x0ec2, 0, 0, 0, 0, 0, 0x0254)
+        }
+    }
 }
 
 #[cfg(test)]

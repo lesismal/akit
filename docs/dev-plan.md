@@ -4439,7 +4439,7 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
 - **fit**: `handler/webdav/library.go`, `library_test.go`, `medialib/pool.go`; I242.
 - **Status**: done (2026-12-03; decisions 388-389); see the progress log.
 
-## akio v1.0.0 & fit follow-up (I222–I232)
+## akio v1.0.0 & fit follow-up (I222–I233)
 
 ### I222 akio v1.0.0 upgrade and fit recent limits, resilience, cache & LLM key defaults
 
@@ -4553,4 +4553,14 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
   against top-level `media_library`) and `akit-bittorrent` (triggering `Library::rescan` on the
   engine's media library when a torrent in that category completes). Brings the compatibility gate
   to 79/79 valid (0 refused).
+- **Status**: done (2026-12-27); see the progress log.
+
+### I233 Upstream `deny_internal` and Kubernetes `allow_external_name_services`
+
+- **Do**: Implement `upstreams[].deny_internal` across `akit-config`, `akit-upstream` (HTTP/1.1,
+  H2, TCP/HTTP health probes), and `akit-l4` (TCP/UDP relays), refusing loopback, link-local
+  (cloud metadata), unspecified, multicast, and host-local targets before sending bytes; implement
+  `providers[].kubernetes.allow_external_name_services` in `akit-config` and `akit-provider`,
+  emitting `deny_internal: true` on ExternalName Service upstreams while refusing `localhost` and
+  literal internal IP ExternalNames.
 - **Status**: done (2026-12-27); see the progress log.

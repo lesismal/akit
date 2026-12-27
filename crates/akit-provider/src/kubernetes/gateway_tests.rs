@@ -1560,3 +1560,60 @@ fn decode_gateway_kinds() {
     };
     assert_eq!(gr.to[0], (String::new(), "Service".to_owned(), None));
 }
+
+#[test]
+fn external_name_services_allowed() {
+    let mut w = base();
+    w.services.extend([
+        obj(
+            Shape::Service,
+            r#"{"metadata": {"namespace": "default", "name": "ext"}, "spec": {"type": "ExternalName", "externalName": "db.example.net", "ports": [{"port": 2019}]}}"#,
+        ),
+        obj(
+            Shape::Service,
+            r#"{"metadata": {"namespace": "default", "name": "local"}, "spec": {"type": "ExternalName", "externalName": "localhost.", "ports": [{"port": 2019}]}}"#,
+        ),
+        obj(
+            Shape::Service,
+            r#"{"metadata": {"namespace": "default", "name": "meta"}, "spec": {"type": "ExternalName", "externalName": "169.254.169.254", "ports": [{"port": 80}]}}"#,
+        ),
+    ]);
+    w.http_routes = vec![http(
+        "default",
+        "r",
+        "2026-01-01T00:00:00Z",
+        r#"{"parentRefs": [{"name": "gw"}], "rules": [
+            {"matches": [{"path": {"type": "PathPrefix", "value": "/ok"}}], "backendRefs": [{"name": "ext", "port": 2019}]},
+            {"matches": [{"path": {"type": "PathPrefix", "value": "/local"}}], "backendRefs": [{"name": "local", "port": 2019}]},
+            {"matches": [{"path": {"type": "PathPrefix", "value": "/meta"}}], "backendRefs": [{"name": "meta", "port": 80}]}
+        ]}"#,
+    )];
+    let mut o = opts(None);
+    o.allow_external_name_services = true;
+    let (_, p) = translated(&w, &o, None);
+    let json: String =
+        p.v.to_json()
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .collect();
+    assert!(
+        json.contains(
+            r#""name":"default.ext.2019","addresses":["db.example.net:2019"],"deny_internal":true"#
+        ),
+        "{json}"
+    );
+    assert!(
+        p.problems
+            .iter()
+            .any(|m| m.contains("ExternalName \"localhost.\" is this host")),
+        "{:?}",
+        p.problems
+    );
+    assert!(
+        p.problems.iter().any(|m| m.contains(
+            "ExternalName \"169.254.169.254\" is a loopback, link-local, unspecified or multicast address"
+        )),
+        "{:?}",
+        p.problems
+    );
+}

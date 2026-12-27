@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3888 fields in 126 sections, at fit `6ddde2ca`; 3822 supported.
+3888 fields in 126 sections, at fit `6ddde2ca`; 3824 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -457,7 +457,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`media_library`](#fields-media-library) | 24 | 24 | 0 |
 | [`metrics`](#fields-metrics) | 1 | 1 | 0 |
 | [`pprof`](#fields-pprof) | 4 | 0 | 4 |
-| [`providers`](#fields-providers) | 60 | 59 | 1 |
+| [`providers`](#fields-providers) | 60 | 60 | 0 |
 | [`routes`](#fields-routes) | 24 | 24 | 0 |
 | [`schema_version`](#fields-schema-version) | 1 | 1 | 0 |
 | [`services`](#fields-services) | 13 | 13 | 0 |
@@ -527,9 +527,9 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`sync.transforms/wasm`](#fields-sync-transforms-wasm) | 9 | 9 | 0 |
 | [`telemetry`](#fields-telemetry) | 14 | 14 | 0 |
 | [`tunnel`](#fields-tunnel) | 166 | 163 | 3 |
-| [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
+| [`upstreams`](#fields-upstreams) | 38 | 38 | 0 |
 | [`webrtc`](#fields-webrtc) | 77 | 77 | 0 |
-| **Total** | 3888 | 3822 | 66 |
+| **Total** | 3888 | 3824 | 64 |
 
 <a id="fields-access"></a>
 
@@ -2035,7 +2035,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `providers[].etcd.username` | `string` | supported |
 | `providers[].kubernetes` | `object` | supported |
 | `providers[].kubernetes.addresses` | `array<string>` | supported |
-| `providers[].kubernetes.allow_external_name_services` | `boolean` | not supported yet |
+| `providers[].kubernetes.allow_external_name_services` | `boolean` | supported |
 | `providers[].kubernetes.backends` | `enum(endpoints\|cluster_ip)` | supported |
 | `providers[].kubernetes.certificates_dir` | `string` | supported |
 | `providers[].kubernetes.context` | `string` | supported |
@@ -5181,7 +5181,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `upstreams` | `array<object>` | supported |
 | `upstreams[].addresses` | `array<string>, required` | supported |
 | `upstreams[].connect_timeout` | `duration` | supported |
-| `upstreams[].deny_internal` | `boolean` | not supported yet |
+| `upstreams[].deny_internal` | `boolean` | supported |
 | `upstreams[].fail_timeout` | `duration` | supported |
 | `upstreams[].hash_key` | `string` | supported |
 | `upstreams[].health_check` | `object` | supported |

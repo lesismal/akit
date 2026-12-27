@@ -1220,10 +1220,14 @@ impl Translator<'_> {
             _ => {}
         }
         let most = shares.iter().map(|(_, s)| *s).fold(0.0_f64, f64::max);
+        let deny_internal = bs
+            .iter()
+            .any(|(up, _)| self.upstreams.get(up).is_some_and(|u| u.deny_internal));
         let mut u = OutUpstream {
             addresses: Vec::new(),
             weights: Vec::new(),
             h2c: false,
+            deny_internal,
         };
         let mut at: BTreeMap<String, usize> = BTreeMap::new();
         for (addrs, share) in &shares {

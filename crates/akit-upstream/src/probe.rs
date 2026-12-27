@@ -59,6 +59,7 @@ pub(crate) struct Prober {
     /// For http probes; `None` for tcp.
     client: Option<Client>,
     targets: Box<[Target]>,
+    deny_internal: bool,
     /// The jitter's random numbers (xorshift64*).
     rng: AtomicU64,
 }
@@ -139,6 +140,7 @@ pub(crate) fn start(pool: &Arc<Inner>, engine: &Arc<Engine>) {
         engine: Arc::clone(engine),
         client,
         targets,
+        deny_internal: pool.deny_internal,
         rng: AtomicU64::new(seed),
     });
     for i in 0..pr.targets.len() {
@@ -323,11 +325,19 @@ impl Prober {
 
     /// Passes once a connection to `t` opens, and closes it at once.
     fn probe_tcp(&self, t: &Target, done: Done) {
+        if self.deny_internal {
+            if let Ok(ip) = t.host.parse::<std::net::IpAddr>() {
+                if crate::guard::is_internal_ip(ip) {
+                    return done(false);
+                }
+            }
+        }
         let once = Once::new(done);
         // Unarmed only past the timers' bound: each attempt's connect timeout then ends it.
         once.arm(self.check.timeout);
         let opened = once.clone();
         let failed = once;
+        let deny = self.deny_internal;
         let mut dial = HappyEyeballs::default();
         dial.connect_timeout = self.check.timeout;
         dial.connect(
@@ -335,8 +345,13 @@ impl Prober {
             &t.host,
             t.port,
             akio::fn_acceptor(move |c: &Conn<Discard>| {
+                let ok = !deny
+                    || !crate::guard::is_refused_peer(
+                        c.peer_addr().ip(),
+                        Some(c.local_addr().ip()),
+                    );
                 c.close();
-                opened.settle(true);
+                opened.settle(ok);
                 Discard
             }),
             move |_| failed.settle(false),
@@ -345,6 +360,40 @@ impl Prober {
 
     /// Sends `GET` to `t`, and passes on an expected status.
     fn probe_http(self: &Arc<Self>, client: &Client, t: &Target, done: Done) {
+        if self.deny_internal {
+            let me = Arc::clone(self);
+            let client = client.clone();
+            let path = self.check.path.clone();
+            let scheme = if t.url.starts_with("https://") {
+                "https"
+            } else {
+                "http"
+            };
+            let host_hdr = self.check.host.clone().unwrap_or_else(|| {
+                if t.host.contains(':') {
+                    format!("[{}]:{}", t.host, t.port)
+                } else {
+                    format!("{}:{}", t.host, t.port)
+                }
+            });
+            return crate::guard::resolve_external(&t.host, t.port, move |res| match res {
+                Err(_) => done(false),
+                Ok(sa) => {
+                    let url = format!("{scheme}://{}{path}", crate::guard::authority(sa));
+                    let req = ClientRequest::get(&url)
+                        .timeout(me.check.timeout)
+                        .header("User-Agent", USER_AGENT)
+                        .header("Host", &host_hdr);
+                    client.request_with(
+                        req,
+                        Status {
+                            prober: me,
+                            done: Some(done),
+                        },
+                    );
+                }
+            });
+        }
         let mut req = ClientRequest::get(&t.url)
             .timeout(self.check.timeout)
             .header("User-Agent", USER_AGENT);

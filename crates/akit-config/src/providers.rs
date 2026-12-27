@@ -122,11 +122,9 @@ pub enum KubernetesBackends {
     ClusterIp,
 }
 
-/// `providers[].kubernetes`, as fit's `config.KubernetesProvider`, with its defaults filled in:
-/// the Gateway API's Gateways of the GatewayClasses of `controller_name` and their routes (I60),
-/// whose status akit writes back, and with `ingress` Ingresses too (I59).
-/// `allow_external_name_services` waits for the upstreams' `deny_internal`, and is refused as not
-/// supported yet.
+/// `providers[].kubernetes`, with its defaults filled in: the Gateway API's Gateways of the
+/// GatewayClasses of `controller_name` and their routes (I60), whose status akit writes back, and
+/// with `ingress` Ingresses too (I59).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KubernetesProvider {
     /// `kubeconfig`: the kubeconfig file the cluster is reached with; when empty, the pod's
@@ -161,6 +159,9 @@ pub struct KubernetesProvider {
     /// a directory of akit's own in the system's temporary directory, removed when akit stops,
     /// when empty.
     pub certificates_dir: String,
+    /// `allow_external_name_services` (I233): allow ExternalName Services as backends, setting
+    /// `deny_internal` on their generated upstreams. Off by default.
+    pub allow_external_name_services: bool,
 }
 
 /// `providers[].kubernetes.ingress`: the ports Ingresses are served on.
@@ -197,8 +198,7 @@ const DOCKER_FIELDS: &[&str] = &[
     "request_timeout",
 ];
 
-// I59: Ingresses; I60: the Gateway API, addresses its Gateways' status.
-// allow_external_name_services needs the upstreams' deny_internal.
+// I59: Ingresses; I60: the Gateway API, addresses its Gateways' status; I233: ExternalName Services.
 const KUBERNETES_FIELDS: &[&str] = &[
     "kubeconfig",
     "context",
@@ -211,8 +211,9 @@ const KUBERNETES_FIELDS: &[&str] = &[
     "request_timeout",
     "ingress",
     "certificates_dir",
+    "allow_external_name_services",
 ];
-const KUBERNETES_FIT_ONLY: &[&str] = &["allow_external_name_services"];
+const KUBERNETES_FIT_ONLY: &[&str] = &[];
 const KUBERNETES_INGRESS_FIELDS: &[&str] = &["http_port", "https_port"];
 
 /// One of `providers`, at `path`. A provider of a kind not supported yet is refused by
@@ -538,6 +539,21 @@ fn kubernetes(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<KubernetesPro
         })
     });
     let certificates_dir = string(d, &mut o, "certificates_dir").map(|s| s.0);
+    let allow_external_name_services = match o.take("allow_external_name_services") {
+        None => false,
+        Some(v) => match &v.kind {
+            Kind::Bool(b) => *b,
+            Kind::Null => false,
+            other => {
+                d.error(
+                    v.off,
+                    &o.at("allow_external_name_services"),
+                    format!("expected a boolean, got {}", other.name()),
+                );
+                false
+            }
+        },
+    };
     o.finish(d, KUBERNETES_FIELDS, KUBERNETES_FIT_ONLY);
     Some(KubernetesProvider {
         kubeconfig: kubeconfig.unwrap_or_default(),
@@ -554,6 +570,7 @@ fn kubernetes(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<KubernetesPro
         request_timeout,
         ingress,
         certificates_dir: certificates_dir.unwrap_or_default(),
+        allow_external_name_services,
     })
 }
 
@@ -681,7 +698,16 @@ mod tests {
         let ProviderKind::Kubernetes(k) = &c.providers[0].kind else {
             panic!("not kubernetes")
         };
-        assert!(k.ingress.is_none() && k.addresses.is_empty());
+        assert!(k.ingress.is_none() && k.addresses.is_empty() && !k.allow_external_name_services);
+        let c = crate::from_json(
+            r#"{"providers": [{"kubernetes": {"ingress": {}, "allow_external_name_services": true}}]}"#,
+            None,
+        )
+        .unwrap();
+        let ProviderKind::Kubernetes(k) = &c.providers[0].kind else {
+            panic!("not kubernetes")
+        };
+        assert!(k.allow_external_name_services);
 
         for (src, want) in [
             (
@@ -691,10 +717,6 @@ mod tests {
             (
                 r#"{"kubernetes": {"addresses": ["a_b"]}}"#,
                 "is not an IP address or host name",
-            ),
-            (
-                r#"{"kubernetes": {"ingress": {}, "allow_external_name_services": true}}"#,
-                "allow_external_name_services: not supported yet",
             ),
             (
                 r#"{"etcd": {}, "kubernetes": {"ingress": {}}}"#,

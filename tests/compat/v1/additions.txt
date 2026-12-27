@@ -3598,3 +3598,5 @@ admin	added	endpoint	HEAD	/admin-api
 admin	added	endpoint	PUT	/admin-api/tunnel
 admin	added	endpoint	DELETE	/admin-api/tunnel
 config	added	supported	bittorrent.client.categories[].media_library
+config	added	supported	providers[].kubernetes.allow_external_name_services
+config	added	supported	upstreams[].deny_internal

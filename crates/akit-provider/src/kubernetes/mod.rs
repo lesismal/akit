@@ -1229,6 +1229,7 @@ pub(crate) mod fuzz {
                 https_port: 443,
             }),
             certificates_dir: String::new(),
+            allow_external_name_services: flags & 16 != 0,
         };
         let mut s = world();
         for doc in rest.split(|&b| b == 0).take(64) {

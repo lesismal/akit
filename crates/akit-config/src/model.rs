@@ -1054,6 +1054,9 @@ pub struct Upstream {
     pub tls_cert_file: String,
     /// `tls_key_file` (I54): the PEM file of `tls_cert_file`'s private key; empty when left out.
     pub tls_key_file: String,
+    /// `deny_internal` (I233): refuse to connect to loopback, link-local (including cloud metadata
+    /// addresses), unspecified, multicast, or the host's own address.
+    pub deny_internal: bool,
 }
 
 /// An upstream's `protocol`: how requests reach its servers.
@@ -2974,6 +2977,7 @@ const UPSTREAM_FIELDS: &[&str] = &[
     "tls_ca_file",
     "tls_cert_file",
     "tls_key_file",
+    "deny_internal",
 ];
 const HEALTH_CHECK_FIELDS: &[&str] = &[
     "type",
@@ -2988,7 +2992,7 @@ const HEALTH_CHECK_FIELDS: &[&str] = &[
     "passes",
 ];
 const STICKY_COOKIE_FIELDS: &[&str] = &["name", "path", "max_age", "secure"];
-const UPSTREAM_FIT_ONLY: &[&str] = &["deny_internal"];
+const UPSTREAM_FIT_ONLY: &[&str] = &[];
 
 /// One file's part of a config, before the parts are merged.
 pub(crate) struct Part {
@@ -7726,6 +7730,21 @@ fn upstream(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Upstream> {
     let tls_ca_file = tls_field(d, "tls_ca_file");
     let tls_cert_file = tls_field(d, "tls_cert_file");
     let tls_key_file = tls_field(d, "tls_key_file");
+    let deny_internal = match o.take("deny_internal") {
+        None => false,
+        Some(v) => match &v.kind {
+            crate::json::Kind::Bool(b) => *b,
+            crate::json::Kind::Null => false,
+            other => {
+                d.error(
+                    v.off,
+                    &o.at("deny_internal"),
+                    format!("expected a boolean, got {}", other.name()),
+                );
+                false
+            }
+        },
+    };
     let obj_off = o.off;
     let hash_key_path = o.at("hash_key");
     o.finish(d, UPSTREAM_FIELDS, UPSTREAM_FIT_ONLY);
@@ -7835,6 +7854,7 @@ fn upstream(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Upstream> {
         tls_ca_file: value(tls_ca_file),
         tls_cert_file: value(tls_cert_file),
         tls_key_file: value(tls_key_file),
+        deny_internal,
     })
 }
 

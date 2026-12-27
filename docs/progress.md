@@ -26,6 +26,25 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-12-27: I233, upstream `deny_internal` and Kubernetes `allow_external_name_services`
+
+- Implemented `upstreams[].deny_internal` in `akit-config` (`model.rs`), `akit-upstream`
+  (`guard.rs`, `lib.rs`, `h2.rs`, `probe.rs`), and `akit-l4` (`relay.rs`): blocks loopback,
+  link-local (including cloud metadata addresses), unspecified, multicast, and host-local targets
+  across HTTP/1.1, H2, health probes, and L4 TCP/UDP relays, resolving hostnames off the I/O
+  thread and dialing only validated non-internal IPs to prevent DNS rebinding.
+- Implemented `providers[].kubernetes.allow_external_name_services` in `akit-config`
+  (`providers.rs`) and `akit-provider` (`kubernetes/translate.rs`, `kubernetes/gateway.rs`):
+  allows ExternalName Services when enabled, rejects `localhost` and literal internal IPs, and
+  marks generated upstreams with `deny_internal: true`.
+- Added both fields to `tests/compat/supported.txt` and `tests/compat/tests/gate.rs`, regenerated
+  `docs/reference/config*.md` (551 objects, 3824 supported), `docs/compatibility*.md` (3888
+  fields, 3824 supported), and `tests/compat/v1/additions.txt`.
+- Checked: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
+  `akit-config`, `akit-upstream`, `akit-l4`, `akit-provider`, `akit-compat` (14/14),
+  `make docs-check`, `make compat-check`, and `cargo deny check`.
+- Benchmarks: not run (rule 30); upstream guard and Kubernetes translator only.
+
 ### 2026-12-27: I232, BitTorrent category `media_library` rescan on completion
 
 - Implemented `bittorrent.client.categories[].media_library` in `akit-config` (`bittorrent.rs`,

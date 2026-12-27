@@ -3588,7 +3588,7 @@ schema 之后（I214 升级到 fit `352b70dc`），兼容性门禁会检查配�
 - **fit**：`handler/webdav/library.go`、`library_test.go`、`medialib/pool.go`；I242。
 - **状态**：已完成（2026-12-03；决策 388-389）；见进度日志。
 
-## akio v1.0.0 与 fit 跟进（I222–I232）
+## akio v1.0.0 与 fit 跟进（I222–I233）
 
 ### I222 升级 akio 至 v1.0.0 并跟进 fit 近期限流、抗攻击、缓存与 LLM 密钥默认值改动
 
@@ -3687,4 +3687,12 @@ schema 之后（I214 升级到 fit `352b70dc`），兼容性门禁会检查配�
 - **做什么**：在 `akit-config` 中实现 `bittorrent.client.categories[].media_library`（校验其引用的顶层
   `media_library` 存在），并在 `akit-bittorrent` 中于该分类种子下载完成时触发对应媒体库 `Library::rescan`。
   兼容性门禁 80 个夹具除 `examples/https` 跳过外达到 79/79 全部通过（0 refused）。
+- **状态**：已完成（2026-12-27）；见进度日志。
+
+### I233 上游 `deny_internal` 与 Kubernetes `allow_external_name_services`
+
+- **做什么**：在 `akit-config`、`akit-upstream`（HTTP/1.1、H2、TCP/HTTP 健康探测）与 `akit-l4`（TCP/UDP
+  转发）中实现 `upstreams[].deny_internal`，在发出请求前拦截回环、链路本地（云元数据）、未指定、组播及本机
+  地址；在 `akit-config` 与 `akit-provider` 中实现 `providers[].kubernetes.allow_external_name_services`，
+  为允许的 ExternalName Service 生成带 `deny_internal: true` 的上游，同时拒绝 `localhost` 与内网 IP 字面量。
 - **状态**：已完成（2026-12-27）；见进度日志。

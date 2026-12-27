@@ -3578,6 +3578,22 @@ fn supported_fields_are_read() {
                     == "lib"
             },
         ),
+        (
+            "upstreams[].deny_internal",
+            r#"{"upstreams": [{"name": "app", "addresses": ["127.0.0.1:8080"], "deny_internal": true}]}"#
+                .into(),
+            |c| c.upstreams[0].deny_internal,
+        ),
+        (
+            "providers[].kubernetes.allow_external_name_services",
+            r#"{"providers": [{"kubernetes": {"allow_external_name_services": true}}]}"#.into(),
+            |c| {
+                matches!(
+                    &c.providers[0].kind,
+                    akit_config::ProviderKind::Kubernetes(k) if k.allow_external_name_services
+                )
+            },
+        ),
     ];
     let marked = supported().unwrap();
     // The roles' fields (I98), sampled in support/roles.rs.

@@ -25,6 +25,23 @@
 
 ## 日志
 
+### 2026-12-27：I233，上游 `deny_internal` 与 Kubernetes `allow_external_name_services`
+
+- 在 `akit-config`（`model.rs`）、`akit-upstream`（`guard.rs`、`lib.rs`、`h2.rs`、`probe.rs`）与 `akit-l4`
+  （`relay.rs`）中实现 `upstreams[].deny_internal`：在 HTTP/1.1、H2、健康探测与 L4 TCP/UDP 转发中拦截回环、
+  链路本地（含云元数据地址）、未指定、组播与本机地址，并在非 I/O 线程解析域名后仅拨号经校验的非内网 IP，
+  防止 DNS 重绑定。
+- 在 `akit-config`（`providers.rs`）与 `akit-provider`（`kubernetes/translate.rs`、`kubernetes/gateway.rs`）
+  中实现 `providers[].kubernetes.allow_external_name_services`：开启后允许 ExternalName Service 作为后端，
+  拒绝 `localhost` 与内网 IP 字面量，并为生成的上游自动设置 `deny_internal: true`。
+- 将上述 2 个字段加入 `tests/compat/supported.txt` 与 `tests/compat/tests/gate.rs`，重新生成
+  `docs/reference/config*.md`（551 个对象、3824 个支持字段）、`docs/compatibility*.md`（3888 个字段中
+  3824 个已支持）与 `tests/compat/v1/additions.txt`。
+- 测试：`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、
+  `akit-config`、`akit-upstream`、`akit-l4`、`akit-provider`、`akit-compat`（14/14）、`make docs-check`、
+  `make compat-check` 与 `cargo deny check`。
+- 基准：未运行（规则 30）；仅涉及上游内网拦截与 Kubernetes 翻译器。
+
 ### 2026-12-27：I232，BitTorrent 分类 `media_library` 完成自动重扫
 
 - 在 `akit-config`（`bittorrent.rs`、`model.rs`）中实现 `bittorrent.client.categories[].media_library`，

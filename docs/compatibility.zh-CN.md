@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3888 个字段，分属 126 个部分，对应 fit `6ddde2ca`；已支持 3822 个。
+共 3888 个字段，分属 126 个部分，对应 fit `6ddde2ca`；已支持 3824 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -387,7 +387,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`media_library`](#fields-media-library) | 24 | 24 | 0 |
 | [`metrics`](#fields-metrics) | 1 | 1 | 0 |
 | [`pprof`](#fields-pprof) | 4 | 0 | 4 |
-| [`providers`](#fields-providers) | 60 | 59 | 1 |
+| [`providers`](#fields-providers) | 60 | 60 | 0 |
 | [`routes`](#fields-routes) | 24 | 24 | 0 |
 | [`schema_version`](#fields-schema-version) | 1 | 1 | 0 |
 | [`services`](#fields-services) | 13 | 13 | 0 |
@@ -457,9 +457,9 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`sync.transforms/wasm`](#fields-sync-transforms-wasm) | 9 | 9 | 0 |
 | [`telemetry`](#fields-telemetry) | 14 | 14 | 0 |
 | [`tunnel`](#fields-tunnel) | 166 | 163 | 3 |
-| [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
+| [`upstreams`](#fields-upstreams) | 38 | 38 | 0 |
 | [`webrtc`](#fields-webrtc) | 77 | 77 | 0 |
-| **合计** | 3888 | 3822 | 66 |
+| **合计** | 3888 | 3824 | 64 |
 
 <a id="fields-access"></a>
 
@@ -1965,7 +1965,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `providers[].etcd.username` | `string` | 已支持 |
 | `providers[].kubernetes` | `object` | 已支持 |
 | `providers[].kubernetes.addresses` | `array<string>` | 已支持 |
-| `providers[].kubernetes.allow_external_name_services` | `boolean` | 尚不支持（not supported yet） |
+| `providers[].kubernetes.allow_external_name_services` | `boolean` | 已支持 |
 | `providers[].kubernetes.backends` | `enum(endpoints\|cluster_ip)` | 已支持 |
 | `providers[].kubernetes.certificates_dir` | `string` | 已支持 |
 | `providers[].kubernetes.context` | `string` | 已支持 |
@@ -5111,7 +5111,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `upstreams` | `array<object>` | 已支持 |
 | `upstreams[].addresses` | `array<string>, required` | 已支持 |
 | `upstreams[].connect_timeout` | `duration` | 已支持 |
-| `upstreams[].deny_internal` | `boolean` | 尚不支持（not supported yet） |
+| `upstreams[].deny_internal` | `boolean` | 已支持 |
 | `upstreams[].fail_timeout` | `duration` | 已支持 |
 | `upstreams[].hash_key` | `string` | 已支持 |
 | `upstreams[].health_check` | `object` | 已支持 |

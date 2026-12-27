@@ -109,6 +109,7 @@ pub mod balance;
 #[cfg(any(test, feature = "fuzzing"))]
 #[doc(hidden)]
 pub mod fuzzing;
+pub mod guard;
 pub mod h2;
 pub mod health;
 pub mod probe;
@@ -551,6 +552,8 @@ struct Inner {
     timeout: Duration,
     opts: ClientOptions,
     protocol: UpstreamProtocol,
+    /// `deny_internal` (I233): refuse internal/loopback/metadata backend addresses.
+    deny_internal: bool,
     /// How h2 and h2c upstreams are reached; `None` for HTTP/1.1.
     h2: Option<h2::Transport>,
     engine: EngineSlot,
@@ -675,6 +678,7 @@ impl Pool {
                 timeout: u.response_timeout,
                 opts,
                 protocol: u.protocol,
+                deny_internal: u.deny_internal,
                 h2: match u.protocol {
                     UpstreamProtocol::H2c => Some(h2::Transport {
                         opts: h2_options(u),
@@ -746,6 +750,12 @@ impl Pool {
     #[must_use]
     pub fn protocol(&self) -> UpstreamProtocol {
         self.inner.protocol
+    }
+
+    /// Whether the upstream refuses internal/loopback/metadata backend addresses (I233).
+    #[must_use]
+    pub fn deny_internal(&self) -> bool {
+        self.inner.deny_internal
     }
 
     /// Over h2: the connections to the address at `backend` open or being dialed, and the
@@ -1329,8 +1339,61 @@ impl Inner {
             self.finish_one();
             return done.fail(Error::NoEngine);
         };
+        if self.deny_internal {
+            if let Some(sa) = b.socket {
+                if guard::is_internal_ip(sa.ip()) {
+                    self.release(backend);
+                    self.record(backend, true);
+                    self.finish_one();
+                    return done.fail(Error::Client(ClientError::Io(guard::internal_io_error())));
+                }
+            } else {
+                let Some((host, port)) = guard::split_host_port(&b.address) else {
+                    self.release(backend);
+                    self.record(backend, true);
+                    self.finish_one();
+                    return done.fail(Error::Client(ClientError::InvalidUrl(b.address.clone())));
+                };
+                if req.headers.get("host").is_none() {
+                    req.headers.set("Host", &b.address);
+                }
+                let scheme = if b.base.starts_with("https://") {
+                    "https://"
+                } else {
+                    "http://"
+                };
+                let me = Arc::clone(self);
+                let client = client.clone();
+                return guard::resolve_external(host, port, move |res| match res {
+                    Err(e) => {
+                        me.release(backend);
+                        me.record(backend, true);
+                        me.finish_one();
+                        done.fail(Error::Client(ClientError::Io(e)));
+                    }
+                    Ok(sa) => {
+                        let base = format!("{scheme}{}", guard::authority(sa));
+                        me.dispatch_http1(&client, backend, &base, req, done, since, left);
+                    }
+                });
+            }
+        }
+        self.dispatch_http1(client, backend, &b.base, req, done, since, left);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn dispatch_http1(
+        self: &Arc<Self>,
+        client: &Client,
+        backend: usize,
+        base: &str,
+        mut req: ClientRequest,
+        done: Deliver,
+        since: Instant,
+        left: Duration,
+    ) {
         req.timeout = Some(left);
-        req.url.insert_str(0, &b.base);
+        req.url.insert_str(0, base);
         let me = Arc::clone(self);
         let done = match done {
             Deliver::Whole(done) => done,

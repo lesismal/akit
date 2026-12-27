@@ -320,6 +320,44 @@ impl Inner {
             }
         };
         let me = Arc::clone(self);
+        if self.deny_internal {
+            if let Some(sa) = b.socket {
+                if crate::guard::is_internal_ip(sa.ip()) {
+                    return self.dialed(
+                        backend,
+                        id,
+                        Err(Error::Client(ClientError::Io(
+                            crate::guard::internal_io_error(),
+                        ))),
+                    );
+                }
+            } else {
+                let engine = Arc::clone(engine);
+                let opts = t.opts.clone();
+                let tls_owned = tls.map(|(cfg, name)| (cfg, name.to_owned()));
+                return crate::guard::resolve_external(host, port, move |res| match res {
+                    Err(e) => me.dialed(backend, id, Err(Error::Client(ClientError::Io(e)))),
+                    Ok(sa) => {
+                        let ip = sa.ip().to_string();
+                        let me2 = Arc::clone(&me);
+                        let tls_ref = tls_owned
+                            .as_ref()
+                            .map(|(cfg, name)| (cfg.clone(), name.as_str()));
+                        H2Client::connect(&engine, &ip, sa.port(), tls_ref, opts, move |r| {
+                            let r = r.map_err(|e| {
+                                if NotH2::of(&e).is_some() {
+                                    if let Some(b) = me2.backends.get(backend) {
+                                        b.h2.fall_back();
+                                    }
+                                }
+                                io_error(&e)
+                            });
+                            me2.dialed(backend, id, r);
+                        });
+                    }
+                });
+            }
+        }
         // akio resolves a name off this thread, and dials its addresses, each within the
         // upstream's connect timeout (`t.opts.happy_eyeballs`).
         H2Client::connect(

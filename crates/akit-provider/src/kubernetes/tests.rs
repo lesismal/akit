@@ -206,6 +206,7 @@ pub(crate) fn opts(ingress: Option<KubernetesIngress>) -> KubernetesProvider {
         request_timeout: Duration::from_secs(10),
         ingress,
         certificates_dir: String::new(),
+        allow_external_name_services: false,
     }
 }
 

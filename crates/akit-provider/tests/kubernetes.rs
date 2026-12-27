@@ -504,6 +504,7 @@ fn opts(kubeconfig: String, ingress: KubernetesIngress) -> KubernetesProvider {
         request_timeout: Duration::from_secs(5),
         ingress: Some(ingress),
         certificates_dir: String::new(),
+        allow_external_name_services: false,
     }
 }
 

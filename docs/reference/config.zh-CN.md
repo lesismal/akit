@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3888 个字段（fit `6ddde2ca`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3822** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 551 个对象，下文各有一张表。
+fit 的配置共有 3888 个字段（fit `6ddde2ca`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3824** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 551 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -470,7 +470,7 @@ route { handler proxy { upstream app } }
 | `addresses` | 字符串的列表 | 必填 |  |
 | `name` | 字符串 | 必填 |  |
 | `connect_timeout` | 时长 | `"10s"` |  |
-| `deny_internal` | 布尔值 |  | **尚不支持**（not supported yet）：按名称拒绝。**akit：**随 Kubernetes provider 的 ExternalName Service（`allow_external_name_services`）一起支持。 |
+| `deny_internal` | 布尔值 |  | **akit：**随 Kubernetes provider 的 ExternalName Service（`allow_external_name_services`）一起支持。 |
 | `fail_timeout` | 时长 | `"10s"` |  |
 | `hash_key` | 字符串 |  |  |
 | `health_check` | [对象](#cfg-upstreams-health-check) |  |  |
@@ -1738,7 +1738,7 @@ provider k8s {
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `addresses` | 字符串的列表 |  |  |
-| `allow_external_name_services` | 布尔值 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `allow_external_name_services` | 布尔值 |  |  |
 | `backends` | 字符串：`endpoints`、`cluster_ip` | `"endpoints"` |  |
 | `certificates_dir` | 字符串 |  |  |
 | `context` | 字符串 |  |  |

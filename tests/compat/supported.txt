@@ -1077,6 +1077,7 @@ providers[].etcd.request_timeout
 providers[].etcd.username
 providers[].kubernetes
 providers[].kubernetes.addresses
+providers[].kubernetes.allow_external_name_services
 providers[].kubernetes.backends
 providers[].kubernetes.certificates_dir
 providers[].kubernetes.context
@@ -4041,6 +4042,7 @@ tunnel.proxy.web_proxies[].url
 upstreams
 upstreams[].addresses
 upstreams[].connect_timeout
+upstreams[].deny_internal
 upstreams[].fail_timeout
 upstreams[].hash_key
 upstreams[].health_check
