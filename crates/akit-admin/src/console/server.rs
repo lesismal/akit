@@ -389,6 +389,7 @@ impl Console {
                 max_version: akit_config::TlsVersion::Tls13,
                 acme: Vec::new(),
                 on_demand: false,
+                kernel_tls_offload: None,
             }),
             _ => None,
         };

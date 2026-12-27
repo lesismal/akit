@@ -1229,6 +1229,11 @@ fn supported_fields_are_read() {
             r#"{"engine": {"backlog": 3}}"#.into(),
             |c| c.engine.backlog == 3,
         ),
+        (
+            "engine.kernel_tls_offload",
+            r#"{"engine": {"kernel_tls_offload": true}}"#.into(),
+            |c| c.engine.kernel_tls_offload,
+        ),
         ("listeners[].name", format!("{{{L}}}"), |c| {
             c.listeners[0].name == "web"
         }),
@@ -1542,6 +1547,13 @@ fn supported_fields_are_read() {
                 1,
             ),
             |c| c.listeners[0].tls.as_ref().unwrap().on_demand,
+        ),
+        (
+            "listeners[].tls.kernel_tls_offload",
+            tls(r#", "kernel_tls_offload": true"#),
+            |c| {
+                c.listeners[0].tls.as_ref().unwrap().kernel_tls_offload == Some(true)
+            },
         ),
         // HTTPS by default (I33): its listeners are made from the routes' host names.
         ("auto_https", auto_https(""), |c| {

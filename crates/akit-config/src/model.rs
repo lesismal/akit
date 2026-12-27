@@ -764,8 +764,8 @@ pub const MAX_READ_BUFFER_SIZE: usize = 64 << 20;
 
 /// `engine`, as fit's `config.Engine` (I79, [decision 028]): how the engine that serves the
 /// listeners is set up, read onto akio's. Every field is 0 when left out, which keeps akio's
-/// default. `loop_wait`, `poll_batch` and `kernel_tls_offload` are refused as not supported
-/// yet. Read when akit starts: a change takes a restart, as in fit.
+/// default. `loop_wait` and `poll_batch` are refused as not supported yet. Read when akit starts:
+/// a change takes a restart, as in fit.
 ///
 /// [decision 028]: https://github.com/lesismal/akit/blob/main/docs/decisions/028-engine-on-akio.md
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -790,6 +790,10 @@ pub struct Engine {
     /// `backlog`: the length of each listening socket's queue of connections not yet accepted
     /// (akio's `Config::backlog`); akio's 1024 when 0.
     pub backlog: usize,
+    /// `kernel_tls_offload`: hand TLS listener TX encryption to Linux kTLS right after the
+    /// handshake (`akio::tls::Ktls::SoftwareTx`); off by default. Overridden per listener by
+    /// `listeners[].tls.kernel_tls_offload`.
+    pub kernel_tls_offload: bool,
     /// `scheduling`, akit's extension (decision 092): how the TCP and Unix-domain listeners'
     /// connections are scheduled on epoll/kqueue (akio's `Listener::scheduling`); `None` leaves
     /// it to akio, whose default is work stealing unless `AKIO_DEFAULT_SCHEDULING` says
@@ -1396,6 +1400,9 @@ pub struct Tls {
     /// `on_demand`: a certificate is obtained during the handshake for a name a client asks for
     /// that neither the files nor `acme` have, as the top-level `acme.on_demand` allows (I34).
     pub on_demand: bool,
+    /// `kernel_tls_offload`: per-listener override of `engine.kernel_tls_offload` (`None` inherits
+    /// `engine.kernel_tls_offload`).
+    pub kernel_tls_offload: Option<bool>,
 }
 
 impl Tls {
@@ -2675,8 +2682,9 @@ const ENGINE_FIELDS: &[&str] = &[
     "read_buffer_size",
     "write_watermark",
     "backlog",
+    "kernel_tls_offload",
 ];
-const ENGINE_FIT_ONLY: &[&str] = &["poll_batch", "loop_wait", "kernel_tls_offload"];
+const ENGINE_FIT_ONLY: &[&str] = &["poll_batch", "loop_wait"];
 // Decision 092: akit's own, akio's scheduling of the listeners.
 const ENGINE_AKIT_ONLY: &[&str] = &["scheduling"];
 const ACCESS_LOG_FIELDS: &[&str] = &[
@@ -2744,9 +2752,9 @@ const TLS_FIELDS: &[&str] = &[
     "max_version",
     "acme",
     "on_demand",
+    "kernel_tls_offload",
 ];
-// kernel_tls_offload comes with engine's.
-const TLS_FIT_ONLY: &[&str] = &["kernel_tls_offload"];
+const TLS_FIT_ONLY: &[&str] = &[];
 // I62: shared_storage, in shared_storage.rs.
 const ACME_FIELDS: &[&str] = &[
     "directory",
@@ -5421,6 +5429,7 @@ fn engine(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Engine> {
             None => ok = false,
         }
     }
+    e.kernel_tls_offload = flag(d, &mut o, "kernel_tls_offload", &mut ok);
     // Decision 092: akit's own field.
     if let Some(v) = o.take("scheduling") {
         let at = o.at("scheduling");
@@ -5471,6 +5480,18 @@ fn tls(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Tls> {
         .unwrap_or_default();
     let mut ok = true;
     let on_demand = flag(d, &mut o, "on_demand", &mut ok);
+    let kernel_tls_offload = match o.take("kernel_tls_offload").map(|v| (v.off, &v.kind)) {
+        None => None,
+        Some((_, crate::json::Kind::Bool(b))) => Some(*b),
+        Some((off, other)) => {
+            d.error(
+                off,
+                &o.at("kernel_tls_offload"),
+                format!("expected a boolean, got {}", other.name()),
+            );
+            None
+        }
+    };
     // One with no certificates, no names and no on_demand gets its routes' host names
     // (auto_https), or is refused once the routes are read (`served_listeners`).
     o.finish(d, TLS_FIELDS, TLS_FIT_ONLY);
@@ -5480,6 +5501,7 @@ fn tls(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Tls> {
         max_version,
         acme,
         on_demand,
+        kernel_tls_offload,
     })
 }
 

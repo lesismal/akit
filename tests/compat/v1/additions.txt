@@ -3600,3 +3600,5 @@ admin	added	endpoint	DELETE	/admin-api/tunnel
 config	added	supported	bittorrent.client.categories[].media_library
 config	added	supported	providers[].kubernetes.allow_external_name_services
 config	added	supported	upstreams[].deny_internal
+config	added	supported	engine.kernel_tls_offload
+config	added	supported	listeners[].tls.kernel_tls_offload

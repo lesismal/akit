@@ -28,6 +28,7 @@ fn tls(certificates: Vec<Certificate>, client_auth: Option<ClientAuth>) -> Tls {
         max_version: TlsVersion::Tls13,
         acme: Vec::new(),
         on_demand: false,
+        kernel_tls_offload: None,
     }
 }
 

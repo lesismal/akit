@@ -271,6 +271,7 @@ fn alpn_challenges_from_the_storage() {
         max_version: akit_config::TlsVersion::Tls13,
         acme: vec!["a.akit.test".into(), "b.akit.test".into()],
         on_demand: false,
+        kernel_tls_offload: None,
     };
     let t = ListenerTls::load_with(&tls, &[Protocol::Http11], Some(&a)).unwrap();
     let acme_only: &[&[u8]] = &[crate::ACME_TLS_ALPN.as_bytes()];

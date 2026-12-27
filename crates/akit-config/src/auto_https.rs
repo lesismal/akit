@@ -260,6 +260,7 @@ pub(crate) fn effective(
             max_version: TlsVersion::Tls13,
             acme: names,
             on_demand: false,
+            kernel_tls_offload: None,
         }),
         max_body_bytes: DEFAULT_MAX_BODY_BYTES,
         max_streamed_body_bytes: crate::model::DEFAULT_MAX_STREAMED_BODY_BYTES,

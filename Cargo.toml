@@ -71,7 +71,7 @@ rust-version = "1.88"
 [workspace.dependencies]
 # akio by tag or commit hash, never a path or [patch] (rules.md rule 22). Move it only to a tag
 # or commit on akio's main whose checks pass, and update akit_runtime::AKIO_REV with its commit.
-akio = { package = "akio-rs", git = "https://github.com/lesismal/akio", rev = "901df953199e43f3db43e891018631e33b48d6f9" }
+akio = { package = "akio-rs", git = "https://github.com/lesismal/akio", rev = "901df953199e43f3db43e891018631e33b48d6f9", features = ["ktls"] }
 # The same akio release: every akio crate moves with `akio` (rule 22).
 akio-http = { git = "https://github.com/lesismal/akio", rev = "901df953199e43f3db43e891018631e33b48d6f9" }
 # Signals (`process::signal_pipe`): its `unsafe` stays in akio (rule 14).

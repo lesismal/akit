@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3888 fields in 126 sections, at fit `6ddde2ca`; 3824 supported.
+3888 fields in 126 sections, at fit `6ddde2ca`; 3826 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -412,7 +412,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`cache`](#fields-cache) | 4 | 4 | 0 |
 | [`certificates`](#fields-certificates) | 4 | 4 | 0 |
 | [`disabled`](#fields-disabled) | 1 | 1 | 0 |
-| [`engine`](#fields-engine) | 11 | 8 | 3 |
+| [`engine`](#fields-engine) | 11 | 9 | 2 |
 | [`hosts`](#fields-hosts) | 4 | 4 | 0 |
 | [`http.handlers/bt_publish`](#fields-http-handlers-bt-publish) | 3 | 3 | 0 |
 | [`http.handlers/bt_stream`](#fields-http-handlers-bt-stream) | 14 | 14 | 0 |
@@ -450,7 +450,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`http.middleware/rewrite`](#fields-http-middleware-rewrite) | 6 | 6 | 0 |
 | [`http.middleware/wasm`](#fields-http-middleware-wasm) | 18 | 18 | 0 |
 | [`limits`](#fields-limits) | 12 | 12 | 0 |
-| [`listeners`](#fields-listeners) | 32 | 30 | 2 |
+| [`listeners`](#fields-listeners) | 32 | 31 | 1 |
 | [`llm`](#fields-llm) | 218 | 215 | 3 |
 | [`log`](#fields-log) | 24 | 24 | 0 |
 | [`media_auth`](#fields-media-auth) | 34 | 34 | 0 |
@@ -529,7 +529,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 166 | 163 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 38 | 0 |
 | [`webrtc`](#fields-webrtc) | 77 | 77 | 0 |
-| **Total** | 3888 | 3824 | 64 |
+| **Total** | 3888 | 3826 | 62 |
 
 <a id="fields-access"></a>
 
@@ -956,7 +956,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `engine` | `object` | supported |
 | `engine.backlog` | `integer` | supported |
 | `engine.event_loops` | `integer` | supported |
-| `engine.kernel_tls_offload` | `boolean` | not supported yet |
+| `engine.kernel_tls_offload` | `boolean` | supported |
 | `engine.loop_wait` | `enum(park\|block)` | not supported yet |
 | `engine.min_workers` | `integer` | supported |
 | `engine.poll_batch` | `integer` | not supported yet |
@@ -1632,7 +1632,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `listeners[].tls.client_auth` | `object` | supported |
 | `listeners[].tls.client_auth.ca_files` | `array<string>, required` | supported |
 | `listeners[].tls.client_auth.mode` | `enum(require\|verify_if_given)` | supported |
-| `listeners[].tls.kernel_tls_offload` | `boolean` | not supported yet |
+| `listeners[].tls.kernel_tls_offload` | `boolean` | supported |
 | `listeners[].tls.max_version` | `enum(1.2\|1.3)` | supported |
 | `listeners[].tls.on_demand` | `boolean` | supported |
 

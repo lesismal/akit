@@ -257,6 +257,7 @@ fn files_tls(cert: &Path, key: &Path, other: (&Path, &Path)) -> Tls {
         max_version: TlsVersion::Tls13,
         acme: Vec::new(),
         on_demand: false,
+        kernel_tls_offload: None,
     }
 }
 

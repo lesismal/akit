@@ -296,6 +296,7 @@ dependencies = [
  "akio-crypto",
  "akio-deflate",
  "akio-log",
+ "akio-sys",
  "akio-x509",
  "akio-zstd",
 ]

@@ -1017,6 +1017,7 @@ fn api_tls(settings: &akit_config::Admin, cert: &str) -> akit_config::Tls {
         max_version: akit_config::TlsVersion::Tls13,
         acme: Vec::new(),
         on_demand: false,
+        kernel_tls_offload: None,
     }
 }
 

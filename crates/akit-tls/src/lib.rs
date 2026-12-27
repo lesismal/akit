@@ -281,6 +281,8 @@ pub struct ListenerTls {
     h3: bool,
     /// `max_version: 1.2`: TLS 1.2 alone over TCP (fit's `MaxVersion`); QUIC is TLS 1.3.
     tls12: bool,
+    /// `kernel_tls_offload`: hand TCP TLS TX encryption to Linux kTLS (`akio::tls::Ktls::SoftwareTx`).
+    ktls: bool,
     /// The SHA-256 of every file read, certificates, keys and authorities, by path.
     files: BTreeMap<String, Sum>,
     /// The SHA-256 of the authority files, in order: what a configuration holds itself.
@@ -338,6 +340,7 @@ impl fmt::Debug for ListenerTls {
             .field("alpn", &self.alpn)
             .field("h3", &self.h3)
             .field("tls12", &self.tls12)
+            .field("ktls", &self.ktls)
             .finish_non_exhaustive()
     }
 }
@@ -443,6 +446,7 @@ impl ListenerTls {
             alpn,
             h3: protocols.contains(&Protocol::H3),
             tls12: tls.max_version == akit_config::TlsVersion::Tls12,
+            ktls: tls.kernel_tls_offload.unwrap_or(false),
             files,
             ca_sums,
         };
@@ -452,6 +456,13 @@ impl ListenerTls {
             Some(o) => t.with_ocsp(&o),
             None => t,
         })
+    }
+
+    /// Sets whether TCP TLS connections hand TX encryption to Linux kTLS right after handshake.
+    #[must_use]
+    pub fn with_ktls(mut self, ktls: bool) -> ListenerTls {
+        self.ktls = ktls;
+        self
     }
 
     /// The same, the OCSP responses of its certificates from files kept by `ocsp` (fit's
@@ -606,6 +617,7 @@ impl ListenerTls {
         self.alpn == other.alpn
             && self.h3 == other.h3
             && self.tls12 == other.tls12
+            && self.ktls == other.ktls
             && self.acme.as_ref().and_then(|a| a.on_demand)
                 == other.acme.as_ref().and_then(|a| a.on_demand)
             && self.roots.as_ref().map(|(_, m)| m) == other.roots.as_ref().map(|(_, m)| m)
@@ -635,8 +647,13 @@ impl ListenerTls {
             }
             if tls13_only {
                 b = b.tls13_only(true);
-            } else if self.tls12 {
-                b = b.tls12_only(true);
+            } else {
+                if self.tls12 {
+                    b = b.tls12_only(true);
+                }
+                if self.ktls {
+                    b = b.ktls(akio::tls::Ktls::SoftwareTx);
+                }
             }
             if let Some((roots, mode)) = &self.roots {
                 b = match mode {
@@ -765,6 +782,7 @@ mod tests {
             max_version: akit_config::TlsVersion::Tls13,
             acme: vec!["A.akit.test".into()],
             on_demand: false,
+            kernel_tls_offload: None,
         };
         let t = ListenerTls::load_with(&tls, &[Protocol::Http11, Protocol::H2], Some(&a))
             .unwrap_or_else(|e| panic!("{e}"));

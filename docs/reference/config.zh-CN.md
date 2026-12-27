@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3888 个字段（fit `6ddde2ca`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3824** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 551 个对象，下文各有一张表。
+fit 的配置共有 3888 个字段（fit `6ddde2ca`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3826** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 551 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -214,7 +214,7 @@ route { listeners web internal; handler respond { body plain } }
 | `acme` | 字符串的列表 |  |  |
 | `certificates` | [对象](#cfg-listeners-tls-certificates)的列表 |  |  |
 | `client_auth` | [对象](#cfg-listeners-tls-client-auth) |  |  |
-| `kernel_tls_offload` | 布尔值 |  | **尚不支持**（not supported yet）：按名称拒绝。**akit：**随 `engine` 的设置一起支持。 |
+| `kernel_tls_offload` | 布尔值 |  | **akit：**随 `engine` 的设置一起支持。 |
 | `max_version` | 字符串：`1.2`、`1.3` |  |  |
 | `on_demand` | 布尔值 |  |  |
 <!-- END GENERATED -->
@@ -1030,7 +1030,7 @@ engine {
 | --- | --- | --- | --- |
 | `backlog` | 整数，≥ 0 |  | **akit：**省略或为 0 时为 akio 的 1024，而不是系统的值。 |
 | `event_loops` | 整数，0 到 1024 |  | **akit：**每个监听器的 akio I/O 线程数，这些线程也运行连接的回调（fib 的事件循环只负责等待），`webrtc` 各角色的 UDP 端口也按此设置；省略或为 0 时每个核一个，而 fib 在至多 4 个 CPU 上为 1。 |
-| `kernel_tls_offload` | 布尔值 |  | **尚不支持**（not supported yet）：按名称拒绝。 |
+| `kernel_tls_offload` | 布尔值 |  |  |
 | `loop_wait` | 字符串：`park`、`block` | `"park"` | **尚不支持**（not supported yet）：按名称拒绝。 |
 | `min_workers` | 整数，≥ 0 |  | **akit：**逻辑池空闲时保留的线程数（akio 的 `min_threads`）。 |
 | `poll_batch` | 整数，≥ 0 | `1024` | **尚不支持**（not supported yet）：按名称拒绝。 |

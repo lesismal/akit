@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3888 个字段，分属 126 个部分，对应 fit `6ddde2ca`；已支持 3824 个。
+共 3888 个字段，分属 126 个部分，对应 fit `6ddde2ca`；已支持 3826 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -342,7 +342,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`cache`](#fields-cache) | 4 | 4 | 0 |
 | [`certificates`](#fields-certificates) | 4 | 4 | 0 |
 | [`disabled`](#fields-disabled) | 1 | 1 | 0 |
-| [`engine`](#fields-engine) | 11 | 8 | 3 |
+| [`engine`](#fields-engine) | 11 | 9 | 2 |
 | [`hosts`](#fields-hosts) | 4 | 4 | 0 |
 | [`http.handlers/bt_publish`](#fields-http-handlers-bt-publish) | 3 | 3 | 0 |
 | [`http.handlers/bt_stream`](#fields-http-handlers-bt-stream) | 14 | 14 | 0 |
@@ -380,7 +380,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`http.middleware/rewrite`](#fields-http-middleware-rewrite) | 6 | 6 | 0 |
 | [`http.middleware/wasm`](#fields-http-middleware-wasm) | 18 | 18 | 0 |
 | [`limits`](#fields-limits) | 12 | 12 | 0 |
-| [`listeners`](#fields-listeners) | 32 | 30 | 2 |
+| [`listeners`](#fields-listeners) | 32 | 31 | 1 |
 | [`llm`](#fields-llm) | 218 | 215 | 3 |
 | [`log`](#fields-log) | 24 | 24 | 0 |
 | [`media_auth`](#fields-media-auth) | 34 | 34 | 0 |
@@ -459,7 +459,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 166 | 163 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 38 | 0 |
 | [`webrtc`](#fields-webrtc) | 77 | 77 | 0 |
-| **合计** | 3888 | 3824 | 64 |
+| **合计** | 3888 | 3826 | 62 |
 
 <a id="fields-access"></a>
 
@@ -886,7 +886,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `engine` | `object` | 已支持 |
 | `engine.backlog` | `integer` | 已支持 |
 | `engine.event_loops` | `integer` | 已支持 |
-| `engine.kernel_tls_offload` | `boolean` | 尚不支持（not supported yet） |
+| `engine.kernel_tls_offload` | `boolean` | 已支持 |
 | `engine.loop_wait` | `enum(park\|block)` | 尚不支持（not supported yet） |
 | `engine.min_workers` | `integer` | 已支持 |
 | `engine.poll_batch` | `integer` | 尚不支持（not supported yet） |
@@ -1562,7 +1562,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `listeners[].tls.client_auth` | `object` | 已支持 |
 | `listeners[].tls.client_auth.ca_files` | `array<string>, required` | 已支持 |
 | `listeners[].tls.client_auth.mode` | `enum(require\|verify_if_given)` | 已支持 |
-| `listeners[].tls.kernel_tls_offload` | `boolean` | 尚不支持（not supported yet） |
+| `listeners[].tls.kernel_tls_offload` | `boolean` | 已支持 |
 | `listeners[].tls.max_version` | `enum(1.2\|1.3)` | 已支持 |
 | `listeners[].tls.on_demand` | `boolean` | 已支持 |
 

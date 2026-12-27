@@ -616,7 +616,11 @@ pub fn compile(
                 merged = m;
                 &merged
             };
+            let ktls = effective_tls
+                .kernel_tls_offload
+                .unwrap_or(config.engine.kernel_tls_offload);
             akit_tls::ListenerTls::load_with(effective_tls, &l.protocols, env.acme())
+                .map(|loaded| loaded.with_ktls(ktls))
                 .map_err(|e| {
                     let mut path = format!("listeners[{i}].tls");
                     if !e.path.is_empty() {

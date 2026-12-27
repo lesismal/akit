@@ -108,7 +108,6 @@ fn not_supported_yet_is_not_wrong() {
         [
             "listeners[0].mptcp",
             "routes[0].handler.params.splice_uploads",
-            "upstreams[0].deny_internal",
         ]
     );
     assert_eq!(e.as_slice()[0].msg, "not supported yet");
@@ -273,16 +272,16 @@ fn tls_problems_as_fit_reports_them() {
 }
 
 #[test]
-fn tls_fields_akit_lacks_are_not_supported_yet() {
+fn tls_kernel_tls_offload_reads() {
     const CERT: &str = r#""certificates": [{"cert_file": "a.pem", "key_file": "a.key"}]"#;
-    // max_version 1.2 is taken since akio API request A9 (json_config's tls test).
-    let tls = format!(r#"{CERT}, "kernel_tls_offload": true"#);
-    let e = errs(&format!(
-        r#"{{"listeners": [{{"name": "web", "address": ":443", "tls": {{{tls}}}}}]}}"#
+    let c = ok(&format!(
+        r#"{{"engine": {{"kernel_tls_offload": true}}, "listeners": [{{"name": "web", "address": ":443", "tls": {{{CERT}, "kernel_tls_offload": false}}}}]}}"#
     ));
-    assert!(e.only_not_supported_yet(), "{tls}: {e}");
-    let paths: Vec<&str> = e.as_slice().iter().map(|e| e.path.as_str()).collect();
-    assert_eq!(paths, ["listeners[0].tls.kernel_tls_offload"]);
+    assert!(c.engine.kernel_tls_offload);
+    assert_eq!(
+        c.listeners[0].tls.as_ref().unwrap().kernel_tls_offload,
+        Some(false)
+    );
 }
 
 #[test]

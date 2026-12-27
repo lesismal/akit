@@ -681,6 +681,7 @@ certificates[].key_file
 disabled
 engine
 engine.backlog
+engine.kernel_tls_offload
 engine.event_loops
 engine.min_workers
 engine.read_buffer_size
@@ -733,6 +734,7 @@ listeners[].tls.client_auth.ca_files
 listeners[].tls.client_auth.mode
 listeners[].tls.max_version
 listeners[].tls.on_demand
+listeners[].tls.kernel_tls_offload
 llm
 llm.hub
 llm.hub.access
