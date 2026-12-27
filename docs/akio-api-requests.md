@@ -3761,7 +3761,11 @@ handler of the root (I218); `shared_locks` is a `LockSystem` on Redis (I220); `l
 
 ## A334 HTTP/1 `max_chunks` and HTTP/2 token-bucket reset rate
 
-**Requested** (2026-12-25) for I222 (following fit's resilience limits at `d99a2126`).
+**Status.** Requested (2026-12-25) for I222. **Done.** On akio's main and pinned (since `901df953`,
+2026-12-27): `HttpConfig::max_chunks` caps non-zero chunks per HTTP/1 chunked request body
+(answering 413 for buffered bodies and delivering `BodyEvent::TooLarge` for streamed bodies), and
+`H2Config::reset_burst` + `H2Config::reset_rate` enforce a token-bucket stream reset limiter.
+`akit-listener::http_config` wires both directly.
 
 **Problem.** fit exposes `limits.max_chunks` (the maximum number of chunks an HTTP/1 chunked
 request body may carry, returning 413 for buffered bodies and ending streamed bodies as too
@@ -3789,7 +3793,11 @@ burst/rate are approximated via `H2Config::max_resets` and `reset_window`.
 
 ## A335 Public `Response::body_bytes()` / `Response::set_body()` for shared static bodies
 
-**Requested** (2026-12-27) after upgrading to `akio` `v1.0.0` (`b773dac4`).
+**Status.** Requested (2026-12-27) after upgrading to `akio` `v1.0.0`. **Done.** On akio's main
+and pinned (since `901df953`, 2026-12-27): `Response::body_bytes(&self) -> &[u8]` is public and
+`Response::set_body(&mut self, Vec<u8>)` replaces the body while clearing `shared` and `file`.
+`akit-middleware/src/compress.rs` now compresses `resp.body_bytes()` and calls `resp.set_body()`,
+with the `PassThrough` `BodyFilter` workaround removed.
 
 **Problem.** In `akio-http` `v1.0.0`, `Files` places in-memory cached static files into
 `Response::shared: Option<akio_buf::SharedBuf>` (`pub(crate)`), leaving `Response::body` empty.

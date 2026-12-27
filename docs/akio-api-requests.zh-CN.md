@@ -3012,7 +3012,10 @@ akio 的 main，akio 的 ADR-202：`akio_crypto::hash::Md4`，形状与 `Md5` �
 
 ## A334 HTTP/1 `max_chunks` 与 HTTP/2 令牌桶重置限速
 
-**已提出**（2026-12-25），用于 I222（跟进 fit `d99a2126` 的抗攻击限流配置）。
+**状态。** 已提出（2026-12-25），用于 I222。**已完成**：已在 akio 主干落地并固定版本（`901df953`，
+2026-12-27）：`HttpConfig::max_chunks` 限制每个 HTTP/1 chunked 请求体的非零分块数（缓冲模式答 413，
+流式模式触发 `BodyEvent::TooLarge`），`H2Config::reset_burst` 与 `H2Config::reset_rate` 提供令牌桶式
+HTTP/2 流重置限速。`akit-listener::http_config` 已直接透传两者。
 
 **问题。** fit 暴露了 `limits.max_chunks`（单个 HTTP/1 chunked 请求体允许的最大分块数，与解码后的字节数独立，
 超出时缓冲请求体答 413、流式请求体按过大终止）以及 `limits.http2_stream_reset_burst` /
@@ -3035,7 +3038,11 @@ akio 的 main，akio 的 ADR-202：`akio_crypto::hash::Md4`，形状与 `Md5` �
 
 ## A335 公开 `Response::body_bytes()` 与 `Response::set_body()` 以支持共享静态响应体
 
-**已提出**（2026-12-27），在升级至 `akio` `v1.0.0`（`b773dac4`）后发现。
+**状态。** 已提出（2026-12-27），升级至 `akio` `v1.0.0` 后发现。**已完成**：已在 akio 主干落地并固定版本
+（`901df953`，2026-12-27）：`Response::body_bytes(&self) -> &[u8]` 已公开，新增
+`Response::set_body(&mut self, Vec<u8>)` 替换响应体并清空 `shared` 与 `file`。
+`akit-middleware/src/compress.rs` 已直接压缩 `resp.body_bytes()` 并调用 `resp.set_body()`，移除了
+`PassThrough` `BodyFilter` 兼容包装。
 
 **问题。** 在 `akio-http` `v1.0.0` 中，`Files` 将内存缓存的静态文件放入 `pub(crate)` 字段
 `Response::shared: Option<akio_buf::SharedBuf>`，而 `Response::body` 为空。外部响应过滤器（如

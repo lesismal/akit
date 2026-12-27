@@ -92,25 +92,9 @@ struct Compressed {
     next: Arc<dyn Handler>,
 }
 
-/// Pass-through body filter so `akio-http` v1.0.0's `Response::shared` bodies (in-memory cached
-/// static files, whose field is `pub(crate)` in `akio-http`) flow through `set_stream_coding`
-/// instead of being sent uncompressed alongside `Content-Encoding`.
-struct PassThrough;
-
-impl akio_http::BodyFilter for PassThrough {
-    fn filter(&mut self, chunk: akio_http::BodyChunk, done: akio_http::FilterDone) {
-        done.done(chunk.data, chunk.trailers);
-    }
-}
-
 impl akio_http::Service for Compressed {
     fn call(&self, ctx: &mut Context) {
         let shared = Arc::clone(&self.shared);
-        if ctx.req().method != Method::Head
-            && negotiate(&ctx.req().headers, &self.shared.encodings).is_some()
-        {
-            ctx.add_body_filter(PassThrough);
-        }
         ctx.add_response_filter(move |resp: &mut Response, req: &Request| {
             shared.filter(resp, req);
         });
@@ -160,7 +144,8 @@ impl Shared {
             resp.set_stream_coding(Some(self.coding(encoding)));
             resp.keep_until_sent(place);
         } else {
-            resp.body = self.compress(encoding, &resp.body);
+            let compressed = self.compress(encoding, resp.body_bytes());
+            resp.set_body(compressed);
             drop(place);
         }
         resp.headers.set("Content-Encoding", encoding.name());

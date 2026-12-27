@@ -873,6 +873,8 @@ fn http_config(l: &Listener) -> Result<HttpConfig, Error> {
     // it; a client of HTTP/1.1 gets a GOAWAY and is closed (akio's ADR-174).
     cfg.http1 = h1 || !h2c;
     cfg.max_body_bytes = body_limit(l);
+    // limits.max_chunks (I222, A334): cap chunks per HTTP/1 chunked request body; 0 = unlimited.
+    cfg.max_chunks = usize::try_from(l.max_chunks.max(0)).unwrap_or(0);
     // fit's limits.max_header_bytes (I79): a larger head is answered 431.
     cfg.max_header_bytes = header_limit(l);
     // A client connection idle this long is closed: fit's, which keeps fib's default (akio's
@@ -893,29 +895,26 @@ fn http_config(l: &Listener) -> Result<HttpConfig, Error> {
     Ok(cfg)
 }
 
-/// Applies fit's `limits.http2_stream_reset_burst` and `limits.http2_stream_reset_rate` to akio's
-/// HTTP/2 window-based reset limit (`H2Config::max_resets` and `reset_window`).
+/// Applies `limits.http2_stream_reset_burst` and `limits.http2_stream_reset_rate` to akio's
+/// HTTP/2 stream reset limiter (`H2Config::reset_burst` / `reset_rate` token bucket, A334).
 fn apply_h2_reset_limits(h2cfg: &mut akio_http::H2Config, burst: i32, rate: i32) {
     if burst < 0 || rate < 0 {
         h2cfg.max_resets = u32::MAX;
+        h2cfg.reset_burst = 0;
+        h2cfg.reset_rate = 0.0;
         return;
     }
     match (u32::try_from(burst).ok(), u32::try_from(rate).ok()) {
         (Some(b), Some(r)) if b > 0 && r > 0 => {
-            h2cfg.max_resets = b;
-            let ms = u64::from(b)
-                .saturating_mul(1000)
-                .checked_div(u64::from(r))
-                .unwrap_or(1000)
-                .max(1);
-            h2cfg.reset_window = Duration::from_millis(ms);
+            h2cfg.reset_burst = b;
+            h2cfg.reset_rate = f64::from(r);
         }
         (Some(b), _) if b > 0 => {
             h2cfg.max_resets = b;
         }
         (_, Some(r)) if r > 0 => {
-            h2cfg.max_resets = r;
-            h2cfg.reset_window = Duration::from_secs(1);
+            h2cfg.reset_burst = r;
+            h2cfg.reset_rate = f64::from(r);
         }
         _ => {}
     }
@@ -1617,13 +1616,14 @@ mod tests {
         }
     }
 
-    /// fit's HTTP/2 stream and reset limits map onto akio's `H2Config`.
+    /// HTTP/1 `max_chunks` and HTTP/2 stream/reset limits map directly onto akio's `HttpConfig` / `H2Config` (A334).
     #[test]
     fn http2_resilience_limits() {
         let c = akit_config::from_json(
             r#"{
                 "listeners": [{"name": "w", "address": "127.0.0.1:0", "protocols": ["http/1.1", "h2c"]}],
                 "limits": {
+                    "max_chunks": 256,
                     "max_http2_streams": 32,
                     "http2_stream_reset_burst": 50,
                     "http2_stream_reset_rate": 20
@@ -1632,10 +1632,12 @@ mod tests {
             None,
         )
         .unwrap();
-        let h2 = super::http_config(&c.listeners[0]).unwrap().h2.unwrap();
+        let cfg = super::http_config(&c.listeners[0]).unwrap();
+        assert_eq!(cfg.max_chunks, 256);
+        let h2 = cfg.h2.unwrap();
         assert_eq!(h2.max_concurrent_streams, 32);
-        assert_eq!(h2.max_resets, 50);
-        assert_eq!(h2.reset_window, std::time::Duration::from_millis(2500));
+        assert_eq!(h2.reset_burst, 50);
+        assert!((h2.reset_rate - 20.0).abs() < f64::EPSILON);
 
         // Negative burst or rate disables the reset limit.
         let c = akit_config::from_json(
@@ -1648,5 +1650,7 @@ mod tests {
         .unwrap();
         let h2 = super::http_config(&c.listeners[0]).unwrap().h2.unwrap();
         assert_eq!(h2.max_resets, u32::MAX);
+        assert_eq!(h2.reset_burst, 0);
+        assert_eq!(h2.reset_rate, 0.0);
     }
 }
