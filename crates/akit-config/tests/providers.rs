@@ -131,25 +131,17 @@ fn checks() {
     }
 }
 
-/// A kubernetes provider serves the Gateway API without `ingress` (I60);
-/// `allow_external_name_services` is refused as not supported yet, naming the field. Consul,
-/// Consul KV and etcd are read (I61, `providers_kv.rs`).
+/// A kubernetes provider serves the Gateway API without `ingress` (I60) and reads
+/// `allow_external_name_services` (I233). Consul, Consul KV and etcd are read (I61, `providers_kv.rs`).
 #[test]
-fn other_kinds_not_supported_yet() {
-    assert!(providers(r#"[{"kubernetes": {}}]"#).is_ok());
-    let errs =
-        providers(r#"[{"kubernetes": {"allow_external_name_services": true}}]"#).unwrap_err();
-    assert!(
-        errs.iter().any(
-            |e| e.contains("providers[0].kubernetes.allow_external_name_services")
-                && e.contains("not supported yet")
-        ),
-        "{errs:?}"
-    );
-    assert!(
-        !errs.iter().any(|e| e.contains("exactly one kind")),
-        "{errs:?}"
-    );
+fn kubernetes_provider_defaults_and_external_name() {
+    let ps = providers(r#"[{"kubernetes": {}}]"#).unwrap();
+    assert_eq!(ps.len(), 1);
+    let ps = providers(r#"[{"kubernetes": {"allow_external_name_services": true}}]"#).unwrap();
+    let ProviderKind::Kubernetes(k) = &ps[0].kind else {
+        panic!("expected kubernetes provider");
+    };
+    assert!(k.allow_external_name_services);
 }
 
 /// Providers may be split across files, and their names are unique across them.

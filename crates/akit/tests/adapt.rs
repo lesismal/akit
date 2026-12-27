@@ -588,20 +588,20 @@ fn a_config_a_conf_file_cannot_hold_is_refused() {
 /// A field akit does not run yet is converted as written, with a warning.
 #[test]
 fn fields_akit_does_not_run_yet_are_converted_with_a_warning() {
-    let out = akit(&[
-        "adapt",
-        "-c",
-        "tests/compat/fixtures/fit-examples/bittorrent/fit.conf",
-        "-to",
-        "yaml",
-    ]);
+    let d = dir("not-supported-yet");
+    let conf = write(
+        &d,
+        "akit.conf",
+        "listener web {\n  address :8080\n  mptcp true\n}\n",
+    );
+    let out = akit(&["adapt", "-c", &conf.display().to_string(), "-to", "yaml"]);
     assert!(out.status.success(), "{}", text(&out.stderr));
     let err = text(&out.stderr);
     assert!(
         err.contains("akit adapt: warning: ") && err.contains("not supported yet"),
         "{err}"
     );
-    assert!(text(&out.stdout).contains("bittorrent:"));
+    assert!(text(&out.stdout).contains("mptcp: true"));
 }
 
 #[test]

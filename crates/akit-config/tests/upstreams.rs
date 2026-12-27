@@ -309,12 +309,9 @@ fn sticky_cookie() {
 }
 
 #[test]
-fn what_akit_lacks_is_not_supported_yet() {
-    let e = errs(&one(r#""addresses": ["a:1"],
-           "deny_internal": true"#));
-    assert!(e.only_not_supported_yet(), "{e}");
-    let paths: Vec<&str> = e.as_slice().iter().map(|e| e.path.as_str()).collect();
-    assert_eq!(paths, ["upstreams[0].deny_internal",]);
+fn deny_internal_is_read() {
+    let c = ok(&one(r#""addresses": ["a:1"], "deny_internal": true"#));
+    assert!(c.upstreams[0].deny_internal);
 }
 
 /// I54: the TLS fields of an h2 upstream are read, as fit's.

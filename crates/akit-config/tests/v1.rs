@@ -52,7 +52,7 @@ fn engine_read_as_fit_reads_it() {
             "{e}"
         );
     }
-    // fib's event loops' own settings and kernel TLS are refused by name.
+    // fib's event loops' own settings are refused by name; kernel_tls_offload is supported.
     let e = from_json(
         r#"{"engine": {"loop_wait": "block", "poll_batch": 64, "kernel_tls_offload": true}}"#,
         None,
@@ -61,14 +61,7 @@ fn engine_read_as_fit_reads_it() {
     assert!(e.only_not_supported_yet(), "{e}");
     let mut paths: Vec<&str> = e.as_slice().iter().map(|e| e.path.as_str()).collect();
     paths.sort_unstable();
-    assert_eq!(
-        paths,
-        [
-            "engine.kernel_tls_offload",
-            "engine.loop_wait",
-            "engine.poll_batch"
-        ]
-    );
+    assert_eq!(paths, ["engine.loop_wait", "engine.poll_batch"]);
     let e = from_json(r#"{"engine": {"threads": 4}}"#, None).unwrap_err();
     assert!(!e.only_not_supported_yet(), "{e}");
 }
