@@ -874,7 +874,7 @@ fn http_config(l: &Listener) -> Result<HttpConfig, Error> {
     cfg.http1 = h1 || !h2c;
     cfg.max_body_bytes = body_limit(l);
     // limits.max_chunks (I222, A334): cap chunks per HTTP/1 chunked request body; 0 = unlimited.
-    cfg.max_chunks = usize::try_from(l.max_chunks.max(0)).unwrap_or(0);
+    cfg.max_chunks = l.max_chunks;
     // fit's limits.max_header_bytes (I79): a larger head is answered 431.
     cfg.max_header_bytes = header_limit(l);
     // A client connection idle this long is closed: fit's, which keeps fib's default (akio's
