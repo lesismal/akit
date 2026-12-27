@@ -3786,3 +3786,28 @@ large, independently of decoded byte size) and `limits.http2_stream_reset_burst`
 `HttpConfig::max_chunks` and maps `http2_stream_reset_burst` / `http2_stream_reset_rate` directly.
 Until then, `limits.max_chunks` is validated and triggers reload rebinds, and the HTTP/2 reset
 burst/rate are approximated via `H2Config::max_resets` and `reset_window`.
+
+## A335 Public `Response::body_bytes()` / `Response::set_body()` for shared static bodies
+
+**Requested** (2026-12-27) after upgrading to `akio` `v1.0.0` (`b773dac4`).
+
+**Problem.** In `akio-http` `v1.0.0`, `Files` places in-memory cached static files into
+`Response::shared: Option<akio_buf::SharedBuf>` (`pub(crate)`), leaving `Response::body` empty.
+External response filters (such as `akit-middleware`'s `compress` middleware) cannot read
+`Response::body_bytes()` (`pub(crate)`) or clear `Response::shared` when replacing the response
+body in place: overwriting `resp.body` alone leaves `resp.shared` intact, so `akio-http` sends the
+uncompressed `shared` bytes alongside `Content-Encoding`.
+
+**Evidence.** `crates/akio-http/src/message.rs` defines `pub(crate) shared: Option<SharedBuf>` and
+`pub(crate) fn body_bytes(&self) -> &[u8]`, and `crates/akio-http/src/files.rs` sets
+`r.shared = Some(bytes.clone())`. `akio-http`'s own `middleware::compress` reads `resp.body_bytes()`
+and clears `resp.shared = None`, which external crates cannot do.
+
+**Suggested API.**
+- Make `Response::body_bytes(&self) -> &[u8]` public (returning `shared` when set, else `body`).
+- Add `pub fn set_body(&mut self, body: Vec<u8>)` (or `pub fn take_body(&mut self) -> Vec<u8>`)
+  that replaces `self.body` and clears `self.shared = None` (and optionally `self.file = None`).
+
+**How akit would use it.** `akit-middleware/src/compress.rs` would compress `resp.body_bytes()`
+directly and call `resp.set_body(compressed)`, removing the `PassThrough` `BodyFilter` workaround
+that currently forces negotiated responses through the streaming path.

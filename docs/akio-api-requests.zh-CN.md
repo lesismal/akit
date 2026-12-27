@@ -3032,3 +3032,26 @@ akio 的 main，akio 的 ADR-202：`akio_crypto::hash::Md4`，形状与 `Md5` �
 **akit 将如何使用。** `akit-listener::http_config` 将 `Listener::max_chunks` 透传至 `HttpConfig::max_chunks`，
 并直接映射 `http2_stream_reset_burst` / `http2_stream_reset_rate`。在此之前，`limits.max_chunks` 已完成校验
 并在重载时触发监听器重建，HTTP/2 重置突发/速率暂通过 `H2Config::max_resets` 与 `reset_window` 近似映射。
+
+## A335 公开 `Response::body_bytes()` 与 `Response::set_body()` 以支持共享静态响应体
+
+**已提出**（2026-12-27），在升级至 `akio` `v1.0.0`（`b773dac4`）后发现。
+
+**问题。** 在 `akio-http` `v1.0.0` 中，`Files` 将内存缓存的静态文件放入 `pub(crate)` 字段
+`Response::shared: Option<akio_buf::SharedBuf>`，而 `Response::body` 为空。外部响应过滤器（如
+`akit-middleware` 的 `compress` 中间件）既无法调用 `pub(crate)` 的 `Response::body_bytes()`，也无法清除
+`Response::shared`：仅覆盖 `resp.body` 会保留 `resp.shared`，导致 `akio-http` 把未压缩的 `shared` 字节与
+`Content-Encoding` 一同发给客户端。
+
+**证据。** `crates/akio-http/src/message.rs` 定义了 `pub(crate) shared: Option<SharedBuf>` 与
+`pub(crate) fn body_bytes(&self) -> &[u8]`，`crates/akio-http/src/files.rs` 设置了
+`r.shared = Some(bytes.clone())`。`akio-http` 自带的 `middleware::compress` 通过读取 `resp.body_bytes()`
+并置 `resp.shared = None` 处理，而外部 crate 无法这样做。
+
+**建议的 API。**
+- 公开 `pub fn body_bytes(&self) -> &[u8]`（优先返回 `shared`，否则返回 `body`）。
+- 新增 `pub fn set_body(&mut self, body: Vec<u8>)`（或 `pub fn take_body(&mut self) -> Vec<u8>`），在替换
+  `self.body` 时同时清空 `self.shared = None`。
+
+**akit 将如何使用。** `akit-middleware/src/compress.rs` 可直接压缩 `resp.body_bytes()` 并调用
+`resp.set_body(compressed)`，从而移除当前为绕过 `shared` 限制而引入的 `PassThrough` `BodyFilter` 流式转换包装。
