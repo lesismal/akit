@@ -92,9 +92,25 @@ struct Compressed {
     next: Arc<dyn Handler>,
 }
 
+/// Pass-through body filter so `akio-http` v1.0.0's `Response::shared` bodies (in-memory cached
+/// static files, whose field is `pub(crate)` in `akio-http`) flow through `set_stream_coding`
+/// instead of being sent uncompressed alongside `Content-Encoding`.
+struct PassThrough;
+
+impl akio_http::BodyFilter for PassThrough {
+    fn filter(&mut self, chunk: akio_http::BodyChunk, done: akio_http::FilterDone) {
+        done.done(chunk.data, chunk.trailers);
+    }
+}
+
 impl akio_http::Service for Compressed {
     fn call(&self, ctx: &mut Context) {
         let shared = Arc::clone(&self.shared);
+        if ctx.req().method != Method::Head
+            && negotiate(&ctx.req().headers, &self.shared.encodings).is_some()
+        {
+            ctx.add_body_filter(PassThrough);
+        }
         ctx.add_response_filter(move |resp: &mut Response, req: &Request| {
             shared.filter(resp, req);
         });
@@ -177,11 +193,14 @@ impl Shared {
         {
             return false;
         }
-        // The declared length: the field's, else that of a body known whole.
+        // The declared length: the field's, else that of a body known whole (including a
+        // whole/shared body converted to a stream by `PassThrough`, whose `body_len()` is still
+        // known before `akio-http` preloads it).
         let declared = match h.get("content-length") {
             Some(v) => v.trim().parse::<u64>().ok(),
+            None if resp.body_len() > 0 => Some(resp.body_len()),
             None if resp.is_streaming() => None,
-            None => Some(resp.body_len()),
+            None => Some(0),
         };
         if declared.is_some_and(|n| n < self.min_bytes) {
             return false;

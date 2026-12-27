@@ -229,15 +229,26 @@ fn arr<'v>(v: &'v Value, k: &str) -> &'v [Value] {
 /// that no test sets the environment.
 const SETTINGS: &str = r#"{"providers": [{"name": "local", "kind": "openai_compatible", "base_url": "http://127.0.0.1:9/v1", "api_key_env": "PATH", "models": [{"name": "m"}]}], "users": [{"username": "ada", "level": "apply"}]}"#;
 
-/// Without `admin.assistant` there is no module `ai`; with it, the workbench lists it after the
-/// config's own and its settings are those of the config, unsaved without a store.
+/// Without `admin.assistant` the module `ai` is still served for its Settings page, off by
+/// default; with it, the workbench lists it enabled and its settings are those of the config,
+/// unsaved without a store.
 #[test]
 fn served_only_when_set() {
     let (api, addr) = start("", None);
     let b = Browser::login(addr, "ada");
     let w = b.get("/api/workbench");
-    assert!(!w.body.contains("\"ai\""), "{}", w.body);
-    assert_eq!(b.get("/api/m/ai/settings").status, 404);
+    assert!(
+        w.body.contains(r#""modules":["admin","ai"]"#)
+            && w.body
+                .contains(r#""assistant":{"enabled":false,"level":"off"}"#),
+        "{}",
+        w.body
+    );
+    let s = b.get("/api/m/ai/settings");
+    assert_eq!(s.status, 200, "{}", s.body);
+    assert!(s.body.contains(r#""enabled":false"#), "{}", s.body);
+    let c = b.send("POST", "/api/m/ai/chat", Some(r#"{"message": "hi"}"#));
+    assert_eq!(c.status, 403, "{}", c.body);
     api.shutdown();
 
     let (api, addr) = start(SETTINGS, None);
@@ -291,7 +302,7 @@ fn settings_view() {
     );
     assert_eq!(str_at(&v, &["defaults", "llm_proxy"]), "");
     assert_eq!(arr(&v, "kinds").len(), 8);
-    assert_eq!(arr(&v, "levels").len(), 5);
+    assert_eq!(arr(&v, "levels").len(), 6);
     assert_eq!(arr(&v, "users").len(), 2);
     assert_eq!(v.get("llm_proxy"), Some(&Value::Null));
     api.shutdown();

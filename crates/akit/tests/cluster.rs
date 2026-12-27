@@ -2974,9 +2974,9 @@ fn assistant_across_the_cluster() {
     let console = m.addr("console on http://");
     let mut ada = Browser::new(console);
     assert_eq!(ada.login("ada", "pw").0, 200);
-    // Open: everyone is an admin, whose level the roles bound at apply.
+    // Open: everyone is an admin, whose level the roles bound at write.
     let (_, _, me) = ada.call("GET", "/api/m/cluster/me", "");
-    assert!(me.contains(r#""assistant":"apply""#), "{me}");
+    assert!(me.contains(r#""assistant":"write""#), "{me}");
     add(
         &ada,
         &format!(

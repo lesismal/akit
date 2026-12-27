@@ -366,7 +366,8 @@ fn status_alone() {
             "listeners",
             "connections",
             "upstreams",
-            "certificates"
+            "certificates",
+            "admin"
         ]
     );
     assert_eq!(v.get("version"), Some(&Value::Number("1".into())));
@@ -404,7 +405,14 @@ fn status_live() {
     let v = parse(&f.get("/status").body).unwrap();
     assert_eq!(
         keys(&v),
-        ["version", "applied", "source", "reloads", "listeners"]
+        [
+            "version",
+            "applied",
+            "source",
+            "reloads",
+            "listeners",
+            "admin"
+        ]
     );
     assert_eq!(
         v.get("listeners").unwrap().to_json(),

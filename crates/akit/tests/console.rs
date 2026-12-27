@@ -308,7 +308,8 @@ fn role_pages_under_akit_run() {
     let (status, _, body) = call(console, "GET", "/api/workbench", &admin, "");
     assert_eq!(status, 200, "{body}");
     assert!(
-        body.contains(r#""modules":["admin","tunnel.hub"]"#),
+        body.contains(r#""modules":["admin","ai","tunnel.hub"]"#)
+            && body.contains(r#""assistant":{"enabled":false,"level":"off"}"#),
         "{body}"
     );
     // What the binary was built with (I214): its roles and the Admin API's parts, WebDAV's
@@ -406,7 +407,8 @@ fn node_and_proxy_pages_under_akit_run() {
     let (status, _, body) = call(console, "GET", "/api/workbench", &admin, "");
     assert_eq!(status, 200, "{body}");
     assert!(
-        body.contains(r#""modules":["admin","tunnel.hub","tunnel.node","tunnel.proxy"]"#),
+        body.contains(r#""modules":["admin","ai","tunnel.hub","tunnel.node","tunnel.proxy"]"#)
+            && body.contains(r#""assistant":{"enabled":false,"level":"off"}"#),
         "{body}"
     );
     eventually("the node to link to the hub", || {

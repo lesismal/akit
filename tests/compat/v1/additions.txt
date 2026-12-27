@@ -3588,3 +3588,12 @@ config	added	value	tunnel.hub.listeners[].protocol	kcp
 config	added	supported	admin.assistant.enabled
 config	added	supported	disabled
 config	added	supported	listeners[].disabled
+admin	added	endpoint	GET	/api-tokens
+admin	added	endpoint	HEAD	/api-tokens
+admin	added	endpoint	POST	/api-tokens
+admin	added	endpoint	PATCH	/api-tokens/{id}
+admin	added	endpoint	DELETE	/api-tokens/{id}
+admin	added	endpoint	GET	/admin-api
+admin	added	endpoint	HEAD	/admin-api
+admin	added	endpoint	PUT	/admin-api/tunnel
+admin	added	endpoint	DELETE	/admin-api/tunnel
