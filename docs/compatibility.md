@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3888 fields in 126 sections, at fit `6ddde2ca`; 3821 supported.
+3888 fields in 126 sections, at fit `6ddde2ca`; 3822 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -408,7 +408,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`acme`](#fields-acme) | 46 | 46 | 0 |
 | [`admin`](#fields-admin) | 114 | 112 | 2 |
 | [`auto_https`](#fields-auto-https) | 5 | 5 | 0 |
-| [`bittorrent`](#fields-bittorrent) | 160 | 157 | 3 |
+| [`bittorrent`](#fields-bittorrent) | 160 | 158 | 2 |
 | [`cache`](#fields-cache) | 4 | 4 | 0 |
 | [`certificates`](#fields-certificates) | 4 | 4 | 0 |
 | [`disabled`](#fields-disabled) | 1 | 1 | 0 |
@@ -529,7 +529,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 166 | 163 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 77 | 77 | 0 |
-| **Total** | 3888 | 3821 | 67 |
+| **Total** | 3888 | 3822 | 66 |
 
 <a id="fields-access"></a>
 
@@ -780,7 +780,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | `bittorrent.client.categories[].limits.seed_time` | `duration` | supported |
 | `bittorrent.client.categories[].limits.upload_rate` | `integer` | supported |
 | `bittorrent.client.categories[].limits.upload_slots` | `integer` | supported |
-| `bittorrent.client.categories[].media_library` | `string` | not supported yet |
+| `bittorrent.client.categories[].media_library` | `string` | supported |
 | `bittorrent.client.categories[].name` | `string, required` | supported |
 | `bittorrent.client.console` | `object` | supported |
 | `bittorrent.client.console.access` | `object` | supported |

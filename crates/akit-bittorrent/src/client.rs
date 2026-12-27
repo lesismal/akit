@@ -965,11 +965,13 @@ impl Run {
         s
     }
 
-    /// Applies the events noted since: completions and seed limits into the entries. Whether
-    /// the list changed.
-    fn take_notes(&mut self, notes: Vec<(InfoHash, Note)>, all: bool) -> bool {
+    /// Applies the events noted since: completions and seed limits into the entries. Returns
+    /// whether the list changed and the deduplicated `media_library` names to rescan for newly
+    /// completed torrents.
+    fn take_notes(&mut self, notes: Vec<(InfoHash, Note)>, all: bool) -> (bool, Vec<String>) {
         let hub = Arc::clone(&self.hub);
         let mut changed = false;
+        let mut rescan: Vec<String> = Vec::new();
         for r in &mut self.recs {
             let Some(t) = &r.torrent else { continue };
             let ih = t.info_hash();
@@ -987,6 +989,11 @@ impl Run {
                 r.entry.completed = true;
                 changed = true;
                 hub.emit(r.event(events::COMPLETED));
+                if let Some(cat) = self.cfg.category(&r.entry.category) {
+                    if !cat.media_library.is_empty() && !rescan.contains(&cat.media_library) {
+                        rescan.push(cat.media_library.clone());
+                    }
+                }
             }
             if (all || noted.contains(&Note::SeedLimit))
                 && t.stats().status == TorrentStatus::Paused
@@ -1009,7 +1016,7 @@ impl Run {
                 changed = true;
             }
         }
-        changed
+        (changed, rescan)
     }
 }
 

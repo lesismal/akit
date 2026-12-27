@@ -118,17 +118,6 @@ fn client_checks() {
 }
 
 /// What a later iteration runs is refused as not supported yet, naming its field.
-#[test]
-fn not_supported_yet() {
-    let client = |m: &str| {
-        format!(r#"{{"bittorrent": {{"client": {{"listen": ":6881", "data_dir": "d", {m}}}}}}}"#)
-    };
-    refused(
-        &client(r#""categories": [{"name": "a", "media_library": "m"}]"#),
-        "bittorrent.client.categories[0].media_library: not supported yet",
-    );
-}
-
 /// fit's `TestBitTorrentTrackerChecks`; its store's part is `store`'s tests.
 #[test]
 fn tracker_checks() {
@@ -752,4 +741,51 @@ fn http_urls() {
     ] {
         assert!(parse_http_url(bad).is_none(), "{bad}");
     }
+}
+
+#[test]
+fn category_media_library() {
+    let ok = from_json(
+        r#"{
+            "media_library": [{"name": "lib", "roots": ["/tmp/lib"]}],
+            "bittorrent": {
+                "client": {
+                    "listen": "127.0.0.1:0",
+                    "data_dir": "/tmp/bt",
+                    "categories": [{"name": "tv", "dir": "tv", "media_library": "lib"}]
+                }
+            }
+        }"#,
+        None,
+    )
+    .unwrap();
+    let cat = ok
+        .bittorrent
+        .as_ref()
+        .unwrap()
+        .client
+        .as_ref()
+        .unwrap()
+        .category("tv")
+        .unwrap();
+    assert_eq!(cat.media_library, "lib");
+
+    let err = from_json(
+        r#"{
+            "bittorrent": {
+                "client": {
+                    "listen": "127.0.0.1:0",
+                    "data_dir": "/tmp/bt",
+                    "categories": [{"name": "tv", "media_library": "missing"}]
+                }
+            }
+        }"#,
+        None,
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(
+        err.contains("no media_library is named \"missing\""),
+        "{err}"
+    );
 }

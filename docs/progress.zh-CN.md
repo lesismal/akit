@@ -25,6 +25,21 @@
 
 ## 日志
 
+### 2026-12-27：I232，BitTorrent 分类 `media_library` 完成自动重扫
+
+- 在 `akit-config`（`bittorrent.rs`、`model.rs`）中实现 `bittorrent.client.categories[].media_library`，
+  并校验其引用的顶层 `media_library` 存在。
+- 在 `akit-bittorrent`（`client.rs`、`client/manage.rs`）中接入下载完成触发逻辑：当某分类配置了
+  `media_library` 且种子完成下载时，在共享引擎上查找该媒体库并触发 `Library::rescan()`。
+- 将 `bittorrent.client.categories[].media_library` 加入 `tests/compat/supported.txt` 与
+  `tests/compat/tests/gate.rs`，重新生成 `docs/reference/config*.md`（551 个对象、3822 个支持字段）、
+  `docs/compatibility*.md`（3888 个字段中 3822 个已支持）、`tests/compat/gate-report.txt`（80 个夹具：
+  79 有效、0 拒绝、1 跳过、0 失败）与 `tests/compat/v1/additions.txt`。
+- 测试：`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、
+  `akit-config`、`akit-bittorrent`、`akit-compat`（14/14）、`make docs-check`、`make compat-check` 与
+  `cargo deny check`。
+- 基准：未运行（规则 30）；仅涉及控制面配置与 BitTorrent 完成回调。
+
 ### 2026-12-27：I231，监听/角色停用与 AI 助手总开关
 
 - 在 `akit-config`（`model.rs`、`auto_https.rs`、`binds.rs`）中实现 `listeners[].disabled` 与顶层

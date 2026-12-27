@@ -514,6 +514,8 @@ pub struct BitTorrentCategory {
     pub dir: String,
     /// `limits` (I154): each of its torrents' limits; the client's alone when left out.
     pub limits: BitTorrentTorrentLimits,
+    /// `media_library`: a `media_library` to scan again when a torrent of this category completes.
+    pub media_library: String,
 }
 
 impl BitTorrentClient {
@@ -1143,9 +1145,8 @@ const BT_LIMITS_FIELDS: &[&str] = &[
     "min_free_bytes",
 ];
 const BT_LIMITS_FIT_ONLY: &[&str] = &[];
-const BT_CATEGORY_FIELDS: &[&str] = &["name", "dir", "limits"];
-// I154: a category's limits; a media library's rescan, once akit reads `media_library`.
-const BT_CATEGORY_FIT_ONLY: &[&str] = &["media_library"];
+const BT_CATEGORY_FIELDS: &[&str] = &["name", "dir", "limits", "media_library"];
+const BT_CATEGORY_FIT_ONLY: &[&str] = &[];
 const BT_TORRENT_LIMITS_FIELDS: &[&str] = &[
     // Bytes a second, under the client's.
     "upload_rate",
@@ -1200,10 +1201,10 @@ pub(crate) fn bittorrent(
     path: &str,
 ) -> Option<(BitTorrent, Vec<crate::media::AuthRef>)> {
     let mut o = d.object(n, path)?;
+    let mut refs = Vec::new();
     let client = o
         .take("client")
-        .and_then(|v| client(d, v, &join_field(path, "client")));
-    let mut refs = Vec::new();
+        .and_then(|v| client(d, v, &join_field(path, "client"), &mut refs));
     let tracker = o
         .take("tracker")
         .and_then(|v| tracker(d, v, &join_field(path, "tracker"), &mut refs));
@@ -1220,7 +1221,12 @@ fn check_listen(d: &mut Decoder<'_>, o: &Obj<'_>, address: &str, off: usize) {
     }
 }
 
-fn client(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<BitTorrentClient> {
+fn client(
+    d: &mut Decoder<'_>,
+    n: &Node,
+    path: &str,
+    refs: &mut Vec<crate::media::AuthRef>,
+) -> Option<BitTorrentClient> {
     let mut o = d.object(n, path)?;
     let mut c = BitTorrentClient::default();
     if let Some(v) = o.require(d, "listen") {
@@ -1276,6 +1282,15 @@ fn client(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<BitTorrentClient>
                 &join_field(p, "name"),
                 format!("another category is already named {:?}", cat.name),
             );
+        }
+        if !cat.media_library.is_empty() {
+            refs.push(crate::media::AuthRef {
+                off: *off,
+                path: join_field(p, "media_library"),
+                name: cat.media_library.clone(),
+                library: true,
+                needs_key: false,
+            });
         }
     }
     c.categories = cats.into_iter().map(|(c, _, _)| c).collect();
@@ -1376,6 +1391,9 @@ fn category(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<BitTorrentCateg
         if let Some(l) = torrent_limits(d, v, &o.at("limits")) {
             c.limits = l;
         }
+    }
+    if let Some((lib, _)) = text_at(d, &mut o, "media_library") {
+        c.media_library = lib;
     }
     o.finish(d, BT_CATEGORY_FIELDS, BT_CATEGORY_FIT_ONLY);
     Some(c)

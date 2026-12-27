@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **3821** of the 3888 fields of fit's config (fit `6ddde2ca`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 551 objects akit reads, each has its table below.
+akit reads **3822** of the 3888 fields of fit's config (fit `6ddde2ca`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 551 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -3352,7 +3352,7 @@ bittorrent {
 | `name` | string | required | The category's name, which the API and watch_dir's subdirectories name it by. Letters, digits, '_', '.' and '-'. |
 | `dir` | string |  | The directory the category's torrents download into: a relative path is below download_dir, and may not lead out of it. A torrent keeps the directory it was added with when this changes. <download_dir>/<name> when left out. |
 | `limits` | [object](#cfg-bittorrent-client-categories-limits) |  | The limits of each torrent of the category, under the client's; a torrent's own limits take the place of those they set. The client's alone when left out. |
-| `media_library` | string |  | **Not supported yet**: refused by name. A media_library to scan again when a torrent of the category completes, so that what it downloaded into the library's roots appears in its catalog. None when left out. |
+| `media_library` | string |  | A media_library to scan again when a torrent of the category completes, so that what it downloaded into the library's roots appears in its catalog. None when left out. |
 <!-- END GENERATED -->
 
 ### `bittorrent.client.categories[].limits`

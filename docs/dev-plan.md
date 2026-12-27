@@ -4439,7 +4439,7 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
 - **fit**: `handler/webdav/library.go`, `library_test.go`, `medialib/pool.go`; I242.
 - **Status**: done (2026-12-03; decisions 388-389); see the progress log.
 
-## akio v1.0.0 & fit follow-up (I222–I231)
+## akio v1.0.0 & fit follow-up (I222–I232)
 
 ### I222 akio v1.0.0 upgrade and fit recent limits, resilience, cache & LLM key defaults
 
@@ -4545,4 +4545,12 @@ config once the fit pin has fit's WebDAV schema (I214's bump to fit `352b70dc`).
   off by default without `admin.assistant`, toggled at runtime via `POST /api/m/ai/state` and
   persisted in `admin.store`, exposed in `GET /api/workbench` as `assistant: {enabled, level}`,
   and gated across chat and MCP).
+- **Status**: done (2026-12-27); see the progress log.
+
+### I232 BitTorrent category `media_library` rescan on completion
+
+- **Do**: Implement `bittorrent.client.categories[].media_library` in `akit-config` (validated
+  against top-level `media_library`) and `akit-bittorrent` (triggering `Library::rescan` on the
+  engine's media library when a torrent in that category completes). Brings the compatibility gate
+  to 79/79 valid (0 refused).
 - **Status**: done (2026-12-27); see the progress log.

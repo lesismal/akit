@@ -536,6 +536,7 @@ bittorrent.client.categories[].limits.seed_ratio
 bittorrent.client.categories[].limits.seed_time
 bittorrent.client.categories[].limits.upload_rate
 bittorrent.client.categories[].limits.upload_slots
+bittorrent.client.categories[].media_library
 bittorrent.client.categories[].name
 bittorrent.client.console
 bittorrent.client.console.access

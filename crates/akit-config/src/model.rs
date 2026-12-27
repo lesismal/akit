@@ -3663,10 +3663,21 @@ pub(crate) fn merge(ds: &mut [Decoder<'_>], parts: Vec<Part>) -> Config {
             }
         }
     }
-    // The policy the tracker names (I159), once every file is read (fit's checkBitTorrent).
+    // The policy the tracker names (I159) and the media libraries client categories name, once
+    // every file is read.
     let bittorrent = bittorrent.map(|((b, refs), file)| {
         if let Some(d) = ds.get_mut(file) {
             crate::media::check_refs(d, &refs, &media_auth);
+            let names: Vec<&str> = media_library.iter().map(|l| l.name.as_str()).collect();
+            for r in refs.iter().filter(|r| r.library) {
+                if !names.contains(&r.name.as_str()) {
+                    d.error(
+                        r.off,
+                        &r.path,
+                        format!("no media_library is named {:?}", r.name),
+                    );
+                }
+            }
         }
         b
     });

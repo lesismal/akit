@@ -2010,3 +2010,64 @@ fn connection_limits() {
         "{doc}"
     );
 }
+
+#[test]
+fn media_library_rescan_on_completion() {
+    let payload = data(256 * 1024, 9);
+    let (seed, mi, id) = seeder("ml-seed", &payload);
+    let seed_addr = seed.api().listen_addr().unwrap();
+    let dir = tmp("ml-leech");
+    let lib_root = dir.join("lib");
+    std::fs::create_dir_all(&lib_root).unwrap();
+    let leech = Env::start(&dir, ANY, "");
+    let key = akit_media::library::key(&leech.engine);
+    let lib_cfg = akit_config::from_json(
+        &format!(
+            r#"{{"media_library": [{{"name": "lib", "roots": [{:?}], "scan_interval": "1h"}}]}}"#,
+            lib_root.to_string_lossy()
+        ),
+        None,
+    )
+    .unwrap();
+    akit_media::library::apply(key, &lib_cfg.media_library).unwrap();
+    let lib = akit_media::library::lookup(key, "lib").unwrap();
+    let initial = lib
+        .wait_status(Duration::from_secs(10), |s| s.scans >= 1)
+        .expect("initial media_library scan")
+        .scans;
+
+    // Apply client config with category naming media_library "lib".
+    let full_cfg = akit_config::from_json(
+        &format!(
+            r#"{{"media_library": [{{"name": "lib", "roots": [{:?}], "scan_interval": "1h"}}], "bittorrent": {{"client": {{"listen": {:?}, "data_dir": {:?}, "download_dir": {:?}, "dht": false, "pex": false, "utp": false, "categories": [{{"name": "tv", "dir": {:?}, "media_library": "lib"}}]}}}}}}"#,
+            lib_root.to_string_lossy(),
+            ANY,
+            dir.join("data").to_string_lossy(),
+            dir.join("downloads").to_string_lossy(),
+            lib_root.to_string_lossy()
+        ),
+        None,
+    )
+    .unwrap();
+    let mut leech = leech;
+    assert!(leech.roles.apply(&full_cfg).is_empty());
+
+    let req = AddRequest {
+        peers: vec![seed_addr],
+        category: "tv".into(),
+        ..AddRequest::default()
+    };
+    leech
+        .api()
+        .add(Source::Torrent(mi.to_bytes()), req)
+        .unwrap();
+    let api = leech.api();
+    wait_for("the download", 60, || {
+        api.get(&id).is_ok_and(|s| s.complete)
+    });
+    let after = lib
+        .wait_status(Duration::from_secs(15), |s| s.scans > initial)
+        .expect("media_library rescan after torrent completion");
+    assert!(after.scans > initial);
+    akit_media::library::remove(key);
+}

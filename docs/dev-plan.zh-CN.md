@@ -3588,7 +3588,7 @@ schema 之后（I214 升级到 fit `352b70dc`），兼容性门禁会检查配�
 - **fit**：`handler/webdav/library.go`、`library_test.go`、`medialib/pool.go`；I242。
 - **状态**：已完成（2026-12-03；决策 388-389）；见进度日志。
 
-## akio v1.0.0 与 fit 跟进（I222–I231）
+## akio v1.0.0 与 fit 跟进（I222–I232）
 
 ### I222 升级 akio 至 v1.0.0 并跟进 fit 近期限流、抗攻击、缓存与 LLM 密钥默认值改动
 
@@ -3680,4 +3680,11 @@ schema 之后（I214 升级到 fit `352b70dc`），兼容性门禁会检查配�
   `admin.assistant.enabled`（配置 `admin.console` 时常驻挂载 `ai` 模块，未设 `admin.assistant` 时默认关闭，
   通过 `POST /api/m/ai/state` 实时开关并持久化到 `admin.store`，在 `GET /api/workbench` 返回
   `assistant: {enabled, level}`，关闭时拒绝对话与 MCP 调用）。
+- **状态**：已完成（2026-12-27）；见进度日志。
+
+### I232 BitTorrent 分类 `media_library` 完成自动重扫
+
+- **做什么**：在 `akit-config` 中实现 `bittorrent.client.categories[].media_library`（校验其引用的顶层
+  `media_library` 存在），并在 `akit-bittorrent` 中于该分类种子下载完成时触发对应媒体库 `Library::rescan`。
+  兼容性门禁 80 个夹具除 `examples/https` 跳过外达到 79/79 全部通过（0 refused）。
 - **状态**：已完成（2026-12-27）；见进度日志。

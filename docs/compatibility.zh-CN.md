@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3888 个字段，分属 126 个部分，对应 fit `6ddde2ca`；已支持 3821 个。
+共 3888 个字段，分属 126 个部分，对应 fit `6ddde2ca`；已支持 3822 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -338,7 +338,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`acme`](#fields-acme) | 46 | 46 | 0 |
 | [`admin`](#fields-admin) | 114 | 112 | 2 |
 | [`auto_https`](#fields-auto-https) | 5 | 5 | 0 |
-| [`bittorrent`](#fields-bittorrent) | 160 | 157 | 3 |
+| [`bittorrent`](#fields-bittorrent) | 160 | 158 | 2 |
 | [`cache`](#fields-cache) | 4 | 4 | 0 |
 | [`certificates`](#fields-certificates) | 4 | 4 | 0 |
 | [`disabled`](#fields-disabled) | 1 | 1 | 0 |
@@ -459,7 +459,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 166 | 163 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 37 | 1 |
 | [`webrtc`](#fields-webrtc) | 77 | 77 | 0 |
-| **合计** | 3888 | 3821 | 67 |
+| **合计** | 3888 | 3822 | 66 |
 
 <a id="fields-access"></a>
 
@@ -710,7 +710,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | `bittorrent.client.categories[].limits.seed_time` | `duration` | 已支持 |
 | `bittorrent.client.categories[].limits.upload_rate` | `integer` | 已支持 |
 | `bittorrent.client.categories[].limits.upload_slots` | `integer` | 已支持 |
-| `bittorrent.client.categories[].media_library` | `string` | 尚不支持（not supported yet） |
+| `bittorrent.client.categories[].media_library` | `string` | 已支持 |
 | `bittorrent.client.categories[].name` | `string, required` | 已支持 |
 | `bittorrent.client.console` | `object` | 已支持 |
 | `bittorrent.client.console.access` | `object` | 已支持 |

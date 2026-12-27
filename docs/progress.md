@@ -26,6 +26,22 @@ done and where the work differs from the plan.
 
 ## Log
 
+### 2026-12-27: I232, BitTorrent category `media_library` rescan on completion
+
+- Implemented `bittorrent.client.categories[].media_library` in `akit-config` (`bittorrent.rs`,
+  `model.rs`), validated against top-level `media_library` entries.
+- Wired `akit-bittorrent` (`client.rs`, `client/manage.rs`) so that when a torrent completes in a
+  category naming a `media_library`, the client looks up that library on the shared engine and
+  calls `Library::rescan()`.
+- Added `bittorrent.client.categories[].media_library` to `tests/compat/supported.txt` and
+  `tests/compat/tests/gate.rs`, regenerated `docs/reference/config*.md` (551 objects, 3822
+  supported), `docs/compatibility*.md` (3888 fields, 3822 supported), `tests/compat/gate-report.txt`
+  (80 fixtures: 79 valid, 0 refused, 1 skipped, 0 failed), and `tests/compat/v1/additions.txt`.
+- Checked: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
+  `akit-config`, `akit-bittorrent`, `akit-compat` (14/14), `make docs-check`, `make compat-check`,
+  and `cargo deny check`.
+- Benchmarks: not run (rule 30); control-plane config and BitTorrent completion hook only.
+
 ### 2026-12-27: I231, disabled listeners, disabled roles, and assistant master switch
 
 - Implemented `listeners[].disabled` and top-level `disabled` in `akit-config` (`model.rs`,

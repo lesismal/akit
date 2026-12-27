@@ -3562,6 +3562,22 @@ fn supported_fields_are_read() {
                     .disabled
             },
         ),
+        (
+            "bittorrent.client.categories[].media_library",
+            r#"{"media_library": [{"name": "lib", "roots": ["/tmp/lib"]}], "bittorrent": {"client": {"listen": "127.0.0.1:0", "data_dir": "/tmp/bt", "categories": [{"name": "tv", "media_library": "lib"}]}}}"#
+                .into(),
+            |c| {
+                c.bittorrent
+                    .as_ref()
+                    .unwrap()
+                    .client
+                    .as_ref()
+                    .unwrap()
+                    .categories[0]
+                    .media_library
+                    == "lib"
+            },
+        ),
     ];
     let marked = supported().unwrap();
     // The roles' fields (I98), sampled in support/roles.rs.

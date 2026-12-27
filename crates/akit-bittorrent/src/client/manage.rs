@@ -163,24 +163,50 @@ impl Shared {
     pub(crate) fn look(&self, force: bool) {
         let notes = std::mem::take(&mut *lock(&self.notes));
         let all = self.overflow.swap(false, Ordering::Relaxed);
-        let mut g = lock(&self.run);
-        let Some(run) = g.as_mut() else { return };
-        let mut changed = run.take_notes(notes, all || force);
-        // The temporary torrents no stream has read for their linger (I155).
-        changed |= run.remove_lingered(&self.streams, &self.meters);
-        run.apply_alt();
-        run.schedule();
-        let now = Instant::now();
-        if force || now >= run.watch.next {
-            run.watch.next = now.checked_add(run.cfg.watch()).unwrap_or(now);
-            changed |= super::watch::look(run);
+        let rescan = {
+            let mut g = lock(&self.run);
+            let Some(run) = g.as_mut() else { return };
+            let (mut changed, rescan) = run.take_notes(notes, all || force);
+            // The temporary torrents no stream has read for their linger (I155).
+            changed |= run.remove_lingered(&self.streams, &self.meters);
+            run.apply_alt();
+            run.schedule();
+            let now = Instant::now();
+            if force || now >= run.watch.next {
+                run.watch.next = now.checked_add(run.cfg.watch()).unwrap_or(now);
+                changed |= super::watch::look(run);
+            }
+            if changed {
+                let _ = run.save();
+            }
+            // The events of what changed, and the metrics' look (I157).
+            run.note_states();
+            run.account(&mut lock(&self.meters));
+            rescan
+        };
+        if !rescan.is_empty() {
+            let key = akit_media::library::key(&self.engine);
+            for name in rescan {
+                match akit_media::library::lookup(key, &name) {
+                    Some(lib) => {
+                        if !lib.rescan() {
+                            akit_observe::logger::log(
+                                akit_observe::logger::Logger::Server,
+                                akit_observe::logger::Level::Debug,
+                                format_args!("media library {name}: a scan is already waiting"),
+                            );
+                        }
+                    }
+                    None => {
+                        akit_observe::logger::log(
+                            akit_observe::logger::Logger::Server,
+                            akit_observe::logger::Level::Warn,
+                            format_args!("media library {name} is not running: it is not scanned"),
+                        );
+                    }
+                }
+            }
         }
-        if changed {
-            let _ = run.save();
-        }
-        // The events of what changed, and the metrics' look (I157).
-        run.note_states();
-        run.account(&mut lock(&self.meters));
     }
 }
 
