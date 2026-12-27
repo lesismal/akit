@@ -329,7 +329,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-共 3888 个字段，分属 126 个部分，对应 fit `6ddde2ca`；已支持 3826 个。
+共 3888 个字段，分属 126 个部分，对应 fit `6ddde2ca`；已支持 3838 个。
 
 | 部分 | 字段 | 已支持 | 尚不支持 |
 | --- | --- | --- | --- |
@@ -362,7 +362,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`http.handlers/vod`](#fields-http-handlers-vod) | 13 | 13 | 0 |
 | [`http.handlers/webdav`](#fields-http-handlers-webdav) | 31 | 31 | 0 |
 | [`http.handlers/webrtc_proxy`](#fields-http-handlers-webrtc-proxy) | 8 | 8 | 0 |
-| [`http.handlers/websockify`](#fields-http-handlers-websockify) | 12 | 0 | 12 |
+| [`http.handlers/websockify`](#fields-http-handlers-websockify) | 12 | 12 | 0 |
 | [`http.handlers/whep`](#fields-http-handlers-whep) | 4 | 4 | 0 |
 | [`http.handlers/whip`](#fields-http-handlers-whip) | 4 | 4 | 0 |
 | [`http.middleware/basic_auth`](#fields-http-middleware-basic-auth) | 8 | 8 | 0 |
@@ -459,7 +459,7 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 | [`tunnel`](#fields-tunnel) | 166 | 163 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 38 | 0 |
 | [`webrtc`](#fields-webrtc) | 77 | 77 | 0 |
-| **合计** | 3888 | 3826 | 62 |
+| **合计** | 3888 | 3838 | 50 |
 
 <a id="fields-access"></a>
 
@@ -1251,18 +1251,18 @@ sync codec）在每一处都会列出。类型：`duration` 是形如 `"1.5s"` �
 
 | 字段 | 类型 | 状态 |
 | --- | --- | --- |
-| `routes[].handler<websockify>` | `module` | 尚不支持（not supported yet） |
-| `routes[].handler<websockify>.params` | `object` | 尚不支持（not supported yet） |
-| `routes[].handler<websockify>.params.address` | `string` | 尚不支持（not supported yet） |
-| `routes[].handler<websockify>.params.connect_timeout` | `duration` | 尚不支持（not supported yet） |
-| `routes[].handler<websockify>.params.idle_timeout` | `duration` | 尚不支持（not supported yet） |
-| `routes[].handler<websockify>.params.max_conns` | `integer` | 尚不支持（not supported yet） |
-| `routes[].handler<websockify>.params.max_frame_bytes` | `integer` | 尚不支持（not supported yet） |
-| `routes[].handler<websockify>.params.name` | `string` | 尚不支持（not supported yet） |
-| `routes[].handler<websockify>.params.origins` | `array<string>` | 尚不支持（not supported yet） |
-| `routes[].handler<websockify>.params.token_param` | `string` | 尚不支持（not supported yet） |
-| `routes[].handler<websockify>.params.tokens` | `map<string>` | 尚不支持（not supported yet） |
-| `routes[].handler<websockify>.params.upstream` | `string` | 尚不支持（not supported yet） |
+| `routes[].handler<websockify>` | `module` | 已支持 |
+| `routes[].handler<websockify>.params` | `object` | 已支持 |
+| `routes[].handler<websockify>.params.address` | `string` | 已支持 |
+| `routes[].handler<websockify>.params.connect_timeout` | `duration` | 已支持 |
+| `routes[].handler<websockify>.params.idle_timeout` | `duration` | 已支持 |
+| `routes[].handler<websockify>.params.max_conns` | `integer` | 已支持 |
+| `routes[].handler<websockify>.params.max_frame_bytes` | `integer` | 已支持 |
+| `routes[].handler<websockify>.params.name` | `string` | 已支持 |
+| `routes[].handler<websockify>.params.origins` | `array<string>` | 已支持 |
+| `routes[].handler<websockify>.params.token_param` | `string` | 已支持 |
+| `routes[].handler<websockify>.params.tokens` | `map<string>` | 已支持 |
+| `routes[].handler<websockify>.params.upstream` | `string` | 已支持 |
 
 <a id="fields-http-handlers-whep"></a>
 

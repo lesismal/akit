@@ -2954,6 +2954,66 @@ fn supported_fields_are_read() {
         ("routes[].handler<forward_proxy>", fproxy(""), |c| {
             fproxy_of(c).ports.is_empty()
         }),
+        (
+            "routes[].handler<websockify>",
+            format!(r#"{{{L}, "routes": [{{"handler": {{"module": "websockify", "params": {{"address": "127.0.0.1:5900"}}}}}}]}}"#),
+            |c| matches!(&c.routes[0].handler, Handler::Websockify(w) if w.address == "127.0.0.1:5900"),
+        ),
+        (
+            "routes[].handler<websockify>.params",
+            format!(r#"{{{L}, "routes": [{{"handler": {{"module": "websockify", "params": {{"address": "127.0.0.1:5900"}}}}}}]}}"#),
+            |c| matches!(&c.routes[0].handler, Handler::Websockify(w) if w.max_conns == akit_config::DEFAULT_WEBSOCKIFY_MAX_CONNS),
+        ),
+        (
+            "routes[].handler<websockify>.params.address",
+            format!(r#"{{{L}, "routes": [{{"handler": {{"module": "websockify", "params": {{"address": "127.0.0.1:5900"}}}}}}]}}"#),
+            |c| matches!(&c.routes[0].handler, Handler::Websockify(w) if w.address == "127.0.0.1:5900"),
+        ),
+        (
+            "routes[].handler<websockify>.params.upstream",
+            format!(r#"{{{L}, "upstreams": [{{"name": "vnc", "addresses": ["127.0.0.1:5900"]}}], "routes": [{{"handler": {{"module": "websockify", "params": {{"upstream": "vnc"}}}}}}]}}"#),
+            |c| matches!(&c.routes[0].handler, Handler::Websockify(w) if w.upstream == "vnc"),
+        ),
+        (
+            "routes[].handler<websockify>.params.tokens",
+            format!(r#"{{{L}, "routes": [{{"handler": {{"module": "websockify", "params": {{"tokens": {{"desk1": "127.0.0.1:5900"}}}}}}}}]}}"#),
+            |c| matches!(&c.routes[0].handler, Handler::Websockify(w) if w.tokens.get("desk1").map(String::as_str) == Some("127.0.0.1:5900")),
+        ),
+        (
+            "routes[].handler<websockify>.params.token_param",
+            format!(r#"{{{L}, "routes": [{{"handler": {{"module": "websockify", "params": {{"tokens": {{"d": "127.0.0.1:5900"}}, "token_param": "t"}}}}}}]}}"#),
+            |c| matches!(&c.routes[0].handler, Handler::Websockify(w) if w.token_param == "t"),
+        ),
+        (
+            "routes[].handler<websockify>.params.origins",
+            format!(r#"{{{L}, "routes": [{{"handler": {{"module": "websockify", "params": {{"address": "127.0.0.1:5900", "origins": ["https://example.com"]}}}}}}]}}"#),
+            |c| matches!(&c.routes[0].handler, Handler::Websockify(w) if w.origins == ["https://example.com"]),
+        ),
+        (
+            "routes[].handler<websockify>.params.connect_timeout",
+            format!(r#"{{{L}, "routes": [{{"handler": {{"module": "websockify", "params": {{"address": "127.0.0.1:5900", "connect_timeout": "3s"}}}}}}]}}"#),
+            |c| matches!(&c.routes[0].handler, Handler::Websockify(w) if w.connect_timeout == std::time::Duration::from_secs(3)),
+        ),
+        (
+            "routes[].handler<websockify>.params.idle_timeout",
+            format!(r#"{{{L}, "routes": [{{"handler": {{"module": "websockify", "params": {{"address": "127.0.0.1:5900", "idle_timeout": "2m"}}}}}}]}}"#),
+            |c| matches!(&c.routes[0].handler, Handler::Websockify(w) if w.idle_timeout == std::time::Duration::from_secs(120)),
+        ),
+        (
+            "routes[].handler<websockify>.params.max_conns",
+            format!(r#"{{{L}, "routes": [{{"handler": {{"module": "websockify", "params": {{"address": "127.0.0.1:5900", "max_conns": 16}}}}}}]}}"#),
+            |c| matches!(&c.routes[0].handler, Handler::Websockify(w) if w.max_conns == 16),
+        ),
+        (
+            "routes[].handler<websockify>.params.max_frame_bytes",
+            format!(r#"{{{L}, "routes": [{{"handler": {{"module": "websockify", "params": {{"address": "127.0.0.1:5900", "max_frame_bytes": 4096}}}}}}]}}"#),
+            |c| matches!(&c.routes[0].handler, Handler::Websockify(w) if w.max_frame_bytes == 4096),
+        ),
+        (
+            "routes[].handler<websockify>.params.name",
+            format!(r#"{{{L}, "routes": [{{"handler": {{"module": "websockify", "params": {{"address": "127.0.0.1:5900", "name": "vnc-bridge"}}}}}}]}}"#),
+            |c| matches!(&c.routes[0].handler, Handler::Websockify(w) if w.name == "vnc-bridge"),
+        ),
         ("routes[].handler<forward_proxy>.params", fproxy(""), |c| {
             fproxy_of(c).connect_timeout == akit_config::DEFAULT_FORWARD_CONNECT_TIMEOUT
         }),
@@ -3923,6 +3983,8 @@ fn akit_config_lists_match_the_inventory() {
         "sync/tidb.rs",
         // I216-I220: the webdav handler.
         "webdav.rs",
+        // The websockify handler.
+        "websockify.rs",
     ]
     .iter()
     .map(|f| fs::read_to_string(compat_dir().join("../../crates/akit-config/src").join(f)).unwrap())
@@ -3938,7 +4000,7 @@ fn akit_config_lists_match_the_inventory() {
     };
     // Each object akit-config reads: its inventory path, the list of fields it reads, and the
     // list of fields it refuses as not supported yet.
-    let objects: [(&str, &str, Option<&str>); 577] = [
+    let objects: [(&str, &str, Option<&str>); 578] = [
         ("", "CONFIG_FIELDS", Some("CONFIG_FIT_ONLY")),
         ("cache", "CACHE_DEFAULTS_FIELDS", None),
         ("hosts[]", "HOST_FIELDS", None),
@@ -4049,6 +4111,11 @@ fn akit_config_lists_match_the_inventory() {
             Some("PROXY_FIT_ONLY"),
         ),
         ("routes[].handler<fastcgi>.params", "FASTCGI_FIELDS", None),
+        (
+            "routes[].handler<websockify>.params",
+            "WEBSOCKIFY_FIELDS",
+            None,
+        ),
         (
             "routes[].handler<webdav>.params",
             "WEBDAV_FIELDS",
@@ -6327,6 +6394,7 @@ fn akit_config_lists_match_the_inventory() {
         "sync_ingest",
         // I216: webdav.
         "webdav",
+        "websockify",
     ] {
         assert!(handlers.insert(h.to_owned()), "FIT_HANDLERS lists {h}");
     }
@@ -6367,6 +6435,7 @@ fn akit_config_lists_match_the_inventory() {
         // I178.
         "sync_ingest",
         "webdav",
+        "websockify",
     ] {
         read.insert(format!("routes[].handler<{h}>"));
         read.insert(format!("routes[].handler<{h}>.params"));
@@ -7022,7 +7091,8 @@ fn inventory_paths_for_akit_config_paths() {
 fn findings_from_akit_config_errors() {
     let errs = akit_config::from_json(
         r#"{"listeners": [{"name": "w", "address": ":1", "mptcp": true}],
-            "routes": [{"handler": {"module": "websockify"}}], "engine": {"loop_wait": "1ms"}}"#,
+            "routes": [{"handler": {"module": "proxy", "params": {"upstream": "app", "splice_uploads": true}}}],
+            "upstreams": [{"name": "app", "addresses": ["127.0.0.1:9000"]}], "engine": {"loop_wait": "1ms"}}"#,
         None,
     )
     .unwrap_err();
@@ -7033,7 +7103,7 @@ fn findings_from_akit_config_errors() {
         .collect();
     let want: BTreeSet<String> = [
         "listeners[0].mptcp",
-        "routes[0].handler<websockify>",
+        "routes[0].handler.params.splice_uploads",
         "engine.loop_wait",
     ]
     .iter()

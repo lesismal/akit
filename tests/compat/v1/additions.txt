@@ -3602,3 +3602,15 @@ config	added	supported	providers[].kubernetes.allow_external_name_services
 config	added	supported	upstreams[].deny_internal
 config	added	supported	engine.kernel_tls_offload
 config	added	supported	listeners[].tls.kernel_tls_offload
+config	added	supported	routes[].handler<websockify>
+config	added	supported	routes[].handler<websockify>.params
+config	added	supported	routes[].handler<websockify>.params.address
+config	added	supported	routes[].handler<websockify>.params.connect_timeout
+config	added	supported	routes[].handler<websockify>.params.idle_timeout
+config	added	supported	routes[].handler<websockify>.params.max_conns
+config	added	supported	routes[].handler<websockify>.params.max_frame_bytes
+config	added	supported	routes[].handler<websockify>.params.name
+config	added	supported	routes[].handler<websockify>.params.origins
+config	added	supported	routes[].handler<websockify>.params.token_param
+config	added	supported	routes[].handler<websockify>.params.tokens
+config	added	supported	routes[].handler<websockify>.params.upstream

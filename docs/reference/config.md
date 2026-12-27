@@ -17,7 +17,7 @@ so in a note marked **akit:**; nine defaults that name the gateway are akit's, `
 say `fit` ([decision 037](../decisions/037-akit-names.md)).
 
 <!-- BEGIN GENERATED: summary -->
-akit reads **3826** of the 3888 fields of fit's config (fit `6ddde2ca`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 551 objects akit reads, each has its table below.
+akit reads **3838** of the 3888 fields of fit's config (fit `6ddde2ca`, counted as [the compatibility page](../compatibility.md) counts them), refuses the rest by name as not supported yet, and adds **2** of its own. Of the 552 objects akit reads, each has its table below.
 <!-- END GENERATED -->
 
 How to read the tables:
@@ -8424,7 +8424,7 @@ the same way, its params checked by the module.
 | `vod` | supported: [params](#cfg-routes-handler-vod-params) |
 | `webdav` | supported: [params](#cfg-routes-handler-webdav-params) |
 | `webrtc_proxy` | supported: [params](#cfg-routes-handler-webrtc-proxy-params) |
-| `websockify` | **not supported yet**: refused by name |
+| `websockify` | supported: [params](#cfg-routes-handler-websockify-params) |
 | `whep` | supported: [params](#cfg-routes-handler-whep-params) |
 | `whip` | supported: [params](#cfg-routes-handler-whip-params) |
 <!-- END GENERATED -->
@@ -8790,6 +8790,29 @@ rclone and the like, as fit's `webdav` handler, its disk work on a bounded pool;
 | `password_file` | string |  | A file holding the password to authenticate with, read at each connection; none when left out. |
 | `tls` | boolean |  | Connect over TLS. |
 | `username` | string |  | The ACL user to authenticate as, with password_file; the default user when left out. |
+<!-- END GENERATED -->
+
+### `websockify`
+
+Bridges a WebSocket to a TCP service (noVNC, web terminals, game clients) in `binary` (default) or
+`base64` subprotocol mode. The target is fixed by `address`, a named `upstream`, or a `tokens` map
+selected by `token_param`.
+
+<!-- BEGIN GENERATED: routes[].handler<websockify>.params -->
+<a id="cfg-routes-handler-websockify-params"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `address` | string |  | The TCP service every WebSocket is bridged to, a host and a port, as "127.0.0.1:5900". One of address, upstream and tokens. |
+| `connect_timeout` | duration | `"10s"` | How long connecting to the target may take; past it the request is answered 504. With upstream, the upstream's connect_timeout applies instead. 10s when left out or 0. |
+| `idle_timeout` | duration | `"10m"` | How long a bridge may carry nothing either way before it is closed: the WebSocket with 1001 and the target's connection with it. 10m when left out or 0. |
+| `max_conns` | integer, 0 or more | `1024` | The most WebSockets the handler bridges, or is opening, at once; one past it is answered 503. 1024 when left out or 0. |
+| `max_frame_bytes` | integer, 0 to 67108864 | `1048576` | The largest WebSocket frame the client may send, which is what a browser sends a message as; a larger one closes the WebSocket with 1009. Messages are passed on frame by frame, so a message of many frames may be larger. 1 MiB when left out or 0. |
+| `name` | string |  | The bridge's name in the metrics, the label bridge of the fit_websockify_ families. The address, the upstream's name, or tokens when left out. |
+| `origins` | list of string |  | The origins whose pages may open the WebSocket, as "https://example.com", or "*" for any; a request with another Origin is answered 403, and one without any, which is not from a browser, is let through. When left out, only a page of the host the request is for (its Origin names the request's Host), which keeps other sites from opening it with the user's cookies. |
+| `token_param` | string | `"token"` | With tokens, the query parameter that names a request's token, as in /websockify?token=desk1. token when left out. |
+| `tokens` | map of string |  | Targets by token, as websockify's token plugin keeps them, each a host and a port: {"desk1": "10.0.0.5:5900"}. The query parameter token_param names a request's token; a request without one, or with one not listed, is answered 403. One of address, upstream and tokens. |
+| `upstream` | string |  | The upstream whose addresses the WebSockets are bridged to, picked by its load_balancing; a connect that fails is tried on the next address, up to 3, and its connect_timeout, deny_internal, max_fails and health checks apply. One of address, upstream and tokens. |
 <!-- END GENERATED -->
 
 ### `forward_proxy`

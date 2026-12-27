@@ -490,7 +490,7 @@ fn positions() {
         .to_string();
     assert_eq!(
         e,
-        "2:10: routes[0].handler.module: not supported yet: the \"websockify\" handler"
+        "2:2: routes[0].handler.params: set one of address, upstream and tokens"
     );
 }
 

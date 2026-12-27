@@ -15,7 +15,7 @@ akit 与 fit 不同之处，在表格中以 **akit：** 标出。
 <!-- END GENERATED -->
 
 <!-- BEGIN GENERATED: summary -->
-fit 的配置共有 3888 个字段（fit `6ddde2ca`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3826** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 551 个对象，下文各有一张表。
+fit 的配置共有 3888 个字段（fit `6ddde2ca`，按[兼容性页面](../compatibility.zh-CN.md)的方式计数），akit 读取其中 **3838** 个，其余按名称拒绝为“尚不支持”（not supported yet），另有 **2** 个 akit 自己的字段。akit 读取的 552 个对象，下文各有一张表。
 <!-- END GENERATED -->
 
 字段说明来自 fit 代码中的 `doc` 标签，是英文的，所以每个字段的完整说明在[英文版](config.md)的同一张表中；本页的表格给出每个字段的
@@ -9301,7 +9301,7 @@ sync {
 | `vod` | 已支持：[参数](#cfg-routes-handler-vod-params) |
 | `webdav` | 已支持：[参数](#cfg-routes-handler-webdav-params) |
 | `webrtc_proxy` | 已支持：[参数](#cfg-routes-handler-webrtc-proxy-params) |
-| `websockify` | **尚不支持**：按名称拒绝 |
+| `websockify` | 已支持：[参数](#cfg-routes-handler-websockify-params) |
 | `whep` | 已支持：[参数](#cfg-routes-handler-whep-params) |
 | `whip` | 已支持：[参数](#cfg-routes-handler-whip-params) |
 <!-- END GENERATED -->
@@ -9672,6 +9672,30 @@ route {
 | `password_file` | 字符串 |  |  |
 | `tls` | 布尔值 |  |  |
 | `username` | 字符串 |  |  |
+<!-- END GENERATED -->
+
+### `websockify`
+
+将 WebSocket 桥接到 TCP 服务（如 noVNC、Web 终端、游戏客户端），支持 `binary`（默认）和 `base64` 子协议。目标由
+`address`、命名 `upstream` 或按 `token_param` 查询参数选择的 `tokens` 映射决定。
+
+<!-- BEGIN GENERATED: routes[].handler<websockify>.params -->
+<a id="cfg-routes-handler-websockify-params"></a>
+
+各字段的说明见英文版的[同一张表](config.md#cfg-routes-handler-websockify-params)。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `address` | 字符串 |  |  |
+| `connect_timeout` | 时长 | `"10s"` |  |
+| `idle_timeout` | 时长 | `"10m"` |  |
+| `max_conns` | 整数，≥ 0 | `1024` |  |
+| `max_frame_bytes` | 整数，0 到 67108864 | `1048576` |  |
+| `name` | 字符串 |  |  |
+| `origins` | 字符串的列表 |  |  |
+| `token_param` | 字符串 | `"token"` |  |
+| `tokens` | 值为字符串的映射 |  |  |
+| `upstream` | 字符串 |  |  |
 <!-- END GENERATED -->
 
 ### `forward_proxy`

@@ -15,6 +15,7 @@ mod forward_proxy;
 pub mod fuzzing;
 mod respond;
 mod static_files;
+mod websockify;
 
 use akit_runtime::{HandlerParams, Info};
 
@@ -39,5 +40,10 @@ pub static MODULES: &[Info<HandlerParams>] = &[
         "http.handlers.forward_proxy",
         "A forward proxy for HTTP CONNECT, with access rules for clients and destinations.",
         forward_proxy::new,
+    ),
+    Info::handler(
+        "http.handlers.websockify",
+        "Bridges a WebSocket to a TCP service, in binary or base64 subprotocol mode.",
+        websockify::new,
     ),
 ];

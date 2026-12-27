@@ -399,7 +399,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 <!-- BEGIN GENERATED: tools/compat-inventory.py; do not edit -->
 
-3888 fields in 126 sections, at fit `6ddde2ca`; 3826 supported.
+3888 fields in 126 sections, at fit `6ddde2ca`; 3838 supported.
 
 | Section | Fields | Supported | Not supported yet |
 | --- | --- | --- | --- |
@@ -432,7 +432,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`http.handlers/vod`](#fields-http-handlers-vod) | 13 | 13 | 0 |
 | [`http.handlers/webdav`](#fields-http-handlers-webdav) | 31 | 31 | 0 |
 | [`http.handlers/webrtc_proxy`](#fields-http-handlers-webrtc-proxy) | 8 | 8 | 0 |
-| [`http.handlers/websockify`](#fields-http-handlers-websockify) | 12 | 0 | 12 |
+| [`http.handlers/websockify`](#fields-http-handlers-websockify) | 12 | 12 | 0 |
 | [`http.handlers/whep`](#fields-http-handlers-whep) | 4 | 4 | 0 |
 | [`http.handlers/whip`](#fields-http-handlers-whip) | 4 | 4 | 0 |
 | [`http.middleware/basic_auth`](#fields-http-middleware-basic-auth) | 8 | 8 | 0 |
@@ -529,7 +529,7 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 | [`tunnel`](#fields-tunnel) | 166 | 163 | 3 |
 | [`upstreams`](#fields-upstreams) | 38 | 38 | 0 |
 | [`webrtc`](#fields-webrtc) | 77 | 77 | 0 |
-| **Total** | 3888 | 3826 | 62 |
+| **Total** | 3888 | 3838 | 50 |
 
 <a id="fields-access"></a>
 
@@ -1321,18 +1321,18 @@ of memory such as `"50%"`; `enum(…)` lists the choices; `module` is the module
 
 | Field | Type | Status |
 | --- | --- | --- |
-| `routes[].handler<websockify>` | `module` | not supported yet |
-| `routes[].handler<websockify>.params` | `object` | not supported yet |
-| `routes[].handler<websockify>.params.address` | `string` | not supported yet |
-| `routes[].handler<websockify>.params.connect_timeout` | `duration` | not supported yet |
-| `routes[].handler<websockify>.params.idle_timeout` | `duration` | not supported yet |
-| `routes[].handler<websockify>.params.max_conns` | `integer` | not supported yet |
-| `routes[].handler<websockify>.params.max_frame_bytes` | `integer` | not supported yet |
-| `routes[].handler<websockify>.params.name` | `string` | not supported yet |
-| `routes[].handler<websockify>.params.origins` | `array<string>` | not supported yet |
-| `routes[].handler<websockify>.params.token_param` | `string` | not supported yet |
-| `routes[].handler<websockify>.params.tokens` | `map<string>` | not supported yet |
-| `routes[].handler<websockify>.params.upstream` | `string` | not supported yet |
+| `routes[].handler<websockify>` | `module` | supported |
+| `routes[].handler<websockify>.params` | `object` | supported |
+| `routes[].handler<websockify>.params.address` | `string` | supported |
+| `routes[].handler<websockify>.params.connect_timeout` | `duration` | supported |
+| `routes[].handler<websockify>.params.idle_timeout` | `duration` | supported |
+| `routes[].handler<websockify>.params.max_conns` | `integer` | supported |
+| `routes[].handler<websockify>.params.max_frame_bytes` | `integer` | supported |
+| `routes[].handler<websockify>.params.name` | `string` | supported |
+| `routes[].handler<websockify>.params.origins` | `array<string>` | supported |
+| `routes[].handler<websockify>.params.token_param` | `string` | supported |
+| `routes[].handler<websockify>.params.tokens` | `map<string>` | supported |
+| `routes[].handler<websockify>.params.upstream` | `string` | supported |
 
 <a id="fields-http-handlers-whep"></a>
 

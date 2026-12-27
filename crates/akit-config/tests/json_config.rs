@@ -536,5 +536,9 @@ fn modules_the_model_does_not_know_are_kept_for_the_registry() {
             "routes": [{"handler": {"module": "websockify"}}, {"handler": {"module": "websockify", "params": {}}}]}"#,
     );
     assert_eq!(l.len(), 2, "{l:?}");
-    assert!(l.iter().all(|e| e.contains("not supported yet")), "{l:?}");
+    assert!(
+        l.iter()
+            .all(|e| e.contains("set one of address, upstream and tokens")),
+        "{l:?}"
+    );
 }

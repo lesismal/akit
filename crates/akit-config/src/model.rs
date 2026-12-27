@@ -1626,6 +1626,8 @@ pub enum Handler {
     WebDav(crate::webdav::WebDav),
     /// `forward_proxy`: HTTP CONNECT tunnels to where its rules allow (I55).
     ForwardProxy(ForwardProxy),
+    /// `websockify`: bridges a WebSocket to a TCP service.
+    Websockify(crate::websockify::Websockify),
     /// `whip`: WebRTC streams published with WHIP (RFC 9725) into `webrtc.media` (I110).
     Whip(crate::webrtc::WhipWhep),
     /// `whep`: the streams of `webrtc.media` played with WHEP (I110).
@@ -1721,6 +1723,7 @@ impl Handler {
             Handler::BtStream(_) => "bt_stream",
             Handler::SyncIngest(_) => "sync_ingest",
             Handler::ForwardProxy(_) => "forward_proxy",
+            Handler::Websockify(_) => "websockify",
             Handler::Whip(_) => "whip",
             Handler::Whep(_) => "whep",
             Handler::WebRtcProxy(_) => "webrtc_proxy",
@@ -2809,7 +2812,7 @@ const MATCH_FIELDS: &[&str] = &[
 const MATCH_FIT_ONLY: &[&str] = &[];
 const MODULE_FIELDS: &[&str] = &["module", "params"];
 /// fit's handler modules (its `http.handlers` namespace) that akit does not have yet.
-const FIT_HANDLERS: &[&str] = &["websockify"];
+const FIT_HANDLERS: &[&str] = &[];
 /// fit's middleware modules (its `http.middleware` namespace) that akit does not have yet.
 const FIT_MIDDLEWARE: &[&str] = &[];
 /// The fields of a `wasm` middleware's params (I71), read in `wasm.rs`.
@@ -5852,6 +5855,9 @@ fn handler(d: &mut Decoder<'_>, n: &Node, path: &str) -> Option<Handler> {
                 return None;
             };
             forward_proxy(d, n, &params_path).map(Handler::ForwardProxy)
+        }
+        "websockify" => {
+            crate::websockify::websockify(d, params, off, &params_path).map(Handler::Websockify)
         }
         "whip" => crate::webrtc::whip_whep(d, params, &params_path).map(Handler::Whip),
         "whep" => crate::webrtc::whip_whep(d, params, &params_path).map(Handler::Whep),

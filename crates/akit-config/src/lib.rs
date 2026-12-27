@@ -53,6 +53,7 @@ pub mod value;
 mod wasm;
 mod webdav;
 pub mod webrtc;
+mod websockify;
 mod yaml;
 
 use std::path::{Path, PathBuf};
@@ -149,6 +150,11 @@ pub use webdav::{
     DEFAULT_WEBDAV_MAX_LOCK_TIMEOUT, DEFAULT_WEBDAV_MAX_LOCKS,
     DEFAULT_WEBDAV_MAX_PROPFIND_RESPONSES, DEFAULT_WEBDAV_MAX_XML_BYTES, SharedLocks, WebDav,
     route_prefix,
+};
+pub use websockify::{
+    DEFAULT_WEBSOCKIFY_CONNECT_TIMEOUT, DEFAULT_WEBSOCKIFY_IDLE_TIMEOUT,
+    DEFAULT_WEBSOCKIFY_MAX_CONNS, DEFAULT_WEBSOCKIFY_MAX_FRAME_BYTES,
+    DEFAULT_WEBSOCKIFY_TOKEN_PARAM, MAX_WEBSOCKIFY_FRAME_BYTES, Websockify,
 };
 
 /// The largest config document read, in bytes: fit's own configs are kilobytes; this bounds
