@@ -1,0 +1,13 @@
+FROM rust:1.99-bookworm AS build
+WORKDIR /work
+ENV RUSTFLAGS="-C target-cpu=native"
+COPY Cargo.toml Cargo.lock ./
+COPY src/ src/
+RUN cargo build --release --bin akit
+
+FROM debian:bookworm-slim
+COPY --from=build /work/target/release/akit /usr/local/bin/akit
+COPY akit.conf /etc/akit/akit.conf
+ENV AKIO_DEFAULT_BACKEND=epoll
+EXPOSE 8080 8081 8082 8443/tcp 8443/udp
+CMD ["/usr/local/bin/akit", "run", "-c", "/etc/akit/akit.conf"]

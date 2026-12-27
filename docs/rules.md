@@ -186,3 +186,13 @@ for the Go gateway and for the engine underneath akit.
     - **Tests have their own deadlines.** A test that waits on a socket, a channel or a condition
       sets a read/write timeout, `recv_timeout` or a bounded wait, so a bug makes it fail rather
       than hang.
+
+## 16. IP addresses in the repository
+
+32. **Only a private address is written out in full.** Code, docs, comments and test data may
+   carry a complete private address — loopback, link-local, `10.0.0.0/8`, `172.16.0.0/12`,
+   `192.168.0.0/16`, and the shared/CGNAT range `100.64.0.0/10` — as well as the documentation
+   ranges (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`). Test data uses
+   placeholders (`1.2.3.4`) or a published test vector, never a host of ours. A public cloud host's
+   globally routable address is written as a name (`gpu51`, `bench`) or abbreviated, never in full;
+   writing one in full needs the maintainer's approval for that exact address and use first.

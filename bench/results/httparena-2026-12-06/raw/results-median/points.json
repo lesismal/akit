@@ -1,0 +1,158 @@
+{
+ "family": {
+  "Gateway": "gw",
+  "HTTP/2": "h2",
+  "HTTP/3": "h3",
+  "gRPC": "grpc",
+  "WebSocket": "ws",
+  "Database": "db"
+ },
+ "cmp_factor": {
+  "h6-akit": {
+   "h1": 1.0,
+   "h2": 1.0,
+   "h3": 1.0,
+   "grpc": 1.0,
+   "ws": 1.0
+  },
+  "h6-akit-tuned": {
+   "h1": 1.0,
+   "h2": 1.0,
+   "h3": 1.0,
+   "grpc": 1.0,
+   "ws": 1.0
+  },
+  "h6-akit-evloop": {
+   "h1": 1.0,
+   "h2": 1.0,
+   "h3": 1.0,
+   "grpc": 1.0,
+   "ws": 1.0
+  },
+  "h6-fit-main": {
+   "h1": 1.0,
+   "h2": 1.0,
+   "h3": 1.0,
+   "grpc": 1.0,
+   "ws": 1.0
+  },
+  "fit": {
+   "h1": 1.0,
+   "h2": 1.0,
+   "h3": 1.0,
+   "grpc": 1.0,
+   "ws": 1.0
+  },
+  "nginx": {
+   "h1": 1.0,
+   "h2": 1.0,
+   "h3": 1.0,
+   "grpc": 1.0,
+   "ws": 1.0
+  },
+  "okena": {
+   "h1": 1.0,
+   "h2": 1.0,
+   "h3": 1.0,
+   "grpc": 1.0,
+   "ws": 1.0
+  },
+  "naati": {
+   "h1": 1.0,
+   "h2": 1.0,
+   "h3": 1.0,
+   "grpc": 1.0,
+   "ws": 1.0
+  }
+ },
+ "points": {
+  "fit": {
+   "baseline": 729.6,
+   "pipelined": 328.0,
+   "limited-conn": 886.4,
+   "json-tls": 833.6,
+   "static-tls": 974.6,
+   "baseline-h2": 369.5,
+   "static-h2": 619.3,
+   "baseline-h3": 943.0,
+   "static-h3": 979.3
+  },
+  "h6-akit": {
+   "baseline": 809.3,
+   "pipelined": 493.2,
+   "limited-conn": 942.2,
+   "json-tls": 989.2,
+   "static-tls": 991.3,
+   "baseline-h2": 716.0,
+   "static-h2": 974.2,
+   "baseline-h3": 949.8,
+   "static-h3": 994.5
+  },
+  "h6-akit-evloop": {
+   "baseline": 846.3,
+   "pipelined": 504.3,
+   "limited-conn": 984.8,
+   "json-tls": 1000.0,
+   "static-tls": 1000.0,
+   "baseline-h2": 720.3,
+   "static-h2": 1000.0,
+   "baseline-h3": 951.3,
+   "static-h3": 997.0
+  },
+  "h6-akit-tuned": {
+   "baseline": 961.3,
+   "pipelined": 535.8,
+   "limited-conn": 983.2,
+   "json-tls": 994.7,
+   "static-tls": 997.3,
+   "baseline-h2": 714.1,
+   "static-h2": 977.8,
+   "baseline-h3": 948.9,
+   "static-h3": 1000.0
+  },
+  "h6-fit-main": {
+   "baseline": 738.2,
+   "pipelined": 320.7,
+   "limited-conn": 883.8,
+   "json-tls": 832.4,
+   "static-tls": 974.4,
+   "baseline-h2": 354.1,
+   "static-h2": 616.9,
+   "baseline-h3": 897.9,
+   "static-h3": 965.7
+  },
+  "naati": {
+   "baseline": 1000.0,
+   "pipelined": 1000.0,
+   "limited-conn": 987.4,
+   "json-tls": 953.6,
+   "static-tls": 972.3,
+   "baseline-h2": 594.7,
+   "static-h2": 750.9,
+   "baseline-h3": 836.7,
+   "static-h3": 932.9
+  },
+  "nginx": {
+   "baseline": 784.3,
+   "pipelined": 87.7,
+   "limited-conn": 955.9,
+   "json-tls": 856.2,
+   "static-tls": 735.2,
+   "baseline-h2": 132.1,
+   "static-h2": 322.0,
+   "baseline-h3": 714.4,
+   "static-h3": 263.0
+  },
+  "okena": {
+   "baseline": 920.5,
+   "pipelined": 577.1,
+   "limited-conn": 1000.0,
+   "json-tls": 994.2,
+   "static-tls": 999.8,
+   "baseline-h2": 1000.0,
+   "static-h2": 856.5,
+   "baseline-h3": 1000.0,
+   "static-h3": 927.5
+  }
+ }
+}

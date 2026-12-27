@@ -1,0 +1,26 @@
+[package]
+name = "httparena-akit"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "akit"
+path = "src/main.rs"
+
+# akit at a commit of its main, with the module crates fit's entry keeps (fit's handlers and
+# middleware, modules/standard): respond and static come from akit-handler. The roles beside the
+# gateway (tunnel, LLM, TURN, media, sync, ...) are left out, as fit's entry leaves them out.
+[dependencies]
+akit = { git = "https://github.com/lesismal/akit", rev = "b5b17819e881221d850b35fde41d481a60d64305", default-features = false, features = ["akit-handler", "akit-middleware"] }
+akit-runtime = { git = "https://github.com/lesismal/akit", rev = "b5b17819e881221d850b35fde41d481a60d64305" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+[workspace]

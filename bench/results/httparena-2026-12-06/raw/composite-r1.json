@@ -1,0 +1,126 @@
+{
+ "naati": {
+  "h1": {
+   "score": 4917.2,
+   "rank": 1
+  },
+  "h2": {
+   "score": 1352.1,
+   "rank": 5
+  },
+  "h3": {
+   "score": 1783.4,
+   "rank": 7
+  },
+  "grpc": {
+   "score": 0.0,
+   "rank": 1
+  },
+  "ws": {
+   "score": 0.0,
+   "rank": 1
+  }
+ },
+ "okena": {
+  "h1": {
+   "score": 4488.4,
+   "rank": 2
+  },
+  "h2": {
+   "score": 1859.1,
+   "rank": 1
+  },
+  "h3": {
+   "score": 1926.5,
+   "rank": 4
+  },
+  "grpc": {
+   "score": 0.0,
+   "rank": 2
+  }
+ },
+ "h6-akit-tuned": {
+  "h1": {
+   "score": 4472.5,
+   "rank": 3
+  },
+  "h2": {
+   "score": 1656.5,
+   "rank": 4
+  },
+  "h3": {
+   "score": 1948.9,
+   "rank": 1
+  }
+ },
+ "h6-akit-evloop": {
+  "h1": {
+   "score": 4337.3,
+   "rank": 4
+  },
+  "h2": {
+   "score": 1719.3,
+   "rank": 2
+  },
+  "h3": {
+   "score": 1937.8,
+   "rank": 3
+  }
+ },
+ "h6-akit": {
+  "h1": {
+   "score": 4225.4,
+   "rank": 5
+  },
+  "h2": {
+   "score": 1705.5,
+   "rank": 3
+  },
+  "h3": {
+   "score": 1945.7,
+   "rank": 2
+  }
+ },
+ "fit": {
+  "h1": {
+   "score": 3747.6,
+   "rank": 6
+  },
+  "h2": {
+   "score": 946.0,
+   "rank": 7
+  },
+  "h3": {
+   "score": 1919.2,
+   "rank": 5
+  }
+ },
+ "h6-fit-main": {
+  "h1": {
+   "score": 3742.9,
+   "rank": 7
+  },
+  "h2": {
+   "score": 969.6,
+   "rank": 6
+  },
+  "h3": {
+   "score": 1862.8,
+   "rank": 6
+  }
+ },
+ "nginx": {
+  "h1": {
+   "score": 3421.1,
+   "rank": 8
+  },
+  "h2": {
+   "score": 454.2,
+   "rank": 8
+  },
+  "h3": {
+   "score": 977.2,
+   "rank": 8
+  }
+ }
+}
