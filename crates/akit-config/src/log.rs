@@ -220,47 +220,6 @@ pub fn zone_name(tz: &str) -> String {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{Rotate, output_path, same_rotation, zone_name};
-
-    #[test]
-    fn cleaned_paths() {
-        for (p, want) in [
-            ("/var/log/a.log", "/var/log/a.log"),
-            ("/var//log/./a.log", "/var/log/a.log"),
-            ("/var/log/x/../a.log", "/var/log/a.log"),
-            ("logs/a.log", "logs/a.log"),
-            ("./logs/a.log", "logs/a.log"),
-            ("../a.log", "../a.log"),
-            ("/../a.log", "/a.log"),
-            ("a/..", "."),
-        ] {
-            assert_eq!(output_path(p), want, "{p}");
-        }
-    }
-
-    #[test]
-    fn equal_settings() {
-        let explicit = Rotate {
-            max_bytes: Some(1 << 30),
-            compress: Some(true),
-            ..Rotate::default()
-        };
-        assert!(same_rotation(Some(&Rotate::default()), Some(&explicit)));
-        assert!(same_rotation(None, None));
-        assert!(!same_rotation(None, Some(&Rotate::default())));
-        let other = Rotate {
-            max_files: Some(3),
-            ..Rotate::default()
-        };
-        assert!(!same_rotation(Some(&Rotate::default()), Some(&other)));
-        assert_eq!(zone_name(" UTC "), "UTC");
-        assert_eq!(zone_name(""), zone_name("LOCAL"));
-        assert_eq!(zone_name("Asia/Shanghai"), "Asia/Shanghai");
-    }
-}
-
 /// fit's loggers, in fit's order (`config.Loggers`): the names `log.levels` and `log.loggers`
 /// may give. akit writes through the first nine; the roles' (`llm`, `tunnel`, `webrtc`,
 /// `sync`, `bittorrent`) are accepted and take their settings, for the tracks that bring them;
@@ -657,4 +616,45 @@ pub fn sharing_problems(
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Rotate, output_path, same_rotation, zone_name};
+
+    #[test]
+    fn cleaned_paths() {
+        for (p, want) in [
+            ("/var/log/a.log", "/var/log/a.log"),
+            ("/var//log/./a.log", "/var/log/a.log"),
+            ("/var/log/x/../a.log", "/var/log/a.log"),
+            ("logs/a.log", "logs/a.log"),
+            ("./logs/a.log", "logs/a.log"),
+            ("../a.log", "../a.log"),
+            ("/../a.log", "/a.log"),
+            ("a/..", "."),
+        ] {
+            assert_eq!(output_path(p), want, "{p}");
+        }
+    }
+
+    #[test]
+    fn equal_settings() {
+        let explicit = Rotate {
+            max_bytes: Some(1 << 30),
+            compress: Some(true),
+            ..Rotate::default()
+        };
+        assert!(same_rotation(Some(&Rotate::default()), Some(&explicit)));
+        assert!(same_rotation(None, None));
+        assert!(!same_rotation(None, Some(&Rotate::default())));
+        let other = Rotate {
+            max_files: Some(3),
+            ..Rotate::default()
+        };
+        assert!(!same_rotation(Some(&Rotate::default()), Some(&other)));
+        assert_eq!(zone_name(" UTC "), "UTC");
+        assert_eq!(zone_name(""), zone_name("LOCAL"));
+        assert_eq!(zone_name("Asia/Shanghai"), "Asia/Shanghai");
+    }
 }

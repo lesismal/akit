@@ -704,7 +704,7 @@ fn escape_char(s: &str) -> Result<(u32, &str), String> {
     let mut t = &t[c.len_utf8()..];
     let bad = |t: &str| err("invalid escape sequence", taken(s, t));
     match c {
-        '1'..='7' | '0' => {
+        '0'..='7' => {
             if c != '0'
                 && !t
                     .as_bytes()

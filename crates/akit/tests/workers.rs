@@ -470,6 +470,16 @@ fn cases(w: &World) -> Vec<Case> {
             200,
             false,
         ),
+        // Plain HTTP GET to websockify: answered 426 Upgrade Required inline.
+        handler(
+            "websockify",
+            format!(
+                r#"{{"module": "websockify", "params": {{"address": "{}"}}}}"#,
+                w.echo
+            ),
+            426,
+            true,
+        ),
     ]
 }
 

@@ -61,14 +61,14 @@ jobs:
       - run: cargo test --workspace
 
   msrv:
-    name: MSRV (1.85, akio's)
+    name: MSRV (1.88, akio's)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.85
+      - uses: dtolnay/rust-toolchain@1.88
       - uses: Swatinem/rust-cache@v2
       # rust-toolchain.toml would otherwise pick stable.
-      - run: cargo +1.85 check --workspace
+      - run: cargo +1.88 check --workspace
 
   deny:
     name: cargo-deny
