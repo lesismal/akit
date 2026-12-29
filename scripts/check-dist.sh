@@ -43,7 +43,7 @@ $name/LICENSE
 $name/README.md
 $name/README.zh-CN.md
 $name/akit"
-	got=$(tar -tzf "$a" | sort)
+	got=$(tar -tzf "$a" | LC_ALL=C sort)
 	[ "$got" = "$want" ] || { printf 'check-dist: %s holds\n%s\nnot\n%s\n' "$a" "$got" "$want" >&2; exit 1; }
 	tar -C "$tmp" -xzf "$a"
 	bin=$tmp/$name/akit
