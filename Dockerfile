@@ -16,8 +16,8 @@ COPY . .
 # clippy and rustfmt, on every build.
 RUN rm -f rust-toolchain.toml
 ARG TARGETARCH VERSION
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
-	--mount=type=cache,target=/usr/local/cargo/git \
+RUN --mount=type=cache,target=/usr/local/cargo/registry,id=akit-cargo-registry-$TARGETARCH \
+	--mount=type=cache,target=/usr/local/cargo/git,id=akit-cargo-git-$TARGETARCH \
 	--mount=type=cache,target=/src/target,id=akit-target-$TARGETARCH \
 	set -eu; \
 	case "$TARGETARCH" in \
