@@ -379,7 +379,7 @@ fn compare(
         let k = p.display();
         let have = jv::lookup(cfg, &p.member, &p.name);
         let h_want = seen(&p.value);
-        let h_have = have.map(&seen);
+        let h_have = have.map(seen);
         let mut b = base.remove(&k).unwrap_or_default();
         let (state, reason) = match &h_have {
             Some(h) if *h == h_want => {

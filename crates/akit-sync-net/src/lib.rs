@@ -534,9 +534,12 @@ impl Stream {
             return Err(NetError::Broken(self.broken().unwrap_or_default()));
         };
         conn.send(b).map_err(|e| {
-            let why = e.to_string();
+            let why = match akio::tls::refused_certificate(conn.inner()) {
+                Some(r) => format!("TLS: {r}"),
+                None => e.to_string(),
+            };
             self.wire.close(&why);
-            NetError::Broken(why)
+            NetError::Broken(self.broken().unwrap_or(why))
         })
     }
 
@@ -551,9 +554,12 @@ impl Stream {
             return Err(NetError::Broken(self.broken().unwrap_or_default()));
         };
         conn.send_owned(b).map_err(|e| {
-            let why = e.to_string();
+            let why = match akio::tls::refused_certificate(conn.inner()) {
+                Some(r) => format!("TLS: {r}"),
+                None => e.to_string(),
+            };
             self.wire.close(&why);
-            NetError::Broken(why)
+            NetError::Broken(self.broken().unwrap_or(why))
         })
     }
 

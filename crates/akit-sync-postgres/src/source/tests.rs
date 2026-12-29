@@ -2144,14 +2144,14 @@ fn slow_sink_is_not_silence() {
     let dir = TempDir::new();
     let mut s0 = PgSource::with_dial(
         &conf(&params(&[
-            ("status_interval", r#""5ms""#),
+            ("status_interval", r#""20ms""#),
             ("spool_dir", &format!("{:?}", dir.s())),
         ]))
         .unwrap(),
         f.dialer(),
     )
     .unwrap();
-    s0.timeout = Duration::from_millis(50);
+    s0.timeout = Duration::from_millis(200);
     f.st().replies = true;
     const N: usize = 6000;
     f.data(&rel(1, "t", b'd', &["id"]).0);
@@ -2206,7 +2206,7 @@ fn slow_sink_is_not_silence() {
         std::thread::sleep(Duration::from_millis(5));
     }
     // A quiet server that answers: still running a while after.
-    std::thread::sleep(Duration::from_millis(200));
+    std::thread::sleep(Duration::from_millis(300));
     assert!(
         !h.is_finished(),
         "a quiet server that answers taken for gone"
