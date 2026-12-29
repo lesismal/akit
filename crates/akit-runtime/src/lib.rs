@@ -56,5 +56,5 @@ pub const TLS: &str = "akit.tls";
 /// client's. akit-listener sets it; unset for a request not traced.
 pub const TRACEPARENT: &str = "akit.traceparent";
 
-/// The akio commit akit is built against (rule 22: akio v1.1.0).
-pub const AKIO_REV: &str = "8ded62ee86d0dc866e0aac2c59f66d1d4e3d328a";
+/// The akio commit akit is built against (rule 22).
+pub const AKIO_REV: &str = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf";

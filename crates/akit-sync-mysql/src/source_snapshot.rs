@@ -466,9 +466,7 @@ impl MysqlSource {
             let mut conds = Vec::new();
             let mut args = Vec::new();
             let bounds = [
-                (after
-                    .as_ref()
-                    .map_or_else(|| (">=", lo), |a| (">", Some(a)))),
+                after.as_ref().map_or((">=", lo), |a| (">", Some(a))),
                 ("<", hi),
             ];
             for (op, k) in bounds {
