@@ -203,18 +203,26 @@ fn read_body(r: &mut impl BufRead, head: &str) -> Body {
 ///
 /// Each request whose client went before it was answered in full is sent on the channel.
 fn upstream() -> (SocketAddr, Receiver<String>) {
+    let (addr, gone, _arrived) = upstream_with_arrived();
+    (addr, gone)
+}
+
+fn upstream_with_arrived() -> (SocketAddr, Receiver<String>, Receiver<String>) {
     let l = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = l.local_addr().unwrap();
     let (tx, rx) = channel();
+    let (atx, arx) = channel();
     let tx = Arc::new(Mutex::new(tx));
+    let atx = Arc::new(Mutex::new(atx));
     thread::spawn(move || {
         for s in l.incoming() {
             let Ok(s) = s else { return };
             let tx = tx.lock().unwrap().clone();
-            thread::spawn(move || serve(s, &tx));
+            let atx = atx.lock().unwrap().clone();
+            thread::spawn(move || serve(s, &tx, &atx));
         }
     });
-    (addr, rx)
+    (addr, rx, arx)
 }
 
 /// Waits for the connection to end (its reads time out after 10s): what the client's going
@@ -233,13 +241,14 @@ fn wait_closed(r: &mut impl Read) -> bool {
     }
 }
 
-fn serve(s: TcpStream, gone: &Sender<String>) {
+fn serve(s: TcpStream, gone: &Sender<String>, arrived: &Sender<String>) {
     s.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
     let mut w = s.try_clone().unwrap();
     let mut r = BufReader::new(s);
     while let Some(head) = read_head(&mut r) {
         let target = head.split(' ').nth(1).unwrap_or("").to_owned();
         let path = target.split('?').next().unwrap_or("").to_owned();
+        let _ = arrived.send(path.clone());
         let body = read_body(&mut r, &head);
         match path.as_str() {
             "/upload" if !body.whole => {
@@ -437,6 +446,14 @@ fn h2c_get(addr: SocketAddr, path: &str) -> H2Got {
     let mut g = std::mem::take(&mut *got.lock().unwrap());
     g.took = start.elapsed();
     g
+}
+
+/// Waits for `upstream` to have received the request head for `path` within 5s.
+fn wait_arrived(arrived: &Receiver<String>, path: &str) {
+    match arrived.recv_timeout(Duration::from_secs(5)) {
+        Ok(got) => assert_eq!(got, path, "{got} arrived, want {path}"),
+        Err(_) => panic!("the upstream request for {path} never arrived"),
+    }
 }
 
 /// fit's `waitGone`: the upstream request for `path` is given up within 5s.
@@ -786,7 +803,7 @@ fn response_idle_timeout_spares_a_slow_client() {
 /// given up, which does not count against the upstream.
 #[test]
 fn client_abort_before_head_and_mid_upload() {
-    let (up, gone) = upstream();
+    let (up, gone, arrived) = upstream_with_arrived();
     let akit = Akit::start(&config(&up.to_string(), "", ""));
 
     // Before the head, over HTTP/1.1: the client gives up waiting.
@@ -794,7 +811,7 @@ fn client_abort_before_head_and_mid_upload() {
         let mut s = TcpStream::connect(akit.addr).unwrap();
         s.write_all(b"GET /hang HTTP/1.1\r\nHost: x\r\n\r\n")
             .unwrap();
-        thread::sleep(Duration::from_millis(200));
+        wait_arrived(&arrived, "/hang");
     }
     wait_gone(&gone, "/hang");
 
@@ -804,7 +821,7 @@ fn client_abort_before_head_and_mid_upload() {
         let req = ClientRequest::get(&format!("http://{}/hang", akit.addr));
         let upload = c.open(req, |_| {});
         assert!(upload.finish());
-        thread::sleep(Duration::from_millis(200));
+        wait_arrived(&arrived, "/hang");
         c.close();
         client.shutdown();
     }
@@ -816,7 +833,8 @@ fn client_abort_before_head_and_mid_upload() {
         s.write_all(b"PUT /upload HTTP/1.1\r\nHost: x\r\nContent-Length: 10485760\r\n\r\n")
             .unwrap();
         s.write_all(&vec![b'u'; 256 << 10]).unwrap();
-        thread::sleep(Duration::from_millis(200));
+        wait_arrived(&arrived, "/upload");
+        thread::sleep(Duration::from_millis(50));
     }
     wait_gone(&gone, "/upload");
 

@@ -876,7 +876,7 @@ fn keep_alive() {
     let b = FakeBroker::new();
     let cl = client(Config {
         url: b.url(),
-        keep_alive: Duration::from_millis(30),
+        keep_alive: Duration::from_millis(100),
         ..Config::default()
     });
     let ctx = Ctx::new();

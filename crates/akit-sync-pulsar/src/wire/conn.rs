@@ -468,6 +468,7 @@ impl Conn {
         let ka = self.cfg.keep_alive;
         let mut last_recv = Instant::now();
         let mut last_ping = Instant::now();
+        let mut pinged = false;
         loop {
             let sent = {
                 let _order = lock(&self.send_order);
@@ -486,7 +487,7 @@ impl Conn {
                 // Woken for the outbox, or the keep-alive's time.
                 let now = Instant::now();
                 if now >= next_ping {
-                    if now.saturating_duration_since(last_recv) > ka.saturating_mul(2) {
+                    if pinged && now.saturating_duration_since(last_recv) > ka.saturating_mul(2) {
                         self.fail(&Error::closed(&format!(
                             "nothing from the broker {} for {:?}",
                             self.addr,
@@ -499,6 +500,7 @@ impl Conn {
                         return;
                     }
                     last_ping = now;
+                    pinged = true;
                 }
                 continue;
             }
@@ -522,6 +524,7 @@ impl Conn {
                 }
             };
             last_recv = Instant::now();
+            pinged = false;
             let res = Command::decode(&cmd).and_then(|c| self.dispatch(c, &rest));
             if let Err(e) = res {
                 self.fail(&e.context("pulsar: the connection"));
