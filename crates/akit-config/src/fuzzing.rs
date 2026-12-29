@@ -135,13 +135,92 @@ pub fn config_adapt(data: &[u8]) {
         let again = read(as_format, &out);
         if let Ok(c) = &config {
             match again {
-                Ok(a) => assert!(
-                    a == *c,
-                    "{format:?} written as {to:?} reads as another config:\n{out}"
-                ),
+                Ok(mut a) => {
+                    let mut want = c.clone();
+                    if matches!(to, Target::Yaml) {
+                        // YAML parses floats into f64 and formats them canonically (`0E0` -> `0`),
+                        // so opaque `Value::Number` lexemes in module/sync params may differ in
+                        // spelling while holding the same numeric value.
+                        normalize_config_numbers(&mut a);
+                        normalize_config_numbers(&mut want);
+                    }
+                    assert!(
+                        a == want,
+                        "{format:?} written as {to:?} reads as another config:\n{out}"
+                    );
+                }
                 Err(e) => panic!("{format:?} written as {to:?} does not read ({e}):\n{out}"),
             }
         }
+    }
+}
+
+fn normalize_config_numbers(c: &mut crate::Config) {
+    for r in &mut c.routes {
+        normalize_handler(&mut r.handler);
+        for m in &mut r.middleware {
+            normalize_handler(m);
+        }
+    }
+    if let Some(sync) = &mut c.sync {
+        for p in &mut sync.pipelines {
+            if let crate::sync::Source::Module(m) = &mut p.source
+                && let Some(v) = &mut m.params
+            {
+                normalize_value(v);
+            }
+            for s in &mut p.sinks {
+                if let crate::sync::SinkModule::Module(m) = &mut s.sink
+                    && let Some(v) = &mut m.params
+                {
+                    normalize_value(v);
+                }
+            }
+        }
+    }
+}
+
+fn normalize_handler(h: &mut crate::Handler) {
+    if let crate::Handler::Module(m) = h
+        && let Some(v) = &mut m.params
+    {
+        normalize_value(v);
+    }
+}
+
+fn normalize_value(v: &mut value::Value) {
+    match v {
+        value::Value::Number(s) => {
+            if s.contains(['.', 'e', 'E'])
+                && let Ok(f) = s.parse::<f64>()
+                && f.is_finite()
+            {
+                *s = if f == 0.0 {
+                    if f.is_sign_negative() {
+                        "-0".to_owned()
+                    } else {
+                        "0".to_owned()
+                    }
+                } else if f.fract() == 0.0
+                    && (-9_007_199_254_740_992.0..=9_007_199_254_740_992.0).contains(&f)
+                {
+                    format!("{f:.0}")
+                } else {
+                    format!("{f}")
+                };
+            }
+        }
+        value::Value::Array(items) => {
+            for item in items {
+                normalize_value(item);
+            }
+        }
+        value::Value::Object(entries) => {
+            for (_, val) in entries {
+                normalize_value(val);
+            }
+        }
+        _ => {}
     }
 }
 
