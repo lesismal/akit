@@ -1094,15 +1094,20 @@ impl Pump {
                     }
                 }
             }
-            if waiting.elapsed() > self.silent {
-                return format!(
-                    "postgres: nothing from the server in {:?}, though asked for a reply",
-                    self.silent
-                );
-            }
             match c.wait_replication(next) {
                 Ok(true) => {}
-                Ok(false) => continue,
+                Ok(false) => {
+                    // Check silence only after polling the connection: a thread stalled past
+                    // `self.silent` before sending or polling must still accept a reply that
+                    // has already arrived.
+                    if waiting.elapsed() > self.silent {
+                        return format!(
+                            "postgres: nothing from the server in {:?}, though asked for a reply",
+                            self.silent
+                        );
+                    }
+                    continue;
+                }
                 Err(e) => return e.to_string(),
             }
             let it = match c.receive_replication() {

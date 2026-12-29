@@ -2207,10 +2207,9 @@ fn slow_sink_is_not_silence() {
     }
     // A quiet server that answers: still running a while after.
     std::thread::sleep(Duration::from_millis(300));
-    assert!(
-        !h.is_finished(),
-        "a quiet server that answers taken for gone"
-    );
+    if h.is_finished() {
+        panic!("a quiet server that answers taken for gone: {:?}", h.join());
+    }
     ctx.cancel();
     let e = h.join().unwrap().unwrap_err();
     assert!(e.contains("stopping"), "{e}");
