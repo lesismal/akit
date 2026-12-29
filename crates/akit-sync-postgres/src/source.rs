@@ -1069,8 +1069,10 @@ impl Pump {
         let mut next = Instant::now();
         // Messages received, and as of the last status: a status after none asks for a reply.
         let (mut received, mut at_status) = (0u64, 0u64);
-        // Since when the pump has waited for the server with nothing to hand on.
+        // Since when the pump has waited for the server with nothing to hand on, and whether a
+        // status asking for a reply has been sent since then.
         let mut waiting = Instant::now();
+        let mut asked = false;
         let mut held: Option<Item> = None;
         loop {
             if self.pipe.stopping() {
@@ -1083,11 +1085,17 @@ impl Pump {
                 if let Err(e) = self.send_status(c, reply) {
                     return e;
                 }
+                if reply {
+                    asked = true;
+                }
                 next = later(self.interval);
             }
             if let Some(it) = held.take() {
                 match self.pipe.push(it, next) {
-                    Ok(()) => waiting = Instant::now(),
+                    Ok(()) => {
+                        waiting = Instant::now();
+                        asked = false;
+                    }
                     Err(it) => {
                         held = Some(it);
                         continue;
@@ -1097,10 +1105,9 @@ impl Pump {
             match c.wait_replication(next) {
                 Ok(true) => {}
                 Ok(false) => {
-                    // Check silence only after polling the connection: a thread stalled past
-                    // `self.silent` before sending or polling must still accept a reply that
-                    // has already arrived.
-                    if waiting.elapsed() > self.silent {
+                    // Check silence only after we have asked the server for a reply and polled
+                    // the connection with nothing arriving.
+                    if asked && waiting.elapsed() > self.silent {
                         return format!(
                             "postgres: nothing from the server in {:?}, though asked for a reply",
                             self.silent
