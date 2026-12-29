@@ -8,8 +8,11 @@ akio 是 fit 的引擎 [fib](https://github.com/lesismal/fib) 在 Rust 中的对
 Admin API 相同；没有垃圾回收，回调直接运行在每核一线程的 I/O 线程上，每个监听器各自选择 io_uring 或 epoll，自身没有
 一行 `unsafe`。
 
-**状态：1.0 之前。** 里程碑 M0 到 M5 已完成：代理核心、动态配置与 TLS、网关功能、provider、缓存和 WebAssembly
-插件（[开发进度](docs/progress.zh-CN.md)）。1.0 把 fit 的配置和 Admin API 冻结为 v1；fit 在边缘代理之外的各条路线在其后。
+**状态：v1.0.0。** 基于 [akio v1.1.0](https://github.com/lesismal/akio/releases/tag/v1.1.0) 构建，
+已完整提供边缘代理、反向代理、TLS/ACME、静态文件、WebDAV、websockify、L4/SOCKS/SNI/正向代理、
+Gateway API/Ingress/Docker/Consul/etcd provider、HTTP 缓存、WebAssembly 插件、Admin API 与控制台、
+集群管理、隧道、LLM 网格、WebRTC/媒体/流媒体、BitTorrent、Sync 数据同步与 AI 助手
+（[开发进度](docs/progress.zh-CN.md)）。配置 schema v1 与 Admin API v1 接口已冻结。
 
 ## 文档
 
@@ -54,7 +57,7 @@ akit run -c hello.conf
 
 ## 构建
 
-需要 Rust 1.85 或更高版本（akio 的 MSRV）。`make build` 构建 `target/release/akit`；`make check` 运行 fmt、clippy、
+需要 Rust 1.88 或更高版本（akio 的 MSRV）。`make build` 构建 `target/release/akit`；`make check` 运行 fmt、clippy、
 测试、cargo-deny 和双语文档检查，`make test-changed` 只测试改动波及的 crate。akio 按 `Cargo.toml` 锁定的提交从
 GitHub 获取。Linux 是一等平台；macOS 用于开发；不支持 Windows。
 

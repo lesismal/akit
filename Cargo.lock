@@ -389,7 +389,7 @@ source = "git+https://github.com/lesismal/akio?tag=v1.1.0#8ded62ee86d0dc866e0aac
 
 [[package]]
 name = "akit"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-bittorrent",
  "akio-crypto",
@@ -451,7 +451,7 @@ dependencies = [
 
 [[package]]
 name = "akit-access"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akit-config",
@@ -460,7 +460,7 @@ dependencies = [
 
 [[package]]
 name = "akit-admin"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -483,7 +483,7 @@ dependencies = [
 
 [[package]]
 name = "akit-assistant"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-bittorrent",
  "akio-crypto",
@@ -506,7 +506,7 @@ dependencies = [
 
 [[package]]
 name = "akit-bittorrent"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-bittorrent",
  "akio-crypto",
@@ -527,7 +527,7 @@ dependencies = [
 
 [[package]]
 name = "akit-cache"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -545,7 +545,7 @@ dependencies = [
 
 [[package]]
 name = "akit-cluster"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -560,14 +560,14 @@ dependencies = [
 
 [[package]]
 name = "akit-compat"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akit-config",
 ]
 
 [[package]]
 name = "akit-config"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-regex",
@@ -576,7 +576,7 @@ dependencies = [
 
 [[package]]
 name = "akit-handler"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-http",
  "akio-rs",
@@ -591,7 +591,7 @@ dependencies = [
 
 [[package]]
 name = "akit-l4"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-mux",
  "akio-rs",
@@ -604,7 +604,7 @@ dependencies = [
 
 [[package]]
 name = "akit-listener"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-h3",
@@ -628,7 +628,7 @@ dependencies = [
 
 [[package]]
 name = "akit-llm"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -649,7 +649,7 @@ dependencies = [
 
 [[package]]
 name = "akit-media"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -670,7 +670,7 @@ dependencies = [
 
 [[package]]
 name = "akit-middleware"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-brotli",
  "akio-crypto",
@@ -692,7 +692,7 @@ dependencies = [
 
 [[package]]
 name = "akit-module"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-http",
  "akio-rs",
@@ -704,7 +704,7 @@ dependencies = [
 
 [[package]]
 name = "akit-observe"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-deflate",
  "akio-http",
@@ -715,7 +715,7 @@ dependencies = [
 
 [[package]]
 name = "akit-plugin"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-deflate",
  "akio-http",
@@ -729,7 +729,7 @@ dependencies = [
 
 [[package]]
 name = "akit-provider"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -742,7 +742,7 @@ dependencies = [
 
 [[package]]
 name = "akit-proxy"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-grpc",
@@ -762,7 +762,7 @@ dependencies = [
 
 [[package]]
 name = "akit-roles"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -772,7 +772,7 @@ dependencies = [
 
 [[package]]
 name = "akit-router"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-regex",
  "stats_alloc",
@@ -780,7 +780,7 @@ dependencies = [
 
 [[package]]
 name = "akit-runtime"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-http",
  "akio-rs",
@@ -796,7 +796,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -815,7 +815,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-clickhouse"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -828,7 +828,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-doris"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -842,7 +842,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-elasticsearch"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -855,7 +855,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-embed"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -871,7 +871,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-file"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-regex",
  "akio-sys",
@@ -882,7 +882,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-http"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -899,7 +899,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-influxdb"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -912,7 +912,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-kafka"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -927,7 +927,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-loki"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -942,7 +942,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-matrix"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -970,7 +970,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-milvus"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -983,7 +983,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-mongo"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-rs",
@@ -995,7 +995,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-mqtt"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-rs",
@@ -1007,7 +1007,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-mssql"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -1021,7 +1021,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-mysql"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -1036,7 +1036,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-nats"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-rs",
@@ -1047,7 +1047,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-net"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-rs",
  "akio-x509",
@@ -1057,7 +1057,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-otlp"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -1071,7 +1071,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-postgres"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-rs",
@@ -1085,7 +1085,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-pulsar"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -1101,7 +1101,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-qdrant"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -1113,7 +1113,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-rabbitmq"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-rs",
  "akit-config",
@@ -1123,7 +1123,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-redis"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akit-config",
  "akit-sync",
@@ -1132,7 +1132,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-s3"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -1146,7 +1146,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-tdengine"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -1157,7 +1157,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-tidb"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-rs",
  "akit-config",
@@ -1171,7 +1171,7 @@ dependencies = [
 
 [[package]]
 name = "akit-tls"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -1183,7 +1183,7 @@ dependencies = [
 
 [[package]]
 name = "akit-tunnel"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -1202,7 +1202,7 @@ dependencies = [
 
 [[package]]
 name = "akit-upstream"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -1214,7 +1214,7 @@ dependencies = [
 
 [[package]]
 name = "akit-webdav"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -1234,7 +1234,7 @@ dependencies = [
 
 [[package]]
 name = "akit-webrtc"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "akio-crypto",
  "akio-http",

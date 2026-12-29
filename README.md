@@ -9,9 +9,12 @@ engine [fib](https://github.com/lesismal/fib): the same features, the same confi
 three formats, the same Admin API, with no garbage collector, callbacks inline on thread-per-core
 I/O threads, io_uring or epoll chosen per listener, and no `unsafe` of its own.
 
-**Status: before 1.0.** Milestones M0 to M5 are done: the proxy core, dynamic config and TLS,
-the gateway's features, providers, the cache and WebAssembly plugins ([progress](docs/progress.md)).
-1.0 freezes fit's config and Admin API as v1; fit's tracks beyond the edge proxy come after it.
+**Status: v1.0.0.** Built on [akio v1.1.0](https://github.com/lesismal/akio/releases/tag/v1.1.0),
+akit ships the complete edge proxy, reverse proxy, TLS/ACME, static files, WebDAV, websockify,
+L4/SOCKS/SNI/forward proxy, Gateway API/Ingress/Docker/Consul/etcd providers, HTTP cache,
+WebAssembly plugins, Admin API & Console, cluster, tunnel, LLM mesh, WebRTC/media/streaming,
+BitTorrent, Sync pipelines, and AI assistant ([progress](docs/progress.md)). Config schema v1 and
+the Admin API v1 surface are frozen.
 
 ## Docs
 
@@ -60,7 +63,7 @@ akit run -c hello.conf
 
 ## Building
 
-Rust 1.85 or later (akio's MSRV). `make build` builds `target/release/akit`; `make check` runs fmt,
+Rust 1.88 or later (akio's MSRV). `make build` builds `target/release/akit`; `make check` runs fmt,
 clippy, the tests, cargo-deny and the bilingual docs check, and `make test-changed` tests only the
 crates a change reaches. akio is fetched from GitHub at the commit `Cargo.toml` pins. Linux is the first-class platform; macOS is for development; Windows is
 not supported.
