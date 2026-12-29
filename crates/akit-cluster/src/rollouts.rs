@@ -1900,29 +1900,7 @@ impl Manager {
         }
         let me = self.clone();
         let job = Box::new(move || {
-            let entries = {
-                let mut ro = lock(&me.0.ro);
-                ro.saving = false;
-                std::mem::take(&mut ro.pending)
-            };
-            let mut d = {
-                let g = lock(&me.0.doc);
-                if !g.read_only.is_empty() {
-                    return;
-                }
-                g.doc.clone()
-            };
-            for e in entries {
-                d.append_audit(e);
-            }
-            match me.write_doc(&mut d) {
-                Ok(()) => {
-                    let mut g = lock(&me.0.doc);
-                    g.doc.audit = d.audit;
-                    g.doc.rollouts = d.rollouts;
-                }
-                Err(e) => me.log(format!("cluster: the rollouts were not saved: {e}")),
-            }
+            me.flush_rollouts();
         });
         if !self.on_pool(job) {
             // The entries wait for the next write.
@@ -1932,6 +1910,42 @@ impl Manager {
                  saves them"
                     .to_owned(),
             );
+        }
+    }
+
+    /// Writes the rollouts (and any pending audit entries) synchronously on the caller's thread:
+    /// used on shutdown (`pause_for_stop`) so the paused state reaches disk before the manager
+    /// exits, without racing the pool's teardown.
+    pub(crate) fn save_rollouts_now(&self, entries: Vec<Value>) {
+        if !entries.is_empty() {
+            lock(&self.0.ro).pending.extend(entries);
+        }
+        self.flush_rollouts();
+    }
+
+    fn flush_rollouts(&self) {
+        let entries = {
+            let mut ro = lock(&self.0.ro);
+            ro.saving = false;
+            std::mem::take(&mut ro.pending)
+        };
+        let mut d = {
+            let g = lock(&self.0.doc);
+            if !g.read_only.is_empty() {
+                return;
+            }
+            g.doc.clone()
+        };
+        for e in entries {
+            d.append_audit(e);
+        }
+        match self.write_doc(&mut d) {
+            Ok(()) => {
+                let mut g = lock(&self.0.doc);
+                g.doc.audit = d.audit;
+                g.doc.rollouts = d.rollouts;
+            }
+            Err(e) => self.log(format!("cluster: the rollouts were not saved: {e}")),
         }
     }
 

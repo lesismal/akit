@@ -787,7 +787,7 @@ impl Manager {
             r.next_at = None;
             r.count();
         }
-        self.save_rollouts(Vec::new());
+        self.save_rollouts_now(Vec::new());
     }
 
     /// Applies batch `b` and gates it: fit's `runBatch`.

@@ -1097,6 +1097,7 @@ impl Role for Server {
 
     fn stop(&mut self, _grace: Duration) {
         self.stop_all();
+        lock(slots()).remove(&registry::key(&self.engine));
     }
 
     fn api(&self) -> Option<akit_roles::host::Api> {
