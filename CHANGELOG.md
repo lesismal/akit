@@ -2,6 +2,17 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md)
 
+## v1.0.1 (2026-12-31)
+
+Patch release of **akit**, upgraded to **akio v1.1.1** (`552bcd9b2`) with full CI green across Linux (`epoll` & `io_uring`), macOS, musl, Helm, and Security scans.
+
+### Fixed
+
+- **akio v1.1.1**: upgraded all `akio-*` workspace dependencies from `v1.1.0` to `v1.1.1`, picking up the `LoopShared::take_into` `wake_pending` lost-wakeup race fix across `epoll` and `io_uring`, plus `akio-ws`, `akio-core`, `akio-bittorrent`, and `akio-webrtc` fixes.
+- **akit-llm**: serialized `active_router` mutation in mesh integration tests to eliminate parallel test interference.
+- **akit-sync-clickhouse**: scaled socket/HTTP timeouts in ClickHouse sync tests for heavily loaded CI runners.
+- **akit-cluster, akit-media, akit-tunnel, akit-proxy**: stabilized concurrent admin/cluster/media/tunnel tests and upgraded GitHub Actions workflows (Node 24 actions, rust-toolchain, cargo-deny).
+
 ## v1.0.0 (2026-12-29)
 
 First stable release of **akit**, built on **akio v1.1.0** with Rust 1.88+ MSRV and `#![forbid(unsafe_code)]`.

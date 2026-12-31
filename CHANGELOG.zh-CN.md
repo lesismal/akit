@@ -2,6 +2,17 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md)
 
+## v1.0.1 (2026-12-31)
+
+**akit** 补丁版本，底层升级至 **akio v1.1.1**（`552bcd9b2`），覆盖 Linux（`epoll` 与 `io_uring`）、macOS、musl、Helm 及安全扫描全套 CI 全绿通过。
+
+### 修复与改进
+
+- **akio v1.1.1**：将工作区全部 `akio-*` 依赖统一升级至 `v1.1.1`，包含 `epoll` / `io_uring` 中 `LoopShared::take_into` 的 `wake_pending` 丢唤醒竞态修复，以及 `akio-ws`、`akio-core`、`akio-bittorrent` 与 `akio-webrtc` 的稳定性修复。
+- **akit-llm**：为网格集成测试中的 `active_router` 修改加锁串行化，消除并行测试干扰。
+- **akit-sync-clickhouse**：放宽 ClickHouse 同步测试在高负载 CI Runner 下的 socket 与 HTTP 超时。
+- **akit-cluster、akit-media、akit-tunnel、akit-proxy**：提升并发管理/集群/流媒体/隧道测试稳定性，并同步升级 GitHub Actions 流水线配置（Node 24 Actions、`rust-toolchain`、`cargo-deny`）。
+
 ## v1.0.0 (2026-12-29)
 
 **akit** 首个稳定版本，基于 **akio v1.1.0** 构建，Rust MSRV 1.88+，自身代码全程 `#![forbid(unsafe_code)]`。

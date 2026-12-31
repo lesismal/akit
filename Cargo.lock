@@ -13,8 +13,8 @@ dependencies = [
 
 [[package]]
 name = "akio-bittorrent"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-core",
  "akio-crypto",
@@ -26,21 +26,21 @@ dependencies = [
 
 [[package]]
 name = "akio-brotli"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 
 [[package]]
 name = "akio-buf"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "loom",
 ]
 
 [[package]]
 name = "akio-core"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-buf",
  "akio-log",
@@ -52,24 +52,24 @@ dependencies = [
 
 [[package]]
 name = "akio-crypto"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-sys",
 ]
 
 [[package]]
 name = "akio-deflate"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-crypto",
 ]
 
 [[package]]
 name = "akio-dtls"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-crypto",
  "akio-x509",
@@ -77,8 +77,8 @@ dependencies = [
 
 [[package]]
 name = "akio-ebpf"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-core",
  "akio-sys",
@@ -86,8 +86,8 @@ dependencies = [
 
 [[package]]
 name = "akio-epoll"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-buf",
  "akio-core",
@@ -98,8 +98,8 @@ dependencies = [
 
 [[package]]
 name = "akio-grpc"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-deflate",
  "akio-http",
@@ -109,8 +109,8 @@ dependencies = [
 
 [[package]]
 name = "akio-h3"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-core",
  "akio-http",
@@ -120,8 +120,8 @@ dependencies = [
 
 [[package]]
 name = "akio-http"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-brotli",
  "akio-buf",
@@ -139,8 +139,8 @@ dependencies = [
 
 [[package]]
 name = "akio-ice"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-crypto",
  "akio-turn",
@@ -148,8 +148,8 @@ dependencies = [
 
 [[package]]
 name = "akio-kcp"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-core",
  "akio-crypto",
@@ -158,21 +158,21 @@ dependencies = [
 
 [[package]]
 name = "akio-log"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-regex",
 ]
 
 [[package]]
 name = "akio-lz4"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 
 [[package]]
 name = "akio-media"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-core",
  "akio-crypto",
@@ -184,29 +184,29 @@ dependencies = [
 
 [[package]]
 name = "akio-mux"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-core",
 ]
 
 [[package]]
 name = "akio-pool"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-log",
 ]
 
 [[package]]
 name = "akio-protobuf"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 
 [[package]]
 name = "akio-quic"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-buf",
  "akio-core",
@@ -217,13 +217,13 @@ dependencies = [
 
 [[package]]
 name = "akio-regex"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 
 [[package]]
 name = "akio-rs"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-buf",
  "akio-core",
@@ -237,26 +237,26 @@ dependencies = [
 
 [[package]]
 name = "akio-rtp"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 
 [[package]]
 name = "akio-sctp"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-crypto",
 ]
 
 [[package]]
 name = "akio-snappy"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 
 [[package]]
 name = "akio-socks"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-core",
  "akio-http",
@@ -267,29 +267,29 @@ dependencies = [
 
 [[package]]
 name = "akio-srtp"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-crypto",
 ]
 
 [[package]]
 name = "akio-sys"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-buf",
 ]
 
 [[package]]
 name = "akio-timer"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 
 [[package]]
 name = "akio-tls"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-brotli",
  "akio-core",
@@ -303,8 +303,8 @@ dependencies = [
 
 [[package]]
 name = "akio-turn"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-core",
  "akio-crypto",
@@ -316,8 +316,8 @@ dependencies = [
 
 [[package]]
 name = "akio-uring"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-core",
  "akio-log",
@@ -327,16 +327,16 @@ dependencies = [
 
 [[package]]
 name = "akio-wasm"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-crypto",
 ]
 
 [[package]]
 name = "akio-webdav"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -346,8 +346,8 @@ dependencies = [
 
 [[package]]
 name = "akio-webrtc"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-crypto",
  "akio-dtls",
@@ -364,8 +364,8 @@ dependencies = [
 
 [[package]]
 name = "akio-ws"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-buf",
  "akio-core",
@@ -376,20 +376,20 @@ dependencies = [
 
 [[package]]
 name = "akio-x509"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 dependencies = [
  "akio-crypto",
 ]
 
 [[package]]
 name = "akio-zstd"
-version = "1.1.0"
-source = "git+https://github.com/lesismal/akio?rev=1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf#1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf"
+version = "1.1.1"
+source = "git+https://github.com/lesismal/akio?tag=v1.1.1#552bcd9b21ce1cfe95428c76780fe60b4593f471"
 
 [[package]]
 name = "akit"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-bittorrent",
  "akio-crypto",
@@ -451,7 +451,7 @@ dependencies = [
 
 [[package]]
 name = "akit-access"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akit-config",
@@ -460,7 +460,7 @@ dependencies = [
 
 [[package]]
 name = "akit-admin"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -483,7 +483,7 @@ dependencies = [
 
 [[package]]
 name = "akit-assistant"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-bittorrent",
  "akio-crypto",
@@ -506,7 +506,7 @@ dependencies = [
 
 [[package]]
 name = "akit-bittorrent"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-bittorrent",
  "akio-crypto",
@@ -527,7 +527,7 @@ dependencies = [
 
 [[package]]
 name = "akit-cache"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -545,7 +545,7 @@ dependencies = [
 
 [[package]]
 name = "akit-cluster"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -560,14 +560,14 @@ dependencies = [
 
 [[package]]
 name = "akit-compat"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akit-config",
 ]
 
 [[package]]
 name = "akit-config"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-regex",
@@ -576,7 +576,7 @@ dependencies = [
 
 [[package]]
 name = "akit-handler"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-http",
  "akio-rs",
@@ -591,7 +591,7 @@ dependencies = [
 
 [[package]]
 name = "akit-l4"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-mux",
  "akio-rs",
@@ -604,7 +604,7 @@ dependencies = [
 
 [[package]]
 name = "akit-listener"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-h3",
@@ -628,7 +628,7 @@ dependencies = [
 
 [[package]]
 name = "akit-llm"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -649,7 +649,7 @@ dependencies = [
 
 [[package]]
 name = "akit-media"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -670,7 +670,7 @@ dependencies = [
 
 [[package]]
 name = "akit-middleware"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-brotli",
  "akio-crypto",
@@ -692,7 +692,7 @@ dependencies = [
 
 [[package]]
 name = "akit-module"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-http",
  "akio-rs",
@@ -704,7 +704,7 @@ dependencies = [
 
 [[package]]
 name = "akit-observe"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-deflate",
  "akio-http",
@@ -715,7 +715,7 @@ dependencies = [
 
 [[package]]
 name = "akit-plugin"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-deflate",
  "akio-http",
@@ -729,7 +729,7 @@ dependencies = [
 
 [[package]]
 name = "akit-provider"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -742,7 +742,7 @@ dependencies = [
 
 [[package]]
 name = "akit-proxy"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-grpc",
@@ -762,7 +762,7 @@ dependencies = [
 
 [[package]]
 name = "akit-roles"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -772,7 +772,7 @@ dependencies = [
 
 [[package]]
 name = "akit-router"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-regex",
  "stats_alloc",
@@ -780,7 +780,7 @@ dependencies = [
 
 [[package]]
 name = "akit-runtime"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-http",
  "akio-rs",
@@ -796,7 +796,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -815,7 +815,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-clickhouse"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -828,7 +828,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-doris"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -842,7 +842,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-elasticsearch"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -855,7 +855,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-embed"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -871,7 +871,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-file"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-regex",
  "akio-sys",
@@ -882,7 +882,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-http"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -899,7 +899,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-influxdb"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -912,7 +912,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-kafka"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -927,7 +927,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-loki"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -942,7 +942,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-matrix"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -970,7 +970,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-milvus"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -983,7 +983,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-mongo"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-rs",
@@ -995,7 +995,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-mqtt"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-rs",
@@ -1007,7 +1007,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-mssql"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -1021,7 +1021,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-mysql"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -1036,7 +1036,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-nats"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-rs",
@@ -1047,7 +1047,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-net"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-rs",
  "akio-x509",
@@ -1057,7 +1057,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-otlp"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -1071,7 +1071,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-postgres"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-rs",
@@ -1085,7 +1085,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-pulsar"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -1101,7 +1101,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-qdrant"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -1113,7 +1113,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-rabbitmq"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-rs",
  "akit-config",
@@ -1123,7 +1123,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-redis"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akit-config",
  "akit-sync",
@@ -1132,7 +1132,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-s3"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-deflate",
@@ -1146,7 +1146,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-tdengine"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -1157,7 +1157,7 @@ dependencies = [
 
 [[package]]
 name = "akit-sync-tidb"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-rs",
  "akit-config",
@@ -1171,7 +1171,7 @@ dependencies = [
 
 [[package]]
 name = "akit-tls"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -1183,7 +1183,7 @@ dependencies = [
 
 [[package]]
 name = "akit-tunnel"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -1202,7 +1202,7 @@ dependencies = [
 
 [[package]]
 name = "akit-upstream"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -1214,7 +1214,7 @@ dependencies = [
 
 [[package]]
 name = "akit-webdav"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",
@@ -1234,7 +1234,7 @@ dependencies = [
 
 [[package]]
 name = "akit-webrtc"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "akio-crypto",
  "akio-http",

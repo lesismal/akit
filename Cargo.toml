@@ -61,7 +61,7 @@ members = [
 ]
 
 [workspace.package]
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/lesismal/akit"
@@ -71,57 +71,57 @@ rust-version = "1.88"
 [workspace.dependencies]
 # akio by tag or commit hash, never a path or [patch] (rules.md rule 22). Move it only to a tag
 # or commit on akio's main whose checks pass, and update akit_runtime::AKIO_REV with its commit.
-akio = { package = "akio-rs", git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf", features = ["ktls"] }
+akio = { package = "akio-rs", git = "https://github.com/lesismal/akio", tag = "v1.1.1", features = ["ktls"] }
 # The same akio release: every akio crate moves with `akio` (rule 22).
-akio-http = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
+akio-http = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
 # Signals (`process::signal_pipe`): its `unsafe` stays in akio (rule 14).
-akio-sys = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
+akio-sys = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
 # Certificates: the names a certificate is for, which pick it by SNI (akit-tls); in tests, to
 # make certificates and keys.
-akio-x509 = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
-akio-crypto = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
+akio-x509 = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
+akio-crypto = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
 # HTTP/3 listeners (akit-listener): akio-h3 serves akio-http's services over akio-quic.
-akio-h3 = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
-akio-quic = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
+akio-h3 = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
+akio-quic = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
 # KCP tunnel transport (akit-tunnel, I223).
-akio-kcp = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
+akio-kcp = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
 # BitTorrent: the client and tracker roles (akit-bittorrent, I151, decision 042).
-akio-bittorrent = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
+akio-bittorrent = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
 # WebSockets: the LLM mesh's links (akit-llm, I104).
-akio-ws = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
+akio-ws = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
 # WebRTC (akit-webrtc, I111-I114): the TURN server, and WHIP and WHEP's PeerConnections; the
 # streaming role's WHIP and WHEP (akit-media, I124).
-akio-turn = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
-akio-webrtc = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
+akio-turn = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
+akio-webrtc = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
 # Route path regexps (akit-router) and the redirect middleware's (akit-middleware), decision 001:
 # linear-time matching, no dependencies.
-akio-regex = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
+akio-regex = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
 
 # The compressors (akit-middleware's `compress`, decision 001): gzip, brotli and zstd of akio's own.
-akio-deflate = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
-akio-brotli = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
-akio-zstd = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
+akio-deflate = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
+akio-brotli = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
+akio-zstd = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
 # LZ4 and Snappy, for Kafka's record batches (I191, A330).
-akio-lz4 = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
-akio-snappy = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
+akio-lz4 = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
+akio-snappy = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
 # gRPC's client and server, for akit-proxy's gRPC tests (I50).
-akio-grpc = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
+akio-grpc = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
 
 # WASM plugins (akit-plugin, I71): akio's WebAssembly runtime (akio ADR-125, decision 008).
-akio-wasm = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
+akio-wasm = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
 
 # PROXY protocol headers and TLS ClientHellos read on accept (akit-l4, akit-listener: I52).
-akio-mux = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
+akio-mux = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
 
 # The SOCKS server and HTTP CONNECT tunnels of the forward proxy (akit-l4, akit-listener,
 # akit-handler: I55).
-akio-socks = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
+akio-socks = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
 
 # The streaming role (akit-media, I122): the hub, RTMP, RTSP, SRT, HTTP-FLV and HLS.
-akio-media = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
+akio-media = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
 # WebDAV (akit-webdav, I216): akio-webdav and the bounded pool its disk work runs on (A333).
-akio-webdav = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
-akio-pool = { git = "https://github.com/lesismal/akio", rev = "1e8189fd6eeb24e438394da0b4ab26cfc9a17bbf" }
+akio-webdav = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
+akio-pool = { git = "https://github.com/lesismal/akio", tag = "v1.1.1" }
 
 akit-config = { path = "crates/akit-config" }
 akit-runtime = { path = "crates/akit-runtime" }
