@@ -5,12 +5,13 @@
 //! reads that akit does not support yet (decision 002). Any other member is an unknown field.
 
 use crate::error::{Error, NOT_SUPPORTED_YET, join_field, join_index, join_key};
-use crate::json::{Kind, Member, Node, position};
+use crate::json::{Kind, LineIndex, Member, Node};
 
 /// Collects the problems of one document.
 #[derive(Debug)]
 pub(crate) struct Decoder<'s> {
     src: &'s str,
+    lines: Option<LineIndex>,
     file: Option<String>,
     pub(crate) errors: Vec<Error>,
     /// What is read but said (fit's `Config.Warnings`): an old name of a renamed field.
@@ -24,11 +25,17 @@ impl<'s> Decoder<'s> {
     pub(crate) fn new(src: &'s str, file: Option<&str>) -> Decoder<'s> {
         Decoder {
             src,
+            lines: None,
             file: file.map(str::to_owned),
             errors: Vec::new(),
             warnings: Vec::new(),
             addresses: Vec::new(),
         }
+    }
+
+    fn position(&mut self, off: usize) -> (u32, u32) {
+        let idx = self.lines.get_or_insert_with(|| LineIndex::new(self.src));
+        idx.position(self.src, off)
     }
 
     /// The file named in its problems.
@@ -43,7 +50,7 @@ impl<'s> Decoder<'s> {
 
     /// Records a problem at byte `off`, for the value at `path`.
     pub(crate) fn error(&mut self, off: usize, path: &str, msg: impl Into<String>) {
-        let (line, col) = position(self.src, off);
+        let (line, col) = self.position(off);
         self.errors.push(Error {
             file: self.file.clone(),
             path: path.to_owned(),
@@ -57,7 +64,7 @@ impl<'s> Decoder<'s> {
     /// renamed in schema version 1 (fit's `renamed` tag): read as `new`, and said, as fit says
     /// it.
     pub(crate) fn renamed(&mut self, off: usize, path: &str, new: &str) {
-        let (line, col) = position(self.src, off);
+        let (line, col) = self.position(off);
         self.warnings.push(Error {
             file: self.file.clone(),
             path: path.to_owned(),
@@ -70,7 +77,7 @@ impl<'s> Decoder<'s> {
     /// Records a warning at byte `off`, for the value at `path` (fit's `Value.Warnf`): something
     /// legal that is likely a mistake, said beside the deprecations.
     pub(crate) fn warn(&mut self, off: usize, path: &str, msg: impl Into<String>) {
-        let (line, col) = position(self.src, off);
+        let (line, col) = self.position(off);
         self.warnings.push(Error {
             file: self.file.clone(),
             path: path.to_owned(),

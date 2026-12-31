@@ -440,6 +440,39 @@ pub(crate) fn position(src: &str, off: usize) -> (u32, u32) {
     )
 }
 
+/// Precomputed byte offsets of each line start, so repeated offset-to-(line, col) lookups
+/// (such as thousands of decode errors on a large generated config) stay O(log L) instead of
+/// rescanning from byte 0 on every error.
+#[derive(Debug)]
+pub(crate) struct LineIndex {
+    starts: Vec<usize>,
+}
+
+impl LineIndex {
+    pub(crate) fn new(src: &str) -> LineIndex {
+        let mut starts = vec![0];
+        for (i, b) in src.bytes().enumerate() {
+            if b == b'\n' {
+                starts.push(i + 1);
+            }
+        }
+        LineIndex { starts }
+    }
+
+    pub(crate) fn position(&self, src: &str, off: usize) -> (u32, u32) {
+        let Some(before) = src.get(..off.min(src.len())) else {
+            return position(src, off);
+        };
+        let line = self.starts.partition_point(|&s| s <= before.len()).max(1);
+        let line_start = self.starts.get(line - 1).copied().unwrap_or(0);
+        let col = before.get(line_start..).map_or(0, |s| s.chars().count()) + 1;
+        (
+            u32::try_from(line).unwrap_or(u32::MAX),
+            u32::try_from(col).unwrap_or(u32::MAX),
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -524,6 +557,12 @@ mod tests {
         let e = parse(src).unwrap_err();
         assert_eq!(position(src, e.off), (2, 8));
         assert_eq!(position(src, 0), (1, 1));
+        let idx = LineIndex::new(src);
+        for off in 0..=src.len() + 2 {
+            assert_eq!(idx.position(src, off), position(src, off), "off {off}");
+        }
+        let empty = LineIndex::new("");
+        assert_eq!(empty.position("", 0), (1, 1));
     }
 
     #[test]

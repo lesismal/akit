@@ -108,7 +108,9 @@ fn publish(c: &mut Conn, queue: &str, bodies: &[String]) {
     assert!(nacked.is_empty(), "{nacked:?}");
 }
 
-/// Consumes `queue` until `n` messages came, acknowledging each, and returns their bodies.
+/// Consumes `queue` until at least `n` messages came and the queue stays quiet for 500 ms
+/// (so replays that leave more than `n` messages in the destination are drained completely),
+/// acknowledging each, and returns their bodies.
 fn drain(s: &Server, net: &Net, queue: &str, n: usize) -> Vec<String> {
     let mut c = conn(s, net);
     let ctx = Ctx::new();
@@ -117,10 +119,17 @@ fn drain(s: &Server, net: &Net, queue: &str, n: usize) -> Vec<String> {
     c.set_tick(Some(Duration::from_millis(100)));
     let until = Instant::now() + Duration::from_secs(60);
     let mut out = Vec::new();
-    while out.len() < n && Instant::now() < until {
+    let mut quiet = 0u32;
+    while Instant::now() < until {
         if let Some(d) = c.next_delivery(&ctx).unwrap() {
             out.push(String::from_utf8_lossy(&d.body).into_owned());
             c.ack(&ctx, d.delivery_tag, false).unwrap();
+            quiet = 0;
+        } else if out.len() >= n {
+            quiet += 1;
+            if quiet >= 5 {
+                break;
+            }
         }
     }
     c.close();

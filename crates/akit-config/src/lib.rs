@@ -586,6 +586,7 @@ pub fn place_errors(files: &[ConfigFile], errs: &mut Errors) {
         return;
     };
     let roots: Vec<Option<json::Node>> = srcs.iter().map(|s| parse_source(s).ok()).collect();
+    let mut line_indices: Vec<Option<json::LineIndex>> = (0..srcs.len()).map(|_| None).collect();
     for e in errs
         .0
         .iter_mut()
@@ -597,7 +598,13 @@ pub fn place_errors(files: &[ConfigFile], errs: &mut Errors) {
         let (Some(Some(root)), Some(src)) = (roots.get(i), srcs.get(i)) else {
             continue;
         };
-        let (line, col) = json::position(src.src, root.anchor(&dotted(&path)));
+        let off = root.anchor(&dotted(&path));
+        let (line, col) = match line_indices.get_mut(i) {
+            Some(slot) => slot
+                .get_or_insert_with(|| json::LineIndex::new(src.src))
+                .position(src.src, off),
+            None => json::position(src.src, off),
+        };
         e.file = src.name.map(str::to_owned);
         e.path = path;
         e.line = line;
